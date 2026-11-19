@@ -2,7 +2,6 @@ import { sql } from "kysely";
 import { db } from "./db";
 import { examNewsServer } from "./examNewsServer";
 import { fetchHotExamIds } from "./fetchExamDirectoryServer";
-import { PINNED_TEACHER_IDS } from "./pinnedTeachers";
 import { courseDiscountPrice } from "./coursePricing";
 import { loadCourseCouponOffers } from "./courseCouponOffersServer";
 import type { CourseCouponOffer } from "./courseCouponOffer";
@@ -126,15 +125,13 @@ function pickResources(rows: Row[], perKind: number): ExamResource[] {
   );
 }
 
-/* Pinned teachers first, as on the catalogue; then the most resources, then the most viewed. */
+/* Teachers with the most resources first, then the most viewed. */
 function rankTeachers(rows: Row[]): Row[][] {
   const byTeacher = new Map<number, Row[]>();
   for (const row of rows) byTeacher.set(row.teacherId, [...(byTeacher.get(row.teacherId) ?? []), row]);
   const views = (list: Row[]) => list.reduce((sum, row) => sum + (num(row.views) ?? 0), 0);
-  const pinned = (id: number) => (PINNED_TEACHER_IDS.includes(id) ? 0 : 1);
   return [...byTeacher.values()].sort(
     (a, b) =>
-      pinned(a[0].teacherId) - pinned(b[0].teacherId) ||
       b.length - a.length ||
       views(b) - views(a) ||
       a[0].teacherId - b[0].teacherId

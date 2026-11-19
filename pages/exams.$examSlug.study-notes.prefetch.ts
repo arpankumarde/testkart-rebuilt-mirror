@@ -3,6 +3,7 @@ import { fetchExamBySlugServer } from "../helpers/fetchExamBySlugServer";
 import { fetchShopProductsListServer } from "../helpers/fetchShopProductsListServer";
 import { fetchExamProductCountsServer } from "../helpers/fetchExamProductCountsServer";
 import { fetchExamContentServer } from "../helpers/fetchExamContentServer";
+import { prefetchExamPageNews } from "../helpers/examNewsLatestPrefetch";
 
 // See exams.$examSlug.mock-tests.prefetch.ts for why this exists. Mirrors
 // the queryKey/filters used by StudyNotesBody in ExamProductListingPage.tsx
@@ -43,6 +44,7 @@ export const prefetch: PagePrefetchFn = async (ctx) => {
         queryKey: ["exam-content", examSlug, "study_notes"],
         queryFn: () => fetchExamContentServer(examSlug, "study_notes"),
       }),
+      prefetchExamPageNews(qc, examSlug),
     ]);
   } catch (error) {
     console.error("Error prefetching exam study notes:", error);

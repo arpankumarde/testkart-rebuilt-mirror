@@ -446,8 +446,8 @@ export async function handle(request: Request) {
       });
     }
 
-    // Exam News: the hub, the type and exam listings that have stories, and each story.
-    // Search and filter query URLs and /page/{n} pages are left out.
+    // Exam News: the hub, the type listings that have stories, and each story. Search URLs and
+    // /page/{n} pages are left out. Stories from the last 48 hours are also in /_api/sitemap-news.
     for (const entry of await examNewsPublicServer.fetchSitemapEntries()) {
       xml += generateUrlEntry({
         loc: `${BASE_URL}${entry.path}`,

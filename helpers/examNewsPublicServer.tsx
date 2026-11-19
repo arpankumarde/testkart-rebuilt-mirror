@@ -6,6 +6,7 @@ import type { ExamNewsType } from "./schema";
 import type { InputType as ListInput, OutputType as ListOutput, PublicExamNewsCard } from "../endpoints/exam-news/list_GET.schema";
 import type { OutputType as SidebarOutput, PublicExamNewsExam } from "../endpoints/exam-news/sidebar_GET.schema";
 import type { OutputType as DetailOutput } from "../endpoints/exam-news/details_GET.schema";
+import type { OutputType as LatestOutput } from "../endpoints/exam-news/latest_GET.schema";
 
 /*
  * Public reads for the Exam News pages, shared by the /_api/exam-news/* endpoints, the SSR
@@ -255,10 +256,78 @@ async function searchCards(q: string, limit: number): Promise<PublicExamNewsCard
   return selectCards({ q }, limit);
 }
 
+/** The current slug of the published story that has, or used to have, this slug; null when none. */
+async function findPublishedSlug(slug: string): Promise<string | null> {
+  const row = await db
+    .selectFrom("examNewsPosts as p")
+    .select("p.slug")
+    .where("p.status", "=", "published")
+    .where((eb) => eb.or([eb("p.slug", "=", slug), sql<boolean>`p.previous_slugs @> ARRAY[${slug}]::text[]`]))
+    .orderBy(sql`p.slug = ${slug}`, "desc")
+    .executeTakeFirst();
+  return row?.slug ?? null;
+}
+
+/**
+ * The newest stories for an exam page or the homepage. With an exam that has published stories,
+ * those stories; otherwise the newest stories site-wide, so every exam page links into Exam News.
+ */
+async function fetchLatest(examSlug: string | undefined, limit: number): Promise<LatestOutput> {
+  await examNewsServer.promoteDue();
+  const exam = examSlug ? await findExam(examSlug) : undefined;
+  if (exam) {
+    const rows = await selectCards({ examId: exam.id }, limit);
+    if (rows.length > 0) return { exam: { name: exam.examName, slug: exam.examSlug }, scoped: true, rows };
+  }
+  return { exam: exam ? { name: exam.examName, slug: exam.examSlug } : null, scoped: false, rows: await selectCards({}, limit) };
+}
+
+export type ExamNewsFeedEntry = {
+  title: string;
+  slug: string;
+  summary: string | null;
+  newsType: ExamNewsType;
+  examName: string | null;
+  authorName: string | null;
+  imageUrl: string | null;
+  publishedAt: Date;
+  updatedAt: Date;
+};
+
+/** Published stories for the RSS feed and the news sitemap, newest first; `sinceHours` keeps only recent ones. */
+async function fetchFeedEntries(options: { limit: number; sinceHours?: number }): Promise<ExamNewsFeedEntry[]> {
+  await examNewsServer.promoteDue();
+  let query = db
+    .selectFrom("examNewsPosts as p")
+    .leftJoin("exams as e", "e.id", "p.examId")
+    .leftJoin("admins as a", "a.id", "p.authorId")
+    .select([
+      "p.title",
+      "p.slug",
+      "p.summary",
+      "p.newsType",
+      "p.publishedAt",
+      "p.updatedAt",
+      "e.examName as examName",
+      "a.fullName as authorName",
+      sql<string | null>`coalesce(nullif(p.hero_image_url, ''), nullif(p.og_image_url, ''))`.as("imageUrl"),
+    ])
+    .where("p.status", "=", "published")
+    .where("p.publishedAt", "is not", null);
+  if (options.sinceHours) {
+    query = query.where("p.publishedAt", ">=", sql<Date>`now() - ${options.sinceHours} * interval '1 hour'`);
+  }
+  const rows = await query.orderBy("p.publishedAt", "desc").orderBy("p.id", "desc").limit(options.limit).execute();
+  return rows.filter((row): row is typeof row & { publishedAt: Date } => row.publishedAt !== null);
+}
+
 export const examNewsPublicServer = {
   fetchList,
   searchCards,
   fetchSidebar,
   fetchDetail,
   fetchSitemapEntries,
+  fetchLatest,
+  fetchFeedEntries,
+  findPublishedSlug,
 };

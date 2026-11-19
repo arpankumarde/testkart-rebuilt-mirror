@@ -4,6 +4,7 @@ import { getExamNewsSidebar } from "../endpoints/exam-news/sidebar_GET.schema";
 import { getExamNewsDetails } from "../endpoints/exam-news/details_GET.schema";
 import { getExamNewsExams } from "../endpoints/exam-news/exams_GET.schema";
 import { getExamNewsResources } from "../endpoints/exam-news/resources_GET.schema";
+import { getExamNewsLatest } from "../endpoints/exam-news/latest_GET.schema";
 
 /* Query keys are shared with the SSR prefetches in helpers/examNewsPrefetch. */
 export const examNewsPublicKeys = {
@@ -11,6 +12,7 @@ export const examNewsPublicKeys = {
   sidebar: () => ["exam-news", "sidebar"] as const,
   details: (slug: string) => ["exam-news", "details", slug] as const,
   resources: (exam: string | undefined, all: boolean) => ["exam-news", "resources", exam ?? "", all] as const,
+  latest: (exam: string | undefined, limit: number) => ["exam-news", "latest", exam ?? "", limit] as const,
 };
 
 export const useExamNewsList = (input: ListInput, enabled = true) =>
@@ -26,6 +28,14 @@ export const useExamNewsSidebar = () =>
   useQuery({
     queryKey: examNewsPublicKeys.sidebar(),
     queryFn: () => getExamNewsSidebar(),
+    staleTime: 5 * 60 * 1000,
+  });
+
+/** Newest stories for an exam page (the exam's own, else site-wide) or the homepage. */
+export const useExamNewsLatest = (exam: string | undefined, limit: number) =>
+  useQuery({
+    queryKey: examNewsPublicKeys.latest(exam, limit),
+    queryFn: () => getExamNewsLatest({ exam, limit }),
     staleTime: 5 * 60 * 1000,
   });
 

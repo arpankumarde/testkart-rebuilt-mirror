@@ -26,6 +26,7 @@ import { PublicCommentItem } from '../endpoints/blog/comments/list_GET.schema';
 import type { PublicPostListItem } from '../endpoints/blog/list_GET.schema';
 import { getSessionId } from '../helpers/getSessionId';
 import { NotFoundState } from '../components/NotFoundState';
+import { ExamNewsLatest } from '../components/ExamNewsLatest';
 import { isNotFoundError } from '../helpers/isNotFoundError';
 import styles from './blog.$blogSlug.module.css';
 
@@ -625,6 +626,8 @@ export default function BlogPostDetail() {
               </div>
             </section>
           )}
+
+          <ExamNewsLatest variant="exam" />
         </div>
       </div>
     </>

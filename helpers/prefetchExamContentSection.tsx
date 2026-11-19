@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/query-core";
 import { fetchExamContentServer } from "./fetchExamContentServer";
 import { fetchExamProductCountsServer } from "./fetchExamProductCountsServer";
+import { prefetchExamPageNews } from "./examNewsLatestPrefetch";
 import {
   CUSTOM_PAGE_SLUG_PATTERN,
   EXAM_CONTENT_PAGE_META,
@@ -70,6 +71,8 @@ export async function prefetchExamContentSection(qc: QueryClient, url: string): 
         queryKey: ["exam-products", "counts", examSlug],
         queryFn: () => fetchExamProductCountsServer(examSlug),
       }),
+      // "Latest news" block under the content (ExamNewsLatest in ExamSectionLayout).
+      prefetchExamPageNews(qc, examSlug),
     ]);
 
     if (!data) return { statusCode: 404, maxAge: CACHE_SECONDS };

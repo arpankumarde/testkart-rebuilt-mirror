@@ -6,6 +6,7 @@ import { fetchCoursesListServer } from "../helpers/fetchCoursesListServer";
 import { fetchBundlesListServer } from "../helpers/fetchBundlesListServer";
 import { fetchExamProductCountsServer } from "../helpers/fetchExamProductCountsServer";
 import { fetchExamContentServer } from "../helpers/fetchExamContentServer";
+import { prefetchExamPageNews } from "../helpers/examNewsLatestPrefetch";
 
 // Must match PREVIEW_LIMIT in components/ExamProductsSection.tsx.
 const PREVIEW_LIMIT = 6;
@@ -69,6 +70,8 @@ export const prefetch: PagePrefetchFn = async (ctx) => {
           queryKey: ["exam-content", examSlug, "overview"],
           queryFn: () => fetchExamContentServer(examSlug, "overview"),
         }),
+        // "Latest news" block under the content (ExamNewsLatest in ExamSectionLayout).
+        prefetchExamPageNews(qc, examSlug),
       ]);
     }
   } catch (error) {

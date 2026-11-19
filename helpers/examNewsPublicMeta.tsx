@@ -14,6 +14,13 @@ export const HUB_PATH = "/exam-news";
 
 export const PAGE_SIZE = 12;
 
+/** How many stories the "Latest news" blocks show on exam pages and the homepage. */
+export const LATEST_ON_EXAM_PAGE = 4;
+export const LATEST_ON_HOMEPAGE = 6;
+
+/** The RSS feed of the newest stories, advertised from the hub and story pages. */
+export const FEED_URL = "https://testkart.in/_api/exam-news/rss";
+
 /** Path segments under /exam-news that can never be story or exam slugs. */
 export const RESERVED_SLUGS = ["exam", "type", "page"] as const;
 
@@ -92,6 +99,9 @@ export const examNewsPublicMeta = {
   TYPES,
   HUB_PATH,
   PAGE_SIZE,
+  LATEST_ON_EXAM_PAGE,
+  LATEST_ON_HOMEPAGE,
+  FEED_URL,
   POPULAR_EXAM_SLUGS,
   RESERVED_SLUGS,
   typeFromSegment,

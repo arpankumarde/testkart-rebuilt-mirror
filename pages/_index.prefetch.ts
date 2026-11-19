@@ -5,6 +5,7 @@ import { fetchExamBySlugServer } from "../helpers/fetchExamBySlugServer";
 import { fetchTestsListServer } from "../helpers/fetchTestsListServer";
 import { fetchShopProductsListServer } from "../helpers/fetchShopProductsListServer";
 import { fetchCourseDetailsServer } from "../helpers/fetchCourseDetailsServer";
+import { prefetchHomepageNews } from "../helpers/examNewsLatestPrefetch";
 import {
   UGC_NET_EXAM_SLUG,
   UGC_NET_FEATURED_TEACHER_SLUG,
@@ -66,6 +67,7 @@ export const prefetch: PagePrefetchFn = async (ctx) => {
     Promise.resolve(prefetchUgcNetSpotlight(ctx)).catch((error) =>
       console.error("Error prefetching the UGC NET spotlight lists:", error),
     ),
+    prefetchHomepageNews(qc),
   ]);
 
   return { maxAge: 300 }; // Cache for 5 minutes

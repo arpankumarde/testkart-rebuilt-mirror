@@ -3,6 +3,7 @@ import { fetchExamBySlugServer } from "../helpers/fetchExamBySlugServer";
 import { fetchBundlesListServer } from "../helpers/fetchBundlesListServer";
 import { fetchExamProductCountsServer } from "../helpers/fetchExamProductCountsServer";
 import { fetchExamContentServer } from "../helpers/fetchExamContentServer";
+import { prefetchExamPageNews } from "../helpers/examNewsLatestPrefetch";
 
 // See exams.$examSlug.mock-tests.prefetch.ts for why this exists. Mirrors
 // the queryKey/filters used by BundlesBody in ExamProductListingPage.tsx
@@ -43,6 +44,7 @@ export const prefetch: PagePrefetchFn = async (ctx) => {
         queryKey: ["exam-content", examSlug, "bundles"],
         queryFn: () => fetchExamContentServer(examSlug, "bundles"),
       }),
+      prefetchExamPageNews(qc, examSlug),
     ]);
   } catch (error) {
     console.error("Error prefetching exam bundles:", error);

@@ -3,6 +3,7 @@ import { fetchExamBySlugServer } from "../helpers/fetchExamBySlugServer";
 import { fetchCoursesListServer } from "../helpers/fetchCoursesListServer";
 import { fetchExamProductCountsServer } from "../helpers/fetchExamProductCountsServer";
 import { fetchExamContentServer } from "../helpers/fetchExamContentServer";
+import { prefetchExamPageNews } from "../helpers/examNewsLatestPrefetch";
 
 // See exams.$examSlug.mock-tests.prefetch.ts for why this exists. Mirrors
 // the queryKey/filters used by CoursesBody in ExamProductListingPage.tsx.
@@ -41,6 +42,7 @@ export const prefetch: PagePrefetchFn = async (ctx) => {
         queryKey: ["exam-content", examSlug, "courses"],
         queryFn: () => fetchExamContentServer(examSlug, "courses"),
       }),
+      prefetchExamPageNews(qc, examSlug),
     ]);
   } catch (error) {
     console.error("Error prefetching exam courses:", error);

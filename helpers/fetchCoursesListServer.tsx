@@ -4,7 +4,6 @@ import type { InputType, OutputType } from "../endpoints/courses/list_GET.schema
 import { slugify } from "./slugify";
 import { contentInExam } from "./contentExams";
 import { matchesAnyLanguage } from "./languageFilter";
-import { pinnedTeacherFirst, sortPinsTeachers } from "./pinnedTeachers";
 import { paidFirst, sortPutsPaidFirst } from "./paidFirst";
 import { courseDiscountPrice, courseEffectivePriceSql } from "./coursePricing";
 import { withCourseCouponOffers } from "./courseCouponOffersServer";
@@ -107,9 +106,6 @@ export async function fetchCoursesListServer(filters: InputType = {}): Promise<O
 
   if (sortPutsPaidFirst(sortBy)) {
     query = query.orderBy(paidFirst(courseEffectivePriceSql));
-  }
-  if (sortPinsTeachers(sortBy)) {
-    query = query.orderBy(pinnedTeacherFirst("courses.teacher_id"));
   }
   switch (sortBy) {
     case "price_asc":

@@ -174,6 +174,7 @@ export const ExamNewsStoryView: React.FC<{ slug: string }> = ({ slug }) => {
         {shareDescription && story.ogDescription && <meta property="og:description" content={shareDescription} />}
         {story.publishedAt && <meta property="article:published_time" content={new Date(story.publishedAt).toISOString()} />}
         <meta property="article:modified_time" content={new Date(story.updatedAt).toISOString()} />
+        <link rel="alternate" type="application/rss+xml" title="Testkart Exam News" href={examNewsPublicMeta.FEED_URL} />
         <script type="application/ld+json">{articleJsonLd(story, canonicalPath)}</script>
       </Helmet>
 

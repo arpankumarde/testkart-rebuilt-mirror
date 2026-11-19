@@ -7,6 +7,7 @@ import { ExamPageHeader } from "./ExamPageHeader";
 import { ExamProductTabs } from "./ExamPageNav";
 import { ShareButton } from "./ShareButton";
 import { ExamContentExportButton } from "./ExamContentExportButton";
+import { ExamNewsLatest } from "./ExamNewsLatest";
 import { getPublicExamContent } from "../endpoints/exam-content/get_GET.schema";
 import { useExamDetailQuery } from "../helpers/useExamDetail";
 import { useExamProductCountsQuery } from "../helpers/useExamProductCounts";
@@ -380,6 +381,7 @@ export const ExamSectionLayout: React.FC<{ children: React.ReactNode }> = ({ chi
         header={chrome.header}
       >
         {children}
+        <ExamNewsLatest exam={section.examSlug} variant="exam" />
       </ExamPageShell>
     </ExamSectionShellContext.Provider>
   );

@@ -158,6 +158,11 @@ export const Footer: React.FC = () => {
               <li><Link to="/compare/tagmango-vs-testkart" className={styles.footerLink}>TagMango vs Testkart</Link></li>
               <li><Link to="/compare/graphy-vs-testkart" className={styles.footerLink}>Graphy vs Testkart</Link></li>
             </ul>
+            <h3 className={`${styles.columnTitle} ${styles.appTitle}`}>Exam Updates</h3>
+            <ul className={styles.linkList}>
+              <li><Link to="/exam-news" className={styles.footerLink}>Exam News</Link></li>
+              <li><Link to="/current-affairs" className={styles.footerLink}>Current Affairs</Link></li>
+            </ul>
           </div>
 
           <div className={styles.linksColumn}>

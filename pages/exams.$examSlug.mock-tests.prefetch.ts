@@ -3,6 +3,7 @@ import { fetchExamBySlugServer } from "../helpers/fetchExamBySlugServer";
 import { fetchTestsListServer } from "../helpers/fetchTestsListServer";
 import { fetchExamProductCountsServer } from "../helpers/fetchExamProductCountsServer";
 import { fetchExamContentServer } from "../helpers/fetchExamContentServer";
+import { prefetchExamPageNews } from "../helpers/examNewsLatestPrefetch";
 
 // This route, along with the sibling .courses/.study-notes/.bundles routes,
 // shares the ExamProductListingPage component and previously had no SSR
@@ -47,6 +48,7 @@ export const prefetch: PagePrefetchFn = async (ctx) => {
         queryKey: ["exam-content", examSlug, "mock_tests"],
         queryFn: () => fetchExamContentServer(examSlug, "mock_tests"),
       }),
+      prefetchExamPageNews(qc, examSlug),
     ]);
   } catch (error) {
     console.error("Error prefetching exam mock tests:", error);

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Helmet } from "react-helmet";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, ChevronLeft, ChevronRight, Newspaper, Search, X } from "lucide-react";
 import { examNewsPublicMeta, type ListingScope } from "../helpers/examNewsPublicMeta";
@@ -207,6 +208,9 @@ export const ExamNewsHubView: React.FC<ExamNewsHubViewProps> = ({ scope, page, i
         // A type listing with nothing in it yet is thin: kept crawlable but out of the index.
         noIndex={!!data && data.total === 0 && !!scope.type && !q}
       />
+      <Helmet>
+        <link rel="alternate" type="application/rss+xml" title="Testkart Exam News" href={examNewsPublicMeta.FEED_URL} />
+      </Helmet>
 
       <nav className={styles.crumbs} aria-label="Breadcrumb">
         <ol>

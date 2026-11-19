@@ -9,6 +9,7 @@ import { HomepageTeacherSpotlight } from "../components/HomepageTeacherSpotlight
 import { HomepageContentSection, TeacherProductCard, RatingStat, hasRating } from "../components/HomepageContentSection";
 import { JoinTestkart } from "../components/JoinTestkart";
 import { AppPromoBanner } from "../components/AppPromoBanner";
+import { ExamNewsLatest } from "../components/ExamNewsLatest";
 import type { HomepageTestItem, HomepageCourseItem, HomepageNoteItem } from "../endpoints/homepage/data_GET.schema";
 import { itemPriceProps } from "../helpers/homepageItemUtils";
 import { Placeholder } from "../helpers/placeholderImages";
@@ -109,6 +110,8 @@ const HomePage: React.FC = () => {
             courses={data?.featuredCourses ?? []}
             isLoading={isFetching}
           />
+
+          <ExamNewsLatest variant="home" />
 
           {/* Popular courses hidden for now: Featured courses covers it. homepage/data still returns popularCourses.
           <HomepageContentSection
