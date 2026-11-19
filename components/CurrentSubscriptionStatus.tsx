@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowDown, Loader2, RefreshCw } from "lucide-react";
+import { ArrowDown, Loader2, RefreshCw, AlertTriangle } from "lucide-react";
 import { Button } from "./Button";
 import { Skeleton } from "./Skeleton";
 import { useSubscriptionStatusQuery } from "../helpers/useTeacherSubscription";
@@ -19,6 +19,7 @@ interface CurrentSubscriptionStatusProps {
   isCancelling: boolean;
   onViewPlans: () => void;
   onRestartAutopay: () => void;
+  onPayNow: () => void;
   onCancel: () => void;
 }
 
@@ -82,6 +83,7 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
   isCancelling,
   onViewPlans,
   onRestartAutopay,
+  onPayNow,
   onCancel,
 }) => {
   const subscription = statusQuery.data;
@@ -155,7 +157,8 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
   }
 
   const period = (subscription?.planDurationDays ?? 0) > 31 ? "year" : "month";
-  const showRestart = isPaid && isActive && canRestartAutopay;
+  const showPayNow = isPaid && isActive && !!subscription?.renewalFailed;
+  const showRestart = isPaid && isActive && canRestartAutopay && !showPayNow;
   const showCancel = isPaid && isActive && willRenew;
 
   return (
@@ -177,6 +180,19 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
           </div>
 
           <p className={styles.description}>{description}</p>
+
+          {subscription?.renewalFailed && (
+            <div className={styles.failureBanner} role="alert">
+              <AlertTriangle size={16} aria-hidden="true" />
+              <div>
+                <p className={styles.failureBannerTitle}>Your last renewal payment failed</p>
+                <p className={styles.failureBannerText}>
+                  {subscription.lastFailureMessage ?? "The bank declined the automatic debit."} We'll keep retrying
+                  automatically over the next few days, or you can pay now to renew right away.
+                </p>
+              </div>
+            </div>
+          )}
 
           {isPaid && (
             <dl className={styles.facts}>
@@ -204,8 +220,22 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
             </dl>
           )}
 
-          {(hasHigherPlan || showRestart || showCancel) && (
+          {(hasHigherPlan || showRestart || showPayNow || showCancel) && (
             <div className={styles.actions}>
+              {showPayNow && (
+                <Button
+                  className={styles.primaryCta}
+                  onClick={onPayNow}
+                  disabled={isStartingPayment}
+                >
+                  {isStartingPayment ? (
+                    <Loader2 size={16} className={styles.spinner} aria-hidden />
+                  ) : (
+                    <RefreshCw size={16} aria-hidden />
+                  )}
+                  Pay now
+                </Button>
+              )}
               {showRestart && (
                 <Button
                   className={styles.primaryCta}
@@ -222,7 +252,7 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
               )}
               {hasHigherPlan && (
                 <Button
-                  className={showRestart ? styles.secondaryCta : styles.primaryCta}
+                  className={showRestart || showPayNow ? styles.secondaryCta : styles.primaryCta}
                   onClick={onViewPlans}
                 >
                   {isPaid ? "Upgrade plan" : "Compare plans"}

@@ -13,6 +13,12 @@ export type OutputType = Selectable<TeacherSubscriptions> & {
   planDurationDays: number;
   platformFeePercentage: number;
   hasAccountFeeOverride: boolean;
+  // True when this plan's renewal is overdue (past its end date, still
+  // auto-renewing) and the most recent renewal charge on file failed -
+  // e.g. the autopay mandate itself is still "active" at PayU but the
+  // bank keeps declining the actual debit (insufficient funds etc).
+  renewalFailed: boolean;
+  lastFailureMessage: string | null;
 };
 
 export type SubscriptionStatusDetails = OutputType | null;

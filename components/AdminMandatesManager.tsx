@@ -3,10 +3,12 @@ import { toast } from "sonner";
 import {
   useAdminMandatesQuery,
   useRetryMandateChargeMutation,
+  useSendMandateNoticeMutation,
   useRevokeMandateMutation,
   useOverrideMandateMutation,
   useUpdateMandateAdminMutation,
 } from "../helpers/useAdminMandates";
+import { noticeChargeRefusal, noticeLeadRefusal, noticeDebitDate } from "../helpers/renewalNoticeSchedule";
 import { MandateAdminRow, MandateStats } from "../endpoints/admin/mandates/list_GET.schema";
 import { Button } from "./Button";
 import { Badge } from "./Badge";
@@ -30,6 +32,7 @@ import {
   StickyNote,
   AlertCircle,
   FileText,
+  BellRing,
 } from "lucide-react";
 import { z } from "zod";
 import tableStyles from "./AdminSubscriptionPlansManager.module.css";
@@ -75,12 +78,14 @@ export const AdminMandatesManager: React.FC = () => {
   const [dueFilter, setDueFilter] = useState<DueFilter>("all");
 
   const [retryTarget, setRetryTarget] = useState<MandateAdminRow | null>(null);
+  const [noticeTarget, setNoticeTarget] = useState<MandateAdminRow | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<MandateAdminRow | null>(null);
   const [revokeReason, setRevokeReason] = useState("");
   const [overrideTarget, setOverrideTarget] = useState<MandateAdminRow | null>(null);
   const [adminTarget, setAdminTarget] = useState<MandateAdminRow | null>(null);
 
   const retryMutation = useRetryMandateChargeMutation();
+  const noticeMutation = useSendMandateNoticeMutation();
   const revokeMutation = useRevokeMandateMutation();
 
   const mandates = data?.mandates ?? [];
@@ -121,6 +126,20 @@ export const AdminMandatesManager: React.FC = () => {
           setRetryTarget(null);
         },
         onError: (err) => toast.error(err instanceof Error ? err.message : "Failed to charge mandate."),
+      }
+    );
+  };
+
+  const confirmSendNotice = () => {
+    if (!noticeTarget) return;
+    noticeMutation.mutate(
+      { subscriptionId: noticeTarget.subscriptionId },
+      {
+        onSuccess: (res) => {
+          toast.success(res.message);
+          setNoticeTarget(null);
+        },
+        onError: (err) => toast.error(err instanceof Error ? err.message : "Failed to send pre-debit notice."),
       }
     );
   };
@@ -264,6 +283,7 @@ export const AdminMandatesManager: React.FC = () => {
                         key={m.subscriptionId}
                         mandate={m}
                         onRetry={() => setRetryTarget(m)}
+                        onSendNotice={() => setNoticeTarget(m)}
                         onRevoke={() => {
                           setRevokeReason("");
                           setRevokeTarget(m);
@@ -286,13 +306,29 @@ export const AdminMandatesManager: React.FC = () => {
         title="Charge this mandate now?"
         description={
           retryTarget
-            ? `Immediately attempts to charge ₹${retryTarget.effectiveChargeAmount.toLocaleString("en-IN")} to ${retryTarget.teacherName}'s mandate via PayU, bypassing the usual pre-debit-notice wait.`
+            ? `Immediately attempts to charge ₹${retryTarget.effectiveChargeAmount.toLocaleString("en-IN")} to ${retryTarget.teacherName}'s mandate via PayU. PayU still requires a pre-debit notice to have been sent at least 48 hours earlier - this will fail if one hasn't been (use "Send notice" first).`
             : undefined
         }
         confirmLabel="Charge now"
         pendingLabel="Charging..."
         isPending={retryMutation.isPending}
         onConfirm={confirmRetry}
+      />
+
+      <ConsoleConfirmDialog
+        open={!!noticeTarget}
+        onOpenChange={(open) => !open && setNoticeTarget(null)}
+        icon={<BellRing size={20} />}
+        title="Send a pre-debit notice now?"
+        description={
+          noticeTarget
+            ? `Sends PayU a fresh pre-debit notice for ${noticeTarget.teacherName}'s mandate, naming ${noticeDebitDate(new Date())} as the debit date. This doesn't charge anything yet - PayU requires the notice to sit for 48 hours before a charge on it can succeed. Once that date arrives, use "Charge now".`
+            : undefined
+        }
+        confirmLabel="Send notice"
+        pendingLabel="Sending..."
+        isPending={noticeMutation.isPending}
+        onConfirm={confirmSendNotice}
       />
 
       <ConsoleConfirmDialog
@@ -333,12 +369,17 @@ export const AdminMandatesManager: React.FC = () => {
 const MandateRow: React.FC<{
   mandate: MandateAdminRow;
   onRetry: () => void;
+  onSendNotice: () => void;
   onRevoke: () => void;
   onOverride: () => void;
   onAdmin: () => void;
-}> = ({ mandate: m, onRetry, onRevoke, onOverride, onAdmin }) => {
+}> = ({ mandate: m, onRetry, onSendNotice, onRevoke, onOverride, onAdmin }) => {
   const isDiscounted = m.effectiveChargeAmount < m.planPrice;
-  const canRetry = m.mandateStatus === "active" && m.status === "active";
+  const isMandateLive = m.mandateStatus === "active" && m.status === "active";
+  // Whether a usable (sent 48h+ ago, not yet voided) pre-debit notice exists.
+  const noticeRefusal = noticeLeadRefusal(m.preDebitSentAt, new Date());
+  const canCharge = isMandateLive && !noticeRefusal;
+  const canSendNotice = isMandateLive && !!noticeRefusal;
   const canRevoke = m.mandateStatus === "active" || m.mandateStatus === "paused";
 
   return (
@@ -415,12 +456,39 @@ const MandateRow: React.FC<{
                 className={tableStyles.iconButton}
                 aria-label={`Charge ${m.teacherName}'s mandate now`}
                 onClick={onRetry}
-                disabled={!canRetry}
+                disabled={!canCharge}
               >
                 <Zap />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>{canRetry ? "Charge now" : "Mandate or subscription is not active"}</TooltipContent>
+            <TooltipContent>
+              {!isMandateLive
+                ? "Mandate or subscription is not active"
+                : canCharge
+                  ? "Charge now"
+                  : `Not yet - ${noticeRefusal}`}
+            </TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-md"
+                className={tableStyles.iconButton}
+                aria-label={`Send ${m.teacherName}'s mandate a pre-debit notice`}
+                onClick={onSendNotice}
+                disabled={!canSendNotice}
+              >
+                <BellRing />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              {!isMandateLive
+                ? "Mandate or subscription is not active"
+                : canSendNotice
+                  ? "Send pre-debit notice"
+                  : "A usable notice already exists"}
+            </TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>

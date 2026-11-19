@@ -6,10 +6,23 @@ import { TeacherListPagination } from "./TeacherListPagination";
 import { useSubscriptionHistoryQuery } from "../helpers/useTeacherSubscription";
 import styles from "./TeacherSubscriptionTransactionHistory.module.css";
 
+export interface OverdueChargeInfo {
+  amount: number;
+  planName: string;
+  dueDate: Date | string | null;
+  isPayingNow: boolean;
+  onPayNow: () => void;
+}
+
 export interface TransactionHistoryProps {
   historyQuery: ReturnType<typeof useSubscriptionHistoryQuery>;
   historyPage: number;
   onPageChange: (page: number) => void;
+  // A renewal that's overdue and whose last charge attempt failed - shown as
+  // a synthetic "pending" row at the top of the table with its own pay-now
+  // action, since it isn't a real subscriptionTransactions row the teacher
+  // can act on (the failed attempts are, but this is the amount still due).
+  overdueCharge?: OverdueChargeInfo | null;
 }
 
 const formatDate = (value: Date | string | null | undefined) =>
@@ -35,6 +48,7 @@ export const TeacherSubscriptionTransactionHistory: React.FC<TransactionHistoryP
   historyQuery,
   historyPage,
   onPageChange,
+  overdueCharge,
 }) => {
   const { data, isPending, isError, refetch } = historyQuery;
   const totalPages = data ? Math.max(1, Math.ceil(data.totalCount / data.limit)) : 1;
@@ -42,6 +56,7 @@ export const TeacherSubscriptionTransactionHistory: React.FC<TransactionHistoryP
   const transactions = data?.transactions.filter(
     (tx) => tx.status === "completed" || tx.status === "pending",
   );
+  const hasAnyRows = !!overdueCharge || (transactions && transactions.length > 0);
 
   return (
     <section className={styles.historySection} aria-labelledby="billing-history-title">
@@ -67,7 +82,7 @@ export const TeacherSubscriptionTransactionHistory: React.FC<TransactionHistoryP
           </div>
         )}
 
-        {transactions && transactions.length === 0 && (
+        {!isPending && transactions && !hasAnyRows && (
           <div className={styles.emptyState}>
             <span className={styles.emptyIcon} aria-hidden>
               <ReceiptText size={22} />
@@ -77,7 +92,7 @@ export const TeacherSubscriptionTransactionHistory: React.FC<TransactionHistoryP
           </div>
         )}
 
-        {transactions && transactions.length > 0 && (
+        {!isPending && transactions && hasAnyRows && (
           <>
             <table className={styles.table}>
               <thead>
@@ -92,6 +107,21 @@ export const TeacherSubscriptionTransactionHistory: React.FC<TransactionHistoryP
                 </tr>
               </thead>
               <tbody>
+                {overdueCharge && (
+                  <tr className={styles.dueRow}>
+                    <td className={styles.dateCell}>{formatDate(overdueCharge.dueDate)}</td>
+                    <td className={styles.planCell}>{overdueCharge.planName}</td>
+                    <td className={`${styles.numCol} ${styles.amountCell}`}>₹{formatInr(overdueCharge.amount)}</td>
+                    <td>
+                      <span className={`${styles.status} ${styles.due}`}>Pending</span>
+                    </td>
+                    <td>
+                      <Button size="sm" className={styles.payNowBtn} onClick={overdueCharge.onPayNow} disabled={overdueCharge.isPayingNow}>
+                        {overdueCharge.isPayingNow ? "Redirecting..." : "Pay now"}
+                      </Button>
+                    </td>
+                  </tr>
+                )}
                 {transactions.map((tx) => (
                   <tr key={tx.id}>
                     <td className={styles.dateCell}>{formatDate(tx.transactionDate)}</td>
@@ -111,6 +141,25 @@ export const TeacherSubscriptionTransactionHistory: React.FC<TransactionHistoryP
             </table>
 
             <ul className={styles.mobileList}>
+              {overdueCharge && (
+                <li className={`${styles.mobileItem} ${styles.dueRow}`}>
+                  <div className={styles.mobileMain}>
+                    <span className={styles.planCell}>{overdueCharge.planName}</span>
+                    <span className={styles.mobileMeta}>{formatDate(overdueCharge.dueDate)}</span>
+                  </div>
+                  <div className={styles.mobileSide}>
+                    <span className={styles.amountCell}>₹{formatInr(overdueCharge.amount)}</span>
+                    <Button
+                      size="sm"
+                      className={styles.payNowBtn}
+                      onClick={overdueCharge.onPayNow}
+                      disabled={overdueCharge.isPayingNow}
+                    >
+                      {overdueCharge.isPayingNow ? "Redirecting..." : "Pay now"}
+                    </Button>
+                  </div>
+                </li>
+              )}
               {transactions.map((tx) => (
                 <li key={tx.id} className={styles.mobileItem}>
                   <div className={styles.mobileMain}>

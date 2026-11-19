@@ -366,6 +366,12 @@ const SubscriptionPage: React.FC = () => {
     });
   };
 
+  // Same checkout as "Restart autopay" - a failed renewal charge doesn't
+  // revoke the PayU mandate, so this just runs the normal plan checkout
+  // again to clear it and push the subscription's end date forward now,
+  // instead of waiting on the automatic retry cycle.
+  const handlePayNow = handleRestartAutopay;
+
   return (
     <>
       <Helmet>
@@ -388,6 +394,7 @@ const SubscriptionPage: React.FC = () => {
           isCancelling={cancelMutation.isPending}
           onViewPlans={scrollToPlans}
           onRestartAutopay={handleRestartAutopay}
+          onPayNow={handlePayNow}
           onCancel={() => setConfirmCancelOpen(true)}
         />
 
@@ -410,6 +417,17 @@ const SubscriptionPage: React.FC = () => {
           historyQuery={historyQuery}
           historyPage={historyPage}
           onPageChange={setHistoryPage}
+          overdueCharge={
+            currentSub?.renewalFailed
+              ? {
+                  amount: currentSub.planPrice,
+                  planName: currentSub.planName,
+                  dueDate: currentSub.endDate,
+                  isPayingNow: isInitiatingPayment,
+                  onPayNow: handlePayNow,
+                }
+              : null
+          }
         />
       </div>
 

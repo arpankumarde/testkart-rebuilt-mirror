@@ -65,11 +65,35 @@ export async function handle(request: Request): Promise<Response> {
           ? Number(subscription.platformFeeOverride)
           : Number(subscription.planPlatformFeePercentage);
 
+    // A renewal is "failed" from the teacher's point of view once this plan's
+    // own period has run out, it's still trying to auto-renew, and the most
+    // recent charge attempt against it didn't go through - regardless of
+    // whether the mandate itself still shows "active" at PayU (a bounced
+    // debit doesn't revoke the mandate, it just fails that one charge).
+    const isOverdue = !!subscription.endDate && new Date(subscription.endDate) < new Date();
+    let renewalFailed = false;
+    let lastFailureMessage: string | null = null;
+    if (isOverdue && subscription.autoRenew && Number(subscription.planPrice) > 0) {
+      const lastTxn = await db
+        .selectFrom("subscriptionTransactions")
+        .select(["status", "paymentErrorMessage", "notes"])
+        .where("subscriptionId", "=", subscription.id)
+        .orderBy("transactionDate", "desc")
+        .limit(1)
+        .executeTakeFirst();
+      if (lastTxn && lastTxn.status === "failed") {
+        renewalFailed = true;
+        lastFailureMessage = lastTxn.paymentErrorMessage || lastTxn.notes || null;
+      }
+    }
+
     const output: OutputType = {
       ...subscription,
       planPrice: Number(subscription.planPrice),
       platformFeePercentage: effectivePlatformFeePercentage,
       hasAccountFeeOverride: accountFeeOverride !== null,
+      renewalFailed,
+      lastFailureMessage,
     };
 
     return new Response(superjson.stringify(output));
