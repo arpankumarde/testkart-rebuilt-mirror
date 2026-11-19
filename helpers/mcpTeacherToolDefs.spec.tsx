@@ -1,16 +1,19 @@
 // mcpTeacherToolDefs pulls in the teacher endpoints, which refuse to load without a JWT secret, so
 // the module is imported once a placeholder secret is set.
 type TeacherToolDefsModule = typeof import("./mcpTeacherToolDefs");
+type TeacherActionsModule = typeof import("./mcpTeacherActions");
 
 const HINTS = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"] as const;
 const GENERIC_TOOLS = ["teacher_actions", "teacher_action_schema", "teacher_read", "teacher_write"];
 
 describe("teacher MCP tool definitions", () => {
   let defs: TeacherToolDefsModule;
+  let actions: TeacherActionsModule;
 
   beforeAll(async () => {
     process.env.JWT_SECRET = process.env.JWT_SECRET || "spec-only-secret";
     defs = await import("./mcpTeacherToolDefs");
+    actions = await import("./mcpTeacherActions");
   });
 
   const tools = () => defs.buildTeacherToolDefinitions();
@@ -90,6 +93,35 @@ describe("teacher MCP tool definitions", () => {
     expect(defs.TEACHER_SERVER_INSTRUCTIONS).not.toContain("teacher_bank_details");
   });
 
+  it("asks for no credentials, payment, tax or government ID fields", () => {
+    const sensitiveField =
+      /"(password|temppassword|otp|pan|pannumber|pancard|panimage|aadhaar\w*|gstin|ifsc|accountnumber|upiid|vpa|cardnumber|cvv)"\s*:/i;
+    for (const definition of tools()) {
+      expect(sensitiveField.test(JSON.stringify(definition.inputSchema))).withContext(definition.name).toBe(false);
+    }
+    expect(defs.teacherActionForTool("teacher_subscription_wallet_subscribe")).toBeNull();
+    expect(actions.BLOCKED_ACTIONS["subscription/wallet-subscribe"]).toBeDefined();
+  });
+
+  it("strips credentials, payment, identity and contact fields from results", () => {
+    const joinedAt = new Date("2026-11-01T00:00:00Z");
+    const redacted = actions.redactSensitive({
+      newUserCreated: true,
+      temporaryPassword: "TKABC123",
+      payuData: { key: "k", hash: "h" },
+      user: { name: "Asha", phoneNumber: "9876543210", email: "a@example.com", maskedPhone: "98******10" },
+      students: [{ student_name: "Ravi", student_email: "r@example.com", student_mobile: "9123456780", joinedAt }],
+      transactions: [{ amount: 499, clientIp: "1.2.3.4", clientUserAgent: "UA", panNumber: "ABCDE1234F", ifsc: "X" }],
+    }) as Record<string, any>;
+    expect(redacted).toEqual({
+      newUserCreated: true,
+      user: { name: "Asha", maskedPhone: "98******10" },
+      students: [{ student_name: "Ravi", joinedAt }],
+      transactions: [{ amount: 499 }],
+    });
+    expect(redacted.students[0].joinedAt instanceof Date).toBe(true);
+  });
+
   it("marks marketplace and public profile writes as open world", () => {
     for (const name of [
       "teacher_bundles_create",
@@ -108,7 +140,6 @@ describe("teacher MCP tool definitions", () => {
 
   it("refers to other tools by tool name, not action path", () => {
     expect(tool("teacher_questions_generate_ai").description).toContain("teacher_questions_accept_ai");
-    expect(tool("teacher_subscription_subscribe").description).toContain("teacher_subscription_wallet_subscribe");
     for (const definition of tools()) {
       expect(/(?<![\w/-])[a-z-]+\/[a-z-]+(?![\w/-])/.test(definition.description))
         .withContext(definition.name)

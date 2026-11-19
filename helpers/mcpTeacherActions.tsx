@@ -233,8 +233,6 @@ import { handle as subjectSectionsUpdate } from "../endpoints/teacher/subject-se
 import * as subjectSectionsUpdateSchema from "../endpoints/teacher/subject-sections/update_POST.schema";
 import { handle as subscriptionSubscribe } from "../endpoints/teacher/subscription/subscribe_POST";
 import * as subscriptionSubscribeSchema from "../endpoints/teacher/subscription/subscribe_POST.schema";
-import { handle as subscriptionWalletSubscribe } from "../endpoints/teacher/subscription/wallet-subscribe_POST";
-import * as subscriptionWalletSubscribeSchema from "../endpoints/teacher/subscription/wallet-subscribe_POST.schema";
 import { handle as supportThreadCreate } from "../endpoints/teacher/support/thread/create_POST";
 import * as supportThreadCreateSchema from "../endpoints/teacher/support/thread/create_POST.schema";
 import { handle as supportThreadReply } from "../endpoints/teacher/support/thread/reply_POST";
@@ -360,7 +358,7 @@ const ACTIONS: Record<string, TeacherAction> = {
   "questions/list": read(questionsList, questionsListSchema, "Questions in one test item (testItemId)."),
   "reviews/latest": read(reviewsLatest, reviewsLatestSchema, "Latest student reviews of your content."),
   "sponsor-student/list": read(sponsorStudentList, sponsorStudentListSchema, "Students you have sponsored into your content."),
-  "students/list": read(studentsList, studentsListSchema, "Students enrolled in your content."),
+  "students/list": read(studentsList, studentsListSchema, "Students enrolled in your content, by name. Contact details are not returned."),
   "subject-sections/list": read(subjectSectionsList, subjectSectionsListSchema, "Sections inside a test subject."),
   "subscription/history": read(subscriptionHistory, subscriptionHistorySchema, "Your subscription payment history."),
   "subscription/mandate/status": read(subscriptionMandateStatus, subscriptionMandateStatusSchema, "Status of your autopay mandate."),
@@ -369,7 +367,7 @@ const ACTIONS: Record<string, TeacherAction> = {
   "subscription/status": read(subscriptionStatus, subscriptionStatusSchema, "Your current subscription."),
   "support/thread/messages": read(supportThreadMessages, supportThreadMessagesSchema, "Messages in one support thread."),
   "support/threads": read(supportThreads, supportThreadsSchema, "Your support threads with the Testkart team."),
-  "team/list": read(teamList, teamListSchema, "Your team members."),
+  "team/list": read(teamList, teamListSchema, "Your team members, by name and role. Phone numbers are not returned."),
   "test-item-subjects/list": read(testItemSubjectsList, testItemSubjectsListSchema, "Subjects inside a test item."),
   "test-items/list": read(testItemsList, testItemsListSchema, "Test items (the individual papers) inside a test series."),
   "tests/list": read(testsList, testsListSchema, "Your test series."),
@@ -440,14 +438,13 @@ const ACTIONS: Record<string, TeacherAction> = {
   "questions/generate-ai": write(questionsGenerateAi, questionsGenerateAiSchema, "AI: draft up to 20 questions for a subject. Saves nothing - pass the drafts the teacher keeps to questions/accept-ai.", { plainJson: true }),
   "questions/reorder": write(questionsReorder, questionsReorderSchema, "Reorder questions."),
   "questions/update": write(questionsUpdate, questionsUpdateSchema, "Update a question."),
-  "sponsor-student/check": write(sponsorStudentCheck, sponsorStudentCheckSchema, "Look up a student before sponsoring them into your content. Changes nothing."),
-  "sponsor-student/enroll": write(sponsorStudentEnroll, sponsorStudentEnrollSchema, "Sponsor a student into your content. Free for the teacher: no platform fee is charged and paymentMethod is ignored. Can create the student's account.", CONFIRM),
+  "sponsor-student/check": write(sponsorStudentCheck, sponsorStudentCheckSchema, "Look up a student before sponsoring them into your content. Changes nothing. Returns the account status and name, not contact details."),
+  "sponsor-student/enroll": write(sponsorStudentEnroll, sponsorStudentEnrollSchema, "Sponsor a student into your content. Free for the teacher: no platform fee is charged and paymentMethod is ignored. Can create the student's account; a new student's sign-in details are sent to their phone by SMS and are never returned here.", CONFIRM),
   "subject-sections/create": write(subjectSectionsCreate, subjectSectionsCreateSchema, "Add a section to a test subject."),
   "subject-sections/delete": write(subjectSectionsDelete, subjectSectionsDeleteSchema, "Delete a test subject section.", CONFIRM),
   "subject-sections/reorder": write(subjectSectionsReorder, subjectSectionsReorderSchema, "Reorder sections in a test subject."),
   "subject-sections/update": write(subjectSectionsUpdate, subjectSectionsUpdateSchema, "Update a test subject section."),
-  "subscription/subscribe": write(subscriptionSubscribe, subscriptionSubscribeSchema, "Switch to a free plan. Paid plans are bought with subscription/wallet-subscribe.", CONFIRM),
-  "subscription/wallet-subscribe": write(subscriptionWalletSubscribe, subscriptionWalletSubscribeSchema, "Renew your current paid plan (planId) using your wallet balance, with any remainder paid online. When the wallet does not cover it, the result is payment_required with PayU payment data the teacher completes in a browser on testkart.in; the connector collects no card, UPI or bank payment. Buying a new or different plan is refused.", CONFIRM),
+  "subscription/subscribe": write(subscriptionSubscribe, subscriptionSubscribeSchema, "Switch to a free plan. Paid plans are bought and renewed on the Testkart website.", CONFIRM),
   "support/attachments/upload": write(supportAttachmentsUpload, supportAttachmentsUploadSchema, "Upload one file (base64, 4 MB at most: images, PDF, Word, Excel, PowerPoint, CSV or text) to attach to a support message. Pass the returned objects, up to 5, as attachments on support/thread/create or support/thread/reply."),
   "support/thread/create": write(supportThreadCreate, supportThreadCreateSchema, "Open a support thread with the Testkart team."),
   "support/thread/reply": write(supportThreadReply, supportThreadReplySchema, "Reply in a support thread."),
@@ -483,6 +480,8 @@ export const BLOCKED_ACTIONS: Readonly<Record<string, string>> = {
     "Bank account, UPI and PAN details are sensitive, so they are only viewed on the Testkart website.",
   "bank-details/add":
     "Bank account, UPI and PAN details are sensitive, so they are only saved or changed on the Testkart website.",
+  "subscription/wallet-subscribe":
+    "Buying or renewing a paid plan involves payment details, so it is only done on the Testkart website.",
   "subscription/cancel":
     "Cancelling a subscription is only available on the Testkart website.",
   "subscription/mandate/cancel":
@@ -792,7 +791,6 @@ export async function describeTeacherAccount(access: TeacherAccess) {
       id: session.user.id,
       displayName: session.user.displayName,
       email: session.user.email,
-      mobileNumber: session.user.mobileNumber ?? null,
     },
     publicProfile: {
       displayName: profile?.displayName ?? null,
@@ -806,8 +804,40 @@ export async function describeTeacherAccount(access: TeacherAccess) {
 }
 
 /**
+ * Keys never returned through the connector, compared lower-cased without _ and -: credentials and
+ * payment secrets, bank, tax and identity details, contact details of students and team members,
+ * and device or network data.
+ */
+const REDACTED_KEYS = new Set([
+  "password", "temppassword", "temporarypassword", "passwordhash", "otp", "secret", "salt", "hash",
+  "token", "accesstoken", "refreshtoken", "sessiontoken", "merchantkey", "merchantsalt", "payudata",
+  "pan", "pannumber", "pancard", "panimage", "panimageurl", "panimagekey", "aadhaar", "aadhaarnumber",
+  "gstin", "gstnumber", "bankdetails", "bankaccount", "bankaccountnumber", "accountnumber",
+  "accountholdername", "bankname", "branchname", "ifsc", "ifsccode", "upi", "upiid", "vpa",
+  "email", "useremail", "studentemail", "mobile", "mobilenumber", "usermobile", "studentmobile",
+  "phone", "phonenumber", "userphone", "studentphone", "invitedphone",
+  "ipaddress", "useragent",
+]);
+const REDACTED_PREFIX =
+  /^(kyc|client(ip|useragent|browser|device|os|screen|referrer|source|appversion|inheritedfrom))/;
+
+/** Copies a tool result without the REDACTED_KEYS fields, at any depth. */
+export function redactSensitive(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(redactSensitive);
+  if (!value || typeof value !== "object" || Object.getPrototypeOf(value) !== Object.prototype) return value;
+  const kept: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) {
+    const normalized = key.toLowerCase().replace(/[_-]/g, "");
+    if (REDACTED_KEYS.has(normalized) || REDACTED_PREFIX.test(normalized)) continue;
+    kept[key] = redactSensitive(item);
+  }
+  return kept;
+}
+
+/**
  * Runs one action for its per-action tool. A read's arguments are its query parameters and a
- * write's are its body; confirm is the connector's own flag and is never forwarded.
+ * write's are its body; confirm is the connector's own flag and is never forwarded. A sponsored
+ * student's new sign-in details always go to them by SMS, since the result withholds them.
  */
 export async function callTeacherAction(
   access: TeacherAccess,
@@ -826,5 +856,6 @@ export async function callTeacherAction(
     }
     input = rest;
   }
-  return execute(definition, action, input, await connectionHeaders(access));
+  if (action === "sponsor-student/enroll") input = { ...input, sendCredentials: true };
+  return redactSensitive(await execute(definition, action, input, await connectionHeaders(access)));
 }
