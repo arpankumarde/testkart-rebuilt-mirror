@@ -25,7 +25,8 @@ type Executor = Kysely<DB> | Transaction<DB>;
 /*
  * Visibility changes for one teacher item (rules in helpers/contentVisibility).
  *
- * - A draft just records the choice; the publish endpoint reads it.
+ * - A draft just records the choice; the publish endpoint reads it. An
+ *   unlisted draft goes live at once when published, a public one is reviewed.
  * - Public to unlisted takes effect at once and withdraws any waiting review.
  *   An item a published public bundle holds must leave that bundle first,
  *   since the bundle page would keep listing it.
@@ -197,8 +198,8 @@ export async function changeContentVisibility(input: {
       : state.live
         ? `${Noun} is now unlisted. It no longer shows in search, listings or your profile, and its link still works.`
         : pending
-          ? `${Noun} was taken out of review and is now unlisted. Publish it again to send it for review.`
-          : `${Noun} is set to unlisted. When you publish it, our team reviews it first, then it opens for anyone with the link.`;
+          ? `${Noun} was taken out of review and is now unlisted. Publish it to put it live at once for anyone with the link.`
+          : `${Noun} is set to unlisted. Publishing puts it live at once for anyone with the link, with no review needed.`;
     return {
       visibility: "unlisted",
       inReview: false,

@@ -6,6 +6,7 @@ import { sendPreDebitNotification } from "../../../helpers/payuSIApi";
 import { effectiveRenewalAmount } from "../../../helpers/subscriptionPromoCodes";
 import { noticeDebitDate, noticeLeadRefusal } from "../../../helpers/renewalNoticeSchedule";
 import { refreshMandateBeforeRenewal } from "../../../helpers/teacherMandate";
+import { debitMonthRefusal, mandateDebitMonth } from "../../../helpers/mandateDebitMonths";
 
 /**
  * Admin-triggered equivalent of subscriptionRenew's Phase 1 (send pre-debit
@@ -37,6 +38,9 @@ export async function handle(request: Request) {
         "teacherSubscriptions.preDebitSentAt",
         "teacherSubscriptions.promoDuration",
         "teacherSubscriptions.promoDiscountAmount",
+        "teacherSubscriptions.mandateFrequency",
+        "teacherSubscriptions.mandateStartDate",
+        "teacherSubscriptions.lastChargeDate",
         "subscriptionPlans.price",
       ])
       .executeTakeFirst();
@@ -50,8 +54,16 @@ export async function handle(request: Request) {
     if (subscription.status !== "active") {
       throw new Error("The subscription itself is not active.");
     }
-    // A notice already sent and still within its 48h-to-void window doesn't need another.
-    if (!noticeLeadRefusal(subscription.preDebitSentAt, new Date())) {
+    const month = await mandateDebitMonth(db, subscription);
+
+    // A notice already sent and still within its 48h-to-void window doesn't need
+    // another - UNLESS it named a debit day inside a mandate month that's already
+    // used (e.g. by the sign-up charge or an earlier renewal). PayU will never
+    // honour that day, so it isn't actually "usable" even though it's past its
+    // lead time; let a fresh notice through so it can target a valid day instead.
+    const existingNoticeStale =
+      !!subscription.preDebitSentAt && !!debitMonthRefusal(month, noticeDebitDate(subscription.preDebitSentAt));
+    if (!existingNoticeStale && !noticeLeadRefusal(subscription.preDebitSentAt, new Date())) {
       throw new Error(
         "A usable pre-debit notice already exists for this mandate. Use \"Charge now\" instead."
       );
@@ -69,6 +81,10 @@ export async function handle(request: Request) {
 
     const sentAt = new Date();
     const debitDate = noticeDebitDate(sentAt);
+    const monthRefusal = debitMonthRefusal(month, debitDate);
+    if (monthRefusal) {
+      throw new Error(`${monthRefusal} The daily run sends the notice 3 days before.`);
+    }
     const chargeAmount = effectiveRenewalAmount(subscription);
 
     const result = await sendPreDebitNotification({

@@ -11,7 +11,14 @@ export type OutputType = Selectable<TeacherSubscriptions> & {
   planName: string;
   planPrice: number;
   planDurationDays: number;
+  // The fee percentage actually applied to this teacher's sales right now -
+  // matches getTeacherPlatformFee exactly, including falling back to the
+  // standard rate once the plan is overdue (see renewalFailed below).
   platformFeePercentage: number;
+  // What this plan's own listed rate is, regardless of whether it's
+  // currently being honored - used to show "you're paying more than your
+  // plan's rate" while a renewal is overdue.
+  planPlatformFeePercentage: number;
   hasAccountFeeOverride: boolean;
   // True when this plan's renewal is overdue (past its end date, still
   // auto-renewing) and the most recent renewal charge on file failed -

@@ -2,6 +2,7 @@ import { db } from "./db";
 import { sendEmail } from "./sendEmail";
 import { withStudentAppPromo } from "./emailBaseTemplate";
 import { renderStudentTemplateEmail } from "./studentTemplateEmails";
+import { renderConsoleTemplateEmail } from "./consoleTemplateEmails";
 
 export const ADMIN_EMAIL = "teamtestkart@gmail.com";
 
@@ -19,12 +20,15 @@ const STUDENT_TEMPLATE_KEYS = new Set([
 ]);
 
 /**
- * Sends a templated email. Student emails come from code; everything else is
- * read from the `emailTemplates` table, where admins can edit it.
+ * Sends a templated email. The copy comes from code: the student version in
+ * helpers/studentTemplateEmails, the teacher/admin version in
+ * helpers/consoleTemplateEmails. Only a key with no code version on the side it
+ * is going to falls back to the `emailTemplates` table, where admins can edit
+ * it - the masterclass mails are the ones left.
  *
  * @param templateKey - The unique key of the template
  * @param to - The recipient email address(es)
- * @param placeholders - A record of placeholders to replace in the subject and content (e.g. { name: 'John' } replaces {{name}})
+ * @param placeholders - Values for the {{placeholders}} in the template
  * @param options.studentAppPromo - Marks the recipient as a student. Defaults to true for
  *   student-only templates; pass it for templates shared by students and teachers, so a
  *   student gets the student version when one exists.
@@ -39,12 +43,13 @@ export async function sendTemplateEmail(
   try {
     const forStudent = options.studentAppPromo ?? STUDENT_TEMPLATE_KEYS.has(templateKey);
 
-    if (forStudent) {
-      const rendered = renderStudentTemplateEmail(templateKey, placeholders);
-      if (rendered) {
-        const result = await sendEmail({ to, ...rendered });
-        return { success: result.success };
-      }
+    const rendered = forStudent
+      ? renderStudentTemplateEmail(templateKey, placeholders)
+      : renderConsoleTemplateEmail(templateKey, placeholders);
+
+    if (rendered) {
+      const result = await sendEmail({ to, ...rendered });
+      return { success: result.success };
     }
 
     const template = await db

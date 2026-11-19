@@ -3,6 +3,7 @@ import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { OutputType } from "./status_GET.schema";
 import superjson from "superjson";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
+import { DEFAULT_TEACHER_PLATFORM_FEE } from "../../../helpers/teacherPlatformFeeDefault";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -55,22 +56,31 @@ export async function handle(request: Request): Promise<Response> {
       .executeTakeFirst();
     const accountFeeOverride = account?.platformFeeOverride ?? null;
 
-    // Same order as getTeacherPlatformFee: a standing account rate on users,
-    // then an admin-granted trial fee on teacherSubscriptions.platformFeeOverride,
-    // then the plan's own fee.
-    const effectivePlatformFeePercentage =
-      accountFeeOverride !== null
-        ? Number(accountFeeOverride)
-        : subscription.platformFeeOverride !== null && subscription.platformFeeOverride !== undefined
-          ? Number(subscription.platformFeeOverride)
-          : Number(subscription.planPlatformFeePercentage);
-
     // A renewal is "failed" from the teacher's point of view once this plan's
     // own period has run out, it's still trying to auto-renew, and the most
     // recent charge attempt against it didn't go through - regardless of
     // whether the mandate itself still shows "active" at PayU (a bounced
     // debit doesn't revoke the mandate, it just fails that one charge).
     const isOverdue = !!subscription.endDate && new Date(subscription.endDate) < new Date();
+
+    // Same order - and same endDate-must-still-be-in-the-future rule - as
+    // getTeacherPlatformFee, which is what actually gets charged on real
+    // sales: a standing account rate on teachers.platformFeeOverride, then an
+    // admin-granted per-cycle override, then the plan's own fee, but ONLY
+    // while this period hasn't run out. Once overdue, real sales already
+    // fall back to DEFAULT_TEACHER_PLATFORM_FEE regardless of what plan the
+    // lapsed subscription row still says - this has to match that exactly,
+    // or the billing page would quote a rate the teacher isn't actually
+    // getting.
+    const effectivePlatformFeePercentage =
+      accountFeeOverride !== null
+        ? Number(accountFeeOverride)
+        : isOverdue
+          ? DEFAULT_TEACHER_PLATFORM_FEE
+          : subscription.platformFeeOverride !== null && subscription.platformFeeOverride !== undefined
+            ? Number(subscription.platformFeeOverride)
+            : Number(subscription.planPlatformFeePercentage);
+
     let renewalFailed = false;
     let lastFailureMessage: string | null = null;
     if (isOverdue && subscription.autoRenew && Number(subscription.planPrice) > 0) {
@@ -91,6 +101,7 @@ export async function handle(request: Request): Promise<Response> {
       ...subscription,
       planPrice: Number(subscription.planPrice),
       platformFeePercentage: effectivePlatformFeePercentage,
+      planPlatformFeePercentage: Number(subscription.planPlatformFeePercentage),
       hasAccountFeeOverride: accountFeeOverride !== null,
       renewalFailed,
       lastFailureMessage,

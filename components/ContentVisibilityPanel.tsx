@@ -27,7 +27,8 @@ interface ContentVisibilityPanelProps {
 /*
  * Public / unlisted control for a saved teacher item, placed at its publish
  * step rather than in the creation form; new items start public. A draft
- * switches at once. A live item asks first, since going unlisted takes it off
+ * switches at once, and an unlisted draft goes live without review when
+ * published. A live item asks first, since going unlisted takes it off
  * every listing and going public needs review. While a request to go public
  * waits, Public is locked and the panel says where the request stands; a
  * rejected request shows the reason and can be sent again. Visibility is the
@@ -97,9 +98,7 @@ const ContentVisibilityPanelBody: React.FC<ContentVisibilityPanelProps> = ({
       ? "Pending review. Once our team approves it, it opens for anyone with the link."
       : "Pending review. It goes live and is listed once our team approves it.";
   } else if (unlisted) {
-    note = switchesAtOnce
-      ? "Draft. Publishing puts it live at once for anyone with the link."
-      : "Draft. Publishing sends it for review; once approved it opens for anyone with the link.";
+    note = "Draft. Publishing puts it live at once for anyone with the link, with no review needed.";
   } else {
     note = switchesAtOnce
       ? "Draft. Publishing puts it live and lists it publicly."

@@ -1,0 +1,397 @@
+.sheet {
+  max-width: 34rem;
+  background-color: var(--surface);
+  color: var(--foreground);
+}
+
+.header {
+  gap: var(--spacing-1);
+  padding: 1.25rem var(--spacing-12) var(--spacing-4) 1.25rem;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+.title {
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  overflow-wrap: anywhere;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4) 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.section:last-child {
+  border-bottom: none;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.muted {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.heldTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.planLine {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.planName {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.planPrice {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--spacing-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.strike {
+  font-weight: 400;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.bar {
+  position: relative;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background-color: var(--muted);
+  overflow: hidden;
+}
+
+.barFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--radius-full);
+  background-color: var(--secondary);
+}
+
+.cycleDates {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.cycleDates span:nth-child(2) {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: var(--spacing-3);
+  margin: 0;
+}
+
+.facts dt {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+
+.stepCurrent {
+  border-color: color-mix(in srgb, var(--secondary) 55%, var(--border));
+  background-color: color-mix(in srgb, var(--secondary) 6%, var(--surface));
+}
+
+.stepMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-full);
+  background-color: var(--muted);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.stepDone .stepMark {
+  background-color: color-mix(in srgb, var(--success) 20%, var(--surface));
+  color: var(--success-text);
+}
+
+.stepCurrent .stepMark {
+  background-color: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.stepBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-1);
+  min-width: 0;
+}
+
+.stepTitle {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.stepHint {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.stepButton {
+  margin-top: var(--spacing-1);
+  gap: var(--spacing-1);
+}
+
+.paymentList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 5.5rem;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.payment:last-child {
+  border-bottom: none;
+}
+
+.paymentMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.paymentDate {
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.paymentPlan,
+.paymentError {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paymentError {
+  color: var(--error-text);
+}
+
+.paymentAmount {
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.paymentStatus {
+  justify-self: end;
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pay_completed {
+  background-color: color-mix(in srgb, var(--success) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--success) 35%, var(--surface));
+  color: var(--success-text);
+}
+
+.pay_failed {
+  background-color: color-mix(in srgb, var(--error) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--error) 35%, var(--surface));
+  color: var(--error-text);
+}
+
+.pay_pending {
+  background-color: color-mix(in srgb, var(--info) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--info) 35%, var(--surface));
+  color: var(--info-text);
+}
+
+.periods {
+  font-size: 0.875rem;
+}
+
+.periods summary {
+  cursor: pointer;
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.periods ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: var(--spacing-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.periods li {
+  display: flex;
+  flex-direction: column;
+}
+
+.periods li .muted {
+  font-size: 0.75rem;
+}
+
+.settingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+}
+
+.settingText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.settingLabel {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.settingValue {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.editBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--muted);
+}
+
+.editLabel {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.amountInput {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  color: var(--muted-foreground);
+}
+
+.fieldError {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--error-text);
+}
+
+.editActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.dangerRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  padding-top: var(--spacing-3);
+  border-top: 1px solid var(--border);
+}
+
+.dangerButton {
+  color: var(--error-text);
+  border-color: color-mix(in srgb, var(--error) 40%, var(--border));
+}
+
+.dangerButton:hover {
+  background-color: color-mix(in srgb, var(--error) 10%, var(--surface));
+  color: var(--error-text);
+}

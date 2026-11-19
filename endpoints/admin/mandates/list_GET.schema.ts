@@ -34,6 +34,10 @@ export type MandateAdminRow = {
   lastTransactionStatus: string | null;
   lastTransactionDate: Date | null;
   lastTransactionError: string | null;
+  /** First IST day (yyyy-mm-dd) the mandate's monthly debit window next opens, or null when the monthly-one-debit rule doesn't apply. */
+  nextOpenDebitDay: string | null;
+  /** Whether the current mandate month was used up by a failed (bank-reached) charge rather than a successful one. */
+  monthUsedByFailure: boolean;
 };
 
 export type MandatePlanBreakdownItem = {

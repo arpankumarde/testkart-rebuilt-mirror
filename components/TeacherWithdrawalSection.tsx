@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Skeleton } from "./Skeleton";
 import { ConsoleFilterNotice } from "./ConsoleFilterNotice";
 import { WithdrawalCancelDialog } from "./WithdrawalCancelDialog";
+import { TeacherListPagination } from "./TeacherListPagination";
 import { useCancelTeacherWithdrawal, useTeacherWithdrawals } from "../helpers/useTeacherWithdrawalQuery";
 import { useListUrlParams } from "../helpers/useListUrlParams";
 import { useRefetchOnLinkArrival } from "../helpers/useRefetchOnLinkArrival";
@@ -13,6 +14,7 @@ import styles from "./TeacherWithdrawalSection.module.css";
 
 const LIST_FILTERS = ["pending-withdrawals"] as const;
 type ListFilter = (typeof LIST_FILTERS)[number];
+const ITEMS_PER_PAGE = 10;
 
 const rupees = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -24,6 +26,10 @@ const rupees = new Intl.NumberFormat("en-IN", {
 interface TeacherWithdrawalSectionProps {
   /* True while panels above this one are still loading, so the arrival scroll waits for them. */
   isLayoutPending?: boolean;
+  /* True when embedded as a tab inside another panel (the Wallet section on
+     Earnings): drops this component's own card chrome and title, since the
+     surrounding panel and its tab label already provide both. */
+  hideChrome?: boolean;
 }
 
 const StatusBadge = ({ status }: { status: WithdrawalStatus }) => {
@@ -64,10 +70,12 @@ const StatusBadge = ({ status }: { status: WithdrawalStatus }) => {
  */
 export const TeacherWithdrawalSection: React.FC<TeacherWithdrawalSectionProps> = ({
   isLayoutPending = false,
+  hideChrome = false,
 }) => {
   const { data: withdrawalData, isFetching: isFetchingHistory, refetch: refetchHistory } = useTeacherWithdrawals();
   const cancelMutation = useCancelTeacherWithdrawal();
   const [cancelTarget, setCancelTarget] = useState<{ id: number; amount: number } | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
   const { read, write } = useListUrlParams();
   const pendingOnly = read<ListFilter | "none">("filter", LIST_FILTERS, "none") === "pending-withdrawals";
   useRefetchOnLinkArrival(pendingOnly, isFetchingHistory, refetchHistory);
@@ -76,6 +84,16 @@ export const TeacherWithdrawalSection: React.FC<TeacherWithdrawalSectionProps> =
   const withdrawals = pendingOnly
     ? allWithdrawals.filter((withdrawal) => withdrawal.status === "pending")
     : allWithdrawals;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [pendingOnly]);
+
+  const totalPages = Math.max(1, Math.ceil(withdrawals.length / ITEMS_PER_PAGE));
+  const paginatedWithdrawals = withdrawals.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
 
   // The dashboard's withdrawals tile lands on this filter. The section sits
   // below the balance and totals, so bring it into view once, after the
@@ -107,10 +125,18 @@ export const TeacherWithdrawalSection: React.FC<TeacherWithdrawalSectionProps> =
   };
 
   return (
-    <section id="withdrawals" ref={sectionRef} className={styles.card} aria-labelledby="withdrawals-title">
-      <h2 id="withdrawals-title" className={styles.title}>
-        Withdrawals
-      </h2>
+    <section
+      id="withdrawals"
+      ref={sectionRef}
+      className={hideChrome ? styles.embedded : styles.card}
+      aria-labelledby={hideChrome ? undefined : "withdrawals-title"}
+      aria-label={hideChrome ? "Withdrawals" : undefined}
+    >
+      {!hideChrome && (
+        <h2 id="withdrawals-title" className={styles.title}>
+          Withdrawals
+        </h2>
+      )}
 
       {pendingOnly && (
         <ConsoleFilterNotice
@@ -147,8 +173,8 @@ export const TeacherWithdrawalSection: React.FC<TeacherWithdrawalSectionProps> =
                   <td className={styles.numeric}><Skeleton style={{ width: "80px", height: "1.25rem", marginLeft: "auto" }} /></td>
                 </tr>
               ))
-            ) : withdrawals.length > 0 ? (
-              withdrawals.map((withdrawal) => {
+            ) : paginatedWithdrawals.length > 0 ? (
+              paginatedWithdrawals.map((withdrawal) => {
                 const isPending = withdrawal.status === "pending";
                 const isCancelled = withdrawal.status === "cancelled";
                 const hasNotes = !!withdrawal.notes || withdrawal.status === "failed" || isPending || isCancelled;
@@ -201,6 +227,14 @@ export const TeacherWithdrawalSection: React.FC<TeacherWithdrawalSectionProps> =
           </tbody>
         </table>
       </div>
+
+      {totalPages > 1 && (
+        <TeacherListPagination
+          page={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+        />
+      )}
 
       <WithdrawalCancelDialog
         open={!!cancelTarget}

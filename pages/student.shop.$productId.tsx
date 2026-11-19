@@ -120,8 +120,21 @@ export default function StudentShopProductDetailPage() {
 
         {/* Files open in the reader. A Download action per file, and the file
             size beside it, appear only when the teacher opted this note in
-            (allow_download). */}
+            (allow_download); otherwise a read-online notice heads the list. */}
         <div className={styles.fileList}>
+          {!isFilesFetching && filesData && !canDownload && filesData.files.length > 0 && (
+            <div className={styles.readOnlyNotice} role="note">
+              <span className={styles.readOnlyNoticeIcon} aria-hidden="true">
+                <Eye size={16} />
+              </span>
+              <div>
+                <p className={styles.readOnlyNoticeTitle}>Read online only</p>
+                <p className={styles.readOnlyNoticeText}>
+                  The teacher has turned off downloads for these notes. You can read every file here on Testkart, anytime.
+                </p>
+              </div>
+            </div>
+          )}
           {isFilesFetching ? (
             <>
               <Skeleton className={styles.itemSkeleton} />

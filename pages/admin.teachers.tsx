@@ -635,6 +635,7 @@ const AdminTeachersPage: React.FC = () => {
       <TeacherProfileDialog
         teacher={selectedTeacher}
         onClose={() => setSelectedTeacher(null)}
+        showInsights
       />
 
       <AdminTeacherRelationshipManagerDialog

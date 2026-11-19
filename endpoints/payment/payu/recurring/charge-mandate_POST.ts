@@ -2,6 +2,9 @@ import { db } from "../../../../helpers/db";
 import { getServerUserSession } from "../../../../helpers/getServerUserSession";
 import { NotAuthenticatedError } from "../../../../helpers/getSetServerSession";
 import { getMandateChargeRefusal } from "../../../../helpers/mandateChargeEligibility";
+import { debitMonthRefusal, mandateDebitMonth } from "../../../../helpers/mandateDebitMonths";
+import { istDay } from "../../../../helpers/renewalNoticeSchedule";
+import { renewedEndDate } from "../../../../helpers/activateTeacherSubscription";
 import { schema, OutputType } from "./charge-mandate_POST.schema";
 import superjson from "superjson";
 import { sendEmail } from "../../../../helpers/sendEmail";
@@ -64,6 +67,9 @@ export async function handle(request: Request) {
           "teacherSubscriptions.preDebitSentAt",
           "teacherSubscriptions.promoDuration",
           "teacherSubscriptions.promoDiscountAmount",
+          "teacherSubscriptions.mandateFrequency",
+          "teacherSubscriptions.mandateStartDate",
+          "teacherSubscriptions.lastChargeDate",
           "subscriptionPlans.durationDays",
           "subscriptionPlans.price",
           "subscriptionPlans.name as planName",
@@ -76,7 +82,9 @@ export async function handle(request: Request) {
       if (!subscription) {
         throw new Error("Subscription not found.");
       }
-      const refusal = getMandateChargeRefusal(subscription);
+      const refusal =
+        getMandateChargeRefusal(subscription) ??
+        debitMonthRefusal(await mandateDebitMonth(trx, subscription), istDay(new Date()));
       if (refusal) {
         throw new Error(refusal);
       }
@@ -127,9 +135,7 @@ export async function handle(request: Request) {
       });
 
       if (chargeResponse.status === "captured") {
-        const currentEndDate = new Date(subscription.endDate!);
-        const newEndDate = new Date(currentEndDate);
-        newEndDate.setDate(currentEndDate.getDate() + subscription.durationDays);
+        const newEndDate = renewedEndDate(subscription.endDate, subscription.durationDays);
 
         await trx
           .updateTable("teacherSubscriptions")

@@ -76,9 +76,13 @@ async function issueResetLink(email: string, requestedIp: string | null) {
   const result = await sendEmail({
     to: admin.email,
     subject,
+    // No campaign: a one-time security link is not tagged for analytics.
     html: getBrandedEmailHtml({
       title: subject,
+      audience: "admin",
       preheaderText: "This link works once and expires in 1 hour.",
+      eyebrow: "Password reset",
+      tone: "blue",
       heading: "Reset your admin password",
       bodyHtml: `
         <p style="margin:0 0 12px;">We received a request to reset the password for your Testkart admin account. The button below works once and expires in 1 hour.</p>

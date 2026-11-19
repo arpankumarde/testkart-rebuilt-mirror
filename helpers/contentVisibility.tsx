@@ -3,7 +3,9 @@ import { ContentVisibilityArrayValues, type ContentVisibility } from "./schema";
 
 /*
  * Every teacher item - test series, live test, course, study note, bundle - is
- * public or unlisted. Both follow the usual publish and review workflow.
+ * public or unlisted. A public item is reviewed before it goes live; an
+ * unlisted one goes live as soon as it is published, since it is never listed
+ * (helpers/contentReviewQueue). Making a live unlisted item public is reviewed.
  * Unlisted opens from its normal URL for anyone who has the link once it is
  * live, and is kept out of every discovery
  * surface: search, listings, category and exam pages, teacher and institute
@@ -22,7 +24,7 @@ export const DEFAULT_CONTENT_VISIBILITY: ContentVisibility = "public";
 export const visibilityInputSchema = z
   .enum(ContentVisibilityArrayValues)
   .optional()
-  .describe("public (default, reviewed and listed) or unlisted (reviewed, then opens from its link, never listed)");
+  .describe("public (default, reviewed and listed) or unlisted (live at once on publish, opens from its link, never listed)");
 
 export const VISIBILITY_OPTIONS: { value: ContentVisibility; label: string; description: string }[] = [
   {
@@ -33,7 +35,8 @@ export const VISIBILITY_OPTIONS: { value: ContentVisibility; label: string; desc
   {
     value: "unlisted",
     label: "Unlisted",
-    description: "Anyone with the direct link can access this content. It won't appear in search results or public listings.",
+    description:
+      "Anyone with the direct link can access this content. It won't appear in search results or public listings. Goes live without review.",
   },
 ];
 

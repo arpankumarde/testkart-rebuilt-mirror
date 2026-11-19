@@ -78,8 +78,10 @@ export async function callPayUSICommand(
     }
 
     const result = await response.json();
-    console.log(`[callPayUSICommand] ${command} response status: ${result.status}`);
-    return result;
+    // Some commands (pre_debit_SI among them) put the explanation in `message`, not `msg`.
+    const msg = result.msg ?? result.message;
+    console.log(`[callPayUSICommand] ${command} response status: ${result.status}${msg ? ` - ${msg}` : ""}`);
+    return { ...result, msg };
   } catch (error) {
     clearTimeout(timeoutId);
     if (error instanceof Error && error.name === "AbortError") {

@@ -4,7 +4,7 @@ import superjson from 'superjson';
  import { getServerUserSession } from "../../../../helpers/getServerUserSession";
 import { sendTemplateEmail, ADMIN_EMAIL } from "../../../../helpers/sendTemplateEmail";
 import { sendEmail } from "../../../../helpers/sendEmail";
-import { getBrandedEmailHtml } from "../../../../helpers/emailBaseTemplate";
+import { escapeEmailHtml, getBrandedEmailHtml } from "../../../../helpers/emailBaseTemplate";
 import { supportMessageEmailHtml } from "../../../../helpers/supportAttachmentRules";
 import { insertSupportAttachments, verifySupportAttachments } from "../../../../helpers/supportAttachmentStorage";
 
@@ -68,22 +68,25 @@ export async function handle(request: Request) {
     }).catch(err => console.error("Failed to send support notification email:", err));
 
     const htmlContent = getBrandedEmailHtml({
-      title: "New Teacher Support Ticket",
-      icon: "🎫",
-      accent: "info",
-      heading: "New Teacher Support Ticket",
-      subheading: `Ticket #${ticketId} · ${input.subject}`,
+      title: "New teacher support ticket",
+      audience: "admin",
+      campaign: "admin_support_ticket_opened",
+      eyebrow: "Support ticket",
+      tone: "butter",
+      heading: "New teacher support ticket",
+      subheading: `Ticket #${ticketId} · ${escapeEmailHtml(input.subject)}`,
       table: [
-        { label: "Teacher Name", value: teacherName },
+        { label: "Teacher", value: escapeEmailHtml(teacherName) },
         { label: "Teacher ID", value: String(effectiveTeacherId) },
-        { label: "Teacher Email", value: teacherEmail },
-        { label: "Timestamp", value: ticketTimestamp },
+        { label: "Email", value: escapeEmailHtml(teacherEmail) },
+        { label: "Opened", value: ticketTimestamp },
       ],
       bodyHtml: `
         <p style="margin:0 0 8px;font-weight:600;">Message</p>
         ${supportMessageEmailHtml(input.message, attachments)}
       `,
-      footerNote: "This is an automated notification sent from Testkart.",
+      ctaLabel: "Open in admin",
+      ctaUrl: "https://testkart.in/admin/support",
     });
 
             await sendEmail({

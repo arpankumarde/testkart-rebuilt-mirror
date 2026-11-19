@@ -9,7 +9,7 @@ import {
   REVIEW_QUEUED_NOTE,
   alreadyInReviewMessage,
   hasPendingReview,
-  publishesWithoutReview,
+  publishSkipsReview,
   queueContentReview,
 } from "../../../helpers/contentReviewQueue";
 import { sendReviewChatAlert, type QueuedReview } from "../../../helpers/reviewChatAlert";
@@ -91,7 +91,7 @@ export async function handle(request: Request) {
       }
 
       unlisted = liveTest.visibility === "unlisted";
-      needsReview = !publishesWithoutReview(user.role);
+      needsReview = !publishSkipsReview(user.role, liveTest.visibility);
       if (user.role !== "admin" && (await hasPendingReview(trx, "live_test", liveTest.id))) {
         throw new Error(alreadyInReviewMessage("live test"));
       }
@@ -114,7 +114,7 @@ export async function handle(request: Request) {
       // 6. A free test's prize pool is paid from the teacher's wallet
       await assertTeacherCanFundPrizePool(trx, liveTest);
 
-      // 7. Queue for review, or publish directly for an admin
+      // 7. Queue a public test for review, or publish an unlisted one (or an admin's) directly
       if (needsReview) {
         queued = { contentType: "live_test", contentId: liveTest.id, teacherId: liveTest.teacherId };
         await queueContentReview(trx, queued);
@@ -130,7 +130,7 @@ export async function handle(request: Request) {
         .where("mockTestId", "=", testId)
         .execute();
 
-      console.log(`Live test (mockTestId: ${testId}) published without review by ${user.role} ${user.id}`);
+      console.log(`Live test (mockTestId: ${testId}) published${unlisted ? " as unlisted" : ""} without review by ${user.role} ${user.id}`);
     });
 
     if (queued) await sendReviewChatAlert([queued]);

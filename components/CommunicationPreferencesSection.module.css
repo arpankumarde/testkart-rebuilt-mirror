@@ -1,0 +1,203 @@
+/* Same panel as BillingDetailsSection, so the card sits in the student profile
+   and the teacher settings stack without a seam. */
+.card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-4);
+  padding: var(--spacing-6);
+  border-bottom: 1px solid var(--border);
+}
+
+.cardIconWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius);
+  background-color: var(--tk-brand-tint);
+  color: var(--tk-brand-text);
+  flex-shrink: 0;
+}
+
+.cardTitle {
+  font-family: var(--font-family-heading);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  margin: 0 0 var(--spacing-1) 0;
+}
+
+.cardDescription {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  margin: 0;
+}
+
+.cardContent {
+  padding: var(--spacing-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.groupTitle {
+  font-family: var(--font-family-heading);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--foreground);
+  margin: 0;
+}
+
+.groupDescription {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  margin: calc(var(--spacing-2) * -1) 0 0 0;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* A full hairline between rows, never a single coloured edge. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  padding: var(--spacing-4);
+  background-color: var(--surface);
+}
+
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+/* The always-on group reads as fixed, not disabled: a solid sage tint with
+   its own ink rather than a faded copy of the switch rows. */
+.rowsFixed .row {
+  background-color: var(--pastel-sage);
+}
+
+.rowsFixed .rowLabel,
+.rowsFixed .rowIcon {
+  color: var(--pastel-sage-ink);
+}
+
+.rowsFixed .rowDescription {
+  color: color-mix(in srgb, var(--pastel-sage-ink) 85%, transparent);
+}
+
+.rowsFixed .row + .row {
+  border-top-color: color-mix(in srgb, var(--pastel-sage-ink) 20%, transparent);
+}
+
+.rowIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted-foreground);
+  flex-shrink: 0;
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+  flex: 1;
+}
+
+.rowLabel {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.rowDescription {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  margin: 0;
+}
+
+.rowAction {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  flex-shrink: 0;
+}
+
+.alwaysOn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-full);
+  background-color: var(--pastel-sage-ink);
+  color: var(--pastel-sage);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--muted);
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.noteIcon {
+  color: var(--muted-foreground);
+  flex-shrink: 0;
+  margin-top: 0.0625rem;
+}
+
+.note p {
+  margin: 0;
+}
+
+.errorText {
+  font-size: 0.8125rem;
+  color: var(--error-text);
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .cardHeader,
+  .cardContent {
+    padding: var(--spacing-4);
+  }
+
+  .row {
+    align-items: flex-start;
+  }
+
+  .rowAction {
+    padding-top: var(--spacing-1);
+  }
+}

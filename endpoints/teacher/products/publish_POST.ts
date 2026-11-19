@@ -8,7 +8,7 @@ import {
   REVIEW_QUEUED_NOTE,
   alreadyInReviewMessage,
   hasPendingReview,
-  publishesWithoutReview,
+  publishSkipsReview,
   queueContentReview,
 } from "../../../helpers/contentReviewQueue";
 
@@ -48,7 +48,7 @@ export async function handle(request: Request): Promise<Response> {
     }
 
     const unlisted = product.visibility === "unlisted";
-    const needsReview = !publishesWithoutReview(user.role);
+    const needsReview = !publishSkipsReview(user.role, product.visibility);
     if (user.role !== "admin" && (await hasPendingReview(db, "digital_product", input.id))) {
       return new Response(
         superjson.stringify({ error: alreadyInReviewMessage("study note") }),
@@ -102,7 +102,7 @@ export async function handle(request: Request): Promise<Response> {
       .where("id", "=", input.id)
       .execute();
 
-    console.log(`Digital product ${input.id} published without review by ${user.role} ${user.id}`);
+    console.log(`Digital product ${input.id} published${unlisted ? " as unlisted" : ""} without review by ${user.role} ${user.id}`);
 
     const output: OutputType = {
       success: true,

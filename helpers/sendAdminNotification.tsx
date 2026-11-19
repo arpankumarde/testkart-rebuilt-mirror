@@ -1,5 +1,11 @@
 import { sendEmail } from "./sendEmail";
-import { getBrandedEmailHtml, EmailTableRow } from "./emailBaseTemplate";
+import {
+  escapeEmailHtml as esc,
+  formatEmailRupees as rupees,
+  getBrandedEmailHtml,
+  type EmailTableRow,
+  type EmailTone,
+} from "./emailBaseTemplate";
 
 const ADMIN_EMAIL = "teamtestkart@gmail.com";
 
@@ -18,6 +24,70 @@ export interface AdminNotificationDetails {
   amount?: number;
 }
 
+type NotificationCopy = {
+  subject: string;
+  eyebrow: string;
+  tone: EmailTone;
+  heading: string;
+  /** Takes the name (escaped, possibly wrapped in <strong>) and the formatted amount. */
+  line: (name: string, amount: string) => string;
+  link: string;
+};
+
+// Something to act on is blue; a cancellation, which means do not pay, is butter.
+const COPY: Record<AdminNotificationType, NotificationCopy> = {
+  teacher_verification: {
+    subject: "New teacher verification request",
+    eyebrow: "Bank details",
+    tone: "blue",
+    heading: "A teacher submitted bank details",
+    line: (name) => `${name} submitted bank details for verification.`,
+    link: "/admin/teachers/bank-details",
+  },
+  student_verification: {
+    subject: "New student verification request",
+    eyebrow: "Bank details",
+    tone: "blue",
+    heading: "A student submitted bank details",
+    line: (name) => `${name} submitted bank details for verification.`,
+    link: "/admin/students/bank-details",
+  },
+  teacher_withdrawal: {
+    subject: "New teacher withdrawal request",
+    eyebrow: "Withdrawal",
+    tone: "mint",
+    heading: "A teacher requested a withdrawal",
+    line: (name, amount) => `${name} requested a withdrawal of ${amount}.`,
+    link: "/admin/teachers/withdrawals",
+  },
+  student_withdrawal: {
+    subject: "New student withdrawal request",
+    eyebrow: "Withdrawal",
+    tone: "mint",
+    heading: "A student requested a withdrawal",
+    line: (name, amount) => `${name} requested a withdrawal of ${amount}.`,
+    link: "/admin/students/withdrawals",
+  },
+  teacher_withdrawal_cancelled: {
+    subject: "Teacher withdrawal request cancelled",
+    eyebrow: "Withdrawal cancelled",
+    tone: "butter",
+    heading: "A teacher cancelled a withdrawal",
+    line: (name, amount) =>
+      `${name} cancelled their withdrawal request of ${amount}. Do not pay it out.`,
+    link: "/admin/teachers/withdrawals",
+  },
+  student_withdrawal_cancelled: {
+    subject: "Student withdrawal request cancelled",
+    eyebrow: "Withdrawal cancelled",
+    tone: "butter",
+    heading: "A student cancelled a withdrawal",
+    line: (name, amount) =>
+      `${name} cancelled their withdrawal request of ${amount}. Do not pay it out.`,
+    link: "/admin/students/withdrawals",
+  },
+};
+
 /**
  * Sends a notification email to the admin team for critical platform events.
  * This is a fire-and-forget server-side helper. It catches and logs errors internally.
@@ -27,66 +97,34 @@ export const sendAdminNotification = async (
   details: AdminNotificationDetails
 ): Promise<void> => {
   try {
-    let subject = "";
-    let message = "";
-    let link = "";
-
-    switch (type) {
-      case "teacher_verification":
-        subject = "New Teacher Verification Request";
-        message = `Teacher ${details.userName} (ID: ${details.userId}) has submitted bank details for verification.`;
-        link = "/admin/teachers/bank-details";
-        break;
-      case "student_verification":
-        subject = "New Student Verification Request";
-        message = `Student ${details.userName} (ID: ${details.userId}) has submitted bank details for verification.`;
-        link = "/admin/students/bank-details";
-        break;
-      case "teacher_withdrawal":
-        subject = "New Teacher Withdrawal Request";
-        message = `Teacher ${details.userName} (ID: ${details.userId}) has requested a withdrawal of ₹${details.amount ?? 0}.`;
-        link = "/admin/teachers/withdrawals";
-        break;
-      case "student_withdrawal":
-        subject = "New Student Withdrawal Request";
-        message = `Student ${details.userName} (ID: ${details.userId}) has requested a withdrawal of ₹${details.amount ?? 0}.`;
-        link = "/admin/students/withdrawals";
-        break;
-      case "teacher_withdrawal_cancelled":
-        subject = "Teacher Withdrawal Request Cancelled";
-        message = `Teacher ${details.userName} (ID: ${details.userId}) cancelled their withdrawal request of ₹${details.amount ?? 0}. Do not pay it out.`;
-        link = "/admin/teachers/withdrawals";
-        break;
-      case "student_withdrawal_cancelled":
-        subject = "Student Withdrawal Request Cancelled";
-        message = `Student ${details.userName} (ID: ${details.userId}) cancelled their withdrawal request of ₹${details.amount ?? 0}. Do not pay it out.`;
-        link = "/admin/students/withdrawals";
-        break;
-    }
+    const copy = COPY[type];
+    const amount = details.amount ? rupees(details.amount) : "";
 
     const tableRows: EmailTableRow[] = [
-      { label: "Name", value: details.userName, emphasize: true },
+      { label: "Name", value: esc(details.userName), emphasize: true },
       { label: "User ID", value: String(details.userId) },
-      ...(details.userEmail ? [{ label: "Email", value: details.userEmail }] : []),
-      ...(details.amount ? [{ label: "Amount", value: `₹${details.amount}` }] : []),
+      ...(details.userEmail ? [{ label: "Email", value: esc(details.userEmail) }] : []),
+      ...(details.amount ? [{ label: "Amount", value: amount }] : []),
     ];
 
     const html = getBrandedEmailHtml({
-      title: "Testkart Admin Alert",
-      icon: "🔔",
-      accent: "info",
-      heading: "Admin Alert",
-      subheading: message,
+      title: copy.subject,
+      audience: "admin",
+      campaign: `admin_${type}`,
+      eyebrow: copy.eyebrow,
+      tone: copy.tone,
+      heading: copy.heading,
+      bodyHtml: `<p style="margin:0;">${copy.line(`<strong>${esc(details.userName)}</strong>`, amount)}</p>`,
       table: tableRows,
-      ctaLabel: "View Details",
-      ctaUrl: `https://testkart.in${link}`,
-      footerNote: "This is an automated notification from the Testkart platform.",
+      ctaLabel: "Open in admin",
+      ctaUrl: `https://testkart.in${copy.link}`,
     });
 
     const result = await sendEmail({
       to: ADMIN_EMAIL,
-      subject: subject,
-      html: html,
+      subject: copy.subject,
+      html,
+      text: `${copy.line(details.userName, amount)} User ID ${details.userId}. https://testkart.in${copy.link}`,
     });
 
     if (!result.success) {

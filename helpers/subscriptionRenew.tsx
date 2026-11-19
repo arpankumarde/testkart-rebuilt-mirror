@@ -3,9 +3,14 @@ import { sendPreDebitNotification, executeSITransaction } from "./payuSIApi";
 import { extractPayUFailure } from "./extractPayUFailure";
 import { sendEmail } from "./sendEmail";
 import { subscriptionRenewed, subscriptionPaymentFailed, subscriptionCancelled } from "./emailTemplates";
-import { getBrandedEmailHtml } from "./emailBaseTemplate";
+import {
+  escapeEmailHtml,
+  formatEmailDate,
+  formatEmailRupees,
+  getBrandedEmailHtml,
+} from "./emailBaseTemplate";
 import { nanoid } from "nanoid";
-import { addDays, format } from "date-fns";
+import { addDays } from "date-fns";
 import { getTeacherAvailableBalance } from "./getTeacherAvailableBalance";
 import { lockWallet } from "./walletLock";
 import { settlePendingRenewalCharges } from "./settlePendingRenewalCharges";
@@ -13,18 +18,66 @@ import {
   newChargeTxnid,
   refreshMandateBeforeRenewal,
   revokeLeftoverMandates,
-  revokeSubscriptionMandate,
 } from "./teacherMandate";
 import { effectiveRenewalAmount } from "./subscriptionPromoCodes";
 import { inheritedSubscriptionClient } from "./subscriptionClientInfo";
 import {
+  NOTICE_LEAD_DAYS,
+  addDaysToDay,
   dueBefore,
+  istDay,
+  istDayStart,
   noticeChargeRefusal,
   noticeDebitDate,
   noticesDueBefore,
   noticesVoidBefore,
   noticeWindowEnd,
 } from "./renewalNoticeSchedule";
+import { MandateDebitMonth, mandateDebitMonth } from "./mandateDebitMonths";
+import { renewedEndDate } from "./activateTeacherSubscription";
+
+// A failed month earns one retry in the mandate's next month, not one every month.
+const FAILED_MONTH_RETRY_LIMIT_DAYS = 45;
+
+/**
+ * The renewal falls in a mandate month whose debit is used (helpers/mandateDebitMonths),
+ * so its charge moves to the day the next month opens. After a payment that month is
+ * already paid for, so the plan runs to that day too; after a failed debit it does not.
+ */
+async function holdForMandateMonth(
+  sub: { id: number; endDate: Date | null },
+  month: MandateDebitMonth,
+  options: { earliestDay?: string; clearNotice?: boolean } = {}
+): Promise<void> {
+  const chargeDay =
+    options.earliestDay && options.earliestDay > month.openDay ? options.earliestDay : month.openDay;
+  const opensAt = istDayStart(chargeDay);
+  const endDate = sub.endDate ? new Date(sub.endDate) : null;
+  if (month.usedByFailure && endDate && opensAt > addDays(endDate, FAILED_MONTH_RETRY_LIMIT_DAYS)) {
+    console.warn(`[subscriptionRenew] Sub ${sub.id}: next mandate month opens ${month.openDay}, past the retry limit`);
+    if (options.clearNotice) {
+      await db.updateTable("teacherSubscriptions").set({ preDebitSentAt: null }).where("id", "=", sub.id).execute();
+    }
+    return;
+  }
+  // Through the whole charge day, so the plan does not lapse before that morning's charge.
+  const coveredUntil = addDays(opensAt, 1);
+  const extendPlan = !month.usedByFailure && endDate !== null && endDate < coveredUntil;
+  await db
+    .updateTable("teacherSubscriptions")
+    .set({
+      nextChargeDate: opensAt,
+      ...(extendPlan ? { endDate: coveredUntil } : {}),
+      ...(options.clearNotice ? { preDebitSentAt: null } : {}),
+    })
+    .where("id", "=", sub.id)
+    .execute();
+  console.log(
+    `[subscriptionRenew] Sub ${sub.id}: this mandate month's debit is used; renewal moved to ${chargeDay}${
+      extendPlan ? " and the plan extended to it" : ""
+    }`
+  );
+}
 
 export async function subscriptionRenew(): Promise<void> {
   console.log("[subscriptionRenew] Starting scheduled job...");
@@ -47,6 +100,11 @@ export async function subscriptionRenew(): Promise<void> {
   const chargeDueCutoff = dueBefore(now);
   const noticeMatured = noticesDueBefore(now);
   const noticeVoid = noticesVoidBefore(now);
+  // How long a recurring-mode subscription keeps auto-retrying after it
+  // becomes overdue before Phase 3 gives up, downgrades it to the Free plan,
+  // and revokes its mandate.
+  const RENEWAL_GRACE_PERIOD_DAYS = 30;
+  const renewalGraceCutoff = new Date(now.getTime() - RENEWAL_GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000);
 
   // Fetch payment mode setting
   const paymentModeSetting = await db
@@ -114,6 +172,10 @@ export async function subscriptionRenew(): Promise<void> {
           "teacherSubscriptions.mandatePaymentMode",
           "teacherSubscriptions.promoDuration",
           "teacherSubscriptions.promoDiscountAmount",
+          "teacherSubscriptions.mandateFrequency",
+          "teacherSubscriptions.mandateStartDate",
+          "teacherSubscriptions.lastChargeDate",
+          "teacherSubscriptions.endDate",
           "subscriptionPlans.price",
         ])
         .where("teacherSubscriptions.status", "=", "active")
@@ -155,10 +217,17 @@ export async function subscriptionRenew(): Promise<void> {
           if (!canRenew) continue;
 
           const sentAt = new Date();
+          const debitDate = noticeDebitDate(sentAt);
+          const month = await mandateDebitMonth(db, sub);
+          if (month && debitDate < month.openDay) {
+            await holdForMandateMonth(sub, month);
+            continue;
+          }
+
           const result = await sendPreDebitNotification({
             authPayuId: sub.mandateId,
             amount: String(effectiveRenewalAmount(sub)),
-            debitDate: noticeDebitDate(sentAt),
+            debitDate,
           });
 
           if (result.success) {
@@ -203,6 +272,9 @@ export async function subscriptionRenew(): Promise<void> {
           "teacherSubscriptions.preDebitSentAt",
           "teacherSubscriptions.promoDuration",
           "teacherSubscriptions.promoDiscountAmount",
+          "teacherSubscriptions.mandateFrequency",
+          "teacherSubscriptions.mandateStartDate",
+          "teacherSubscriptions.lastChargeDate",
           "subscriptionPlans.name as planName",
           "subscriptionPlans.price",
           "subscriptionPlans.durationDays",
@@ -242,6 +314,15 @@ export async function subscriptionRenew(): Promise<void> {
         const noticeRefusal = noticeChargeRefusal(sub.preDebitSentAt, new Date());
         if (noticeRefusal) {
           console.warn(`[subscriptionRenew] Skipping charge for sub ${sub.id}: ${noticeRefusal}`);
+          continue;
+        }
+        // A notice sent before this rule existed can name a day in a used mandate month.
+        const month = await mandateDebitMonth(db, sub);
+        if (month && istDay(now) < month.openDay) {
+          await holdForMandateMonth(sub, month, {
+            earliestDay: addDaysToDay(istDay(now), NOTICE_LEAD_DAYS + 1),
+            clearNotice: true,
+          });
           continue;
         }
 
@@ -287,8 +368,7 @@ export async function subscriptionRenew(): Promise<void> {
           if (result.status === "captured") {
             chargesSucceeded++;
 
-            const currentEndDate = sub.endDate ? new Date(sub.endDate) : now;
-            const newEndDate = addDays(currentEndDate, sub.durationDays);
+            const newEndDate = renewedEndDate(sub.endDate, sub.durationDays, now);
 
             // Update records within transaction scope
             await db.transaction().execute(async (trx) => {
@@ -366,82 +446,13 @@ export async function subscriptionRenew(): Promise<void> {
               text: template.text,
             });
 
-            // Check consecutive failures
-            const recentFailed = await db
-              .selectFrom("subscriptionTransactions")
-              .select(["id", "status"])
-              .where("subscriptionId", "=", sub.id)
-              .where("paymentMethod", "=", "payu_recurring")
-              .orderBy("createdAt", "desc")
-              .limit(3)
-              .execute();
-
-            if (
-              recentFailed.length === 3 &&
-              recentFailed.every((t) => t.status === "failed")
-            ) {
-              console.warn(
-                `[subscriptionRenew] Sub ${sub.id} failed 3 times. Cancelling it and revoking its mandate.`
-              );
-
-              const freePlan = await db.selectFrom("subscriptionPlans").where("price", "=", "0").selectAll().executeTakeFirst();
-              
-              await db.transaction().execute(async (trx) => {
-                await trx
-                  .updateTable("teacherSubscriptions")
-                  .set({
-                    autoRenew: false,
-                    status: "cancelled",
-                    updatedAt: now,
-                  })
-                  .where("id", "=", sub.id)
-                  .execute();
-
-                if (freePlan) {
-                  await trx
-                    .insertInto("teacherSubscriptions")
-                    .values({
-                      teacherId: sub.teacherId,
-                      planId: freePlan.id,
-                      status: "active",
-                      startDate: now,
-                      endDate: new Date(now.getTime() + (freePlan.durationDays ?? 36500) * 24 * 60 * 60 * 1000),
-                      autoRenew: false,
-                      paymentMethod: "free",
-                      createdAt: now,
-                      updatedAt: now,
-                    })
-                    .execute();
-                }
-
-                await trx
-                  .updateTable("teachers")
-                  .set({
-                    isVerified: false,
-                    updatedAt: now,
-                  })
-                  .where("id", "=", sub.teacherId)
-                  .execute();
-              });
-
-              await revokeSubscriptionMandate(sub.id).catch((err) =>
-                console.error(`[subscriptionRenew] Revoking the mandate of sub ${sub.id} failed:`, err)
-              );
-
-              const cancelTemplate = subscriptionCancelled(
-                sub.displayName,
-                sub.planName,
-                sub.endDate ? new Date(sub.endDate) : now
-              );
-              await sendEmail({
-                to: sub.email,
-                subject: cancelTemplate.subject,
-                html: cancelTemplate.html,
-                text: cancelTemplate.text,
-              });
-
-              console.log(`[subscriptionRenew] Sub ${sub.id} cancelled after 3 failures. Teacher ${sub.teacherId} moved to Free Plan and unverified.`);
-            }
+            // No count-based cutoff here: a failed charge just leaves the
+            // subscription active and overdue, and Phase 1/2 will keep
+            // sending fresh notices and retrying it on the normal cycle.
+            // Phase 3 below is what actually ends the plan, once it's been
+            // overdue for more than GRACE_PERIOD_DAYS - that's a single rule
+            // shared with every other way a plan can lapse, rather than a
+            // separate "3 strikes" path living here.
           }
         } catch (err) {
           console.error(
@@ -592,10 +603,24 @@ export async function subscriptionRenew(): Promise<void> {
       .where("teacherSubscriptions.endDate", "<", now);
       
     if (paymentMode === "recurring") {
+      // A subscription still actively retrying (autoRenew on, mandate live)
+      // gets a grace period instead of expiring the moment it's overdue -
+      // Phase 1/2 above keep sending fresh notices and attempting the charge
+      // on the normal cycle. Once it's been overdue longer than
+      // RENEWAL_GRACE_PERIOD_DAYS, this catches it the same as every other
+      // way a plan can lapse (autopay off, mandate paused/cancelled).
       query = query.where((eb) => eb.or([
         eb("teacherSubscriptions.autoRenew", "=", false),
         eb("teacherSubscriptions.mandateStatus", "!=", "active"),
-        eb("teacherSubscriptions.mandateId", "is", null)
+        eb("teacherSubscriptions.mandateId", "is", null),
+        // A retry held for the mandate's next month (Phase 1) keeps the plan until that day.
+        eb.and([
+          eb("teacherSubscriptions.endDate", "<", renewalGraceCutoff),
+          eb.or([
+            eb("teacherSubscriptions.nextChargeDate", "is", null),
+            eb("teacherSubscriptions.nextChargeDate", "<", now),
+          ]),
+        ]),
       ]));
     }
 
@@ -720,23 +745,28 @@ export async function subscriptionRenew(): Promise<void> {
           const subject = `Your ${sub.planName} subscription is expiring soon`;
           const html = getBrandedEmailHtml({
             title: subject,
-            icon: "⏰",
-            accent: canCover ? "success" : "warning",
-            heading: "Subscription Expiry Reminder",
-            subheading: `Hi ${sub.displayName}`,
+            audience: "teacher",
+            campaign: "teacher_subscription_expiring",
+            preheaderText: canCover
+              ? "Your wallet covers the renewal."
+              : "Top up your wallet to keep the plan running.",
+            eyebrow: "Subscription",
+            tone: canCover ? "sage" : "peach",
+            heading: "Your subscription expires soon",
             bodyHtml: `
-              <p style="margin:0;">Your <strong>${sub.planName}</strong> subscription is set to expire on <strong>${format(sub.endDate, "PPP")}</strong>.</p>
-              <p style="margin:12px 0 0;font-weight:600;color:${canCover ? "#16A34A" : "#DC2626"};">${
+              <p style="margin:0 0 12px;">Hi ${escapeEmailHtml(sub.displayName)},</p>
+              <p style="margin:0;">Your <strong>${escapeEmailHtml(sub.planName)}</strong> plan expires on <strong>${formatEmailDate(sub.endDate)}</strong>.</p>
+              <p style="margin:12px 0 0;">${
                 canCover
-                  ? "Good news! Your wallet balance is sufficient to cover the renewal automatically."
-                  : "Action required: your wallet balance is insufficient. Please top up or renew manually to keep your subscription active."
+                  ? "Your wallet balance covers the renewal, so it will go through on its own."
+                  : "Your wallet balance does not cover the renewal. Top it up or renew manually to keep the plan running."
               }</p>
             `,
             table: [
-              { label: "Renewal Cost", value: `₹${price.toFixed(2)}`, emphasize: true },
-              { label: "Current Wallet Balance", value: `₹${balance.availableBalance.toFixed(2)}` },
+              { label: "Renewal cost", value: formatEmailRupees(price), emphasize: true },
+              { label: "Wallet balance", value: formatEmailRupees(balance.availableBalance) },
             ],
-            ctaLabel: "Manage Subscription",
+            ctaLabel: "Manage my subscription",
             ctaUrl: "https://testkart.in/teacher/subscription",
           });
 
@@ -744,7 +774,7 @@ export async function subscriptionRenew(): Promise<void> {
             to: sub.email,
             subject,
             html,
-            text: `Your ${sub.planName} subscription expires on ${format(sub.endDate, "PPP")}. Renewal cost: ₹${price.toFixed(2)}. Wallet balance: ₹${balance.availableBalance.toFixed(2)}.`,
+            text: `Your ${sub.planName} subscription expires on ${formatEmailDate(sub.endDate)}. Renewal cost: ${formatEmailRupees(price)}. Wallet balance: ${formatEmailRupees(balance.availableBalance)}.`,
           });
           
           await db

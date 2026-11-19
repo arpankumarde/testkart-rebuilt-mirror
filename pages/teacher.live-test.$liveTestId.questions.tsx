@@ -32,8 +32,10 @@ import {
 import { useTestItemSubjectsQuery } from "../helpers/useTestItemSubjectsQuery";
 import { WithdrawReviewButton } from "../components/WithdrawReviewButton";
 import { TeacherRejectionBanner } from "../components/TeacherRejectionBanner";
+import { ContentVisibilityPanel } from "../components/ContentVisibilityPanel";
 import { useDownloadTestPdf } from "../helpers/useDownloadTestPdf";
 import { usePublishesWithoutReview } from "../helpers/usePublishesWithoutReview";
+import { useContentVisibilityStatus } from "../helpers/useContentVisibilityStatus";
 import styles from "./teacher.live-test.$liveTestId.questions.module.css";
 
 const formatMoment = (value: string | Date) =>
@@ -49,7 +51,11 @@ const Page = () => {
     isFetching: isDetailsFetching,
   } = useLiveTestDetailsQuery(id);
   const publishMutation = usePublishLiveTestMutation();
-  const publishesDirectly = usePublishesWithoutReview();
+  const isAdmin = usePublishesWithoutReview();
+  const { data: visibilityStatus } = useContentVisibilityStatus("live_test", liveTestDetails?.id);
+  const isUnlisted = visibilityStatus?.visibility === "unlisted";
+  // Admins and unlisted tests go live at once; a public test is reviewed first.
+  const publishesDirectly = isAdmin || isUnlisted;
 
   const testItemId = liveTestDetails?.mockTestItem?.id ?? null;
 
@@ -107,7 +113,12 @@ const Page = () => {
   const status = !liveTestDetails
     ? null
     : liveTestDetails.isActive
-      ? { tone: "done", text: "Live. Students can register now." }
+      ? {
+          tone: "done",
+          text: isUnlisted
+            ? "Live as unlisted. Anyone with the link can register; it stays out of search and listings."
+            : "Live. Students can register now.",
+        }
       : liveTestDetails.inReview
         ? { tone: "wait", text: "In review. Students can register once our team approves it. We will email you either way." }
         : totalQuestions === 0
@@ -115,7 +126,7 @@ const Page = () => {
           : {
               tone: "todo",
               text: publishesDirectly
-                ? "When the paper is complete, set the schedule and price in Details, then publish. It goes live at once."
+                ? `When the paper is complete, set the schedule and price in Details, then publish. It goes live at once${isUnlisted ? " as unlisted, for anyone with the link" : ""}.`
                 : "When the paper is complete, set the schedule and price in Details, then submit it for review.",
             };
 
@@ -221,18 +232,23 @@ const Page = () => {
               <AlertTriangle size={20} className={styles.warningIcon} />
               {publishesDirectly ? (
                 <span>
-                  It goes live straight away and students can register. Once live, the schedule, price, seats and
-                  prizes are locked, so check them first.
+                  {isUnlisted
+                    ? "It goes live straight away for anyone with the link, and stays out of search and listings."
+                    : "It goes live straight away and students can register."}{" "}
+                  Once live, the schedule, price, seats and prizes are locked, so check them first.
                 </span>
               ) : (
                 <span>
                   Our team reviews it before students can register, and we will email you once it is approved or needs
                   changes. Leave time for the review before registration closes. Once live, the schedule, price, seats
-                  and prizes are locked.
+                  and prizes are locked. Choose Unlisted below to skip review and share it by link only.
                 </span>
               )}
             </DialogDescription>
           </DialogHeader>
+          {liveTestDetails && (
+            <ContentVisibilityPanel contentType="live_test" contentId={liveTestDetails.id} variant="inline" />
+          )}
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="ghost">Cancel</Button>

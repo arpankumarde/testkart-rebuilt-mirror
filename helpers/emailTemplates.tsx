@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import {
   escapeEmailHtml as esc,
   formatEmailDate as formatIstDate,
@@ -6,6 +5,7 @@ import {
   formatEmailRupees as rupees,
   getBrandedEmailHtml,
   type EmailAccent,
+  type EmailTone,
 } from "./emailBaseTemplate";
 
 const ORDER_ITEM_LABELS: Record<"course" | "test" | "bundle" | "digital_product", string> = {
@@ -230,17 +230,19 @@ export const paymentSuccessful = (
 };
 
 export const passwordReset = (resetLink: string): EmailTemplateResult => {
-  const subject = "Reset Your Password";
+  const subject = "Reset your Testkart password";
+  // No campaign: a one-time security link is not tagged for analytics.
   const html = getBrandedEmailHtml({
     title: subject,
-    icon: "🔐",
-    heading: "Password Reset Request",
-    subheading: "We've got you covered.",
+    preheaderText: "The link works for one hour.",
+    eyebrow: "Password reset",
+    tone: "blue",
+    heading: "Reset your password",
     bodyHtml: `
-      <p style="margin:0 0 12px;">We received a request to reset your password for your Testkart account. Click the button below to reset it. This link will expire in 1 hour.</p>
-      <p style="margin:0;font-size:13px;color:#676F7E;font-style:italic;">If you didn't ask to reset your password, you can safely ignore this email.</p>
+      <p style="margin:0 0 12px;">We got a request to reset the password on your Testkart account. The link below works for one hour.</p>
+      <p style="margin:0;">If you did not ask for it, you can ignore this email.</p>
     `,
-    ctaLabel: "Reset Password",
+    ctaLabel: "Reset my password",
     ctaUrl: resetLink,
   });
 
@@ -255,19 +257,27 @@ export const withdrawalRequested = (
   teacherName: string,
   amount: number
 ): EmailTemplateResult => {
-  const subject = "Withdrawal Request Received";
+  const subject = "We got your withdrawal request";
   const html = getBrandedEmailHtml({
     title: subject,
-    icon: "💰",
-    heading: "Withdrawal Request Received",
-    subheading: `Hi ${teacherName}`,
-    bodyHtml: `<p style="margin:0;">We have received your request to withdraw <strong>₹${amount.toFixed(2)}</strong>. Our team will process this request within 2-3 business days.</p>`,
+    audience: "teacher",
+    campaign: "teacher_withdrawal_requested",
+    preheaderText: "Payouts are processed within 2 to 3 business days.",
+    eyebrow: "Withdrawal",
+    tone: "mint",
+    heading: "Your withdrawal is in the queue",
+    bodyHtml: `
+      <p style="margin:0 0 12px;">Hi ${esc(teacherName)},</p>
+      <p style="margin:0;">We have your request to withdraw <strong>${rupees(amount)}</strong>. Our team processes payouts within 2 to 3 business days.</p>
+    `,
+    ctaLabel: "View my earnings",
+    ctaUrl: "https://testkart.in/teacher/earnings",
   });
 
   return {
     subject,
     html,
-    text: `Hi ${teacherName}, we received your withdrawal request for ₹${amount}. It will be processed in 2-3 business days.`,
+    text: `Hi ${teacherName}, we received your withdrawal request for ${rupees(amount)}. It will be processed in 2-3 business days.`,
   };
 };
 
@@ -305,6 +315,42 @@ const STUDENT_WITHDRAWAL_COPY: Record<
   },
 };
 
+const TEACHER_WITHDRAWAL_COPY: Record<
+  "completed" | "failed" | "cancelled" | "pending",
+  { subject: string; eyebrow: string; tone: EmailTone; heading: string; line: (amount: string) => string }
+> = {
+  completed: {
+    subject: "Your withdrawal is complete",
+    eyebrow: "Withdrawal complete",
+    tone: "sage",
+    heading: "Your money is on its way",
+    line: (amount) => `We have sent <strong>${amount}</strong> to your bank account. It should reach you shortly.`,
+  },
+  failed: {
+    subject: "Your withdrawal could not be completed",
+    eyebrow: "Withdrawal failed",
+    tone: "peach",
+    heading: "Your withdrawal could not be completed",
+    line: (amount) =>
+      `We could not complete your withdrawal of <strong>${amount}</strong>. Open your earnings page for details, or write to us and we will help.`,
+  },
+  cancelled: {
+    subject: "Your withdrawal was cancelled",
+    eyebrow: "Withdrawal cancelled",
+    tone: "butter",
+    heading: "Your withdrawal was cancelled",
+    line: (amount) =>
+      `Your withdrawal request for <strong>${amount}</strong> was cancelled. Open your earnings page for details.`,
+  },
+  pending: {
+    subject: "Your withdrawal is being processed",
+    eyebrow: "Withdrawal",
+    tone: "blue",
+    heading: "Your withdrawal is being processed",
+    line: (amount) => `Your withdrawal request for <strong>${amount}</strong> is being processed.`,
+  },
+};
+
 export const withdrawalProcessed = (
   teacherName: string,
   amount: number,
@@ -332,27 +378,26 @@ export const withdrawalProcessed = (
     };
   }
 
-  const subject = `Withdrawal Update: ${status.toUpperCase()}`;
+  const copy = TEACHER_WITHDRAWAL_COPY[status];
   const html = getBrandedEmailHtml({
-    title: subject,
-    icon: status === "completed" ? "✅" : status === "failed" ? "⚠️" : "💰",
-    accent: status === "completed" ? "success" : status === "failed" ? "danger" : "brand",
-    heading: status === "completed" ? "Withdrawal Successful" : "Withdrawal Update",
-    subheading: `Hi ${teacherName}`,
+    title: copy.subject,
+    audience: "teacher",
+    campaign: `teacher_withdrawal_${status}`,
+    eyebrow: copy.eyebrow,
+    tone: copy.tone,
+    heading: copy.heading,
     bodyHtml: `
-      <p style="margin:0;">Your withdrawal request for <strong>₹${amount.toFixed(2)}</strong> has been marked as <strong>${status}</strong>.</p>
-      <p style="margin:12px 0 0;">${
-        status === "completed"
-          ? "The funds should reflect in your bank account shortly."
-          : "Please check your dashboard for more details or contact support if you have questions."
-      }</p>
+      <p style="margin:0 0 12px;">Hi ${esc(teacherName)},</p>
+      <p style="margin:0;">${copy.line(rupees(amount))}</p>
     `,
+    ctaLabel: "View my earnings",
+    ctaUrl: "https://testkart.in/teacher/earnings",
   });
 
   return {
-    subject,
+    subject: copy.subject,
     html,
-    text: `Hi ${teacherName}, your withdrawal for ₹${amount} is now ${status}.`,
+    text: `Hi ${teacherName}, your withdrawal of ${rupees(amount)} is now ${status}. See https://testkart.in/teacher/earnings`,
   };
 };
 
@@ -389,15 +434,20 @@ export const newStudentEnrolled = (
   studentName: string,
   itemName: string
 ): EmailTemplateResult => {
-  const subject = `New Enrollment: ${itemName}`;
+  const subject = `New enrolment: ${itemName}`;
   const html = getBrandedEmailHtml({
     title: subject,
-    icon: "🎓",
-    accent: "success",
-    heading: "New Student Enrollment!",
-    subheading: `Hi ${teacherName}`,
-    bodyHtml: `<p style="margin:0;">Good news! <strong>${studentName}</strong> has just enrolled in your <strong>"${itemName}"</strong>. Keep up the great work!</p>`,
-    ctaLabel: "View Dashboard",
+    audience: "teacher",
+    campaign: "teacher_new_student_enrolled",
+    preheaderText: `${studentName} enrolled in ${itemName}.`,
+    eyebrow: "New enrolment",
+    tone: "mint",
+    heading: "You have a new student",
+    bodyHtml: `
+      <p style="margin:0 0 12px;">Hi ${esc(teacherName)},</p>
+      <p style="margin:0;"><strong>${esc(studentName)}</strong> just enrolled in <strong>${esc(itemName)}</strong>.</p>
+    `,
+    ctaLabel: "Open my dashboard",
     ctaUrl: "https://testkart.in/teacher/dashboard",
   });
 
@@ -415,27 +465,32 @@ export const subscriptionActivated = (
   startDate: Date,
   endDate: Date
 ): EmailTemplateResult => {
-  const subject = `Subscription Activated: ${planName}`;
+  const subject = `Your ${planName} subscription is active`;
   const html = getBrandedEmailHtml({
     title: subject,
-    icon: "✅",
-    accent: "success",
-    heading: "Subscription Activated!",
-    subheading: `Hi ${teacherName}`,
-    bodyHtml: `<p style="margin:0;">Congratulations! Your subscription to the <strong>${planName}</strong> plan has been successfully activated.</p>`,
+    audience: "teacher",
+    campaign: "teacher_subscription_activated",
+    preheaderText: `Active until ${formatIstDate(endDate)}.`,
+    eyebrow: "Subscription",
+    tone: "sage",
+    heading: "Your subscription is active",
+    bodyHtml: `
+      <p style="margin:0 0 12px;">Hi ${esc(teacherName)},</p>
+      <p style="margin:0;">Your <strong>${esc(planName)}</strong> plan is active. Everything it includes is open in your console.</p>
+    `,
     table: [
-      { label: "Amount Paid", value: `₹${amount.toFixed(2)}`, emphasize: true },
-      { label: "Start Date", value: format(startDate, "PPP") },
-      { label: "End Date", value: format(endDate, "PPP") },
+      { label: "Amount paid", value: rupees(amount), emphasize: true },
+      { label: "Starts", value: formatIstDate(startDate) },
+      { label: "Ends", value: formatIstDate(endDate) },
     ],
-    ctaLabel: "Go to Dashboard",
+    ctaLabel: "Open my dashboard",
     ctaUrl: "https://testkart.in/teacher/dashboard",
   });
 
   return {
     subject,
     html,
-    text: `Hi ${teacherName}, your subscription to ${planName} is active from ${format(startDate, "PPP")} to ${format(endDate, "PPP")}. Amount paid: ₹${amount.toFixed(2)}.`,
+    text: `Hi ${teacherName}, your subscription to ${planName} is active from ${formatIstDate(startDate)} to ${formatIstDate(endDate)}. Amount paid: ${rupees(amount)}.`,
   };
 };
 
@@ -447,27 +502,32 @@ export const subscriptionUpgraded = (
   startDate: Date,
   endDate: Date
 ): EmailTemplateResult => {
-  const subject = `Subscription Upgraded to ${newPlanName}`;
+  const subject = `Your subscription is now ${newPlanName}`;
   const html = getBrandedEmailHtml({
     title: subject,
-    icon: "⬆️",
-    accent: "success",
-    heading: "Subscription Upgraded!",
-    subheading: `Hi ${teacherName}`,
-    bodyHtml: `<p style="margin:0;">Your subscription has been successfully upgraded from <strong>${oldPlanName}</strong> to <strong>${newPlanName}</strong>.</p>`,
+    audience: "teacher",
+    campaign: "teacher_subscription_upgraded",
+    preheaderText: `Upgraded from ${oldPlanName}.`,
+    eyebrow: "Subscription",
+    tone: "sage",
+    heading: "Your subscription is upgraded",
+    bodyHtml: `
+      <p style="margin:0 0 12px;">Hi ${esc(teacherName)},</p>
+      <p style="margin:0;">Your plan moved from <strong>${esc(oldPlanName)}</strong> to <strong>${esc(newPlanName)}</strong>.</p>
+    `,
     table: [
-      { label: "Amount Paid", value: `₹${amount.toFixed(2)}`, emphasize: true },
-      { label: "Start Date", value: format(startDate, "PPP") },
-      { label: "End Date", value: format(endDate, "PPP") },
+      { label: "Amount paid", value: rupees(amount), emphasize: true },
+      { label: "Starts", value: formatIstDate(startDate) },
+      { label: "Ends", value: formatIstDate(endDate) },
     ],
-    ctaLabel: "Go to Dashboard",
+    ctaLabel: "Open my dashboard",
     ctaUrl: "https://testkart.in/teacher/dashboard",
   });
 
   return {
     subject,
     html,
-    text: `Hi ${teacherName}, your subscription was upgraded to ${newPlanName}. Amount paid: ₹${amount.toFixed(2)}. Valid from ${format(startDate, "PPP")} to ${format(endDate, "PPP")}.`,
+    text: `Hi ${teacherName}, your subscription was upgraded to ${newPlanName}. Amount paid: ${rupees(amount)}. Valid from ${formatIstDate(startDate)} to ${formatIstDate(endDate)}.`,
   };
 };
 
@@ -477,26 +537,31 @@ export const subscriptionRenewed = (
   amount: number,
   newEndDate: Date
 ): EmailTemplateResult => {
-  const subject = `Subscription Renewed: ${planName}`;
+  const subject = `Your ${planName} subscription has renewed`;
   const html = getBrandedEmailHtml({
     title: subject,
-    icon: "🔄",
-    accent: "success",
-    heading: "Subscription Auto-Renewed!",
-    subheading: `Hi ${teacherName}`,
-    bodyHtml: `<p style="margin:0;">Your subscription to the <strong>${planName}</strong> plan has been successfully renewed.</p>`,
+    audience: "teacher",
+    campaign: "teacher_subscription_renewed",
+    preheaderText: `Now active until ${formatIstDate(newEndDate)}.`,
+    eyebrow: "Subscription",
+    tone: "sage",
+    heading: "Your subscription has renewed",
+    bodyHtml: `
+      <p style="margin:0 0 12px;">Hi ${esc(teacherName)},</p>
+      <p style="margin:0;">Your <strong>${esc(planName)}</strong> plan renewed automatically. Nothing changes for you.</p>
+    `,
     table: [
-      { label: "Amount Charged", value: `₹${amount.toFixed(2)}`, emphasize: true },
-      { label: "New End Date", value: format(newEndDate, "PPP") },
+      { label: "Amount charged", value: rupees(amount), emphasize: true },
+      { label: "Active until", value: formatIstDate(newEndDate) },
     ],
-    ctaLabel: "Go to Dashboard",
+    ctaLabel: "Open my dashboard",
     ctaUrl: "https://testkart.in/teacher/dashboard",
   });
 
   return {
     subject,
     html,
-    text: `Hi ${teacherName}, your subscription to ${planName} has been renewed. Amount charged: ₹${amount.toFixed(2)}. New end date: ${format(newEndDate, "PPP")}.`,
+    text: `Hi ${teacherName}, your subscription to ${planName} has been renewed. Amount charged: ${rupees(amount)}. Active until ${formatIstDate(newEndDate)}.`,
   };
 };
 
@@ -505,22 +570,27 @@ export const subscriptionCancelled = (
   planName: string,
   endDate: Date
 ): EmailTemplateResult => {
-  const subject = `Subscription Cancelled: ${planName}`;
+  const subject = `Your ${planName} subscription is cancelled`;
   const html = getBrandedEmailHtml({
     title: subject,
-    icon: "👋",
-    accent: "warning",
-    heading: "Subscription Cancelled",
-    subheading: `Hi ${teacherName}`,
-    bodyHtml: `<p style="margin:0;">We've processed your request to cancel your <strong>${planName}</strong> subscription. You will continue to have access to all your subscription benefits until <strong>${format(endDate, "PPP")}</strong>. You won't be charged again, and after that date your account moves to the Free plan.</p>`,
-    ctaLabel: "Resubscribe",
+    audience: "teacher",
+    campaign: "teacher_subscription_cancelled",
+    preheaderText: `You keep your benefits until ${formatIstDate(endDate)}.`,
+    eyebrow: "Subscription",
+    tone: "butter",
+    heading: "Your subscription is cancelled",
+    bodyHtml: `
+      <p style="margin:0 0 12px;">Hi ${esc(teacherName)},</p>
+      <p style="margin:0;">We have cancelled your <strong>${esc(planName)}</strong> plan. You keep every benefit until <strong>${formatIstDate(endDate)}</strong>, you will not be charged again, and after that date your account moves to the Free plan.</p>
+    `,
+    ctaLabel: "Subscribe again",
     ctaUrl: "https://testkart.in/teacher/subscription",
   });
 
   return {
     subject,
     html,
-    text: `Hi ${teacherName}, your subscription to ${planName} was cancelled. You have access until ${format(endDate, "PPP")}.`,
+    text: `Hi ${teacherName}, your subscription to ${planName} was cancelled. You have access until ${formatIstDate(endDate)}.`,
   };
 };
 
@@ -529,22 +599,27 @@ export const subscriptionPaymentFailed = (
   planName: string,
   amount: number
 ): EmailTemplateResult => {
-  const subject = `Payment Failed: ${planName} Subscription`;
+  const subject = `Payment failed for your ${planName} subscription`;
   const html = getBrandedEmailHtml({
     title: subject,
-    icon: "⚠️",
-    accent: "danger",
-    heading: "Subscription Payment Failed",
-    subheading: `Hi ${teacherName}`,
-    bodyHtml: `<p style="margin:0;">We were unable to process your payment of <strong>₹${amount.toFixed(2)}</strong> for the <strong>${planName}</strong> subscription. Please update your payment method or try again to avoid any interruption in your service.</p>`,
-    ctaLabel: "Retry Payment",
+    audience: "teacher",
+    campaign: "teacher_subscription_payment_failed",
+    preheaderText: "Retry it so your plan does not lapse.",
+    eyebrow: "Subscription",
+    tone: "peach",
+    heading: "Your subscription payment failed",
+    bodyHtml: `
+      <p style="margin:0 0 12px;">Hi ${esc(teacherName)},</p>
+      <p style="margin:0;">We could not collect <strong>${rupees(amount)}</strong> for your <strong>${esc(planName)}</strong> plan. Retry the payment or update your method so your plan does not lapse.</p>
+    `,
+    ctaLabel: "Retry the payment",
     ctaUrl: "https://testkart.in/teacher/subscription",
   });
 
   return {
     subject,
     html,
-    text: `Hi ${teacherName}, your payment of ₹${amount.toFixed(2)} for ${planName} failed. Please retry to avoid interruption.`,
+    text: `Hi ${teacherName}, your payment of ${rupees(amount)} for ${planName} failed. Retry it at https://testkart.in/teacher/subscription`,
   };
 };
 
@@ -552,15 +627,20 @@ export const mandateCancelled = (
   teacherName: string,
   planName: string
 ): EmailTemplateResult => {
-  const subject = `Auto-Renewal Turned Off: ${planName}`;
+  const subject = `Auto-renewal is off for ${planName}`;
   const html = getBrandedEmailHtml({
     title: subject,
-    icon: "🔕",
-    accent: "warning",
-    heading: "Auto-Renewal Turned Off",
-    subheading: `Hi ${teacherName}`,
-    bodyHtml: `<p style="margin:0;">You have successfully turned off auto-renewal for your <strong>${planName}</strong> subscription. Your subscription will not renew automatically. To continue your benefits after your current billing period ends, you will need to renew manually.</p>`,
-    ctaLabel: "View Subscription",
+    audience: "teacher",
+    campaign: "teacher_mandate_cancelled",
+    preheaderText: "You will need to renew manually.",
+    eyebrow: "Subscription",
+    tone: "butter",
+    heading: "Auto-renewal is off",
+    bodyHtml: `
+      <p style="margin:0 0 12px;">Hi ${esc(teacherName)},</p>
+      <p style="margin:0;">Auto-renewal is off for your <strong>${esc(planName)}</strong> plan. It will not renew on its own, so renew it manually to keep your benefits after the current period ends.</p>
+    `,
+    ctaLabel: "View my subscription",
     ctaUrl: "https://testkart.in/teacher/subscription",
   });
 

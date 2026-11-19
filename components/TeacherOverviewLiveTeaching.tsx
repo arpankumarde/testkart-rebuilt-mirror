@@ -125,13 +125,19 @@ const Steps: React.FC<{ items: { label: string; state: "done" | "current" | "tod
  * teachers get the same card in their state's colours. Approved teachers see
  * their upcoming 1:1 sessions, or nothing here when none are booked: the
  * header chip already says live teaching is on. Nothing renders while the
- * status loads, so the dashboard never jumps.
+ * status loads, so the dashboard never jumps. `sessionsOnly` keeps just the
+ * approved sessions list, for when the Overview's quick actions card already
+ * carries the live teaching status row.
  */
-export const TeacherOverviewLiveTeaching: React.FC<{ isOwner: boolean }> = ({ isOwner }) => {
+export const TeacherOverviewLiveTeaching: React.FC<{ isOwner: boolean; sessionsOnly?: boolean }> = ({
+  isOwner,
+  sessionsOnly = false,
+}) => {
   const { data: live } = useLiveTeachingStatusPeek(true);
   if (!live) return null;
 
   if (live.status === "approved") return <ApprovedSessions />;
+  if (sessionsOnly) return null;
 
   if (live.status === "pending") {
     return (

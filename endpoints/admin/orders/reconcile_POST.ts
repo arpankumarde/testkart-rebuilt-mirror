@@ -3,7 +3,7 @@ import { normalizePaymentMode, orderGateway } from "../../../helpers/orderAttrib
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { verifyPayUPayment } from "../../../helpers/verifyPayUPayment";
 import { ensureOrderCompletionSideEffects } from "../../../helpers/ensureOrderCompletionSideEffects";
-import { unpaidOrderStatus } from "../../../helpers/extractPayUFailure";
+import { neverReachedPayU, PAYU_NOT_FOUND_COLUMNS, unpaidOrderStatus } from "../../../helpers/extractPayUFailure";
 import { schema, OutputType } from "./reconcile_POST.schema";
 import superjson from "superjson";
 import { sql } from "kysely";
@@ -21,7 +21,7 @@ export async function handle(request: Request) {
     // 3. Fetch the order to perform initial checks
     const order = await db
       .selectFrom("orders")
-      .select(["id", "status", "paymentTransactionId", "userId", "paymentMethod"])
+      .select(["id", "status", "paymentTransactionId", "userId", "paymentMethod", "createdAt"])
       .where("id", "=", orderId)
       .executeTakeFirst();
 
@@ -74,8 +74,11 @@ export async function handle(request: Request) {
     // 4. Call verifyPayUPayment helper
     const verificationResult = await verifyPayUPayment(order.paymentTransactionId);
 
-    if (!verificationResult.success && verificationResult.status !== "failure") {
-      // Technical error or not found (but not explicitly failed payment)
+    // A pending order PayU has no record of after 30 minutes never reached the payment page and closes as cancelled.
+    const neverStarted = order.status === "pending" && neverReachedPayU(verificationResult.status, order.createdAt);
+
+    if (!verificationResult.success && verificationResult.status !== "failure" && !neverStarted) {
+      // Technical error, or not found on an order too recent or no longer pending
       return new Response(
         superjson.stringify({
           success: false,
@@ -157,6 +160,15 @@ export async function handle(request: Request) {
           .execute();
 
         finalStatus = unpaidStatus;
+        updated = true;
+      } else if (neverStarted && lockedOrder.status === "pending") {
+        await trx
+          .updateTable("orders")
+          .set({ status: "cancelled", ...PAYU_NOT_FOUND_COLUMNS })
+          .where("id", "=", orderId)
+          .execute();
+
+        finalStatus = "cancelled";
         updated = true;
       }
       // If status is pending/other from PayU, we leave the order as pending

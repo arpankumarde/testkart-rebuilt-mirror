@@ -8,11 +8,10 @@ import { unpublishBundlesContaining } from "./bundleDependencies";
 type Executor = Kysely<DB> | Transaction<DB>;
 
 /*
- * Teacher content goes live only after an admin approves it. A teacher's
- * publish action queues a pending contentReviews row; admin/content-reviews
- * approves it (publishApprovedContent) or rejects it with a note. Only admin
- * users publish directly (publishesWithoutReview); every teacher, verified or
- * not, goes through review. An item already waiting for review stays in the queue: it
+ * Public teacher content goes live only after an admin approves it. A teacher's
+ * publish of a public item queues a pending contentReviews row; admin/content-reviews
+ * approves it (publishApprovedContent) or rejects it with a note. Admin users
+ * publish directly (publishesWithoutReview). An item already waiting for review stays in the queue: it
  * cannot be published around it. Bundles skip review: they publish at once, but only when
  * every item in them is already published. The admin preview page can also make
  * any item live, move it back to draft or reject it after it went live
@@ -26,11 +25,12 @@ type Executor = Kysely<DB> | Transaction<DB>;
  * holds a review for content that is gone. A Creator Bonus claim made with that
  * review is withdrawn with it (helpers/teacherCampaign).
  *
- * Unlisted content (helpers/contentVisibility) goes through review too. An
- * approval puts an item live with the visibility the teacher chose, so an
- * unlisted item goes live as unlisted. The one exception is a live unlisted
- * item's request to go public: it stays live and unlisted while that waits,
- * and its approval sets it public.
+ * Unlisted content (helpers/contentVisibility) skips review: it never reaches a
+ * public listing, so publishing it puts it live at once for anyone with the
+ * link (publishSkipsReview). A Creator or Exam Bonus is for public content
+ * only, so an unlisted item never claims one. Review comes in when a live
+ * unlisted item asks to go public: it stays live and unlisted while that
+ * waits, and its approval sets it public.
  */
 
 export const REVIEW_QUEUED_NOTE =
@@ -53,6 +53,11 @@ export const contentGoneMessage = (contentType: ContentType) =>
 /** Whether a publish by this user goes live at once. Only admins skip review; verified teachers do not. */
 export function publishesWithoutReview(role: string): boolean {
   return role === "admin";
+}
+
+/** Whether publishing an item with this visibility goes live at once: always for admins, and for anyone when it is unlisted. */
+export function publishSkipsReview(role: string, visibility: ContentVisibility): boolean {
+  return publishesWithoutReview(role) || visibility === "unlisted";
 }
 
 /** Queues content for admin review. Returns the new review's id, or null when it is already waiting. */

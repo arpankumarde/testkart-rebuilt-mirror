@@ -4,7 +4,7 @@ import superjson from 'superjson';
  import { getAdminServerSessionOrThrow } from "../../../../helpers/getAdminSession";
  import { sendTemplateEmail } from "../../../../helpers/sendTemplateEmail";
 import { sendEmail } from "../../../../helpers/sendEmail";
-import { getBrandedEmailHtml } from "../../../../helpers/emailBaseTemplate";
+import { escapeEmailHtml, getBrandedEmailHtml } from "../../../../helpers/emailBaseTemplate";
 import { supportMessageEmailHtml } from "../../../../helpers/supportAttachmentRules";
 import { insertSupportAttachments, verifySupportAttachments } from "../../../../helpers/supportAttachmentStorage";
 
@@ -70,20 +70,23 @@ const TEACHER_SUPPORT_TICKETS_EMAIL = "teacher-support-tickets@testkart.in";
     const replyTimestamp = new Date().toISOString();
 
     const htmlContent = getBrandedEmailHtml({
-      title: "Admin Replied to Support Ticket",
-      icon: "💬",
-      accent: "info",
-      heading: "Admin Replied to Support Ticket",
-      subheading: `Ticket #${thread.id} · ${thread.subject}`,
+      title: "Admin replied to a support ticket",
+      audience: "admin",
+      campaign: "admin_support_admin_reply",
+      eyebrow: "Support",
+      tone: "blue",
+      heading: "Admin replied to a ticket",
+      subheading: `Ticket #${thread.id} · ${escapeEmailHtml(thread.subject)}`,
       table: [
-        { label: "Replied By", value: "Admin" },
-        { label: "Timestamp", value: replyTimestamp },
+        { label: "Replied by", value: "Admin" },
+        { label: "Replied", value: replyTimestamp },
       ],
       bodyHtml: `
-        <p style="margin:0 0 8px;font-weight:600;">Reply Message</p>
+        <p style="margin:0 0 8px;font-weight:600;">Reply</p>
         ${supportMessageEmailHtml(input.message, attachments)}
       `,
-      footerNote: "This is an automated notification sent from Testkart.",
+      ctaLabel: "Open in admin",
+      ctaUrl: "https://testkart.in/admin/support",
     });
 
     await sendEmail({

@@ -10,6 +10,7 @@ import type { ToolDefinition } from "./mcpServer";
 import { TEACHER_DOCS } from "./mcpQuestionFormatDocs";
 import { teacherActionCatalog, type TeacherActionInfo } from "./mcpTeacherActions";
 
+// static/.well-known/mcp/server-card.json repeats the name and version; keep them in step.
 export const TEACHER_SERVER_NAME = "testkart-teacher";
 export const TEACHER_SERVER_VERSION = "2.1.0";
 

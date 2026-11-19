@@ -2,6 +2,18 @@ import { Transaction } from "kysely";
 import { DB } from "./schema";
 
 /**
+ * The end date one plan period after a renewal charge. An early or on-time charge
+ * extends from the current end date; a late one starts the new period on the day
+ * it was paid, since the overdue days ran on the free plan's fee.
+ */
+export function renewedEndDate(currentEnd: Date | string | null, durationDays: number, paidAt: Date = new Date()): Date {
+  const end = currentEnd ? new Date(currentEnd) : null;
+  const from = end && end > paidAt ? end : new Date(paidAt);
+  from.setDate(from.getDate() + durationDays);
+  return from;
+}
+
+/**
  * Applies a confirmed autopay renewal charge to the subscription it was taken
  * for: extends the existing row by one plan period, matching a charge captured
  * in subscriptionRenew. New paid plans go through activatePaidSubscription.
@@ -25,8 +37,7 @@ export async function extendRenewedSubscription(
   }
 
   const now = new Date();
-  const newEndDate = subscription.endDate ? new Date(subscription.endDate) : new Date(now);
-  newEndDate.setDate(newEndDate.getDate() + subscription.durationDays);
+  const newEndDate = renewedEndDate(subscription.endDate, subscription.durationDays, now);
 
   await trx
     .updateTable("teacherSubscriptions")

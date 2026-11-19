@@ -10,10 +10,12 @@ import { Skeleton } from "../components/Skeleton";
 import { TeacherOverviewGreeting } from "../components/TeacherOverviewGreeting";
 import { TeacherOverviewStagePanel } from "../components/TeacherOverviewStagePanel";
 import { TeacherOverviewMoneyPanel } from "../components/TeacherOverviewMoneyPanel";
-import { TeacherOverviewNeedsYou } from "../components/TeacherOverviewNeedsYou";
+import { TeacherOverviewNeedsYou, needsYouRows } from "../components/TeacherOverviewNeedsYou";
+import { TeacherOverviewQuickActions } from "../components/TeacherOverviewQuickActions";
 import { TeacherOverviewShelf } from "../components/TeacherOverviewShelf";
 import { TeacherOverviewProfileChecklist } from "../components/TeacherOverviewProfileChecklist";
 import { TeacherOverviewCreatorBonus } from "../components/TeacherOverviewCreatorBonus";
+import { TeacherOverviewTeachAppPromo } from "../components/TeacherOverviewTeachAppPromo";
 import { TeacherOverviewEarningsChart } from "../components/TeacherOverviewEarningsChart";
 import { TeacherOverviewTopSellers } from "../components/TeacherOverviewTopSellers";
 import { TeacherOverviewHelpStrip } from "../components/TeacherOverviewHelpStrip";
@@ -43,10 +45,11 @@ const PageSkeleton = () => (
 
 /*
  * The teacher's home: one panel with the next step (or this period's money
- * for sellers), then only what needs them. Most teachers have nothing live
- * yet, so the page stays short and every block hides when it has nothing to
- * say. The AI connector setup is reached from Settings, which links here
- * with its anchor, so it renders only on that visit.
+ * for sellers), then the To do list beside the TeachApp card. With nothing to
+ * do, that slot shows live teaching and quick create links instead, and the
+ * full-width live teaching block below keeps only booked 1:1 sessions. The AI connector setup
+ * is reached from Settings, which links here with its anchor, so it renders
+ * only on that visit.
  */
 const TeacherDashboardPage: React.FC = () => {
   const { authState } = useAuth();
@@ -97,6 +100,16 @@ const TeacherDashboardPage: React.FC = () => {
 
   const stage = teacherStage(data);
   const selling = stage === "selling";
+  const todoProps = {
+    attention: data.attention,
+    availableBalance: data.totals.availableBalance,
+    rejected: data.rejected,
+    skipFirstRejected: stage === "review",
+    hideReviewCounts: stage === "review",
+    hideBank: true,
+  };
+  const todo = needsYouRows(todoProps);
+  const hasTodo = todo.sentBack.length + todo.tiles.length > 0;
 
   return (
     <>
@@ -123,16 +136,16 @@ const TeacherDashboardPage: React.FC = () => {
             <TeacherOverviewStagePanel stage={stage} data={data} profileSlug={isManager ? null : user.slug ?? null} />
           )}
 
-          <TeacherOverviewNeedsYou
-            attention={data.attention}
-            availableBalance={data.totals.availableBalance}
-            rejected={data.rejected}
-            skipFirstRejected={stage === "review"}
-            hideReviewCounts={stage === "review"}
-            hideBank
-          />
+          <div className={`${styles.todoRow} ${isManager ? styles.todoRowSingle : ""}`}>
+            {hasTodo ? (
+              <TeacherOverviewNeedsYou {...todoProps} />
+            ) : (
+              <TeacherOverviewQuickActions isOwner={!isManager} />
+            )}
+            {!isManager && <TeacherOverviewTeachAppPromo />}
+          </div>
 
-          <TeacherOverviewLiveTeaching isOwner={!isManager} />
+          <TeacherOverviewLiveTeaching isOwner={!isManager} sessionsOnly={!hasTodo} />
 
           {selling && (
             <div className={styles.splitRow}>

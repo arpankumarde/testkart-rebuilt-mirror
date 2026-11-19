@@ -7,7 +7,7 @@ import {
   REVIEW_QUEUED_NOTE,
   alreadyInReviewMessage,
   hasPendingReview,
-  publishesWithoutReview,
+  publishSkipsReview,
   queueContentReview,
 } from "../../../helpers/contentReviewQueue";
 import { sendReviewChatAlert } from "../../../helpers/reviewChatAlert";
@@ -49,7 +49,7 @@ export async function handle(request: Request) {
     }
 
     const unlisted = liveTest.visibility === "unlisted";
-    const needsReview = !publishesWithoutReview(user.role);
+    const needsReview = !publishSkipsReview(user.role, liveTest.visibility);
     if (user.role !== "admin" && (await hasPendingReview(db, "live_test", liveTest.id))) {
       return new Response(superjson.stringify({ error: alreadyInReviewMessage("live test") }), { status: 400 });
     }
@@ -107,7 +107,7 @@ export async function handle(request: Request) {
     });
 
     console.log(
-      `Live test ${liveTest.id} ${needsReview ? `submitted for review by teacher ${liveTest.teacherId}` : `published without review by ${user.role} ${user.id}`}`
+      `Live test ${liveTest.id} ${needsReview ? `submitted for review by teacher ${liveTest.teacherId}` : `published${unlisted ? " as unlisted" : ""} without review by ${user.role} ${user.id}`}`
     );
 
     if (needsReview) {

@@ -3,7 +3,7 @@ import { normalizePaymentMode } from "../../../helpers/orderAttribution";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { verifyPayUPayment } from "../../../helpers/verifyPayUPayment";
 import { ensureOrderCompletionSideEffects } from "../../../helpers/ensureOrderCompletionSideEffects";
-import { unpaidOrderStatus } from "../../../helpers/extractPayUFailure";
+import { neverReachedPayU, PAYU_NOT_FOUND_COLUMNS, PAYU_NOT_FOUND_STATUS, unpaidOrderStatus } from "../../../helpers/extractPayUFailure";
 import { fillMissingOrderReasons } from "../../../helpers/fillMissingOrderReasons";
 import { schema, OutputType } from "./reconcile-all_POST.schema";
 import superjson from "superjson";
@@ -31,7 +31,7 @@ export async function handle(request: Request) {
     // and sweep; asking PayU about them would mark paid live class orders failed.
     const pendingOrders = await db
       .selectFrom("orders")
-      .select(["id", "status", "paymentTransactionId", "userId"])
+      .select(["id", "status", "paymentTransactionId", "userId", "createdAt"])
       .where("status", "=", "pending")
       .where("paymentTransactionId", "is not", null)
       .where(sql<boolean>`coalesce(payment_method, '') not in ('cashfree', 'cashfree_mandate')`)
@@ -59,7 +59,12 @@ export async function handle(request: Request) {
         let message = "";
         let requiresSideEffects = false;
 
-        if (!verificationResult.success && verificationResult.status !== "failure") {
+        // PayU has no record when the student left before its page loaded. A recent one may still be loading
+        // and stays pending; an older one is closed as cancelled.
+        const notAtPayU = verificationResult.status === PAYU_NOT_FOUND_STATUS;
+        const neverStarted = neverReachedPayU(verificationResult.status, order.createdAt);
+
+        if (!verificationResult.success && verificationResult.status !== "failure" && !notAtPayU) {
           summary.errors++;
           summary.details.push({
             orderId: order.id,
@@ -127,10 +132,18 @@ export async function handle(request: Request) {
 
             finalStatus = unpaidStatus;
             message = `Successfully reconciled to ${unpaidStatus}`;
+          } else if (neverStarted) {
+            await trx
+              .updateTable("orders")
+              .set({ status: "cancelled", ...PAYU_NOT_FOUND_COLUMNS })
+              .where("id", "=", order.id)
+              .execute();
+
+            finalStatus = "cancelled";
+            message = "Cancelled: the payment never reached PayU";
           } else {
-            // Still pending in PayU
             finalStatus = "pending";
-            message = "Remains pending in PayU";
+            message = notAtPayU ? "Not at PayU yet; checked again after 30 minutes" : "Remains pending in PayU";
           }
         });
 

@@ -25,7 +25,7 @@ interface CourseSubmitDialogProps {
   readiness: CourseReadinessItem[];
   hasUnsavedChanges: boolean;
   isSubmitting: boolean;
-  /** An unlisted course is reviewed too, then opens only from its link. */
+  /** An unlisted course goes live without review and opens only from its link. */
   unlisted?: boolean;
   aiContext: CourseAiContext;
   /** Saves the Details tab. Resolves false when something needs fixing there. */
@@ -139,11 +139,11 @@ export const CourseSubmitDialog: React.FC<CourseSubmitDialogProps> = ({
   let description: React.ReactNode = null;
 
   if (step === 'save') {
-    title = 'Save your changes and submit?';
-    description = publishesDirectly
-      ? 'Your unsaved edits in Details are saved first. Then the course is published, or sent for review if you claimed the Creator Bonus.'
-      : unlisted
-        ? 'Your unsaved edits in Details are saved first. Then the course goes to our team for review, and once approved it opens for anyone with the link.'
+    title = unlisted ? 'Save your changes and publish?' : 'Save your changes and submit?';
+    description = unlisted
+      ? 'Your unsaved edits in Details are saved first. Then the course goes live as unlisted, for anyone with the link.'
+      : publishesDirectly
+        ? 'Your unsaved edits in Details are saved first. Then the course is published, or sent for review if you claimed the Creator Bonus.'
         : 'Your unsaved edits in Details are saved first. Then the course goes to our team for review.';
     body = null;
     footer = (
@@ -153,7 +153,7 @@ export const CourseSubmitDialog: React.FC<CourseSubmitDialogProps> = ({
         </Button>
         <Button onClick={() => void saveAndSubmit()} disabled={isBusy}>
           {isBusy ? <Spinner size="sm" /> : <Send size={16} />}
-          {isSaving ? 'Saving...' : isSubmitting ? 'Submitting...' : 'Save and submit'}
+          {isSaving ? 'Saving...' : isSubmitting ? (unlisted ? 'Publishing...' : 'Submitting...') : unlisted ? 'Save and publish' : 'Save and submit'}
         </Button>
       </>
     );

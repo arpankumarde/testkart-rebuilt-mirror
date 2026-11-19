@@ -11,9 +11,10 @@ import { Badge } from '../components/Badge';
 import { SponsorStudentDialog } from '../components/SponsorStudentDialog';
 import { SponsoredEnrollmentsList } from '../components/SponsoredEnrollmentsList';
 import { TeacherPageHeader } from '../components/TeacherPageHeader';
-import { TeacherListToolbar, type TeacherListTab } from '../components/TeacherListToolbar';
+import { TeacherListToolbar, teacherToolbarControlClass, type TeacherListTab } from '../components/TeacherListToolbar';
 import { TeacherListEmpty } from '../components/TeacherListEmpty';
 import { TeacherListPagination } from '../components/TeacherListPagination';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../components/Select';
 import { UserX, BookCopy, GraduationCap, UserPlus, RotateCcw, Zap, Package, FileText, Download, Lock } from 'lucide-react';
 import { TeacherStudent as BaseTeacherStudent } from '../endpoints/teacher/students/list_GET.schema';
 import Papa from 'papaparse';
@@ -133,6 +134,8 @@ const TeacherStudentsPage: React.FC = () => {
   const { data: students, isFetching, error, refetch: refetchStudents } = useTeacherStudentsQuery();
   const { data: sponsoredData, refetch: refetchSponsored, isFetching: isSponsoredFetching } = useSponsoredList();
   const [searchTerm, setSearchTerm] = useState('');
+  const [itemTypeFilter, setItemTypeFilter] = useState('__all');
+  const [enrollmentTypeFilter, setEnrollmentTypeFilter] = useState('__all');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSponsorDialogOpen, setIsSponsorDialogOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -141,13 +144,19 @@ const TeacherStudentsPage: React.FC = () => {
   const filteredStudents = useMemo(() => {
     if (!students) return [];
     const castedStudents = students as unknown as TeacherStudent[];
-    return castedStudents.filter(student =>
-      student.studentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.studentEmail?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.studentMobile?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.itemTitle.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [students, searchTerm]);
+    const term = searchTerm.toLowerCase();
+    return castedStudents.filter(student => {
+      if (itemTypeFilter !== '__all' && student.itemType !== itemTypeFilter) return false;
+      if (enrollmentTypeFilter !== '__all' && student.enrollmentType !== enrollmentTypeFilter) return false;
+      if (!term) return true;
+      return (
+        student.studentName.toLowerCase().includes(term) ||
+        student.studentEmail?.toLowerCase().includes(term) ||
+        student.studentMobile?.toLowerCase().includes(term) ||
+        student.itemTitle.toLowerCase().includes(term)
+      );
+    });
+  }, [students, searchTerm, itemTypeFilter, enrollmentTypeFilter]);
 
   const totalPages = Math.ceil(filteredStudents.length / ITEMS_PER_PAGE);
   const paginatedStudents = useMemo(() => {
@@ -423,7 +432,42 @@ const TeacherStudentsPage: React.FC = () => {
                 }
               : undefined
           }
-        />
+        >
+          {activeTab === 'purchases' && (
+            <>
+              <Select
+                value={itemTypeFilter}
+                onValueChange={(value) => { setItemTypeFilter(value); setCurrentPage(1); }}
+              >
+                <SelectTrigger className={teacherToolbarControlClass} aria-label="Filter by item type">
+                  <SelectValue placeholder="All items" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all">All items</SelectItem>
+                  <SelectItem value="test">Test series</SelectItem>
+                  <SelectItem value="course">Course</SelectItem>
+                  <SelectItem value="live_test">Live test</SelectItem>
+                  <SelectItem value="bundle">Bundle</SelectItem>
+                  <SelectItem value="product">Notes &amp; PDFs</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={enrollmentTypeFilter}
+                onValueChange={(value) => { setEnrollmentTypeFilter(value); setCurrentPage(1); }}
+              >
+                <SelectTrigger className={teacherToolbarControlClass} aria-label="Filter by enrollment type">
+                  <SelectValue placeholder="Paid & free" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all">Paid &amp; free</SelectItem>
+                  <SelectItem value="paid">Paid only</SelectItem>
+                  <SelectItem value="free">Free only</SelectItem>
+                </SelectContent>
+              </Select>
+            </>
+          )}
+        </TeacherListToolbar>
 
         {activeTab === 'purchases' && isDataMasked && (
           <div className={styles.notice}>

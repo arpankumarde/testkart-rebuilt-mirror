@@ -8,6 +8,8 @@
  */
 
 export const PLACEHOLDER_SAMPLES: Record<string, string> = {
+  actionPast: "suspended",
+  actionTitle: "Account suspended",
   adminNotes: "Please add a clearer explanation to question 4.",
   amount: "1,499",
   bundleName: "JEE Main 2026 Complete Bundle",
@@ -22,6 +24,7 @@ export const PLACEHOLDER_SAMPLES: Record<string, string> = {
   displayName: "Ananya Sharma",
   email: "ananya.sharma@example.com",
   endDate: "11 October 2026",
+  fixUrl: "https://testkart.in/teacher/create-test/8421/test-items",
   itemName: "JEE Main Full Syllabus Mock Test",
   itemType: "Mock Test",
   items: "JEE Main Full Syllabus Mock Test, Physics Crash Course",
@@ -40,6 +43,7 @@ export const PLACEHOLDER_SAMPLES: Record<string, string> = {
   promoCode: "WELCOME300",
   rating: "5",
   reason: "The uploaded file was not readable.",
+  reasonText: "The uploaded file was not readable.",
   resetLink: "https://testkart.in/reset-password?token=sample",
   reviewLink: "https://testkart.in/review/8421",
   reviewText: "Really well structured test series. The explanations helped a lot.",
@@ -48,6 +52,7 @@ export const PLACEHOLDER_SAMPLES: Record<string, string> = {
   sponsorName: "Rahul Verma",
   startDate: "11 September 2026",
   status: "Processed",
+  statusLine: "Your Testkart account is suspended until 15 December 2026, 11:59 PM IST.",
   studentName: "Ananya Sharma",
   subject: "Question about my subscription",
   teacherId: "312",

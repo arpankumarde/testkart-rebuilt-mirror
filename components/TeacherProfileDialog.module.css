@@ -1,3 +1,29 @@
+.initials {
+  font-family: var(--font-family-heading);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--spacing-3);
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.metaItem {
+  overflow-wrap: anywhere;
+}
+
+.metaItem + .metaItem::before {
+  content: "\00B7";
+  margin-right: var(--spacing-3);
+  color: var(--muted-foreground);
+}
+
 .statusBadges {
   display: flex;
   flex-wrap: wrap;
@@ -5,21 +31,44 @@
   margin-top: var(--spacing-1);
 }
 
-.section {
+/* The strip sits on the header's bottom border, so the active underline
+   meets it instead of floating above a second line. */
+.tabs {
+  gap: var(--spacing-1);
+  margin: var(--spacing-3) 0 calc(-1 * var(--spacing-4) - 1px);
+  border-bottom: none;
+}
+
+.tab {
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-3) var(--spacing-3);
+  font-weight: 600;
+}
+
+.body {
+  background-color: var(--background);
+}
+
+.profile {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4);
 }
 
-.section + .section {
-  padding-top: var(--spacing-4);
-  border-top: 1px solid var(--border);
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  padding: var(--spacing-4) 1.25rem;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
 .sectionTitle {
   margin: 0;
   font-family: var(--font-family-heading);
-  font-size: 1rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.4;
@@ -125,6 +174,14 @@
 @media (max-width: 640px) {
   .fieldGrid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .section {
+    padding: var(--spacing-4);
+  }
+
+  .tabs {
+    margin-bottom: calc(-1 * var(--spacing-3) - 1px);
   }
 }
 

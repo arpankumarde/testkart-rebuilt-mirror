@@ -42,20 +42,25 @@ type Props = {
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** Things waiting on the teacher, one line each; renders nothing when there are none. */
-export const TeacherOverviewNeedsYou = ({
+/** The rows the To do card lists; the Overview reads it to know whether the card shows at all. */
+export const needsYouRows = ({
   attention,
   availableBalance,
   rejected,
   skipFirstRejected = false,
   hideReviewCounts = false,
   hideBank = false,
-}: Props) => {
-  const sentBack = (skipFirstRejected ? rejected.slice(1) : rejected).slice(0, 3);
-  const tiles = teacherAttention
+}: Props) => ({
+  sentBack: (skipFirstRejected ? rejected.slice(1) : rejected).slice(0, 3),
+  tiles: teacherAttention
     .tiles(attention, availableBalance)
     .filter((tile) => !(hideReviewCounts && REVIEW_TILE_KEYS.has(tile.key)))
-    .filter((tile) => !(hideBank && tile.key === "bank"));
+    .filter((tile) => !(hideBank && tile.key === "bank")),
+});
+
+/** Things waiting on the teacher, one line each; renders nothing when there are none. */
+export const TeacherOverviewNeedsYou = (props: Props) => {
+  const { sentBack, tiles } = needsYouRows(props);
 
   if (sentBack.length === 0 && tiles.length === 0) return null;
 

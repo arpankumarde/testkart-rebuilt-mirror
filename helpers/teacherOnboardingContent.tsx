@@ -3,7 +3,10 @@ import type { OnboardingEmailKey } from "./teacherOnboardingSchedule";
 /**
  * Copy and layout for the eight teacher onboarding emails (timing lives in
  * helpers/teacherOnboardingSchedule). Source: the "Testkart Teacher Onboarding
- * Emails" doc (v3), signed by Shivangi.
+ * Emails" doc (v3), written by Shivangi. Sent as "Hamraj from Testkart" and
+ * signed Hamraj Kumar, Founder and CEO, since 28-11-2026; replies go to
+ * hello+reply@testkart.in (helpers/teacherOnboarding holds the From name and
+ * reply-to).
  *
  * The layout is its own, not emailBaseTemplate: a white page with no tinted
  * background, card or header strip. The hero image (with the logo in it) opens
@@ -349,7 +352,7 @@ export function renderTeacherOnboardingEmail(key: OnboardingEmailKey, ctx: Onboa
           ${buttonHtml(email.cta.label, email.cta.url)}
           ${email.shorts ? shortsHtml(email.shorts) : ""}
           ${paragraphHtml("Warm regards,")}
-          ${paragraphHtml(`<strong style="font-weight:700;">Shivangi</strong>,<br>Product Marketing Lead<br>Testkart`, 0)}
+          ${paragraphHtml(`<strong style="font-weight:700;">Hamraj Kumar</strong>,<br>Founder &amp; CEO<br>Testkart`, 0)}
             </td>
           </tr>
           <tr>
@@ -379,7 +382,7 @@ export function renderTeacherOnboardingEmail(key: OnboardingEmailKey, ctx: Onboa
     email.bullets.map((item) => `- ${inlineText(item)}`).join("\n"),
     `${email.cta.label}: ${email.cta.url}`,
     email.shorts ? email.shorts.map((short) => `${short.label}: ${short.url}`).join("\n") : null,
-    "Warm regards,\nShivangi\nProduct Marketing Lead\nTestkart",
+    "Warm regards,\nHamraj Kumar\nFounder & CEO\nTestkart",
     `Unsubscribe from these emails: ${ctx.unsubscribeUrl}`,
   ]
     .filter(Boolean)

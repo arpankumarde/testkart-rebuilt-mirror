@@ -2,7 +2,12 @@ import { schema, OutputType } from "./send-test_POST.schema";
 import { db } from "../../../helpers/db";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { sendEmail } from "../../../helpers/sendEmail";
-import { fillWithSamples } from "../../../helpers/emailPreviewSamples";
+import {
+  extractPlaceholders,
+  fillWithSamples,
+  getSampleValue,
+} from "../../../helpers/emailPreviewSamples";
+import { renderConsoleTemplateEmail } from "../../../helpers/consoleTemplateEmails";
 import superjson from "superjson";
 
 export async function handle(request: Request) {
@@ -16,7 +21,7 @@ export async function handle(request: Request) {
     // Fetch the template
     const template = await db
       .selectFrom("emailTemplates")
-      .select(["subject", "htmlContent", "textContent", "placeholders"])
+      .select(["templateKey", "subject", "htmlContent", "textContent", "placeholders"])
       .where("id", "=", templateId)
       .executeTakeFirst();
 
@@ -30,10 +35,22 @@ export async function handle(request: Request) {
     }
 
     // Fill placeholders with the same sample values the admin preview uses, so
-    // a test email and the preview pane render identically.
-    const subject = fillWithSamples(template.subject);
-    const htmlContent = fillWithSamples(template.htmlContent);
-    const textContent = fillWithSamples(template.textContent);
+    // a test email and the preview pane render identically. A key that renders
+    // from helpers/consoleTemplateEmails no longer sends the stored HTML, so the
+    // test sends the code version - what a real recipient gets.
+    const names = extractPlaceholders(
+      template.subject,
+      template.htmlContent,
+      template.textContent
+    );
+    const rendered = renderConsoleTemplateEmail(
+      template.templateKey,
+      Object.fromEntries(names.map((name) => [name, getSampleValue(name)]))
+    );
+
+    const subject = rendered?.subject ?? fillWithSamples(template.subject);
+    const htmlContent = rendered?.html ?? fillWithSamples(template.htmlContent);
+    const textContent = rendered?.text ?? fillWithSamples(template.textContent);
 
     // Send the email
     const emailResult = await sendEmail({

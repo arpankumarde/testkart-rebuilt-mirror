@@ -100,7 +100,8 @@ export const TeacherTestCard: React.FC<TeacherTestCardProps> = ({
   // Toasts its own success and error and refreshes the list, so the card
   // moves to In review (or Published, for an admin) once it lands.
   const publishMutation = useTeacherTestMutations().usePublishTestMutation();
-  const publishesDirectly = usePublishesWithoutReview();
+  // Unlisted series go live without review, like everything an admin publishes.
+  const publishesDirectly = usePublishesWithoutReview() || test.visibility === 'unlisted';
   const testUrl = buildPublicAssetUrl('test-series', test.slug);
 
   const isPublished = test.isPublished;

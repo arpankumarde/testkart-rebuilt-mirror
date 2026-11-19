@@ -5,7 +5,7 @@ import {
   REVIEW_QUEUED_NOTE,
   alreadyInReviewMessage,
   hasPendingReview,
-  publishesWithoutReview,
+  publishSkipsReview,
   queueContentReview,
 } from "../../../helpers/contentReviewQueue";
 import { submitForReview } from "../../../helpers/teacherCampaignSubmit";
@@ -67,7 +67,7 @@ export async function handle(request: Request): Promise<Response> {
       );
     }
 
-    // Unlisted series are reviewed too, and cannot claim a bonus (helpers/contentVisibility).
+    // Unlisted series go live without review and cannot claim a bonus (helpers/contentReviewQueue).
     const unlisted = test.visibility === "unlisted";
     const claimsExamBonus = input.examBonusCampaignId !== undefined;
     const claimsBonus = input.claimCreatorBonus === true || claimsExamBonus;
@@ -85,7 +85,7 @@ export async function handle(request: Request): Promise<Response> {
         { status: 400 }
       );
     }
-    const needsReview = claimsBonus || !publishesWithoutReview(user.role);
+    const needsReview = claimsBonus || !publishSkipsReview(user.role, test.visibility);
     if (user.role !== "admin" && (await hasPendingReview(db, "mock_test", input.testId))) {
       return new Response(
         superjson.stringify({ error: alreadyInReviewMessage("test series") }),
@@ -178,7 +178,7 @@ export async function handle(request: Request): Promise<Response> {
       .where("id", "=", input.testId)
       .execute();
 
-    console.log(`Mock test ${input.testId} published without review by ${user.role} ${user.id}`);
+    console.log(`Mock test ${input.testId} published${unlisted ? " as unlisted" : ""} without review by ${user.role} ${user.id}`);
 
     const output: OutputType = {
       success: true,

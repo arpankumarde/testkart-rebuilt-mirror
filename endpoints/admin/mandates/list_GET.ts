@@ -4,6 +4,7 @@ import { effectiveRenewalAmount } from "../../../helpers/subscriptionPromoCodes"
 import { OutputType, MandateAdminRow, MandateStats, MandatePlanBreakdownItem } from "./list_GET.schema";
 import superjson from "superjson";
 import { sql } from "kysely";
+import { mandateDebitMonth } from "../../../helpers/mandateDebitMonths";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -54,12 +55,18 @@ export async function handle(request: Request): Promise<Response> {
       .orderBy("ts.nextChargeDate", "asc")
       .execute();
 
-    const mandates: MandateAdminRow[] = rows.map((r) => {
+    const mandates: MandateAdminRow[] = await Promise.all(rows.map(async (r) => {
       const planPrice = Number(r.planPrice);
       const effectiveChargeAmount = effectiveRenewalAmount({
         price: r.planPrice,
         promoDuration: r.promoDuration,
         promoDiscountAmount: r.promoDiscountAmount,
+      });
+      const month = await mandateDebitMonth(db, {
+        id: r.subscriptionId,
+        mandateFrequency: r.mandateFrequency,
+        mandateStartDate: r.mandateStartDate,
+        lastChargeDate: r.lastChargeDate,
       });
       return {
         subscriptionId: r.subscriptionId,
@@ -91,8 +98,10 @@ export async function handle(request: Request): Promise<Response> {
         lastTransactionStatus: r.lastTransactionStatus,
         lastTransactionDate: r.lastTransactionDate,
         lastTransactionError: r.lastTransactionError,
+        nextOpenDebitDay: month?.openDay ?? null,
+        monthUsedByFailure: month?.usedByFailure ?? false,
       };
-    });
+    }));
 
     // --- Stats, computed in JS since the mandate list is small (one row per live/past mandate). ---
     const now = new Date();

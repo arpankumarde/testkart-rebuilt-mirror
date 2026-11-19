@@ -62,8 +62,21 @@
   align-items: stretch;
 }
 
+/* To do (or quick actions) beside the TeachApp card, equal halves, same height. */
+.todoRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--spacing-5, 1.25rem);
+  align-items: stretch;
+}
+
+.todoRowSingle {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 @container overview-main (max-width: 52rem) {
-  .splitRow {
+  .splitRow,
+  .todoRow {
     grid-template-columns: minmax(0, 1fr);
   }
 }

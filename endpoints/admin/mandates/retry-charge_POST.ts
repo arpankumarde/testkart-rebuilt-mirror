@@ -9,7 +9,9 @@ import { extractPayUFailure } from "../../../helpers/extractPayUFailure";
 import { CHARGE_TXNID_PATTERNS, newChargeTxnid } from "../../../helpers/teacherMandate";
 import { effectiveRenewalAmount } from "../../../helpers/subscriptionPromoCodes";
 import { inheritedSubscriptionClient } from "../../../helpers/subscriptionClientInfo";
-import { noticeLeadRefusal } from "../../../helpers/renewalNoticeSchedule";
+import { istDay, noticeLeadRefusal } from "../../../helpers/renewalNoticeSchedule";
+import { debitMonthRefusal, mandateDebitMonth } from "../../../helpers/mandateDebitMonths";
+import { renewedEndDate } from "../../../helpers/activateTeacherSubscription";
 
 /**
  * Admin-triggered equivalent of endpoints/payment/payu/recurring/charge-mandate_POST.ts.
@@ -48,6 +50,9 @@ export async function handle(request: Request) {
           "teacherSubscriptions.preDebitSentAt",
           "teacherSubscriptions.promoDuration",
           "teacherSubscriptions.promoDiscountAmount",
+          "teacherSubscriptions.mandateFrequency",
+          "teacherSubscriptions.mandateStartDate",
+          "teacherSubscriptions.lastChargeDate",
           "subscriptionPlans.durationDays",
           "subscriptionPlans.price",
           "subscriptionPlans.name as planName",
@@ -72,6 +77,10 @@ export async function handle(request: Request) {
       const noticeRefusal = noticeLeadRefusal(subscription.preDebitSentAt, new Date());
       if (noticeRefusal) {
         throw new Error(noticeRefusal);
+      }
+      const monthRefusal = debitMonthRefusal(await mandateDebitMonth(trx, subscription), istDay(new Date()));
+      if (monthRefusal) {
+        throw new Error(monthRefusal);
       }
 
       const pendingCharge = await trx
@@ -119,9 +128,7 @@ export async function handle(request: Request) {
       });
 
       if (chargeResponse.status === "captured") {
-        const currentEndDate = new Date(subscription.endDate!);
-        const newEndDate = new Date(currentEndDate);
-        newEndDate.setDate(currentEndDate.getDate() + subscription.durationDays);
+        const newEndDate = renewedEndDate(subscription.endDate, subscription.durationDays);
 
         await trx
           .updateTable("teacherSubscriptions")

@@ -93,6 +93,24 @@
   background-color: var(--chart-color-2);
 }
 
+.swatchStudents {
+  background-color: var(--chart-color-1);
+}
+
+.swatchTeachers {
+  background-color: var(--chart-color-5);
+}
+
+.legendNote {
+  margin-left: auto;
+}
+
+.tipRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
 .skeleton {
   height: 260px;
   border-radius: var(--radius);

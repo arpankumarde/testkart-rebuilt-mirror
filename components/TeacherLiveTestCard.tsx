@@ -163,7 +163,7 @@ export const TeacherLiveTestCard: React.FC<TeacherLiveTestCardProps> = ({
                     ? 'In review. Anyone with the link can register once our team approves it.'
                     : 'In review. Students can see it and register once our team approves it.'
                   : liveTest.visibility === 'unlisted'
-                    ? 'This test is not live yet. Submit it for review; once approved it opens for anyone with the link.'
+                    ? 'This test is not live yet. Publish it and it opens at once for anyone with the link, with no review needed.'
                     : 'This test is not yet visible to students. Submit it for review to make it available.'}
               </span>
             </div>

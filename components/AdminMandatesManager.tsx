@@ -376,10 +376,17 @@ const MandateRow: React.FC<{
 }> = ({ mandate: m, onRetry, onSendNotice, onRevoke, onOverride, onAdmin }) => {
   const isDiscounted = m.effectiveChargeAmount < m.planPrice;
   const isMandateLive = m.mandateStatus === "active" && m.status === "active";
-  // Whether a usable (sent 48h+ ago, not yet voided) pre-debit notice exists.
+  // A notice is only truly usable if it's past its 48h lead time AND it named a day
+  // the mandate's monthly one-debit window actually allows - a notice sent for a
+  // month that's already used (m.nextOpenDebitDay) will be refused by PayU even
+  // once 48h have passed, so "Charge now" must stay hidden and "Send notice" must
+  // stay offered in that case.
   const noticeRefusal = noticeLeadRefusal(m.preDebitSentAt, new Date());
-  const canCharge = isMandateLive && !noticeRefusal;
-  const canSendNotice = isMandateLive && !!noticeRefusal;
+  const noticeInUsedMonth =
+    !!m.preDebitSentAt && !!m.nextOpenDebitDay && noticeDebitDate(m.preDebitSentAt) < m.nextOpenDebitDay;
+  const monthStillUsedForFreshNotice = !!m.nextOpenDebitDay && noticeDebitDate(new Date()) < m.nextOpenDebitDay;
+  const canCharge = isMandateLive && !noticeRefusal && !noticeInUsedMonth;
+  const canSendNotice = isMandateLive && (!!noticeRefusal || noticeInUsedMonth) && !monthStillUsedForFreshNotice;
   const canRevoke = m.mandateStatus === "active" || m.mandateStatus === "paused";
 
   return (

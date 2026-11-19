@@ -393,6 +393,12 @@ const ProductDetailsPage: React.FC = () => {
                   Downloadable
                 </Badge>
               )}
+              {product.allowDownload === false && (
+                <Badge variant="lavender" className={`${styles.categoryBadge} ${styles.downloadBadge}`}>
+                  <Eye size={12} aria-hidden="true" />
+                  Read online only
+                </Badge>
+              )}
             </div>
             <h1 className={styles.title}>{product.title}</h1>
             {product.shortDescription && (
@@ -804,6 +810,22 @@ const ProductDetailsPage: React.FC = () => {
                           <Globe size={15} />
                         </span>
                         <span>{formatLanguages(product)}</span>
+                      </li>
+                    )}
+                    {product.allowDownload === true && (
+                      <li>
+                        <span className={`${styles.includesIcon} ${styles.toneSage}`} aria-hidden="true">
+                          <Download size={15} />
+                        </span>
+                        <span>Downloadable PDF</span>
+                      </li>
+                    )}
+                    {product.allowDownload === false && (
+                      <li>
+                        <span className={`${styles.includesIcon} ${styles.toneLavender}`} aria-hidden="true">
+                          <Eye size={15} />
+                        </span>
+                        <span>Read online only</span>
                       </li>
                     )}
                   </ul>

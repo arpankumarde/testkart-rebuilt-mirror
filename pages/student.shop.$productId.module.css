@@ -272,6 +272,42 @@
   cursor: not-allowed;
 }
 
+.readOnlyNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  background-color: var(--sp-lavender-tint);
+  border: 1px solid var(--sp-lavender-line);
+  border-radius: var(--radius);
+}
+
+.readOnlyNoticeIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  color: var(--sp-lavender-ink);
+}
+
+.readOnlyNoticeTitle {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--sp-lavender-ink);
+}
+
+.readOnlyNoticeText {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+
 .stateBlock {
   display: flex;
   flex-direction: column;

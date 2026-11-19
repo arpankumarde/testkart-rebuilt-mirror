@@ -12,6 +12,15 @@
   scroll-margin-top: var(--spacing-6);
 }
 
+/* Used when this section is embedded as a tab inside another panel (the
+   Wallet panel on Earnings): same layout, no card chrome of its own. */
+.embedded {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  scroll-margin-top: var(--spacing-6);
+}
+
 /* Panel heading scale, matching the sibling panels on Earnings. */
 .title {
   margin: 0;

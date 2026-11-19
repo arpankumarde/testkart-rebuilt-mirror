@@ -17,13 +17,13 @@ function getEmailHtml(otpCode: string, isStudent: boolean): string {
   return getBrandedEmailHtml({
     title: "Your Testkart OTP",
     preheaderText: "This OTP expires in 10 minutes.",
-    icon: "🔒",
+    audience: isStudent ? "student" : "neutral",
     eyebrow: "OTP",
+    tone: "blue",
     heading: "Your email OTP",
     bodyHtml: `<p style="margin:0;">Enter this OTP to confirm this email address. It expires in 10 minutes.</p>`,
     codeBlock: otpCode,
     afterCtaHtml: `<p style="margin:0;">Didn't ask for this? You can ignore this email.</p>`,
-    studentAppPromo: isStudent,
   });
 }
 

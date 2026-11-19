@@ -1,15 +1,15 @@
 /**
  * Which email_templates rows are actually consulted at send time.
  *
- * The table holds teacher, admin and shared templates only. Student emails are
- * built in code (helpers/emailTemplates, emailTemplatesExtra and
- * studentTemplateEmails) and have no row here. Of the rows that remain, only
- * some are read by the code that sends the mail; the rest are sent from
- * hardcoded functions, which means editing them in the admin screen changes
- * nothing.
+ * Almost nothing is, any more. Student mail is built in code
+ * (helpers/emailTemplates, emailTemplatesExtra and studentTemplateEmails) and
+ * teacher/admin mail followed on 28-11-2026 (helpers/consoleTemplateEmails),
+ * when both sides moved onto the revamped layout with tagged CTAs. The rows are
+ * kept as the record of the copy, but editing one only changes an email if this
+ * map says "live" - the masterclass mails are the ones left.
  *
  * This map is derived from a code audit, not from the database. Update it
- * whenever a send path moves between sendTemplateEmail and a hardcoded helper.
+ * whenever a send path moves between sendTemplateEmail and a code template.
  */
 
 export type EmailTemplateWiringStatus = "live" | "hardcoded" | "no-trigger";
@@ -20,28 +20,32 @@ export type EmailTemplateWiring = {
   source: string;
 };
 
-const STUDENTS_USE_CODE = "teachers only; students get the version in helpers/studentTemplateEmails";
+const CONSOLE = "helpers/consoleTemplateEmails";
+const STUDENT_SIDE = `students get the version in helpers/studentTemplateEmails`;
 
 export const EMAIL_TEMPLATE_WIRING: Record<string, EmailTemplateWiring> = {
   // Read from the database at send time - admin edits take effect.
-  account_closure_confirmation: { status: "live", source: `endpoints/account/close-request_POST (${STUDENTS_USE_CODE})` },
-  account_reactivated: { status: "live", source: `endpoints/admin/user/account-status_POST (${STUDENTS_USE_CODE})` },
-  account_suspended: { status: "live", source: `endpoints/admin/user/account-status_POST, suspensions and bans (${STUDENTS_USE_CODE})` },
-  bank_details_rejected: { status: "live", source: "endpoints/admin/bank-details/verify_POST" },
-  bank_details_verified: { status: "live", source: "endpoints/admin/bank-details/verify_POST" },
-  contact_form_acknowledgment: { status: "live", source: "endpoints/contact/submit_POST" },
-  contact_form_admin_alert: { status: "live", source: "endpoints/contact/submit_POST, endpoints/demo-request/submit_POST" },
-  content_review_approved: { status: "live", source: "endpoints/admin/content-reviews/review_POST, approve-all_POST, admin/content-preview/status_POST" },
-  content_review_rejected: { status: "live", source: "endpoints/admin/content-reviews/review_POST, approve-all_POST, admin/content-preview/status_POST" },
-  content_public_request_approved: { status: "live", source: "endpoints/admin/content-reviews/review_POST, approve-all_POST, admin/content-preview/status_POST" },
-  content_public_request_rejected: { status: "live", source: "endpoints/admin/content-reviews/review_POST, admin/content-preview/status_POST" },
-  promo_code_used: { status: "live", source: "helpers/sendOrderConfirmationEmails" },
-  support_reply_to_admin: { status: "live", source: "endpoints/teacher/support/thread/reply_POST" },
-  support_reply_to_teacher: { status: "live", source: "endpoints/admin/support/thread/reply_POST" },
-  support_ticket_admin_notification: { status: "live", source: "endpoints/teacher/support/thread/create_POST" },
-  verified_badge_granted: { status: "live", source: "endpoints/admin/user/toggle-verified_POST" },
+  masterclass_confirmation: { status: "live", source: "endpoints/masterclasses/register_POST" },
+  masterclass_reminder_1_day: { status: "live", source: "helpers/masterclassReminders" },
+  masterclass_reminder_1_hour: { status: "live", source: "helpers/masterclassReminders" },
 
-  // Sent from a hardcoded function - edits here are ignored.
+  // Rendered from a code template - edits here are ignored.
+  account_closure_confirmation: { status: "hardcoded", source: `${CONSOLE}; ${STUDENT_SIDE}` },
+  account_reactivated: { status: "hardcoded", source: `${CONSOLE}; ${STUDENT_SIDE}` },
+  account_suspended: { status: "hardcoded", source: `${CONSOLE}; ${STUDENT_SIDE}` },
+  bank_details_rejected: { status: "hardcoded", source: CONSOLE },
+  bank_details_verified: { status: "hardcoded", source: CONSOLE },
+  contact_form_acknowledgment: { status: "hardcoded", source: CONSOLE },
+  contact_form_admin_alert: { status: "hardcoded", source: CONSOLE },
+  content_review_approved: { status: "hardcoded", source: CONSOLE },
+  content_review_rejected: { status: "hardcoded", source: CONSOLE },
+  content_public_request_approved: { status: "hardcoded", source: CONSOLE },
+  content_public_request_rejected: { status: "hardcoded", source: CONSOLE },
+  promo_code_used: { status: "hardcoded", source: CONSOLE },
+  support_reply_to_admin: { status: "hardcoded", source: CONSOLE },
+  support_reply_to_teacher: { status: "hardcoded", source: CONSOLE },
+  support_ticket_admin_notification: { status: "hardcoded", source: CONSOLE },
+  verified_badge_granted: { status: "hardcoded", source: CONSOLE },
   mandate_cancelled: { status: "hardcoded", source: "emailTemplates.mandateCancelled" },
   new_purchase_notification: { status: "hardcoded", source: "emailTemplatesExtra.newPurchaseNotification" },
   new_review_received: { status: "hardcoded", source: "emailTemplatesExtra.newReviewReceived" },
@@ -80,9 +84,9 @@ export const WIRING_LABELS: Record<
     description: "Read from this table when the email is sent. Your edits go out to users.",
   },
   hardcoded: {
-    label: "Not wired",
+    label: "In code",
     description:
-      "This email is sent, but its content comes from a hardcoded helper in the codebase. Editing it here has no effect.",
+      "This email is sent, but its copy and layout come from a code template in the codebase. Editing it here has no effect.",
   },
   "no-trigger": {
     label: "Never sent",
@@ -101,5 +105,10 @@ export const UNMANAGED_EMAILS: { name: string; source: string }[] = [
   { name: "Signup OTP", source: "endpoints/auth/email-signup/send-otp_POST" },
   { name: "Email verification OTP", source: "endpoints/auth/send-email-otp_POST" },
   { name: "Admin password reset", source: "endpoints/admin/password-reset/request_POST" },
-  { name: "All student emails", source: "helpers/emailTemplates, emailTemplatesExtra, studentTemplateEmails" },
+  { name: "Admin alerts (verification, withdrawals)", source: "helpers/sendAdminNotification" },
+  { name: "Support ticket and reply alerts", source: "endpoints/teacher/support/thread/*, endpoints/admin/support/thread/reply_POST" },
+  { name: "New order alert to transactions@", source: "helpers/sendOrderConfirmationEmails" },
+  { name: "Job application alert", source: "endpoints/careers/apply_POST" },
+  { name: "Teacher onboarding sequence", source: "helpers/teacherOnboardingContent" },
+  { name: "All student order and enrolment emails", source: "helpers/emailTemplates, emailTemplatesExtra" },
 ];

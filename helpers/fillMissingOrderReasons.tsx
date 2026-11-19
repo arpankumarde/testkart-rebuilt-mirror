@@ -1,18 +1,11 @@
 import { db } from "./db";
 import { lookupPayUTransactions } from "./lookupPayUTransactions";
-import { extractPayUFailure, PAYU_NOT_FOUND_STATUS, type PaymentFailureColumns } from "./extractPayUFailure";
+import { extractPayUFailure, PAYU_NOT_FOUND_COLUMNS } from "./extractPayUFailure";
 
 const PAYU_BATCH_SIZE = 25;
 // PayU settles an abandoned attempt (bounced, dropped) a few minutes after the payer leaves.
 const SETTLE_MINUTES = 15;
 const USER_LOOKBACK_DAYS = 30;
-
-const NOT_FOUND_COLUMNS: PaymentFailureColumns = {
-  paymentErrorCode: null,
-  paymentErrorMessage: null,
-  paymentBankMessage: null,
-  paymentGatewayStatus: PAYU_NOT_FOUND_STATUS,
-};
 
 /**
  * Records PayU's reason on failed or cancelled PayU orders that have none, mostly checkouts replaced by a newer
@@ -57,7 +50,7 @@ export async function fillMissingOrderReasons(options: { userId?: number; limit:
 
       const result = await db
         .updateTable("orders")
-        .set(details ? extractPayUFailure(details) : NOT_FOUND_COLUMNS)
+        .set(details ? extractPayUFailure(details) : PAYU_NOT_FOUND_COLUMNS)
         .where("id", "=", row.id)
         .where("status", "in", ["failed", "cancelled"])
         .where("paymentGatewayStatus", "is", null)

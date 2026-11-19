@@ -41,9 +41,11 @@ export async function handle(request: Request) {
 
     // Format Email content
     const htmlContent = getBrandedEmailHtml({
-      title: `New Job Application: ${career.title}`,
-      icon: "📄",
-      heading: "New Job Application",
+      title: `New job application: ${career.title}`,
+      audience: "admin",
+      eyebrow: "Job application",
+      tone: "blue",
+      heading: "New job application",
       subheading: `For the ${career.title} position`,
       table: [
         { label: "Applicant Name", value: input.name, emphasize: true },

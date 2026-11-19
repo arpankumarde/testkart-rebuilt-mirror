@@ -189,6 +189,13 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
                 <p className={styles.failureBannerText}>
                   {subscription.lastFailureMessage ?? "The bank declined the automatic debit."} We'll keep retrying
                   automatically over the next few days, or you can pay now to renew right away.
+                  {subscription.platformFeePercentage > subscription.planPlatformFeePercentage && (
+                    <>
+                      {" "}
+                      Until then, you're being charged the standard {formatNumber(subscription.platformFeePercentage)}%
+                      platform fee instead of your plan's {formatNumber(subscription.planPlatformFeePercentage)}%.
+                    </>
+                  )}
                 </p>
               </div>
             </div>

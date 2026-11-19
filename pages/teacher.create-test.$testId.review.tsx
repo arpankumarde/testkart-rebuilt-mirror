@@ -325,9 +325,9 @@ const Page = () => {
   const isUnlisted = (isLiveTest && liveTest ? liveTest.visibility : testPackage.visibility) === "unlisted";
   const kindLabel = isLiveTest ? "live test" : "test series";
   const isPublishing = publishMutation.isPending || publishLiveMutation.isPending;
-  // Only admins publish directly, and a bonus claim always goes through review, even for an admin.
+  // Admins and unlisted items publish directly; a bonus claim always goes through review, even for an admin.
   const claimsBonus = (claimBonus || examCampaignId !== null) && !isLiveTest;
-  const goesLiveNow = publishesDirectly && !claimsBonus;
+  const goesLiveNow = (publishesDirectly || isUnlisted) && !claimsBonus;
   const verdict = isAlreadyLive ? "live" : isInReview ? "inReview" : isReadyToPublish ? "ready" : "blocked";
 
   const totalQuestions = orderedItems.reduce((sum, item) => sum + item.questionsCount, 0);
@@ -365,7 +365,7 @@ const Page = () => {
                 ? "Check what students see and fix anything flagged."
                 : isInReview
                 ? `Your ${kindLabel} is with our team for review.`
-                : `Check your ${kindLabel} the way students will see it, then submit it for review.`}
+                : `Check your ${kindLabel} the way students will see it, then ${goesLiveNow ? "publish it" : "submit it for review"}.`}
             </p>
           </header>
         ) : (
@@ -443,9 +443,7 @@ const Page = () => {
                           : "It goes live as soon as you publish."
                         : publishesDirectly
                           ? "Claiming a bonus sends it to our team for review before students can find it."
-                          : isUnlisted
-                            ? "Our team reviews it first. Once approved it opens for anyone with the link, and stays out of search and listings."
-                            : "Our team reviews it before students can find it."}
+                          : "Our team reviews it before students can find it. Unlisted content goes live without review."}
                     </p>
                     <div className={styles.verdictActions}>
                       <Button size="lg" onClick={handlePublish} disabled={isPublishing}>
@@ -477,7 +475,7 @@ const Page = () => {
                       {plural(failCount, "check")} to fix
                     </h2>
                     <p className={styles.verdictBody}>
-                      You can {publishesDirectly ? "publish" : "submit for review"} once every required check below passes.
+                      You can {goesLiveNow ? "publish" : "submit for review"} once every required check below passes.
                     </p>
                   </>
                 )}

@@ -18,6 +18,24 @@ export type PayUFailureFields = {
 // Recorded when the Verify Payment API has no record of the transaction.
 export const PAYU_NOT_FOUND_STATUS = "not_found";
 
+export const PAYU_NOT_FOUND_COLUMNS: PaymentFailureColumns = {
+  paymentErrorCode: null,
+  paymentErrorMessage: null,
+  paymentBankMessage: null,
+  paymentGatewayStatus: PAYU_NOT_FOUND_STATUS,
+};
+
+// A checkout PayU still has no record of this long after it was created never reached the payment page.
+const NOT_STARTED_AFTER_MINUTES = 30;
+
+export function neverReachedPayU(verifyStatus: string, orderCreatedAt: Date | null): boolean {
+  return (
+    verifyStatus === PAYU_NOT_FOUND_STATUS &&
+    orderCreatedAt !== null &&
+    Date.now() - new Date(orderCreatedAt).getTime() > NOT_STARTED_AFTER_MINUTES * 60 * 1000
+  );
+}
+
 const MAX_LENGTH = 500;
 const PLACEHOLDER_VALUES = new Set(["", "na", "n/a", "null", "undefined", "no error", "e000"]);
 

@@ -4,7 +4,7 @@ import {
   REVIEW_QUEUED_NOTE,
   alreadyInReviewMessage,
   hasPendingReview,
-  publishesWithoutReview,
+  publishSkipsReview,
   queueContentReview,
 } from "../../../helpers/contentReviewQueue";
 import { COURSE_VIDEO_REQUIRED_MESSAGE, hasCourseDescription } from "../../../helpers/courseDraft";
@@ -54,7 +54,7 @@ export async function handle(request: Request): Promise<Response> {
       );
     }
 
-    // Unlisted courses are reviewed too, and cannot claim the Creator Bonus (helpers/contentVisibility).
+    // Unlisted courses go live without review and cannot claim the Creator Bonus (helpers/contentReviewQueue).
     const unlisted = course.visibility === "unlisted";
     if (unlisted && claimCreatorBonus === true) {
       return new Response(
@@ -62,7 +62,7 @@ export async function handle(request: Request): Promise<Response> {
         { status: 400 }
       );
     }
-    const needsReview = claimCreatorBonus === true || !publishesWithoutReview(user.role);
+    const needsReview = claimCreatorBonus === true || !publishSkipsReview(user.role, course.visibility);
     if (user.role !== "admin" && (await hasPendingReview(db, "course", courseId))) {
       return new Response(
         superjson.stringify({ error: alreadyInReviewMessage("course") }),
@@ -135,7 +135,7 @@ export async function handle(request: Request): Promise<Response> {
       .where("id", "=", courseId)
       .execute();
 
-    console.log(`Course ${courseId} published without review by ${user.role} ${user.id}`);
+    console.log(`Course ${courseId} published${unlisted ? " as unlisted" : ""} without review by ${user.role} ${user.id}`);
 
     const output: OutputType = {
       success: true,

@@ -171,15 +171,16 @@ export function attachmentTypeLabel(fileName: string): string {
 export function supportMessageEmailHtml(message: string, attachments: SupportAttachment[]): string {
   const parts: string[] = [];
   if (message.trim()) {
+    /* The quoted message, in the email layout's panel tokens. A full thin border, never a side rule. */
     parts.push(
-      `<div style="background-color:#ffffff;border:1px solid #E5E7EB;padding:16px;border-radius:8px;">${escapeHtmlAttribute(message).replace(/\n/g, "<br>")}</div>`
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FAF6F0" style="background-color:#FAF6F0;border:1px solid #E4DFD7;border-radius:12px;border-collapse:separate;"><tr><td style="padding:14px 16px;font-size:15px;line-height:1.6;color:#3D4351;">${escapeHtmlAttribute(message).replace(/\n/g, "<br>")}</td></tr></table>`
     );
   }
   if (attachments.length > 0) {
     const items = attachments
       .map(
         (attachment) =>
-          `<li style="margin:0 0 4px;"><a href="${escapeHtmlAttribute(attachment.url)}">${escapeHtmlAttribute(attachment.fileName)}</a> (${formatAttachmentSize(attachment.sizeBytes)})</li>`
+          `<li style="margin:0 0 4px;"><a href="${escapeHtmlAttribute(attachment.url)}" style="color:#21283B;font-weight:600;text-decoration:underline;">${escapeHtmlAttribute(attachment.fileName)}</a> (${formatAttachmentSize(attachment.sizeBytes)})</li>`
       )
       .join("");
     parts.push(`<p style="margin:16px 0 8px;font-weight:600;">Attachments</p><ul style="margin:0;padding-left:20px;">${items}</ul>`);

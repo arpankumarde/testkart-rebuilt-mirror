@@ -1,0 +1,42 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+  white-space: nowrap;
+}
+
+.danger {
+  background-color: color-mix(in srgb, var(--error) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--error) 35%, var(--surface));
+  color: var(--error-text);
+}
+
+.attention {
+  background-color: color-mix(in srgb, var(--warning) 20%, var(--surface));
+  border-color: color-mix(in srgb, var(--warning) 45%, var(--surface));
+  color: var(--warning-text);
+}
+
+.info {
+  background-color: color-mix(in srgb, var(--info) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--info) 35%, var(--surface));
+  color: var(--info-text);
+}
+
+.good {
+  background-color: color-mix(in srgb, var(--success) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--success) 35%, var(--surface));
+  color: var(--success-text);
+}
+
+.neutral {
+  background-color: var(--muted);
+  border-color: var(--border);
+  color: var(--muted-foreground);
+}

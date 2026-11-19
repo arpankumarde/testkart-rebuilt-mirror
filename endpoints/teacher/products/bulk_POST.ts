@@ -4,7 +4,7 @@ import { schema, OutputType } from "./bulk_POST.schema";
 import superjson from "superjson";
 import { getProductPublishIssues, formatPublishIssues } from "../../../helpers/digitalProductRules";
 import { findStudyNoteFileProblem } from "../../../helpers/studyNoteFileCheck";
-import { clearOpenReviews, pendingReviewIds, publishesWithoutReview, queueContentReview } from "../../../helpers/contentReviewQueue";
+import { clearOpenReviews, pendingReviewIds, publishSkipsReview, queueContentReview } from "../../../helpers/contentReviewQueue";
 import {
   bundleConfirmationResponse,
   findPublishedBundlesContaining,
@@ -56,7 +56,6 @@ export async function handle(request: Request): Promise<Response> {
             .orderBy("id", "asc")
             .execute()
         : [];
-      needsReview = !publishesWithoutReview(user.role);
       const alreadyInReview = user.role !== "admin"
         ? await pendingReviewIds(db, "digital_product", candidateIds)
         : new Set<number>();
@@ -90,7 +89,10 @@ export async function handle(request: Request): Promise<Response> {
         }
         succeeded.push(p.id);
       }
-      const reviewIds = needsReview ? succeeded : [];
+      // Unlisted notes go live at once; public ones wait for review unless an admin publishes them.
+      const reviewIds = products
+        .filter((p) => succeeded.includes(p.id) && !publishSkipsReview(user.role, p.visibility))
+        .map((p) => p.id);
       const goLiveIds = succeeded.filter((id) => !reviewIds.includes(id));
       for (const p of products.filter((row) => reviewIds.includes(row.id))) {
         await queueContentReview(db, { contentType: "digital_product", contentId: p.id, teacherId: p.teacherId });

@@ -101,13 +101,13 @@ export async function handle(request: Request) {
     const htmlContent = getBrandedEmailHtml({
       title: "Your Testkart OTP",
       preheaderText: `This OTP expires in ${OTP_EXPIRATION_MINUTES} minutes.`,
-      icon: "🔒",
+      audience: user?.role === "student" ? "student" : "neutral",
       eyebrow: "OTP",
+      tone: "blue",
       heading: "Your login OTP",
       bodyHtml: `<p style="margin:0;">Enter this OTP to log in to Testkart. It expires in ${OTP_EXPIRATION_MINUTES} minutes.</p>`,
       codeBlock: otpCode,
       afterCtaHtml: `<p style="margin:0;">Didn't ask for this? You can ignore this email.</p>`,
-      studentAppPromo: user?.role === "student",
     });
 
     const emailSent = await sendEmail({

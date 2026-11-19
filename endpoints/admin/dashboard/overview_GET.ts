@@ -27,6 +27,17 @@ const IST = "Asia/Kolkata";
 
 type Row = Record<string, unknown>;
 
+// The sales mix, top sellers and top teachers count only orders where a student paid money:
+// teacher-sponsored enrolments and Rs 0 orders (free claims, full discounts) are not sales.
+const soldOrderSql = sql`(
+  o.status = 'completed' AND o.gateway_env IS DISTINCT FROM 'sandbox' AND o.total_amount > 0
+  AND coalesce(o.payment_method, '') <> 'teacher_sponsored'
+  AND NOT EXISTS (SELECT 1 FROM teacher_sponsored_enrollments tse WHERE tse.order_id = o.id)
+)`;
+
+// What the student paid for one order item: list price less its share of the discount.
+const itemPaidSql = sql`(oi.price_at_purchase * coalesce(oi.quantity, 1) - coalesce(oi.discount_amount, 0))`;
+
 const toCamel = (key: string) => key.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
 
 // The db instance runs CamelCasePlugin, which rewrites result keys of raw sql
@@ -244,10 +255,10 @@ export async function handle(request: Request): Promise<Response> {
           WITH win AS (
             SELECT o.id, o.total_amount, o.bundle_id,
                    EXISTS (SELECT 1 FROM live_test_enrollments e WHERE e.payment_order_id = o.id) AS is_live
-            FROM orders o WHERE o.status = 'completed' AND o.gateway_env IS DISTINCT FROM 'sandbox' AND o.created_at >= ${currentStart}
+            FROM orders o WHERE ${soldOrderSql} AND o.created_at >= ${currentStart}
           ),
           items AS (
-            SELECT oi.price_at_purchase * coalesce(oi.quantity, 1) AS amt,
+            SELECT ${itemPaidSql} AS amt,
                    CASE WHEN oi.mock_test_id IS NOT NULL THEN 'mock_test'
                         WHEN oi.course_id IS NOT NULL THEN 'course'
                         WHEN oi.digital_product_id IS NOT NULL THEN 'digital_product'
@@ -256,7 +267,7 @@ export async function handle(request: Request): Promise<Response> {
                           OR oi.group_lesson_id IS NOT NULL THEN 'live_class'
                         ELSE 'other' END AS kind
             FROM order_items oi JOIN win ON win.id = oi.order_id
-            WHERE win.bundle_id IS NULL AND win.is_live = false
+            WHERE win.bundle_id IS NULL AND win.is_live = false AND ${itemPaidSql} > 0
           )
           SELECT kind, coalesce(sum(amt), 0) AS revenue, count(*) AS units FROM items GROUP BY kind
           UNION ALL SELECT 'bundle', coalesce(sum(total_amount), 0), count(*) FROM win WHERE bundle_id IS NOT NULL
@@ -271,10 +282,10 @@ export async function handle(request: Request): Promise<Response> {
           WITH win AS (
             SELECT o.id, o.total_amount, o.bundle_id,
                    EXISTS (SELECT 1 FROM live_test_enrollments e WHERE e.payment_order_id = o.id) AS is_live
-            FROM orders o WHERE o.status = 'completed' AND o.gateway_env IS DISTINCT FROM 'sandbox' AND o.created_at >= ${currentStart}
+            FROM orders o WHERE ${soldOrderSql} AND o.created_at >= ${currentStart}
           ),
           items AS (
-            SELECT oi.price_at_purchase * coalesce(oi.quantity, 1) AS amt,
+            SELECT ${itemPaidSql} AS amt,
                    CASE WHEN oi.mock_test_id IS NOT NULL THEN 'mock_test'
                         WHEN oi.course_id IS NOT NULL THEN 'course'
                         WHEN oi.digital_product_id IS NOT NULL THEN 'digital_product'
@@ -286,7 +297,7 @@ export async function handle(request: Request): Promise<Response> {
             LEFT JOIN mock_tests mt ON mt.id = oi.mock_test_id
             LEFT JOIN courses c ON c.id = oi.course_id
             LEFT JOIN digital_products dp ON dp.id = oi.digital_product_id
-            WHERE win.bundle_id IS NULL AND win.is_live = false
+            WHERE win.bundle_id IS NULL AND win.is_live = false AND ${itemPaidSql} > 0
           ),
           bundles AS (
             SELECT win.total_amount AS amt, 'bundle' AS kind, cb.title, cb.teacher_id
@@ -307,17 +318,17 @@ export async function handle(request: Request): Promise<Response> {
           WITH win AS (
             SELECT o.id, o.total_amount, o.bundle_id,
                    EXISTS (SELECT 1 FROM live_test_enrollments e WHERE e.payment_order_id = o.id) AS is_live
-            FROM orders o WHERE o.status = 'completed' AND o.gateway_env IS DISTINCT FROM 'sandbox' AND o.created_at >= ${currentStart}
+            FROM orders o WHERE ${soldOrderSql} AND o.created_at >= ${currentStart}
           ),
           items AS (
-            SELECT oi.price_at_purchase * coalesce(oi.quantity, 1) AS amt,
+            SELECT ${itemPaidSql} AS amt,
                    coalesce(mt.teacher_id, c.teacher_id, dp.teacher_id) AS teacher_id
             FROM order_items oi
             JOIN win ON win.id = oi.order_id
             LEFT JOIN mock_tests mt ON mt.id = oi.mock_test_id
             LEFT JOIN courses c ON c.id = oi.course_id
             LEFT JOIN digital_products dp ON dp.id = oi.digital_product_id
-            WHERE win.bundle_id IS NULL AND win.is_live = false
+            WHERE win.bundle_id IS NULL AND win.is_live = false AND ${itemPaidSql} > 0
           ),
           bundles AS (
             SELECT win.total_amount AS amt, cb.teacher_id FROM win JOIN course_bundles cb ON cb.id = win.bundle_id

@@ -1,9 +1,11 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Dialog } from "./Dialog";
 import { ConsoleDialogBody, ConsoleDialogContent, ConsoleDialogHeader } from "./ConsoleDialog";
 import { Badge } from "./Badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
+import { AdminTeacherInsights } from "./AdminTeacherInsights";
 import { TeacherAdminView } from "../endpoints/admin/teachers/list_GET.schema";
-import { ExternalLink } from "lucide-react";
+import { BarChart3, ExternalLink, UserRound } from "lucide-react";
 import styles from "./TeacherProfileDialog.module.css";
 
 interface Props {
@@ -12,7 +14,12 @@ interface Props {
   /* Sales contacts carry no account or verification state, so those badges
      would always read "Active" and "Not verified". */
   hideAccountStatus?: boolean;
+  /* Adds the Insights tab (earnings, orders, traffic, wallet). Only for real
+     teacher rows: a sales contact's id is not a teacher id. */
+  showInsights?: boolean;
 }
+
+type DialogTab = "insights" | "profile";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return <h3 className={styles.sectionTitle}>{children}</h3>;
@@ -23,6 +30,30 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     <div className={styles.field}>
       <span className={styles.fieldLabel}>{label}</span>
       <span className={styles.fieldValue}>{children}</span>
+    </div>
+  );
+}
+
+function TagField({
+  label,
+  items,
+  variant,
+}: {
+  label: string;
+  items: string[];
+  variant: "secondary" | "outline";
+}) {
+  if (items.length === 0) return null;
+  return (
+    <div className={styles.tagsField}>
+      <span className={styles.fieldLabel}>{label}</span>
+      <div className={styles.badgeList}>
+        {items.map((item) => (
+          <Badge key={item} variant={variant}>
+            {item}
+          </Badge>
+        ))}
+      </div>
     </div>
   );
 }
@@ -39,170 +70,178 @@ function parseStringArray(raw: unknown): string[] {
   return [];
 }
 
-export function TeacherProfileDialog({ teacher, onClose, hideAccountStatus = false }: Props) {
-  const isOpen = teacher !== null;
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+}
 
-  const teachingCategories = parseStringArray(teacher?.teachingCategories);
-  const expertiseAreas = parseStringArray(teacher?.expertiseAreas);
-  const targetExams = parseStringArray(teacher?.targetExams);
-  const contentTypes = parseStringArray(teacher?.productInterest);
-  const languages = parseStringArray(teacher?.languages);
-  const socialLinks = parseSocialLinks(teacher?.socialLinks);
+const joinedFormatter = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+function ProfileDetails({ teacher }: { teacher: TeacherAdminView }) {
+  const socialLinks = parseSocialLinks(teacher.socialLinks);
   const socialEntries = Object.entries(socialLinks).filter(([, url]) => url);
+  const hasOnboarding = !!(teacher.goals || teacher.discoverySource || teacher.signupSource);
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <ConsoleDialogContent size="lg" aria-describedby={undefined}>
-        <ConsoleDialogHeader title={teacher?.fullName ?? "Teacher profile"}>
-          {teacher && (
-            <div className={styles.statusBadges}>
-              {!hideAccountStatus && (
-                <>
-                  <Badge variant={teacher.isActive ? "success" : "destructive"}>
-                    {teacher.isActive ? "Active" : "Inactive"}
-                  </Badge>
-                  <Badge variant={teacher.isVerified ? "success" : "outline"}>
-                    {teacher.isVerified ? "Verified" : "Not verified"}
-                  </Badge>
-                </>
-              )}
-              <Badge variant={teacher.onboardingCompleted ? "success" : "warning"}>
-                {teacher.onboardingCompleted ? "Onboarding complete" : "Onboarding pending"}
-              </Badge>
+    <div className={styles.profile}>
+      <section className={styles.section}>
+        <SectionTitle>Contact and background</SectionTitle>
+        <div className={styles.fieldGrid}>
+          <Field label="Email">{teacher.email}</Field>
+          <Field label="Phone">{teacher.mobileNumber || "-"}</Field>
+          <Field label="Current occupation">{teacher.currentOccupation || "-"}</Field>
+          <Field label="Teaching experience">{teacher.teachingExperienceLevel || "-"}</Field>
+          <Field label="Location">{teacher.location || "-"}</Field>
+          <Field label="Academy name">{teacher.academyName || "-"}</Field>
+          <Field label="School/college">{teacher.schoolCollegeName || "-"}</Field>
+          <Field label="Website">
+            {teacher.websiteUrl ? (
+              <a href={teacher.websiteUrl} target="_blank" rel="noopener noreferrer" className={styles.socialLink}>
+                <ExternalLink size={14} />
+                <span>{teacher.websiteUrl}</span>
+              </a>
+            ) : (
+              "-"
+            )}
+          </Field>
+        </div>
+
+        {teacher.tagline && <Field label="Tagline">{teacher.tagline}</Field>}
+
+        {teacher.bio && (
+          <div className={styles.field}>
+            <span className={styles.fieldLabel}>Bio</span>
+            <p className={styles.bioText}>{teacher.bio}</p>
+          </div>
+        )}
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle>Teaching focus</SectionTitle>
+        <TagField label="Teaching categories" items={parseStringArray(teacher.teachingCategories)} variant="secondary" />
+        <TagField label="Subjects / expertise" items={parseStringArray(teacher.expertiseAreas)} variant="secondary" />
+        <TagField label="Target exams" items={parseStringArray(teacher.targetExams)} variant="outline" />
+        <TagField label="Content types" items={parseStringArray(teacher.productInterest)} variant="outline" />
+        <TagField label="Languages" items={parseStringArray(teacher.languages)} variant="outline" />
+
+        {socialEntries.length > 0 && (
+          <div className={styles.tagsField}>
+            <span className={styles.fieldLabel}>Social links</span>
+            <div className={styles.socialLinks}>
+              {socialEntries.map(([platform, url]) => (
+                <a key={platform} href={url} target="_blank" rel="noopener noreferrer" className={styles.socialLink}>
+                  <ExternalLink size={14} />
+                  <span>{platform}</span>
+                </a>
+              ))}
             </div>
+          </div>
+        )}
+      </section>
+
+      <section className={styles.section}>
+        <SectionTitle>Onboarding details</SectionTitle>
+        {teacher.goals && <Field label="Goals">{teacher.goals}</Field>}
+        {teacher.discoverySource && <Field label="Discovery source">{teacher.discoverySource}</Field>}
+        {teacher.signupSource && <Field label="Campaign source">{teacher.signupSource}</Field>}
+        {!hasOnboarding && <p className={styles.emptyNote}>No onboarding details provided.</p>}
+      </section>
+    </div>
+  );
+}
+
+export function TeacherProfileDialog({ teacher, onClose, hideAccountStatus = false, showInsights = false }: Props) {
+  const isOpen = teacher !== null;
+  const [tab, setTab] = useState<DialogTab>("insights");
+
+  useEffect(() => {
+    if (teacher) setTab("insights");
+  }, [teacher?.id]);
+
+  const meta = teacher
+    ? [
+        teacher.email,
+        teacher.createdAt ? `Joined ${joinedFormatter.format(new Date(teacher.createdAt))}` : null,
+        teacher.relationshipManagerName ? `RM: ${teacher.relationshipManagerName}` : null,
+      ].filter(Boolean)
+    : [];
+
+  const header = (
+    <ConsoleDialogHeader
+      title={teacher?.fullName ?? "Teacher profile"}
+      icon={teacher ? <span className={styles.initials}>{initialsOf(teacher.fullName)}</span> : undefined}
+    >
+      {teacher && (
+        <>
+          <p className={styles.meta}>
+            {meta.map((item, index) => (
+              <span key={index} className={styles.metaItem}>
+                {item}
+              </span>
+            ))}
+          </p>
+          <div className={styles.statusBadges}>
+            {!hideAccountStatus && (
+              <>
+                <Badge variant={teacher.isActive ? "success" : "destructive"}>
+                  {teacher.isActive ? "Active" : "Inactive"}
+                </Badge>
+                <Badge variant={teacher.isVerified ? "success" : "outline"}>
+                  {teacher.isVerified ? "Verified" : "Not verified"}
+                </Badge>
+              </>
+            )}
+            <Badge variant={teacher.onboardingCompleted ? "success" : "warning"}>
+              {teacher.onboardingCompleted ? "Onboarding complete" : "Onboarding pending"}
+            </Badge>
+          </div>
+          {showInsights && (
+            <TabsList className={styles.tabs} aria-label="Teacher sections">
+              <TabsTrigger value="insights" className={styles.tab}>
+                <BarChart3 size={15} aria-hidden="true" />
+                Insights
+              </TabsTrigger>
+              <TabsTrigger value="profile" className={styles.tab}>
+                <UserRound size={15} aria-hidden="true" />
+                Profile
+              </TabsTrigger>
+            </TabsList>
           )}
-        </ConsoleDialogHeader>
+        </>
+      )}
+    </ConsoleDialogHeader>
+  );
 
-        {teacher && (
-          <ConsoleDialogBody>
-            <section className={styles.section}>
-              <SectionTitle>Profile</SectionTitle>
-              <div className={styles.fieldGrid}>
-                <Field label="Email">{teacher.email}</Field>
-                <Field label="Phone">{teacher.mobileNumber || "-"}</Field>
-                <Field label="Current occupation">{teacher.currentOccupation || "-"}</Field>
-                <Field label="Teaching experience">{teacher.teachingExperienceLevel || "-"}</Field>
-                <Field label="Location">{teacher.location || "-"}</Field>
-                <Field label="Academy name">{teacher.academyName || "-"}</Field>
-                <Field label="School/college">{teacher.schoolCollegeName || "-"}</Field>
-                <Field label="Website">
-                  {teacher.websiteUrl ? (
-                    <a
-                      href={teacher.websiteUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={styles.socialLink}
-                    >
-                      <ExternalLink size={14} />
-                      <span>{teacher.websiteUrl}</span>
-                    </a>
-                  ) : "-"}
-                </Field>
-              </div>
-
-              {teacher.tagline && (
-                <Field label="Tagline">{teacher.tagline}</Field>
-              )}
-
-              {teacher.bio && (
-                <div className={styles.field}>
-                  <span className={styles.fieldLabel}>Bio</span>
-                  <p className={styles.bioText}>{teacher.bio}</p>
-                </div>
-              )}
-
-              {teachingCategories.length > 0 && (
-                <div className={styles.tagsField}>
-                  <span className={styles.fieldLabel}>Teaching categories</span>
-                  <div className={styles.badgeList}>
-                    {teachingCategories.map((cat) => (
-                      <Badge key={cat} variant="secondary">{cat}</Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {expertiseAreas.length > 0 && (
-                <div className={styles.tagsField}>
-                  <span className={styles.fieldLabel}>Subjects / expertise</span>
-                  <div className={styles.badgeList}>
-                    {expertiseAreas.map((area) => (
-                      <Badge key={area} variant="secondary">{area}</Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {targetExams.length > 0 && (
-                <div className={styles.tagsField}>
-                  <span className={styles.fieldLabel}>Target exams</span>
-                  <div className={styles.badgeList}>
-                    {targetExams.map((exam) => (
-                      <Badge key={exam} variant="outline">{exam}</Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {contentTypes.length > 0 && (
-                <div className={styles.tagsField}>
-                  <span className={styles.fieldLabel}>Content types</span>
-                  <div className={styles.badgeList}>
-                    {contentTypes.map((type) => (
-                      <Badge key={type} variant="outline">{type}</Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {languages.length > 0 && (
-                <div className={styles.tagsField}>
-                  <span className={styles.fieldLabel}>Languages</span>
-                  <div className={styles.badgeList}>
-                    {languages.map((lang) => (
-                      <Badge key={lang} variant="outline">{lang}</Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {socialEntries.length > 0 && (
-                <div className={styles.tagsField}>
-                  <span className={styles.fieldLabel}>Social links</span>
-                  <div className={styles.socialLinks}>
-                    {socialEntries.map(([platform, url]) => (
-                      <a
-                        key={platform}
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={styles.socialLink}
-                      >
-                        <ExternalLink size={14} />
-                        <span>{platform}</span>
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </section>
-
-            <section className={styles.section}>
-              <SectionTitle>Onboarding details</SectionTitle>
-              {teacher.goals && (
-                <Field label="Goals">{teacher.goals}</Field>
-              )}
-              {teacher.discoverySource && (
-                <Field label="Discovery source">{teacher.discoverySource}</Field>
-              )}
-              {teacher.signupSource && (
-                <Field label="Campaign source">{teacher.signupSource}</Field>
-              )}
-              {!teacher.goals && !teacher.discoverySource && !teacher.signupSource && (
-                <p className={styles.emptyNote}>No onboarding details provided.</p>
-              )}
-            </section>
-          </ConsoleDialogBody>
+  return (
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <ConsoleDialogContent size={showInsights ? "xl" : "lg"} aria-describedby={undefined}>
+        {showInsights && teacher ? (
+          <Tabs value={tab} onValueChange={(value) => setTab(value as DialogTab)}>
+            {header}
+            <ConsoleDialogBody className={styles.body}>
+              <TabsContent value="insights">
+                <AdminTeacherInsights teacher={teacher} />
+              </TabsContent>
+              <TabsContent value="profile">
+                <ProfileDetails teacher={teacher} />
+              </TabsContent>
+            </ConsoleDialogBody>
+          </Tabs>
+        ) : (
+          <>
+            {header}
+            {teacher && (
+              <ConsoleDialogBody className={styles.body}>
+                <ProfileDetails teacher={teacher} />
+              </ConsoleDialogBody>
+            )}
+          </>
         )}
       </ConsoleDialogContent>
     </Dialog>

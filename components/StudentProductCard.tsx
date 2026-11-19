@@ -63,14 +63,20 @@ export const StudentProductCard: React.FC<StudentProductCardProps> = ({ purchase
                   {purchase.fileCount} files
                 </Badge>
               )}
+              {!purchase.allowDownload && (
+                <Badge variant="lavender" className={styles.fileCountBadge} title="The teacher has turned off downloads for these notes">
+                  Read online only
+                </Badge>
+              )}
             </div>
           </div>
 
           <p className={styles.meta}>by {purchase.teacherName}</p>
 
           {/* Multi-file notes route to a detail page with one row per file;
-              single-file notes open the reader directly. Download
-              shows only when the teacher opted this note in (allow_download). */}
+              single-file notes open the reader directly. Download shows only
+              when the teacher opted this note in (allow_download); otherwise
+              the "Read online only" badge above says why it is missing. */}
           <div className={styles.footer}>
             {hasMultipleFiles ? (
               <Link to={`/student/shop/${purchase.productId}`} className={styles.actionButton}>

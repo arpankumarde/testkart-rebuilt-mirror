@@ -148,7 +148,8 @@ const ProductRow: React.FC<ProductRowProps> = ({
   const state = rowStateOf(product);
   const meta = STATE_META[state];
   const StateIcon = meta.icon;
-  const publishesDirectly = usePublishesWithoutReview();
+  // Unlisted notes go live without review, like everything an admin publishes.
+  const publishesDirectly = usePublishesWithoutReview() || product.visibility === 'unlisted';
   const editPath = `/teacher/products/${product.id}/edit`;
   const sales = product.totalPurchases ?? 0;
   const views = product.views ?? 0;
@@ -544,6 +545,11 @@ export const TeacherProductManager: React.FC = () => {
     }
 
     const bulkPending = bulkActionMutation.isPending;
+    // Bulk publish only skips review when every selected note is unlisted.
+    const bulkGoesLive =
+      publishesDirectly ||
+      (selectedOnPage === selectedIds.size &&
+        products.every((p) => !selectedIds.has(p.id) || p.visibility === 'unlisted'));
 
     return (
       <div className={styles.panel}>
@@ -570,7 +576,7 @@ export const TeacherProductManager: React.FC = () => {
                   disabled={bulkPending}
                 >
                   <Upload size={15} aria-hidden="true" />
-                  {publishesDirectly ? 'Publish' : 'Submit for review'}
+                  {bulkGoesLive ? 'Publish' : 'Submit for review'}
                 </button>
                 <button
                   type="button"

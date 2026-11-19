@@ -22,7 +22,6 @@ export const emailTemplatesExtra = {
     const html = getBrandedEmailHtml({
       title: subject,
       preheaderText: "Your payment did not go through. You can try again from your cart.",
-      icon: "⚠️",
       eyebrow: "Payment failed",
       accent: "danger",
       heading: "Your payment didn't go through",
@@ -172,32 +171,34 @@ export const emailTemplatesExtra = {
     rating: number,
     reviewText?: string
   ): EmailTemplateResult => {
-    const subject = `New Review Received`;
+    const subject = `New review on ${itemName}`;
     const html = getBrandedEmailHtml({
       title: subject,
-      icon: "⭐",
-      heading: "New Review Received",
-      subheading: `Hi ${teacherName}`,
+      audience: "teacher",
+      campaign: "teacher_new_review",
+      preheaderText: `${rating} out of 5 from ${studentName}.`,
+      eyebrow: "New review",
+      tone: "butter",
+      heading: "You have a new review",
       bodyHtml: `
-        <p style="margin:0;"><strong>${studentName}</strong> left a new <strong>${rating}★</strong> review on your ${itemType} <strong>"${itemName}"</strong>.</p>
+        <p style="margin:0 0 12px;">Hi ${esc(teacherName)},</p>
+        <p style="margin:0;"><strong>${esc(studentName)}</strong> rated your ${itemType} <strong>${esc(itemName)}</strong> ${rating} out of 5.</p>
         ${
           reviewText
-            ? `<div style="background-color:#ffffff;border:1px solid #E5E7EB;padding:16px;border-radius:8px;margin:16px 0 0;">
-               <p style="margin:0;font-style:italic;">"${reviewText}"</p>
-             </div>`
+            ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FAF6F0" style="margin:16px 0 0;background-color:#FAF6F0;border:1px solid #E4DFD7;border-radius:12px;border-collapse:separate;"><tr><td style="padding:14px 16px;font-size:15px;line-height:1.6;color:#3D4351;">${esc(reviewText)}</td></tr></table>`
             : ""
         }
       `,
-      ctaLabel: "View All Reviews",
+      ctaLabel: "View my reviews",
       ctaUrl: "https://testkart.in/teacher/reviews",
     });
 
     return {
       subject,
       html,
-      text: `Hi ${teacherName}, ${studentName} left a ${rating}★ review on "${itemName}".${
+      text: `Hi ${teacherName}, ${studentName} rated "${itemName}" ${rating} out of 5.${
         reviewText ? ` They said: "${reviewText}"` : ""
-      } View reviews at https://testkart.in/teacher/reviews`,
+      } View your reviews at https://testkart.in/teacher/reviews`,
     };
   },
 
@@ -251,15 +252,15 @@ export const emailTemplatesExtra = {
     const formattedDate = formatDate(scheduledAt);
     const html = getBrandedEmailHtml({
       title: subject,
-      icon: "❌",
+      audience: forStudent ? "student" : "teacher",
+      campaign: forStudent ? undefined : "teacher_session_cancelled",
       eyebrow: "Session cancelled",
       accent: "danger",
       heading: "Session cancelled",
       subheading: `Hi ${esc(recipientName)}`,
       bodyHtml: `<p style="margin:0 0 8px;">Your session <strong>"${esc(sessionTitle)}"</strong> with ${esc(otherPartyName)}, scheduled for <strong>${formattedDate}</strong>, has been cancelled.</p><p style="margin:0;">Reason: ${esc(reason)}</p>`,
-      ctaLabel: forStudent ? "Find another session" : "Go to Dashboard",
+      ctaLabel: forStudent ? "Find another session" : "Open my dashboard",
       ctaUrl: forStudent ? "https://testkart.in/mentorship" : "https://testkart.in/teacher/dashboard",
-      studentAppPromo: forStudent,
     });
 
     return {
@@ -281,17 +282,17 @@ export const emailTemplatesExtra = {
     const formattedDate = formatDate(newScheduledAt);
     const html = getBrandedEmailHtml({
       title: subject,
-      icon: "🔄",
+      audience: forStudent ? "student" : "teacher",
+      campaign: forStudent ? undefined : "teacher_session_rescheduled",
       eyebrow: "New time",
       accent: "info",
       heading: "Session rescheduled",
       subheading: `Hi ${esc(recipientName)}`,
       bodyHtml: `<p style="margin:0;">Your session <strong>"${esc(sessionTitle)}"</strong> with ${esc(otherPartyName)} has a new time: <strong>${formattedDate}</strong>.</p>`,
-      ctaLabel: forStudent ? "View my booking" : "View booking",
+      ctaLabel: forStudent ? "View my booking" : "View the booking",
       ctaUrl: forStudent
         ? `https://testkart.in/student/mentorship/bookings/${bookingId}`
         : "https://testkart.in/teacher/mentorship/bookings",
-      studentAppPromo: forStudent,
     });
 
     return {
@@ -401,22 +402,32 @@ export const emailTemplatesExtra = {
     itemType: string,
     amount: number
   ): EmailTemplateResult => {
-    const subject = `New Purchase: ${itemName}`;
+    const subject = `New sale: ${itemName}`;
     const html = getBrandedEmailHtml({
       title: subject,
-      icon: "🎉",
-      accent: "success",
-      heading: "New Purchase!",
-      subheading: `Hi ${teacherName}`,
-      bodyHtml: `<p style="margin:0;">Great news! <strong>${studentName}</strong> just purchased your ${itemType} <strong>"${itemName}"</strong> for <strong>₹${amount.toFixed(2)}</strong>. Keep up the great work!</p>`,
-      ctaLabel: "Go to Dashboard",
+      audience: "teacher",
+      campaign: "teacher_new_purchase",
+      preheaderText: `${studentName} bought ${itemName}.`,
+      eyebrow: "New sale",
+      tone: "mint",
+      heading: "You made a sale",
+      bodyHtml: `
+        <p style="margin:0 0 12px;">Hi ${esc(teacherName)},</p>
+        <p style="margin:0;"><strong>${esc(studentName)}</strong> just bought your ${esc(itemType)} <strong>${esc(itemName)}</strong>.</p>
+      `,
+      table: [
+        { label: "Item", value: esc(itemName) },
+        { label: "Student", value: esc(studentName) },
+        { label: "Amount", value: rupees(amount), emphasize: true },
+      ],
+      ctaLabel: "Open my dashboard",
       ctaUrl: "https://testkart.in/teacher/dashboard",
     });
 
     return {
       subject,
       html,
-      text: `Hi ${teacherName}, New Purchase! ${studentName} purchased "${itemName}" for ₹${amount.toFixed(2)}. Dashboard: https://testkart.in/teacher/dashboard`,
+      text: `Hi ${teacherName}, ${studentName} purchased "${itemName}" for ${rupees(amount)}. Dashboard: https://testkart.in/teacher/dashboard`,
     };
   },
 

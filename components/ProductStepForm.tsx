@@ -20,7 +20,7 @@ import { useExamNameSuggestions } from '../helpers/useExamNameSuggestions';
 import { addSuggestedExam, getItemExamNames, MAX_ITEM_EXAMS } from '../helpers/itemExams';
 import { Skeleton } from './Skeleton';
 import { useTeacherProductMutations } from '../helpers/useTeacherProductsQuery';
-import { usePublishesWithoutReview } from '../helpers/usePublishesWithoutReview';
+import { usePublishGoesLive } from '../helpers/usePublishGoesLive';
 import { useTeacherProductDetailsQuery } from '../helpers/useTeacherProductDetailsQuery';
 import { useTeacherProductAnalyzePdf } from '../helpers/useTeacherProductAnalyzePdf';
 import { useUploadLimits } from '../helpers/useUploadLimits';
@@ -193,7 +193,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
   const baselineRef = useRef<string | null>(null);
 
   const { createProductMutation, updateProductMutation, publishProductMutation } = useTeacherProductMutations({ silent: true });
-  const publishesDirectly = usePublishesWithoutReview();
+  const publishesDirectly = usePublishGoesLive('digital_product', productId, isEditMode ? undefined : visibility ?? 'public');
   const analyzePdfMutation = useTeacherProductAnalyzePdf();
   const limits = useUploadLimits();
   const pdfMaxMb = Math.min(limits.digitalProductPdfMaxMb, STUDY_NOTES_PDF_MAX_MB);
@@ -699,7 +699,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
               onSuccess: (result) => {
                 toast.success(
                   result.published
-                    ? 'Saved and published. Students can find and buy it now.'
+                    ? `Saved. ${result.message}`
                     : 'Saved and submitted for review. We will email you once it is approved or needs changes.'
                 );
                 leaveAfterSave();
@@ -736,7 +736,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
               onSuccess: (result) => {
                 toast.success(
                   result.published
-                    ? 'Published. Students can find and buy it now.'
+                    ? result.message
                     : 'Submitted for review. We will email you once it is approved or needs changes.'
                 );
                 leaveAfterSave();

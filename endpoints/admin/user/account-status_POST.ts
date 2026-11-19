@@ -102,8 +102,13 @@ export async function handle(request: Request): Promise<Response> {
 
     let emailSent = false;
     if (target.email) {
-      const displayName = escapeHtml(target.displayName);
-      const options = { studentAppPromo: target.role === "student" };
+      // The student templates fill placeholders into already-rendered HTML, so
+      // they need escaped values. The teacher/admin templates in
+      // helpers/consoleTemplateEmails escape what they are given, so that side
+      // gets plain text.
+      const forStudent = target.role === "student";
+      const displayName = forStudent ? escapeHtml(target.displayName) : target.displayName;
+      const options = { studentAppPromo: forStudent };
       if (input.action === "reactivate") {
         if (previousStatus !== "active") {
           const result = await sendTemplateEmail("account_reactivated", target.email, { displayName }, options);
@@ -124,7 +129,7 @@ export async function handle(request: Request): Promise<Response> {
             actionPast: banned ? "banned" : "suspended",
             actionTitle: banned ? "Account banned" : "Account suspended",
             statusLine,
-            reason: escapeHtml(input.reason).replace(/\n/g, "<br>"),
+            reason: forStudent ? escapeHtml(input.reason).replace(/\n/g, "<br>") : input.reason,
             reasonText: input.reason,
           },
           options

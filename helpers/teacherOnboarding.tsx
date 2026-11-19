@@ -33,8 +33,11 @@ const ENROL_WITHIN_DAYS = 13;
 const ACTIVE_FOR_DAYS = 16;
 const MAX_SENDS_PER_RUN = 40;
 const SEND_SPACING_MS = 600;
-const FROM_NAME = "Shivangi from Testkart";
-const REPLY_TO = "shivangi.malviya@testkart.in";
+// First name in the From line, where an inbox shows a person writing; the full
+// name and title are in the sign-off (helpers/teacherOnboardingContent).
+const FROM_NAME = "Hamraj from Testkart";
+// Plus-addressed so replies to the sequence can be filtered out of the shared inbox.
+const REPLY_TO = "hello+reply@testkart.in";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type CandidateRow = {

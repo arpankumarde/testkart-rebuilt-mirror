@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 import { LiveTestDetailsEditor } from "../components/LiveTestDetailsEditor";
 import { TeacherRejectionBanner } from "../components/TeacherRejectionBanner";
 import { TeacherFoldedPanel } from "../components/TeacherFoldedPanel";
+import { ContentVisibilityPanel } from "../components/ContentVisibilityPanel";
 import { ContentExpiryPanel } from "../components/ContentExpiryPanel";
 import styles from "./teacher.create-live-test.module.css";
 
@@ -22,9 +23,12 @@ const EditLiveTestContent: React.FC<{ liveTestIdParam: string | undefined }> = (
       />
 
       {hasValidId && (
-        <TeacherFoldedPanel title="More settings" hint="When the live test stops selling.">
-          <ContentExpiryPanel contentType="live_test" contentId={liveTestId} variant="inline" />
-        </TeacherFoldedPanel>
+        <>
+          <ContentVisibilityPanel contentType="live_test" contentId={liveTestId} />
+          <TeacherFoldedPanel title="More settings" hint="When the live test stops selling.">
+            <ContentExpiryPanel contentType="live_test" contentId={liveTestId} variant="inline" />
+          </TeacherFoldedPanel>
+        </>
       )}
     </div>
   );

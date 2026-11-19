@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Helmet } from 'react-helmet';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   Banknote,
@@ -31,9 +31,16 @@ import { WithdrawalRequestDialog } from '../components/WithdrawalRequestDialog';
 import { TeacherPageHeader } from '../components/TeacherPageHeader';
 import { Popover, PopoverTrigger, PopoverContent } from '../components/Popover';
 import { Calendar } from '../components/Calendar';
+import { TeacherListPagination } from '../components/TeacherListPagination';
+import { TeacherListToolbar, teacherToolbarControlClass } from '../components/TeacherListToolbar';
+import { TeacherListEmpty } from '../components/TeacherListEmpty';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../components/Select';
+import { SearchX } from 'lucide-react';
+import type { TransactionType } from '../endpoints/teacher/earnings/list_GET.schema';
 import styles from './teacher.earnings.module.css';
 
 const MIN_WITHDRAWAL = 100;
+const ITEMS_PER_PAGE = 20;
 
 const rupees = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -80,6 +87,7 @@ const FirstEarningSteps = () => (
 );
 
 const TeacherEarningsPage: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { data: transactions, isFetching, error } = useTeacherEarningsQuery();
   const { data: bankDetails, isFetching: isFetchingBankDetails } = useTeacherBankDetailsQuery();
   const { data: balanceData, isFetching: isFetchingBalance, refetch: refetchBalance } = useEarningsBalance();
@@ -87,10 +95,35 @@ const TeacherEarningsPage: React.FC = () => {
   const dailyLock = useWithdrawalDailyLock(withdrawalData?.dailyLimit);
 
   const [openDialog, setOpenDialog] = useState<OpenDialog>(null);
-  const [dateRange, setDateRange] = useState<DateRange | undefined>({
-    from: addDays(new Date(), -30),
-    to: new Date(),
-  });
+  // Defaults to all time, not the last 30 days: with a date filter on by
+  // default most teachers never see more than a page of transactions, so
+  // pagination looked broken even though the Previous/Next buttons were
+  // there and working. The picker is still there to narrow the list down.
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [typeFilter, setTypeFilter] = useState<TransactionType | '__all'>('__all');
+  const [currentPage, setCurrentPage] = useState(1);
+  // The dashboard's "Withdrawals pending" tile links here with
+  // ?filter=pending-withdrawals - land on the Withdrawals tab for it, same
+  // as an explicit ?tab=withdrawals link.
+  const [walletTab, setWalletTab] = useState<'transactions' | 'withdrawals'>(
+    searchParams.get('filter') === 'pending-withdrawals' || searchParams.get('tab') === 'withdrawals'
+      ? 'withdrawals'
+      : 'transactions'
+  );
+
+  const handleWalletTabChange = (value: string) => {
+    const tab = value === 'withdrawals' ? 'withdrawals' : 'transactions';
+    setWalletTab(tab);
+    setSearchParams((prev) => {
+      if (tab === 'transactions') {
+        prev.delete('tab');
+      } else {
+        prev.set('tab', tab);
+      }
+      return prev;
+    }, { replace: true });
+  };
 
   // The app never refetches a cached query on mount, so pull a fresh balance
   // and today's withdrawal state on arrival.
@@ -101,15 +134,44 @@ const TeacherEarningsPage: React.FC = () => {
 
   const filteredTransactions = useMemo(() => {
     if (!transactions) return [];
-    if (!dateRange?.from) return transactions;
+    const term = searchTerm.trim().toLowerCase();
     return transactions.filter(t => {
-      if (!t.transactionDate) return false;
-      const txDate = new Date(t.transactionDate);
-      const from = dateRange.from!;
-      const to = dateRange.to ?? from;
-      return txDate >= from && txDate <= addDays(to, 1); // include the 'to' day
+      if (dateRange?.from) {
+        if (!t.transactionDate) return false;
+        const txDate = new Date(t.transactionDate);
+        const from = dateRange.from;
+        const to = dateRange.to ?? from;
+        if (!(txDate >= from && txDate <= addDays(to, 1))) return false; // include the 'to' day
+      }
+      if (typeFilter !== '__all' && t.transactionType !== typeFilter) return false;
+      if (term) {
+        const haystack = `${t.testTitle} ${t.studentName}`.toLowerCase();
+        if (!haystack.includes(term)) return false;
+      }
+      return true;
     });
-  }, [transactions, dateRange]);
+  }, [transactions, dateRange, typeFilter, searchTerm]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredTransactions.length / ITEMS_PER_PAGE));
+  const paginatedTransactions = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredTransactions.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredTransactions, currentPage]);
+
+  const handleDateRangeChange = (range: DateRange | undefined) => {
+    setDateRange(range);
+    setCurrentPage(1);
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    setCurrentPage(1);
+  };
+
+  const handleTypeFilterChange = (value: string) => {
+    setTypeFilter(value as TransactionType | '__all');
+    setCurrentPage(1);
+  };
 
   // Balance and totals are lifetime figures, so the date range only narrows the table.
   const summary = useMemo(() => {
@@ -139,7 +201,7 @@ const TeacherEarningsPage: React.FC = () => {
   // transactions table stays whenever it has rows.
   const neverEarned =
     !!balanceData && summary.totalEarnings === 0 && summary.availableBalance === 0 && summary.totalWithdrawn === 0;
-  const showTransactions = !neverEarned || (transactions?.length ?? 0) > 0;
+  const showWallet = !neverEarned || (transactions?.length ?? 0) > 0;
 
   const hasMinimum = summary.availableBalance >= MIN_WITHDRAWAL;
   const bankStatusName = bankDetails?.verificationStatus ?? 'none';
@@ -252,7 +314,7 @@ const TeacherEarningsPage: React.FC = () => {
                 mode="range"
                 defaultMonth={dateRange?.from}
                 selected={dateRange}
-                onSelect={setDateRange}
+                onSelect={handleDateRangeChange}
                 numberOfMonths={2}
               />
             </PopoverContent>
@@ -334,14 +396,13 @@ const TeacherEarningsPage: React.FC = () => {
           </section>
         </div>
 
-        <TeacherWithdrawalSection isLayoutPending={isBalanceLoading || isTransactionsLoading || isBankLoading} />
         </>
         )}
 
-        {showTransactions && (
-        <section className={styles.panel} aria-labelledby="transactions-title">
+        {showWallet && (
+        <section className={styles.panel} aria-labelledby="wallet-title">
           <div className={styles.panelHead}>
-            <h2 id="transactions-title" className={styles.panelTitle}>Transactions</h2>
+            <h2 id="wallet-title" className={styles.panelTitle}>Wallet</h2>
             <p className={styles.intro}>
               Every figure is what you keep after the platform fee, and each sale keeps the rate it
               was sold at - <Link to="/teacher/subscription" className={styles.introLink}>see your current fee</Link>.
@@ -351,14 +412,78 @@ const TeacherEarningsPage: React.FC = () => {
             </p>
           </div>
 
+          <TeacherListToolbar
+            tabs={[
+              { value: 'transactions', label: 'Transactions', count: transactions?.length },
+              { value: 'withdrawals', label: 'Withdrawals', count: withdrawalData?.withdrawals.length },
+            ]}
+            value={walletTab}
+            onValueChange={handleWalletTabChange}
+            tabsLabel="Wallet view"
+            panelId="wallet-view"
+            search={
+              walletTab === 'transactions'
+                ? {
+                    value: searchTerm,
+                    onChange: handleSearchChange,
+                    placeholder: 'Search by student or item',
+                    label: 'Search transactions',
+                  }
+                : undefined
+            }
+          >
+            {walletTab === 'transactions' && (
+              <Select value={typeFilter} onValueChange={handleTypeFilterChange}>
+                <SelectTrigger className={teacherToolbarControlClass} aria-label="Filter by transaction type">
+                  <SelectValue placeholder="All types" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all">All types</SelectItem>
+                  <SelectItem value="sale">Sale</SelectItem>
+                  <SelectItem value="sponsored">Sponsored</SelectItem>
+                  <SelectItem value="subscription">Subscription</SelectItem>
+                  <SelectItem value="prize_deduction">Live test prize</SelectItem>
+                  <SelectItem value="campaign_bonus">Bonus</SelectItem>
+                  <SelectItem value="withdrawal">Withdrawal</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          </TeacherListToolbar>
+
+          <div id="wallet-view">
+          {walletTab === 'withdrawals' ? (
+            <TeacherWithdrawalSection
+              hideChrome
+              isLayoutPending={isBalanceLoading || isTransactionsLoading || isBankLoading}
+            />
+          ) : (
+          <>
           {error && (
             <div className={styles.error} role="alert">
               Could not load transactions: {error instanceof Error ? error.message : 'an unknown error occurred'}.
             </div>
           )}
 
+          {!isTransactionsLoading && paginatedTransactions.length === 0 && (searchTerm || typeFilter !== '__all') ? (
+            <TeacherListEmpty
+              icon={<SearchX size={26} />}
+              title="No transactions match your filters"
+              description="Try a different search term, or widen the type filter or date range."
+            >
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSearchTerm('');
+                  setTypeFilter('__all');
+                }}
+              >
+                Clear filters
+              </Button>
+            </TeacherListEmpty>
+          ) : (
+          <>
           <div className={styles.results}>
-            <table className={styles.table} aria-labelledby="transactions-title">
+            <table className={styles.table} aria-label="Transactions">
               <colgroup>
                 <col className={styles.colDate} />
                 <col className={styles.colType} />
@@ -389,8 +514,8 @@ const TeacherEarningsPage: React.FC = () => {
                       <td className={styles.numeric}><Skeleton style={{ height: '1.25rem', width: '72px', marginLeft: 'auto' }} /></td>
                     </tr>
                   ))
-                ) : filteredTransactions.length > 0 ? (
-                  filteredTransactions.map((tx, i) => {
+                ) : paginatedTransactions.length > 0 ? (
+                  paginatedTransactions.map((tx, i) => {
                     const txType = tx.transactionType as string; // Cast for potentially new types like 'sponsored'
                     const isRefunded = !!tx.isRefunded;
                     const isPendingLiveTest = !!tx.isLiveTest && !tx.liveTestEnded && !isRefunded;
@@ -489,11 +614,26 @@ const TeacherEarningsPage: React.FC = () => {
                   })
                 ) : (
                   <tr className={styles.emptyRow}>
-                    <td colSpan={6}>Nothing in this date range. Widen the range to see more.</td>
+                    <td colSpan={6}>
+                      {dateRange?.from ? "Nothing in this date range. Widen the range to see more." : "No transactions yet."}
+                    </td>
                   </tr>
                 )}
               </tbody>
             </table>
+          </div>
+
+          {totalPages > 1 && (
+            <TeacherListPagination
+              page={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
+          )}
+          </>
+          )}
+          </>
+          )}
           </div>
         </section>
         )}

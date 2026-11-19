@@ -4,7 +4,12 @@ import { orderConfirmation, testEnrollment, courseEnrollment } from "./emailTemp
 import { emailTemplatesExtra } from "./emailTemplatesExtra";
 import { sql } from "kysely";
 import { sendTemplateEmail } from "./sendTemplateEmail";
-import { getBrandedEmailHtml, EmailTableRow } from "./emailBaseTemplate";
+import {
+  escapeEmailHtml,
+  formatEmailDateTime,
+  getBrandedEmailHtml,
+  EmailTableRow,
+} from "./emailBaseTemplate";
 
 /**
  * Sends order confirmation and enrollment emails for a completed order.
@@ -343,18 +348,18 @@ export async function sendOrderConfirmationEmails(orderId: number, userId: numbe
     itemRows.push({ label: "Total Amount", value: `₹${Number(order.totalAmount)}`, emphasize: true });
 
     const transactionsHtml = getBrandedEmailHtml({
-      title: "New Order Completed",
-      icon: "🧾",
-      accent: "info",
-      heading: "New Order Completed",
+      title: "New order completed",
+      audience: "admin",
+      eyebrow: "New order",
+      tone: "mint",
+      heading: "New order completed",
       subheading: `Order #${orderId}`,
       bodyHtml: `
-        <p style="margin:0 0 8px;"><strong>Student:</strong> ${studentName} (${studentEmail ?? "no email on file"})</p>
-        <p style="margin:0 0 8px;"><strong>Order Date:</strong> ${order.createdAt ? new Date(order.createdAt).toLocaleString() : 'N/A'}</p>
-        <p style="margin:0;"><strong>Promo Code Used:</strong> ${usedPromoCodeString ? usedPromoCodeString : "None"}</p>
+        <p style="margin:0 0 8px;"><strong>Student:</strong> ${escapeEmailHtml(studentName)} (${studentEmail ? escapeEmailHtml(studentEmail) : "no email on file"})</p>
+        <p style="margin:0 0 8px;"><strong>Order date:</strong> ${order.createdAt ? formatEmailDateTime(new Date(order.createdAt)) : "not recorded"}</p>
+        <p style="margin:0;"><strong>Promo code used:</strong> ${usedPromoCodeString ? escapeEmailHtml(usedPromoCodeString) : "None"}</p>
       `,
       table: itemRows,
-      footerNote: "This is an automated transaction notification sent from Testkart.",
     });
 
         await sendEmail({

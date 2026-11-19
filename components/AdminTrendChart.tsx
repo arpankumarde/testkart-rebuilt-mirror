@@ -7,8 +7,8 @@ import { useAdminDashboardTrends } from "../helpers/useAdminDashboardTrends";
 import { adminFormat } from "../helpers/adminFormat";
 import styles from "./AdminTrendChart.module.css";
 
-type Grain = "monthly" | "weekly";
-type Metric = "revenue" | "students";
+type Grain = "monthly" | "weekly" | "daily";
+type Metric = "revenue" | "signups";
 
 const GRAIN_KEY = "admin_trend_grain";
 const METRIC_KEY = "admin_trend_metric";
@@ -16,11 +16,24 @@ const METRIC_KEY = "admin_trend_metric";
 const GRAIN_OPTIONS = [
   { value: "monthly" as const, label: "Months" },
   { value: "weekly" as const, label: "Weeks" },
+  { value: "daily" as const, label: "Days" },
 ];
 const METRIC_OPTIONS = [
   { value: "revenue" as const, label: "Revenue" },
-  { value: "students" as const, label: "Students" },
+  { value: "signups" as const, label: "Users" },
 ];
+
+const TITLES: Record<Metric, string> = {
+  revenue: "Revenue",
+  signups: "New users",
+};
+
+const UNITS: Record<Grain, string> = { monthly: "month", weekly: "week", daily: "day" };
+const SUBTITLES: Record<Grain, string> = {
+  monthly: "by month, last 12 months",
+  weekly: "by week, last 12 weeks",
+  daily: "by day, last 30 days",
+};
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTHS_LONG = [
@@ -35,16 +48,25 @@ const parts = (start: string) => {
 
 const shortLabel = (start: string, grain: Grain, index: number) => {
   const { y, m, d } = parts(start);
-  if (grain === "weekly") return `${d} ${MONTHS[m]}`;
+  if (grain !== "monthly") return `${d} ${MONTHS[m]}`;
   return index === 0 || m === 0 ? `${MONTHS[m]} '${String(y).slice(2)}` : MONTHS[m];
 };
 
 const longLabel = (start: string, grain: Grain) => {
   const { y, m, d } = parts(start);
   if (grain === "monthly") return `${MONTHS_LONG[m]} ${y}`;
+  if (grain === "daily") return `${d} ${MONTHS_LONG[m]} ${y}`;
   const end = new Date(Date.UTC(y, m, d + 6));
   return `Week of ${d} ${MONTHS[m]} - ${end.getUTCDate()} ${MONTHS[end.getUTCMonth()]}`;
 };
+
+const valueOf = (bucket: TrendBucket, metric: Metric) =>
+  metric === "revenue" ? bucket.revenue : bucket.students + bucket.teachers;
+
+const plural = (n: number, one: string, many: string) => `${adminFormat.count(n)} ${n === 1 ? one : many}`;
+
+/** Recharts passes a Cell's radius to the bar shape, but Cell types it as an SVG number attribute. */
+const ROUNDED_TOP = [4, 4, 0, 0] as unknown as number;
 
 const readStored = <T extends string>(key: string, allowed: readonly T[], fallback: T): T => {
   try {
@@ -78,17 +100,27 @@ const ChartTip = ({ active, payload, metric, grain }: TipProps) => {
         {point.title}
         {point.current && <span className={styles.tipNote}> (so far)</span>}
       </span>
-      <span className={styles.tipValue}>
-        {metric === "revenue" ? adminFormat.inr(point.revenue) : `${adminFormat.count(point.students)} new students`}
-      </span>
-      <span className={styles.tipMeta}>
-        {metric === "revenue"
-          ? `${adminFormat.count(point.orders)} ${point.orders === 1 ? "order" : "orders"}`
-          : `${adminFormat.count(point.teachers)} new teachers`}
-      </span>
+      {metric === "signups" ? (
+        <>
+          <span className={styles.tipValue}>{plural(point.value, "sign-up", "sign-ups")}</span>
+          <span className={styles.tipRow}>
+            <span className={`${styles.swatch} ${styles.swatchStudents}`} />
+            {plural(point.students, "student", "students")}
+          </span>
+          <span className={styles.tipRow}>
+            <span className={`${styles.swatch} ${styles.swatchTeachers}`} />
+            {plural(point.teachers, "teacher", "teachers")}
+          </span>
+        </>
+      ) : (
+        <>
+          <span className={styles.tipValue}>{adminFormat.inr(point.revenue)}</span>
+          <span className={styles.tipMeta}>{plural(point.orders, "order", "orders")}</span>
+        </>
+      )}
       {delta && (
         <span className={`${styles.tipDelta} ${styles[delta.tone]}`}>
-          {delta.text} vs previous {grain === "monthly" ? "month" : "week"}
+          {delta.text} vs previous {UNITS[grain]}
         </span>
       )}
     </div>
@@ -97,28 +129,32 @@ const ChartTip = ({ active, payload, metric, grain }: TipProps) => {
 
 type Props = { enabled: boolean; className?: string };
 
-/** Month by month or week by week bars for revenue or new students; the last bar is the current period. */
+/**
+ * Monthly, weekly or daily bars for revenue, or for new students and teachers stacked in two colours.
+ * The last bar is the current period.
+ */
 export const AdminTrendChart = ({ enabled, className }: Props) => {
   const [grain, setGrain] = useState<Grain>("monthly");
   const [metric, setMetric] = useState<Metric>("revenue");
 
   useEffect(() => {
-    setGrain(readStored(GRAIN_KEY, ["monthly", "weekly"] as const, "monthly"));
-    setMetric(readStored(METRIC_KEY, ["revenue", "students"] as const, "revenue"));
+    setGrain(readStored(GRAIN_KEY, ["monthly", "weekly", "daily"] as const, "monthly"));
+    const storedMetric = readStored(METRIC_KEY, ["revenue", "students", "signups"] as const, "revenue");
+    setMetric(storedMetric === "students" ? "signups" : storedMetric);
   }, []);
 
   const { data, isPending, isError, error } = useAdminDashboardTrends(grain, enabled);
   const buckets = data?.period === grain ? data.buckets : (data?.buckets ?? []);
+  const chartGrain: Grain = data?.period ?? grain;
 
   const points: Point[] = buckets.map((bucket, index) => {
-    const value = metric === "revenue" ? bucket.revenue : bucket.students;
     const before = index > 0 ? buckets[index - 1] : null;
     return {
       ...bucket,
-      label: shortLabel(bucket.start, grain, index),
-      title: longLabel(bucket.start, grain),
-      value,
-      previous: before ? (metric === "revenue" ? before.revenue : before.students) : null,
+      label: shortLabel(bucket.start, chartGrain, index),
+      title: longLabel(bucket.start, chartGrain),
+      value: valueOf(bucket, metric),
+      previous: before ? valueOf(before, metric) : null,
       current: index === buckets.length - 1,
     };
   });
@@ -132,15 +168,18 @@ export const AdminTrendChart = ({ enabled, className }: Props) => {
     store(METRIC_KEY, value);
   };
 
-  const unit = grain === "monthly" ? "month" : "week";
-  const subtitle = grain === "monthly" ? "by month, last 12 months" : "by week, last 12 weeks";
+  const unit = UNITS[chartGrain];
+  const subtitle = SUBTITLES[chartGrain];
   const latest = points[points.length - 1];
+  const before = points.length > 1 ? points[points.length - 2] : null;
+  const thisPeriod = chartGrain === "daily" ? "today" : `this ${unit}`;
+  const lastPeriod = chartGrain === "daily" ? "yesterday" : `last ${unit}`;
 
   return (
-    <section className={`${styles.card} ${className ?? ""}`.trim()} aria-label={`${metric === "revenue" ? "Revenue" : "New students"} ${subtitle}`}>
+    <section className={`${styles.card} ${className ?? ""}`.trim()} aria-label={`${TITLES[metric]} ${subtitle}`}>
       <div className={styles.head}>
         <div className={styles.titleGroup}>
-          <h2 className={styles.title}>{metric === "revenue" ? "Revenue" : "New students"}</h2>
+          <h2 className={styles.title}>{TITLES[metric]}</h2>
           <span className={styles.subtitle}>{subtitle}</span>
         </div>
         <div className={styles.controls}>
@@ -149,15 +188,26 @@ export const AdminTrendChart = ({ enabled, className }: Props) => {
         </div>
       </div>
 
-      {latest && (
+      {latest && metric === "signups" && (
         <p className={styles.summary}>
-          <span className={styles.summaryValue}>
-            {metric === "revenue" ? adminFormat.inr(latest.revenue) : adminFormat.count(latest.students)}
-          </span>{" "}
-          this {unit} so far
+          <span className={styles.summaryValue}>{adminFormat.count(latest.students)}</span>{" "}
+          {latest.students === 1 ? "student" : "students"} and{" "}
+          <span className={styles.summaryValue}>{adminFormat.count(latest.teachers)}</span>{" "}
+          {latest.teachers === 1 ? "teacher" : "teachers"} {thisPeriod} so far
+          {before && (
+            <>
+              , against {adminFormat.count(before.students)} and {adminFormat.count(before.teachers)} {lastPeriod}
+            </>
+          )}
+        </p>
+      )}
+
+      {latest && metric === "revenue" && (
+        <p className={styles.summary}>
+          <span className={styles.summaryValue}>{adminFormat.inr(latest.value)}</span> {thisPeriod} so far
           {latest.previous !== null && (
             <>
-              , against {metric === "revenue" ? adminFormat.inr(latest.previous) : adminFormat.count(latest.previous)} last {unit}
+              , against {adminFormat.inr(latest.previous)} {lastPeriod}
             </>
           )}
         </p>
@@ -172,7 +222,11 @@ export const AdminTrendChart = ({ enabled, className }: Props) => {
       ) : (
         <div className={styles.chart}>
           <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={points} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="24%">
+            <BarChart
+              data={points}
+              margin={{ top: 8, right: 4, left: 0, bottom: 0 }}
+              barCategoryGap={chartGrain === "daily" ? "18%" : "24%"}
+            >
               <CartesianGrid vertical={false} stroke="var(--border)" />
               <XAxis
                 dataKey="label"
@@ -190,24 +244,56 @@ export const AdminTrendChart = ({ enabled, className }: Props) => {
                 width={52}
                 tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               />
-              <Tooltip cursor={{ fill: "var(--muted)" }} content={<ChartTip metric={metric} grain={grain} />} />
-              <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={44}>
-                {points.map((point) => (
-                  <Cell key={point.start} fill={point.current ? "var(--chart-color-2)" : "var(--chart-color-1)"} />
-                ))}
-              </Bar>
+              <Tooltip cursor={{ fill: "var(--muted)" }} content={<ChartTip metric={metric} grain={chartGrain} />} />
+              {metric === "signups" ? (
+                [
+                  <Bar key="students" dataKey="students" stackId="signups" fill="var(--chart-color-1)" maxBarSize={44}>
+                    {points.map((point) => (
+                      <Cell key={point.start} radius={point.teachers > 0 ? 0 : ROUNDED_TOP} />
+                    ))}
+                  </Bar>,
+                  <Bar
+                    key="teachers"
+                    dataKey="teachers"
+                    stackId="signups"
+                    fill="var(--chart-color-5)"
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={44}
+                  />,
+                ]
+              ) : (
+                <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={44}>
+                  {points.map((point) => (
+                    <Cell key={point.start} fill={point.current ? "var(--chart-color-2)" : "var(--chart-color-1)"} />
+                  ))}
+                </Bar>
+              )}
             </BarChart>
           </ResponsiveContainer>
-          <div className={styles.legend}>
-            <span className={styles.legendItem}>
-              <span className={styles.swatch} />
-              Full {unit}s
-            </span>
-            <span className={styles.legendItem}>
-              <span className={`${styles.swatch} ${styles.swatchCurrent}`} />
-              This {unit} so far
-            </span>
-          </div>
+          {metric === "signups" ? (
+            <div className={styles.legend}>
+              <span className={styles.legendItem}>
+                <span className={`${styles.swatch} ${styles.swatchStudents}`} />
+                Students
+              </span>
+              <span className={styles.legendItem}>
+                <span className={`${styles.swatch} ${styles.swatchTeachers}`} />
+                Teachers
+              </span>
+              <span className={styles.legendNote}>Last bar is {thisPeriod} so far</span>
+            </div>
+          ) : (
+            <div className={styles.legend}>
+              <span className={styles.legendItem}>
+                <span className={styles.swatch} />
+                {chartGrain === "daily" ? "Full days" : `Full ${unit}s`}
+              </span>
+              <span className={styles.legendItem}>
+                <span className={`${styles.swatch} ${styles.swatchCurrent}`} />
+                {chartGrain === "daily" ? "Today so far" : `This ${unit} so far`}
+              </span>
+            </div>
+          )}
         </div>
       )}
     </section>

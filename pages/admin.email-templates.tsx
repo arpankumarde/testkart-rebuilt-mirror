@@ -74,6 +74,10 @@ import {
   extractPlaceholders,
   getSampleValue,
 } from "../helpers/emailPreviewSamples";
+import {
+  CONSOLE_TEMPLATE_EMAILS,
+  renderConsoleTemplateEmail,
+} from "../helpers/consoleTemplateEmails";
 import { EmailPreview } from "../components/EmailPreview";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -182,6 +186,32 @@ const TemplateEditForm = ({
 
   const renderPreview = (content: string | null | undefined) =>
     useSampleValues ? fillWithSamples(content) : content || "";
+
+  // A teacher or admin key now renders from helpers/consoleTemplateEmails, so
+  // what is stored here is no longer what goes out. The preview shows the code
+  // version instead, with the placeholders left in place for renderPreview to
+  // fill.
+  const codeRendered = useMemo(() => {
+    if (!CONSOLE_TEMPLATE_EMAILS[template.templateKey]) return null;
+    const names = extractPlaceholders(
+      template.subject,
+      template.htmlContent,
+      template.textContent ?? ""
+    );
+    return renderConsoleTemplateEmail(
+      template.templateKey,
+      Object.fromEntries(names.map((name) => [name, `{{${name}}}`]))
+    );
+  }, [
+    template.templateKey,
+    template.subject,
+    template.htmlContent,
+    template.textContent,
+  ]);
+
+  const previewSubject = codeRendered?.subject ?? form.values.subject;
+  const previewHtml = codeRendered?.html ?? form.values.htmlContent;
+  const previewText = codeRendered?.text ?? form.values.textContent;
 
   // Guards against the edited HTML silently losing structure or placeholders.
   const integrityWarnings = useMemo(() => {
@@ -302,6 +332,9 @@ const TemplateEditForm = ({
               {wiring.status === "hardcoded" ? "Sent from: " : "Reason: "}
               <code>{wiring.source}</code>
             </p>
+            {codeRendered && (
+              <p>The Preview tab shows that code version, not the HTML below.</p>
+            )}
           </div>
         </div>
       )}
@@ -580,7 +613,7 @@ const TemplateEditForm = ({
                       Testkart &lt;noreply@testkart.in&gt;
                     </span>
                     <strong className={styles.previewSubject}>
-                      {renderPreview(form.values.subject) || "(no subject)"}
+                      {renderPreview(previewSubject) || "(no subject)"}
                     </strong>
                   </div>
                 </div>
@@ -588,13 +621,13 @@ const TemplateEditForm = ({
                 {previewFormat === "html" ? (
                   <div className={styles.previewBody}>
                     <EmailPreview
-                      html={renderPreview(form.values.htmlContent)}
+                      html={renderPreview(previewHtml)}
                       width={previewDevice === "mobile" ? 375 : undefined}
                     />
                   </div>
-                ) : form.values.textContent ? (
+                ) : previewText ? (
                   <pre className={styles.textPreview}>
-                    {renderPreview(form.values.textContent)}
+                    {renderPreview(previewText)}
                   </pre>
                 ) : (
                   <div className={styles.previewBody}>

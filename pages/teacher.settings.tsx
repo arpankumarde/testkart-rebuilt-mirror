@@ -8,6 +8,7 @@ import { useTeacherSignIns } from '../helpers/useTeacherSignIns';
 import { EditProfilePrivateSection } from '../components/EditProfilePrivateSection';
 import { ConnectedAppsSection, OtherDevicesSection } from '../components/TeacherAccountAccess';
 import { BillingDetailsSection } from '../components/BillingDetailsSection';
+// import { CommunicationPreferencesSection } from '../components/CommunicationPreferencesSection';
 import { TeamManagementSection } from '../components/TeamManagementSection';
 import { TeacherPageHeader } from '../components/TeacherPageHeader';
 import { Skeleton } from '../components/Skeleton';
@@ -75,6 +76,8 @@ const TeacherSettingsPage: React.FC = () => {
     { id: 'ai-apps', label: 'Connected AI apps', count: apps?.connections.length },
     { id: 'devices', label: 'Other devices', count: signIns?.count },
     { id: 'billing', label: 'Billing details' },
+    // Communication preferences, hidden for now - see the panel below.
+    // { id: 'communication', label: 'Communication' },
     ...(isOwner ? [{ id: 'team', label: 'Team' }] : []),
     { id: 'close-account', label: 'Close account' },
   ];
@@ -171,6 +174,18 @@ const TeacherSettingsPage: React.FC = () => {
             <div id="billing" className={styles.anchor}>
               <BillingDetailsSection />
             </div>
+
+            {/*
+             * Communication preferences - built and working, deliberately not
+             * shown to teachers yet (owner's call, 28-11-2026). Uncomment this,
+             * the import above and the 'communication' entry in `sections` to
+             * ship it; the index link and deep links then work on their own.
+             * See static/__dev/notes/communication-preferences.md.
+             *
+             * <div id="communication" className={styles.anchor}>
+             *   <CommunicationPreferencesSection />
+             * </div>
+             */}
 
             {isOwner && (
               <div id="team" className={styles.anchor}>

@@ -137,6 +137,16 @@ export const Footer: React.FC = () => {
               <li><Link to="/expert" className={styles.footerLink}>Find Online Tutors</Link></li>
               <li><Link to="/exams" className={styles.footerLink}>Exams</Link></li>
               <li><Link to="/glossary" className={styles.footerLink}>Glossary</Link></li>
+              <li>
+                <a
+                  href="https://teachapp.in/?utm_source=testkart&utm_medium=referral&utm_campaign=teachapp_crosssell&utm_content=footer"
+                  className={styles.footerLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  TeachApp - Your Own App
+                </a>
+              </li>
             </ul>
           </div>
 

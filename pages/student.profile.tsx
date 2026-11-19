@@ -21,6 +21,7 @@ import { EmailConnectionPrompt } from '../components/EmailConnectionPrompt';
 import { R2FileUploader } from '../components/R2FileUploader';
 import { BillingDetailsSection } from '../components/BillingDetailsSection';
 import { ExamFocusSection } from '../components/ExamFocusSection';
+// import { CommunicationPreferencesSection } from '../components/CommunicationPreferencesSection';
 import { ConsolePageHeader } from '../components/ConsolePageHeader';
 
 import { containsEmoji, NAME_EMOJI_MESSAGE } from '../helpers/nameEmoji';
@@ -359,6 +360,15 @@ const StudentProfilePage: React.FC = () => {
         <ExamFocusSection />
 
         <BillingDetailsSection />
+
+        {/*
+         * Communication preferences - built and working, deliberately not shown
+         * to students yet (owner's call, 28-11-2026). Uncomment this and the
+         * import above to ship it; nothing else is needed.
+         * See static/__dev/notes/communication-preferences.md.
+         *
+         * <CommunicationPreferencesSection />
+         */}
 
         <div className={styles.dangerCard}>
           <div className={styles.dangerCardContent}>

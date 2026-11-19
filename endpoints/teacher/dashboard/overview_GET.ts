@@ -139,7 +139,7 @@ export async function handle(request: Request): Promise<Response> {
       sql<Row>`
         SELECT earnings, gross, sold_at, order_id, buyer_id, kind, title, thumbnail, item_id
         FROM ${buildTeacherSaleRowsSql(teacherId, { start: previousStart })} sales
-        WHERE sold_at IS NOT NULL
+        WHERE sold_at IS NOT NULL AND gross > 0
       `.execute(db),
 
       sql<Row>`
@@ -225,8 +225,12 @@ export async function handle(request: Request): Promise<Response> {
         FROM mine
         JOIN orders o ON o.id = mine.id
         LEFT JOIN students u ON u.id = o.user_id
-        -- Same rule as the earnings transactions: only completed orders are sales.
+        -- Only completed orders where the student paid money are sales; sponsored enrolments
+        -- and Rs 0 orders are left out, as in the earnings rows.
         WHERE o.status = 'completed'
+          AND mine.amount > 0
+          AND coalesce(o.payment_method, '') <> 'teacher_sponsored'
+          AND NOT EXISTS (SELECT 1 FROM teacher_sponsored_enrollments tse WHERE tse.order_id = o.id)
         ORDER BY o.created_at DESC NULLS LAST
         LIMIT 6
       `.execute(db),
