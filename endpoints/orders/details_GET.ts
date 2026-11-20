@@ -3,6 +3,7 @@ import { getServerUserSession } from "../../helpers/getServerUserSession";
 import { OutputType } from "./details_GET.schema";
 import { paymentFailureReason } from "../../helpers/paymentFailureReason";
 import { directRetryKind } from "../../helpers/orderPaymentAttempts";
+import { teacherNamesForPlanOrders } from "../../helpers/livePackages";
 import superjson from "superjson";
 import { z } from "zod";
 
@@ -63,6 +64,8 @@ export async function handle(request: Request) {
       .leftJoin("mockTests", "orderItems.mockTestId", "mockTests.id")
       .leftJoin("courses", "orderItems.courseId", "courses.id")
       .leftJoin("digitalProducts", "orderItems.digitalProductId", "digitalProducts.id")
+      .leftJoin("liveCourses", "orderItems.liveCourseId", "liveCourses.id")
+      .leftJoin("teachers as mentor", "orderItems.mentorshipTeacherId", "mentor.id")
       .where("orderItems.orderId", "=", validatedOrderId)
       .select([
         "orderItems.id as orderItemId",
@@ -70,12 +73,19 @@ export async function handle(request: Request) {
         "orderItems.mockTestId",
         "orderItems.courseId",
         "orderItems.digitalProductId",
+        "orderItems.liveCourseId",
+        "orderItems.mentorshipTeacherId",
+        "orderItems.mentorshipDurationMinutes",
         "mockTests.title as mockTestTitle",
         "mockTests.thumbnailUrl as mockTestThumbnail",
         "courses.title as courseTitle",
         "courses.thumbnailImageUrl as courseThumbnail",
         "digitalProducts.title as digitalProductTitle",
         "digitalProducts.thumbnailUrl as digitalProductThumbnail",
+        "liveCourses.title as liveCourseTitle",
+        "liveCourses.slug as liveCourseSlug",
+        "liveCourses.thumbnailUrl as liveCourseThumbnail",
+        "mentor.displayName as mentorName",
       ])
       .execute();
 
@@ -141,6 +151,34 @@ export async function handle(request: Request) {
           thumbnailUrl: item.digitalProductThumbnail,
           priceAtPurchase: parseFloat(item.priceAtPurchase),
         };
+      } else if (item.liveCourseId != null) {
+        return {
+          orderItemId: item.orderItemId,
+          mockTestId: null,
+          courseId: null,
+          digitalProductId: null,
+          bundleId: null,
+          liveCourseId: item.liveCourseId,
+          liveCourseSlug: item.liveCourseSlug,
+          itemType: "liveCourse" as const,
+          title: item.liveCourseTitle ?? "Live course",
+          thumbnailUrl: item.liveCourseThumbnail,
+          priceAtPurchase: parseFloat(item.priceAtPurchase),
+        };
+      } else if (item.mentorshipTeacherId != null) {
+        const minutes = item.mentorshipDurationMinutes;
+        const kind = minutes ? `1:1 class (${minutes} min)` : "1:1 class";
+        return {
+          orderItemId: item.orderItemId,
+          mockTestId: null,
+          courseId: null,
+          digitalProductId: null,
+          bundleId: null,
+          itemType: "mentorship" as const,
+          title: item.mentorName ? `${kind} - ${item.mentorName}` : kind,
+          thumbnailUrl: null,
+          priceAtPurchase: parseFloat(item.priceAtPurchase),
+        };
       } else {
         // Fallback for unrecognized item types
         return {
@@ -157,8 +195,29 @@ export async function handle(request: Request) {
       }
     });
 
+    // A 1:1 plan order (package cycle, renewal or Pay now) has no orderItems rows at all;
+    // synthesize one item naming the plan's teacher.
+    let planItem = null;
+    if (rawItems.length === 0 && !order.bundleId) {
+      const planTeacher = (await teacherNamesForPlanOrders([order])).get(order.id);
+      if (planTeacher) {
+        planItem = {
+          orderItemId: -1, // synthetic id, as for bundles
+          mockTestId: null,
+          courseId: null,
+          digitalProductId: null,
+          bundleId: null,
+          itemType: "liveClassPlan" as const,
+          title: `1:1 class plan - ${planTeacher}`,
+          thumbnailUrl: null,
+          priceAtPurchase: totalAmount,
+        };
+      }
+    }
+
     // If the order has a bundle and no individual items were returned, use the bundle item
-    const resolvedItems = items.length > 0 ? items : bundleItem ? [bundleItem] : [];
+    const resolvedItems =
+      items.length > 0 ? items : bundleItem ? [bundleItem] : planItem ? [planItem] : [];
 
     const failure =
       order.status === "failed" || order.status === "cancelled"

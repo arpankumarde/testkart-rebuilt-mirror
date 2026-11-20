@@ -12,7 +12,11 @@ type OrderListItem = Pick<
   "id" | "createdAt" | "status" | "totalAmount"
 > & {
   itemCount: number;
-  /** What was bought: the bundle's name, or the first item's with "and N more". "Order #id" when nothing resolves. */
+  /**
+   * What was bought: the bundle's name, or the first item's with "and N more". Live courses and
+   * 1:1 classes name their item; a 1:1 plan order (which has no items) names the plan's teacher.
+   * "Order #id" when nothing resolves.
+   */
   title: string;
 };
 

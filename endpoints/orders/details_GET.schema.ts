@@ -10,7 +10,16 @@ export const schema = z.object({
 
 export type InputType = z.infer<typeof schema>;
 
-export type ItemType = "test" | "course" | "product" | "bundle";
+export type ItemType =
+  | "test"
+  | "course"
+  | "product"
+  | "bundle"
+  // Additive members (29-11-2026): live courses, 1:1 classes and 1:1 plan orders. Older
+  // mobile builds show the raw value as the item's kind label, so keep new members readable.
+  | "liveCourse"
+  | "mentorship"
+  | "liveClassPlan";
 
 export type OrderItem = {
   orderItemId: number;
@@ -21,6 +30,9 @@ export type OrderItem = {
   bundleId: number | null;
   // Only on bundle orders, so Retry Payment can send the student back to the bundle page.
   bundleSlug?: string | null;
+  // Only on liveCourse items, so a retry can send the student back to the live course page.
+  liveCourseId?: string | null;
+  liveCourseSlug?: string | null;
   title: string;
   thumbnailUrl: string | null;
   priceAtPurchase: number;

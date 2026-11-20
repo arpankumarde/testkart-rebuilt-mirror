@@ -1355,3 +1355,57 @@ export async function cycleForOrder(exec: Exec, orderId: number) {
   }
   return undefined;
 }
+
+/**
+ * Teacher names for 1:1 plan orders, keyed by order id. A plan order has no orderItems rows: it
+ * pays a package cycle directly (the cycle's orderId), as a renewal charge (the cycle's paymentId
+ * is the order's Cashfree reference) or as a "Pay now" order (the reference carries the cycle id).
+ * Orders that match none of these are simply absent from the result.
+ */
+export async function teacherNamesForPlanOrders(
+  orders: { id: number; paymentMethod: string | null; paymentTransactionId: string | null }[],
+  exec: Exec = db
+): Promise<Map<number, string>> {
+  const names = new Map<number, string>();
+  if (orders.length === 0) return names;
+  const ids = orders.map((o) => o.id);
+  const orderIdByRef = new Map<string, number>();
+  const orderIdByCycleId = new Map<string, number>();
+  for (const o of orders) {
+    const ref = o.paymentTransactionId;
+    if (!ref) continue;
+    if (o.paymentMethod === "cashfree_mandate") {
+      orderIdByRef.set(ref, o.id);
+    } else if (o.paymentMethod === "cashfree") {
+      const cycleId = cycleIdFromPayNowRef(ref);
+      if (cycleId) orderIdByCycleId.set(cycleId, o.id);
+    }
+  }
+  const rows = await exec
+    .selectFrom("livePackageCycles")
+    .innerJoin("livePackages", "livePackages.id", "livePackageCycles.packageId")
+    .innerJoin("teachers as teacher", "teacher.id", "livePackages.teacherId")
+    .select([
+      "livePackageCycles.id",
+      "livePackageCycles.orderId",
+      "livePackageCycles.paymentId",
+      "teacher.displayName as teacherName",
+    ])
+    .where((eb) =>
+      eb.or([
+        eb("livePackageCycles.orderId", "in", ids),
+        ...(orderIdByRef.size ? [eb("livePackageCycles.paymentId", "in", [...orderIdByRef.keys()])] : []),
+        ...(orderIdByCycleId.size ? [eb("livePackageCycles.id", "in", [...orderIdByCycleId.keys()])] : []),
+      ])
+    )
+    .execute();
+  const idSet = new Set(ids);
+  for (const row of rows) {
+    const orderId =
+      row.orderId != null && idSet.has(row.orderId)
+        ? row.orderId
+        : ((row.paymentId ? orderIdByRef.get(row.paymentId) : undefined) ?? orderIdByCycleId.get(row.id));
+    if (orderId != null && !names.has(orderId)) names.set(orderId, row.teacherName);
+  }
+  return names;
+}

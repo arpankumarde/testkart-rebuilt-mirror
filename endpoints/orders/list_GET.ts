@@ -1,5 +1,6 @@
 import { db } from "../../helpers/db";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
+import { teacherNamesForPlanOrders } from "../../helpers/livePackages";
 import { OutputType } from "./list_GET.schema";
 import superjson from "superjson";
 import { sql } from "kysely";
@@ -24,6 +25,8 @@ export async function handle(request: Request) {
         "orders.createdAt",
         "orders.status",
         "orders.totalAmount",
+        "orders.paymentMethod",
+        "orders.paymentTransactionId",
         "courseBundles.title as bundleTitle",
         // Use sql.raw to cast the count to an integer, as it comes back as a bigint string by default
         sql<number>`CAST(COUNT(oi.id) AS INTEGER)`.as("itemCount"),
@@ -41,12 +44,16 @@ export async function handle(request: Request) {
           .leftJoin("mockTests", "orderItems.mockTestId", "mockTests.id")
           .leftJoin("courses", "orderItems.courseId", "courses.id")
           .leftJoin("digitalProducts", "orderItems.digitalProductId", "digitalProducts.id")
+          .leftJoin("liveCourses", "orderItems.liveCourseId", "liveCourses.id")
+          .leftJoin("teachers as mentor", "orderItems.mentorshipTeacherId", "mentor.id")
           .where("orderItems.orderId", "in", cartOrderIds)
           .select([
             "orderItems.orderId",
             "mockTests.title as testTitle",
             "courses.title as courseTitle",
             "digitalProducts.title as productTitle",
+            "liveCourses.title as liveCourseTitle",
+            "mentor.displayName as mentorName",
           ])
           .orderBy("orderItems.id", "asc")
           .execute()
@@ -54,21 +61,36 @@ export async function handle(request: Request) {
 
     const titlesByOrder = new Map<number, string[]>();
     for (const row of itemRows) {
-      const title = row.testTitle ?? row.courseTitle ?? row.productTitle;
+      const title =
+        row.testTitle ??
+        row.courseTitle ??
+        row.productTitle ??
+        row.liveCourseTitle ??
+        (row.mentorName ? `1:1 class - ${row.mentorName}` : null);
       if (!title) continue;
       const list = titlesByOrder.get(row.orderId) ?? [];
       list.push(title);
       titlesByOrder.set(row.orderId, list);
     }
 
+    // A 1:1 plan order (package cycle, renewal or Pay now) has no orderItems rows at all;
+    // name it after the plan's teacher.
+    const planTeacherNames = await teacherNamesForPlanOrders(
+      orders.filter((o) => !o.bundleTitle && o.itemCount === 0)
+    );
+
     const result: OutputType = {
-      orders: orders.map(({ bundleTitle, ...order }) => {
+      orders: orders.map(({ bundleTitle, paymentMethod, paymentTransactionId, ...order }) => {
         const titles = titlesByOrder.get(order.id) ?? [];
+        const planTeacher = planTeacherNames.get(order.id);
         return {
           ...order,
           title:
             bundleTitle ??
-            (titles.length > 1 ? `${titles[0]} and ${titles.length - 1} more` : titles[0] ?? `Order #${order.id}`),
+            (titles.length > 1
+              ? `${titles[0]} and ${titles.length - 1} more`
+              : titles[0] ??
+                (planTeacher ? `1:1 class plan - ${planTeacher}` : `Order #${order.id}`)),
         };
       }),
     };
