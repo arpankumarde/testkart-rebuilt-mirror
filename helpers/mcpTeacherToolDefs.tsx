@@ -2,17 +2,18 @@
  * Tool definitions and server instructions for the teacher MCP connector.
  *
  * Every teacher action is its own tool, named teacher_ plus the action path with / and - as _
- * (tests/list is teacher_tests_list). Each tool's input schema is the endpoint's own zod schema, and
- * each carries explicit readOnly, destructive, idempotent and openWorld hints.
+ * (tests/list is teacher_tests_list), except the few in TOOL_NAMES. Each tool's input schema is the
+ * endpoint's own zod schema less any fields the connector holds back, and each carries explicit
+ * readOnly, destructive, idempotent and openWorld hints.
  */
 
 import type { ToolDefinition } from "./mcpServer";
 import { TEACHER_DOCS } from "./mcpQuestionFormatDocs";
-import { teacherActionCatalog, type TeacherActionInfo } from "./mcpTeacherActions";
+import { teacherConnectorCatalog, type TeacherActionInfo } from "./mcpTeacherActions";
 
 // static/.well-known/mcp/server-card.json repeats the name and version; keep them in step.
 export const TEACHER_SERVER_NAME = "testkart-teacher";
-export const TEACHER_SERVER_VERSION = "2.2.0";
+export const TEACHER_SERVER_VERSION = "2.3.0";
 
 export const TEACHER_SERVER_INSTRUCTIONS = `Operates a Testkart teacher account as the signed-in teacher.
 
@@ -25,7 +26,8 @@ Content model. A test series (teacher_tests_*) holds test items, the individual 
 (teacher_test_items_*). A test item holds subjects (teacher_test_item_subjects_*); a subject holds
 sections (teacher_subject_sections_*) and questions (teacher_questions_*). Live tests
 (teacher_live_tests_*) are scheduled papers built on a test item, so their subjects and questions are
-managed the same way. Courses hold sections (teacher_course_sections_*) that hold lessons
+managed the same way; teacher_live_test_details and teacher_live_test_publish take a live test id.
+Courses hold sections (teacher_course_sections_*) that hold lessons
 (teacher_course_lessons_*). Study notes are digital products (teacher_products_*). Bundles
 (teacher_bundles_*) group tests, courses and study notes.
 
@@ -72,9 +74,10 @@ refused, with nothing saved, when a formula does not render or a delimiter is le
 Successful writes return formatCheck with any warnings; act on them.
 
 Not offered. There is no tool to view or change payout details, buy or renew a paid plan, cancel a
-subscription or autopay mandate, or create or change promo codes - the teacher does those on the
-website. PDFs and videos cannot be uploaded, so those fields take existing https URLs, and PDF
-downloads are not supported.
+subscription or autopay mandate, create or change discount codes, or set up cash prizes on a live
+test - the teacher does those on the website. Live tests with cash prizes are also changed, copied
+and published only on the website. PDFs and videos cannot be uploaded, so those fields take
+existing https URLs, and PDF downloads are not supported.
 
 The AI drafting tools (teacher_ai_*, teacher_questions_generate_ai, teacher_products_analyze_pdf)
 return drafts and save nothing.
@@ -172,11 +175,17 @@ const IDEMPOTENT =
   /(^|\/)(delete|unpublish|remove|update|reorder|restore|assign-sections|bulk-update-marks|bulk-update-timing)$/;
 
 export function teacherToolName(action: string): string {
-  return `teacher_${action.replace(/[/-]/g, "_")}`;
+  return TOOL_NAMES[action] ?? `teacher_${action.replace(/[/-]/g, "_")}`;
 }
 
-function toolTitle(action: string): string {
-  const words = action.replace(/[/-]/g, " ");
+/** Tools named for what they do rather than their endpoint path: promo-codes/delete only deactivates. */
+const TOOL_NAMES: Readonly<Record<string, string>> = {
+  "promo-codes/delete": "teacher_discount_codes_deactivate",
+  "promo-codes/list": "teacher_discount_codes_list",
+};
+
+function toolTitle(toolName: string): string {
+  const words = toolName.replace(/^teacher_/, "").replace(/_/g, " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
@@ -184,7 +193,7 @@ function annotationsFor(entry: TeacherActionInfo): ToolAnnotations {
   const { action } = entry;
   const readOnly = entry.kind === "read" || SAVES_NOTHING.has(action);
   return {
-    title: toolTitle(action),
+    title: toolTitle(teacherToolName(action)),
     readOnlyHint: readOnly,
     destructiveHint: !readOnly && (DESTRUCTIVE.test(action) || DESTRUCTIVE_EXTRA.has(action)),
     idempotentHint: readOnly || IDEMPOTENT.test(action),
@@ -197,7 +206,7 @@ let actionReference: RegExp | null = null;
 /** Summaries name other actions by path (questions/accept-ai); show them as their tool names. */
 function withToolNames(text: string): string {
   if (!actionReference) {
-    const actions = teacherActionCatalog()
+    const actions = teacherConnectorCatalog()
       .map((entry) => entry.action)
       .filter((action) => action.includes("/"))
       .sort((a, b) => b.length - a.length)
@@ -252,7 +261,7 @@ function actionTools(): ActionTools {
   if (cachedActionTools) return cachedActionTools;
   const definitions: ToolDefinition[] = [];
   const actionByTool = new Map<string, string>();
-  for (const entry of teacherActionCatalog()) {
+  for (const entry of teacherConnectorCatalog()) {
     const name = teacherToolName(entry.action);
     if (actionByTool.has(name)) {
       throw new Error(`Teacher MCP tool name collision: ${name} (${actionByTool.get(name)} and ${entry.action})`);

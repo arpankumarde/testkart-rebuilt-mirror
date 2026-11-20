@@ -80,9 +80,15 @@ export function makeButtonsInert(html: string): string {
   return html.replace(BUTTON_OPEN_TAG, '<button type="button"');
 }
 
+// A "<" that cannot open a tag, closing tag, comment, doctype or processing
+// instruction is literal text ("A + B <=> C + D", "x<5"). The filter would read
+// it as a tag start and drop everything after it, so escape it first - the same
+// reading browsers use for a stray "<" in text.
+const BARE_LT = /<(?![a-zA-Z/!?])/g;
+
 export function sanitizeHtml(html: string | null | undefined): string {
   if (!html) return "";
-  return makeButtonsInert(filter.process(html));
+  return makeButtonsInert(filter.process(html.replace(BARE_LT, "&lt;")));
 }
 
 /** For optional fields on save: keeps undefined and null as they are. */

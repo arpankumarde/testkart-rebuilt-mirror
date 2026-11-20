@@ -59,19 +59,8 @@ export async function handle(request: Request): Promise<Response> {
       );
     }
 
-    // For YouTube URLs, return the raw URL directly without signing
-    const isYouTubeUrl = videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be');
-    if (isYouTubeUrl) {
-      console.log(`Lesson ${lessonId} is a YouTube video, returning raw URL without signing.`);
-      const output: OutputType = {
-        signedUrl: videoUrl,
-        expiresIn: 0,
-        player: "youtube",
-      };
-      return new Response(superjson.stringify(output));
-    }
-
-    // Admins can bypass the enrollment check
+    // Every branch below hands out a playable URL, so the enrollment check
+    // comes first. Admins can bypass it.
     if (user.role === "student") {
       const enrollment = await db
         .selectFrom("courseEnrollments")
@@ -86,6 +75,17 @@ export async function handle(request: Request): Promise<Response> {
           { status: 403 }
         );
       }
+    }
+
+    // For YouTube URLs, return the raw URL directly without signing
+    const isYouTubeUrl = videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be');
+    if (isYouTubeUrl) {
+      const output: OutputType = {
+        signedUrl: videoUrl,
+        expiresIn: 0,
+        player: "youtube",
+      };
+      return new Response(superjson.stringify(output));
     }
 
     // Gumlet is no longer used for lesson playback. Every lesson is served from our

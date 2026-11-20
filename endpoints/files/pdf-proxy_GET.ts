@@ -58,7 +58,12 @@ export async function handle(request: Request): Promise<Response> {
     }
 
     const headers = new Headers();
-    headers.set("Content-Type", upstreamRes.headers.get("content-type") || "application/pdf");
+    // Never echo the stored content type: everything proxied here is served as
+    // a PDF document, so an uploaded HTML or SVG file cannot run on this origin.
+    headers.set("Content-Type", "application/pdf");
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Content-Security-Policy", "sandbox");
+    headers.set("Content-Disposition", 'inline; filename="document.pdf"');
     const contentLength = upstreamRes.headers.get("content-length");
     if (contentLength) headers.set("Content-Length", contentLength);
     const contentRange = upstreamRes.headers.get("content-range");

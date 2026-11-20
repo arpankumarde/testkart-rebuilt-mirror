@@ -1,6 +1,7 @@
 import React from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet";
+import { serializeForInlineScript } from "../helpers/serializeForInlineScript";
 import { useQuery } from "@tanstack/react-query";
 import { SEOHead } from "./SEOHead";
 import { Skeleton } from "./Skeleton";
@@ -158,7 +159,7 @@ export const ExamContentSiloPage: React.FC<ExamContentSiloPageProps> = ({ pageTy
         url={canonicalUrl}
       />
       <Helmet>
-        <script type="application/ld+json">{JSON.stringify(pageStructuredData)}</script>
+        <script type="application/ld+json">{serializeForInlineScript(pageStructuredData)}</script>
       </Helmet>
 
       <div ref={setContentEl} className={styles.content} dangerouslySetInnerHTML={{ __html: contentHtml }} />

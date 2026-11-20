@@ -4,7 +4,11 @@ import { User } from "../../../helpers/User";
 
 export const schema = z
   .object({
-    displayName: z.string().min(2, "Display name must be at least 2 characters.").optional(),
+    displayName: z
+      .string()
+      .min(2, "Display name must be at least 2 characters.")
+      .max(80, "Display name must be 80 characters or less.")
+      .optional(),
     avatarUrl: z.string().url("Invalid URL for avatar.").or(z.literal("")).optional().nullable(),
     avatarFileId: z.string().optional().nullable(),
     bio: z.string().max(500, "Bio must be 500 characters or less.").optional(),

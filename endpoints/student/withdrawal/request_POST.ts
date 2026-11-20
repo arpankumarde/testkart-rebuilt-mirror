@@ -88,7 +88,9 @@ export async function handle(request: Request): Promise<Response> {
         .executeTakeFirstOrThrow();
     });
 
-    sendAdminNotification("student_withdrawal", {
+    // Awaited: Floot refuses work left running after the response, so an
+    // un-awaited send that reads its template first is silently dropped.
+    await sendAdminNotification("student_withdrawal", {
       userName: user.displayName,
       userEmail: user.email,
       userId: user.id,
@@ -97,7 +99,7 @@ export async function handle(request: Request): Promise<Response> {
 
     // Send confirmation email to student
     if (user.email) {
-      sendTemplateEmail("student_withdrawal_requested", user.email, {
+      await sendTemplateEmail("student_withdrawal_requested", user.email, {
         displayName: user.displayName,
         amount: input.amount.toFixed(2),
       }).catch((emailError) => console.error("Error sending student withdrawal email:", emailError));

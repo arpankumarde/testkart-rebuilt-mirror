@@ -72,7 +72,9 @@ export async function handle(request: Request) {
       .returningAll()
       .executeTakeFirstOrThrow();
 
-    sendAdminNotification("student_verification", {
+    // Awaited: Floot refuses work left running after the response, so an
+    // un-awaited send that reads its template first is silently dropped.
+    await sendAdminNotification("student_verification", {
       userName: user.displayName,
       userEmail: user.email,
       userId: user.id,

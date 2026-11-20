@@ -1,6 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
+import { serializeForInlineScript } from '../helpers/serializeForInlineScript';
 import { sanitizeHtml } from '../helpers/sanitizeHtml';
 import { ArrowLeft, ArrowRight, CalendarDays, ChevronRight, Clock, LifeBuoy, ThumbsDown, ThumbsUp } from 'lucide-react';
 
@@ -194,10 +195,10 @@ export default function KnowledgeBaseArticleDetail() {
       <Helmet>
         <link rel="canonical" href={canonicalUrl} />
         <script type="application/ld+json">
-          {JSON.stringify(articleSchema)}
+          {serializeForInlineScript(articleSchema)}
         </script>
         <script type="application/ld+json">
-          {JSON.stringify(breadcrumbSchema)}
+          {serializeForInlineScript(breadcrumbSchema)}
         </script>
       </Helmet>
 

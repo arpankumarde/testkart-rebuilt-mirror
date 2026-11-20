@@ -6,7 +6,7 @@ import { allAccounts } from "../../../helpers/allAccounts";
 import { sendEmail } from "../../../helpers/sendEmail";
 import { getBrandedEmailHtml } from "../../../helpers/emailBaseTemplate";
 import { getClientIp } from "../../../helpers/getClientIp";
-import { verifyTurnstileToken } from "../../../helpers/verifyTurnstileToken";
+import { checkOtpSendTurnstile } from "../../../helpers/otpSendTurnstile";
 import { generateOtpCode } from "../../../helpers/otpVerifyGuard";
 import { checkEmailOtpRateLimit } from "../../../helpers/otpRateLimit";
 
@@ -24,8 +24,10 @@ export async function handle(request: Request) {
     const { email, turnstileToken } = schema.parse(json);
 
     // 0. Turnstile challenge - the same bot check the SMS OTP routes use.
-    // No-ops if TURNSTILE_SECRET_KEY isn't configured.
-    const turnstileResult = await verifyTurnstileToken(
+    // No-ops if TURNSTILE_SECRET_KEY isn't configured. The mobile app skips it
+    // (see helpers/otpSendTurnstile.tsx).
+    const turnstileResult = await checkOtpSendTurnstile(
+      request,
       turnstileToken,
       getClientIp(request)
     );

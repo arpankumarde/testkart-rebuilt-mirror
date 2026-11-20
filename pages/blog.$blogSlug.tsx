@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
+import { serializeForInlineScript } from '../helpers/serializeForInlineScript';
 import { sanitizeHtml } from '../helpers/sanitizeHtml';
 import { z } from 'zod';
 import { ChevronRight, Clock, Calendar, ThumbsUp, ThumbsDown, List, Home, MessageCircle } from 'lucide-react';
@@ -424,7 +425,7 @@ export default function BlogPostDetail() {
       <Helmet>
         <link rel="canonical" href={canonicalUrl} />
         <script type="application/ld+json">
-          {JSON.stringify({
+          {serializeForInlineScript({
             "@context": "https://schema.org",
             "@type": "BlogPosting",
             "headline": post.title,
@@ -453,7 +454,7 @@ export default function BlogPostDetail() {
           })}
         </script>
         <script type="application/ld+json">
-          {JSON.stringify({
+          {serializeForInlineScript({
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             "itemListElement": breadcrumbList

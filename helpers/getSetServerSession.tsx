@@ -3,6 +3,21 @@ import { jwtVerify, SignJWT } from "jose";
 const encoder = new TextEncoder();
 const secret = process.env.JWT_SECRET;
 
+// Never sign or verify with a missing secret: TextEncoder would turn undefined
+// into the literal string "undefined", and every token signed against it would
+// verify. A short secret only warns, so a bad rotation cannot sign everyone out.
+let warnedShortSecret = false;
+function getSecretKey(): Uint8Array {
+  if (!secret) {
+    throw new Error("JWT_SECRET is not configured; refusing to sign or verify session tokens.");
+  }
+  if (secret.length < 32 && !warnedShortSecret) {
+    warnedShortSecret = true;
+    console.error("JWT_SECRET is shorter than 32 characters; rotate it to a longer random value.");
+  }
+  return encoder.encode(secret);
+}
+
 export const SessionExpirationSeconds = 60 * 60 * 24 * 90; // 90 days
 // Probability to run cleanup (10%)
 export const CleanupProbability = 0.1;
@@ -69,8 +84,11 @@ export async function getServerSessionOrThrow(
   if (!tokenToVerify) {
     throw new NotAuthenticatedError();
   }
+  // Resolved outside the try block so a missing JWT_SECRET surfaces as the
+  // configuration error it is, not as "Not authenticated".
+  const key = getSecretKey();
   try {
-    const { payload } = await jwtVerify(tokenToVerify, encoder.encode(secret));
+    const { payload } = await jwtVerify(tokenToVerify, key);
     return {
       id: payload.id as string,
       createdAt: payload.createdAt as number,
@@ -103,7 +121,7 @@ export async function createServerSessionToken(
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(expiration)
-    .sign(encoder.encode(secret));
+    .sign(getSecretKey());
 }
 
 export async function setServerSession(

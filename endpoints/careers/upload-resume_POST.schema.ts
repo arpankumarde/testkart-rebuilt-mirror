@@ -5,6 +5,7 @@ export const schema = z.object({
   fileName: z.string().min(1, "File name is required"),
   contentType: z.string().min(1, "Content type is required"),
   fileSize: z.number().int().positive("File size must be positive"),
+  turnstileToken: z.string().optional(),
 });
 
 export type InputType = z.infer<typeof schema>;

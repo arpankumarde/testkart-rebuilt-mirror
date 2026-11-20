@@ -5,7 +5,10 @@ import { BlogComments } from "../../../helpers/schema";
 
 export const schema = z.object({
   postId: z.number().int().positive(),
-  content: z.string().min(1, "Comment content cannot be empty"),
+  content: z
+    .string()
+    .min(1, "Comment content cannot be empty")
+    .max(2000, "Comments are limited to 2000 characters."),
   parentId: z.number().int().positive().nullable().optional(),
 });
 

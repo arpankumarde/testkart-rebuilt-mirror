@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { ReviewTeacherReply } from "../components/ReviewTeacherReply";
 import { Helmet } from "react-helmet";
+import { serializeForInlineScript } from "../helpers/serializeForInlineScript";
 import { 
   ShoppingCart, 
   Star, 
@@ -351,14 +352,14 @@ const ProductDetailsPage: React.FC = () => {
       {productJsonLd && (
         <Helmet>
           <script type="application/ld+json">
-            {JSON.stringify(productJsonLd)}
+            {serializeForInlineScript(productJsonLd)}
           </script>
         </Helmet>
       )}
       {breadcrumbJsonLd && (
         <Helmet>
           <script type="application/ld+json">
-            {JSON.stringify(breadcrumbJsonLd)}
+            {serializeForInlineScript(breadcrumbJsonLd)}
           </script>
         </Helmet>
       )}

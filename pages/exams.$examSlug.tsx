@@ -1,6 +1,7 @@
 import React from "react";
 import { useParams } from "react-router-dom";
 import { Helmet } from "react-helmet";
+import { serializeForInlineScript } from "../helpers/serializeForInlineScript";
 import { useQuery } from "@tanstack/react-query";
 
 import { SEOHead } from "../components/SEOHead";
@@ -167,7 +168,7 @@ export default function ExamDetailPage() {
       />
       {pageStructuredData && (
         <Helmet>
-          <script type="application/ld+json">{JSON.stringify(pageStructuredData)}</script>
+          <script type="application/ld+json">{serializeForInlineScript(pageStructuredData)}</script>
         </Helmet>
       )}
 

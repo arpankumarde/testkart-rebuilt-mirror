@@ -53,9 +53,36 @@ describe("teacher MCP tool definitions", () => {
   it("maps tool names back to their actions", () => {
     expect(defs.teacherActionForTool("teacher_tests_list")).toBe("tests/list");
     expect(defs.teacherActionForTool("teacher_live_test_publish")).toBe("live-test/publish");
-    expect(defs.teacherActionForTool("teacher_live_tests_publish")).toBe("live-tests/publish");
+    expect(defs.teacherActionForTool("teacher_live_tests_publish")).toBeNull();
+    expect(defs.teacherActionForTool("teacher_discount_codes_deactivate")).toBe("promo-codes/delete");
+    expect(defs.teacherActionForTool("teacher_promo_codes_delete")).toBeNull();
     expect(defs.teacherActionForTool("teacher_subscription_cancel")).toBeNull();
     expect(defs.teacherActionForTool("teacher_whoami")).toBeNull();
+  });
+
+  it("keeps promotional wording out of tool names", () => {
+    for (const definition of tools()) {
+      expect(definition.name.includes("promo")).withContext(definition.name).toBe(false);
+    }
+    expect(tool("teacher_discount_codes_deactivate").title).toBe("Discount codes deactivate");
+  });
+
+  it("leaves cash prize setup to the website", () => {
+    for (const name of ["teacher_live_tests_create", "teacher_live_tests_update"]) {
+      const properties = tool(name).inputSchema.properties as Record<string, unknown>;
+      expect(properties.hasPrizes).withContext(name).toBeUndefined();
+      expect(properties.prizeTiers).withContext(name).toBeUndefined();
+      expect(properties.title).withContext(name).toBeDefined();
+    }
+    for (const name of [
+      "teacher_live_tests_create",
+      "teacher_live_tests_update",
+      "teacher_live_tests_duplicate",
+      "teacher_live_test_publish",
+    ]) {
+      expect(tool(name).description).withContext(name).toContain("cash prizes");
+      expect(tool(name).description).withContext(name).not.toContain("pays nothing");
+    }
   });
 
   it("classifies reads, drafts, additive writes and destructive writes", () => {

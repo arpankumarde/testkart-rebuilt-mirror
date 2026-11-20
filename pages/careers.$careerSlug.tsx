@@ -17,6 +17,7 @@ import { Form, FormItem, FormLabel, FormControl, FormMessage, useForm } from "..
 import { Briefcase, MapPin, Building, Clock, Banknote, ArrowLeft, CheckCircle2, FileUp, FileText, X } from "lucide-react";
 import { toast } from "sonner";
 import { postUploadResume } from "../endpoints/careers/upload-resume_POST.schema";
+import { TurnstileWidget, TurnstileWidgetHandle } from "../components/TurnstileWidget";
 import styles from "./careers.$careerSlug.module.css";
 
 const CareerDetailPage: React.FC = () => {
@@ -28,6 +29,7 @@ const CareerDetailPage: React.FC = () => {
   const [isUploadingResume, setIsUploadingResume] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null);
 
   const form = useForm({
     schema: applySchema,
@@ -75,10 +77,12 @@ const CareerDetailPage: React.FC = () => {
     setUploadProgress(0);
 
     try {
+      const turnstileToken = await turnstileRef.current?.getToken();
       const { presignedUrl, key, publicUrl } = await postUploadResume({
         fileName: file.name,
         contentType: file.type || "application/octet-stream",
         fileSize: file.size,
+        turnstileToken: turnstileToken ?? undefined,
       });
 
       await new Promise((resolve, reject) => {
@@ -290,6 +294,9 @@ const CareerDetailPage: React.FC = () => {
                   <h2 className={styles.formTitle}>Apply for this position</h2>
                   <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className={styles.applicationForm}>
+                      {/* Invisible unless Cloudflare flags the visitor; the resume
+                          presign requires its token. */}
+                      <TurnstileWidget ref={turnstileRef} />
                       <FormItem name="name">
                         <FormLabel>Full Name *</FormLabel>
                         <FormControl>

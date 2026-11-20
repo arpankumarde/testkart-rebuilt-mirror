@@ -136,7 +136,7 @@ export const apiDocsAuth: ApiEndpoint[] = [
     usedBy: ["web", "mobile"],
     bodyParams: [
       { name: "mobileNumber", type: "string", required: true, description: "Exactly 10 digits" },
-      { name: "turnstileToken", type: "string", required: false, description: "Cloudflare Turnstile token. Rejected with 403 when missing or invalid while Turnstile is configured, so always send it" },
+      { name: "turnstileToken", type: "string", required: false, description: "Cloudflare Turnstile token. Rejected with 403 when missing or invalid while Turnstile is configured. The mobile app (5.0.0 on) sends the header X-Testkart-Client: app and no token instead; a token that is sent is always verified" },
     ],
     responseFields: [
       { name: "success", type: "boolean", description: "True when the SMS was sent" },
@@ -183,7 +183,7 @@ export const apiDocsAuth: ApiEndpoint[] = [
       { name: "mobileNumber", type: "string", required: true, description: "10-digit Indian mobile number starting with 6-9" },
       { name: "role", type: "'student' | 'teacher'", required: true, description: "Role of the account being created" },
       { name: "email", type: "string", required: false, description: "Required when role is 'teacher' and must not belong to another account. Ignored for students" },
-      { name: "turnstileToken", type: "string", required: false, description: "Cloudflare Turnstile token. Rejected with 403 when missing or invalid while Turnstile is configured, so always send it" },
+      { name: "turnstileToken", type: "string", required: false, description: "Cloudflare Turnstile token. Rejected with 403 when missing or invalid while Turnstile is configured. The mobile app (5.0.0 on) sends the header X-Testkart-Client: app and no token instead; a token that is sent is always verified" },
     ],
     responseFields: [
       { name: "success", type: "boolean", description: "True when the SMS was sent" },
@@ -230,7 +230,7 @@ export const apiDocsAuth: ApiEndpoint[] = [
     usedBy: ["web", "mobile"],
     bodyParams: [
       { name: "email", type: "string", required: true, description: "Email address. Trimmed and lowercased" },
-      { name: "turnstileToken", type: "string", required: false, description: "Cloudflare Turnstile token. Rejected with 403 when missing or invalid while Turnstile is configured, so always send it" },
+      { name: "turnstileToken", type: "string", required: false, description: "Cloudflare Turnstile token. Rejected with 403 when missing or invalid while Turnstile is configured. The mobile app (5.0.0 on) sends the header X-Testkart-Client: app and no token instead; a token that is sent is always verified" },
     ],
     responseFields: [
       { name: "success", type: "boolean", description: "True when the email was sent" },
@@ -275,7 +275,7 @@ export const apiDocsAuth: ApiEndpoint[] = [
       { name: "email", type: "string", required: true, description: "Email address. Trimmed and lowercased" },
       { name: "role", type: "'student' | 'teacher'", required: true, description: "Role of the account being created" },
       { name: "mobileNumber", type: "string", required: false, description: "10-digit Indian mobile number starting with 6-9. Required for teachers and must not belong to another account. Ignored for students" },
-      { name: "turnstileToken", type: "string", required: false, description: "Cloudflare Turnstile token. Rejected with 403 when missing or invalid while Turnstile is configured, so always send it" },
+      { name: "turnstileToken", type: "string", required: false, description: "Cloudflare Turnstile token. Rejected with 403 when missing or invalid while Turnstile is configured. The mobile app (5.0.0 on) sends the header X-Testkart-Client: app and no token instead; a token that is sent is always verified" },
     ],
     responseFields: [
       { name: "success", type: "boolean", description: "True when the email was sent" },

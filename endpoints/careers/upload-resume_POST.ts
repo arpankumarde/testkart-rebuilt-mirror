@@ -1,8 +1,12 @@
 import { schema, OutputType } from "./upload-resume_POST.schema";
 import superjson from "superjson";
+import { ZodError } from "zod";
 import { getPresignedUploadUrl, getPublicUrl } from "../../helpers/r2Client";
+import { verifyTurnstileToken } from "../../helpers/verifyTurnstileToken";
+import { getClientIp } from "../../helpers/getClientIp";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const PRESIGN_EXPIRY_SECONDS = 600;
 const ALLOWED_CONTENT_TYPES = [
   "application/pdf",
   "application/msword",
@@ -15,6 +19,22 @@ export async function handle(request: Request) {
   try {
     const json = superjson.parse(await request.text());
     const validatedInput = schema.parse(json);
+
+    // The careers form is public, so every presign needs a fresh Turnstile
+    // token; tokens are single-use, which also caps the request rate.
+    const turnstile = await verifyTurnstileToken(
+      validatedInput.turnstileToken,
+      getClientIp(request)
+    );
+    if (turnstile.status === "invalid") {
+      return new Response(
+        superjson.stringify({
+          error:
+            "We could not confirm the request came from a person. Please reload the page and try again.",
+        }),
+        { status: 403, headers: { "Content-Type": "application/json" } }
+      );
+    }
 
     if (!ALLOWED_CONTENT_TYPES.includes(validatedInput.contentType)) {
       return new Response(
@@ -39,9 +59,12 @@ export async function handle(request: Request) {
       ? `resumes/${crypto.randomUUID()}.${ext}`
       : `resumes/${crypto.randomUUID()}`;
 
+    // The declared size is signed into the URL, so the PUT cannot exceed it.
     const presignedUrl = await getPresignedUploadUrl(
       key,
-      validatedInput.contentType
+      validatedInput.contentType,
+      PRESIGN_EXPIRY_SECONDS,
+      validatedInput.fileSize
     );
     const publicUrl = getPublicUrl(key);
 
@@ -58,9 +81,9 @@ export async function handle(request: Request) {
     );
   } catch (error) {
     console.error("Presign generation failed:", error);
-    const errorMessage =
-      error instanceof Error ? error.message : "An unknown error occurred";
-    return new Response(superjson.stringify({ error: errorMessage }), {
+    const message =
+      error instanceof ZodError ? "Invalid input." : "Could not prepare the upload.";
+    return new Response(superjson.stringify({ error: message }), {
       status: 400,
       headers: { "Content-Type": "application/json" },
     });

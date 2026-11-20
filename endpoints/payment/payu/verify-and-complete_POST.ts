@@ -1,5 +1,6 @@
 import { db } from "../../../helpers/db";
 import { normalizePaymentMode } from "../../../helpers/orderAttribution";
+import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { schema, OutputType } from "./verify-and-complete_POST.schema";
 import superjson from 'superjson';
 import { createHash } from "crypto";
@@ -48,6 +49,10 @@ export async function handle(request: Request): Promise<Response> {
   }
 
   try {
+    // Only the order's owner (or an admin) may verify it. Every caller - the
+    // web checkout pages and the mobile app - is signed in at this point.
+    const { user } = await getServerUserSession(request);
+
     const json = superjson.parse(await request.text());
     const input = schema.parse(json);
 
@@ -118,6 +123,18 @@ export async function handle(request: Request): Promise<Response> {
       }), { status: 400 });
     }
 
+    // Answer like a miss for someone else's order, so order ids and txnids
+    // cannot be probed for existence or status.
+    if (order.userId !== user.id && user.role !== "admin") {
+      console.warn(`[PayU Verify] User ${user.id} asked about order ${order.id} belonging to user ${order.userId}. Refusing.`);
+      return new Response(superjson.stringify({
+        success: false,
+        message: "Order not found.",
+        orderStatus: 'failed',
+        orderId: null,
+      }), { status: 404 });
+    }
+
     // 2. If order is already completed, ensure side effects and return success immediately (idempotent)
     if (order.status === "completed") {
       console.log(`[PayU Verify] Order ${order.id} already completed. Ensuring side effects exist.`);
@@ -169,6 +186,25 @@ export async function handle(request: Request): Promise<Response> {
 
     // 5. If PayU says status is "success"
     if (payuStatus === "success") {
+      // The amount PayU reports must match the order before anything completes.
+      const reportedAmount = Number.parseFloat(transactionDetails.amount);
+      const expectedAmount = Number.parseFloat(String(order.totalAmount));
+      if (
+        Number.isFinite(reportedAmount) &&
+        Number.isFinite(expectedAmount) &&
+        Math.abs(reportedAmount - expectedAmount) > 0.01
+      ) {
+        console.error(
+          `[PayU Verify] Amount mismatch for txnid ${txnid}: PayU reports ${reportedAmount}, order ${order.id} expects ${expectedAmount}. Not completing.`
+        );
+        return new Response(superjson.stringify({
+          success: false,
+          orderStatus: order.status,
+          orderId: order.id,
+          message: "The paid amount does not match this order. Please contact support.",
+        } satisfies OutputType), { status: 409 });
+      }
+
       console.log(`[PayU Verify] PayU confirmed success for txnid ${txnid}. Attempting to complete order ${order.id}.`);
 
       const result = await db.transaction().execute(async (trx) => {
@@ -318,6 +354,14 @@ export async function handle(request: Request): Promise<Response> {
     } satisfies OutputType));
 
   } catch (error) {
+    if (error instanceof Error && error.name === "NotAuthenticatedError") {
+      return new Response(superjson.stringify({
+        success: false,
+        message: "Not authenticated",
+        orderStatus: null,
+        orderId: null,
+      }), { status: 401 });
+    }
     const errorMessage = error instanceof Error ? error.message : "An unknown error occurred";
     console.error("[PayU Verify] ERROR: Verification failed:", {
       message: errorMessage,

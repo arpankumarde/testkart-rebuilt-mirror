@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet";
+import { serializeForInlineScript } from "../helpers/serializeForInlineScript";
 import { useQuery } from "@tanstack/react-query";
 
 import { SEOHead } from "./SEOHead";
@@ -534,7 +535,7 @@ export const ExamProductListingPage: React.FC<ExamProductListingPageProps> = ({ 
     <>
       <SEOHead title={seoTitle} description={seoDescription} url={canonicalUrl} />
       <Helmet>
-        <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
+        <script type="application/ld+json">{serializeForInlineScript(structuredData)}</script>
       </Helmet>
 
       <main className={styles.mainContent}>

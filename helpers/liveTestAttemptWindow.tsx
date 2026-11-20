@@ -77,15 +77,63 @@ export function attemptStartedInLiveWindow(startedAt: Date | null, paper: LiveTe
   return started <= paper.endTime.getTime();
 }
 
+/**
+ * One paper's running time in seconds. A paper saved with subject-wise or
+ * question-wise timing stores durationMinutes = 0 (teacher/live-tests/create),
+ * so its real length is the sum of its subject or question durations; the live
+ * player runs one overall countdown for that total.
+ */
+export async function effectiveItemDurationSeconds(item: {
+  id: number;
+  durationMinutes: number | null;
+  subjectWiseTiming: boolean | null;
+  questionWiseTiming: boolean | null;
+}): Promise<number> {
+  if (item.durationMinutes && item.durationMinutes > 0) {
+    return Math.round(item.durationMinutes * 60);
+  }
+  if (!item.subjectWiseTiming && !item.questionWiseTiming) {
+    return 0;
+  }
+  // Production papers mix these up (question-wise papers whose durations sit on
+  // the subjects), so prefer the chosen mode's sum but fall back to the other.
+  const [subjectRow, questionRow] = await Promise.all([
+    db
+      .selectFrom("testItemSubjects")
+      .select((eb) => eb.fn.sum<number>("durationMinutes").as("total"))
+      .where("testItemId", "=", item.id)
+      .executeTakeFirst(),
+    db
+      .selectFrom("testQuestions")
+      .select((eb) => eb.fn.sum<number>("durationSeconds").as("total"))
+      .where("testId", "=", item.id)
+      .executeTakeFirst(),
+  ]);
+  const subjectSeconds = Math.max(0, Math.round(Number(subjectRow?.total ?? 0) * 60));
+  const questionSeconds = Math.max(0, Math.round(Number(questionRow?.total ?? 0)));
+  if (item.questionWiseTiming && questionSeconds > 0) return questionSeconds;
+  if (item.subjectWiseTiming && subjectSeconds > 0) return subjectSeconds;
+  return Math.max(subjectSeconds, questionSeconds);
+}
+
 /** The paper's duration, summed over its package the same way live-tests/details reports it. */
 export async function getLiveTestPaperDurationSeconds(testItemId: number): Promise<number> {
-  const row = await db
+  const items = await db
     .selectFrom("mockTestItems as item")
     .innerJoin("mockTestItems as sibling", "sibling.packageId", "item.packageId")
-    .select((eb) => eb.fn.sum<number>("sibling.durationMinutes").as("totalMinutes"))
+    .select([
+      "sibling.id as id",
+      "sibling.durationMinutes",
+      "sibling.subjectWiseTiming",
+      "sibling.questionWiseTiming",
+    ])
     .where("item.id", "=", testItemId)
-    .executeTakeFirst();
-  return Math.max(0, Math.round(Number(row?.totalMinutes ?? 0) * 60));
+    .execute();
+  let total = 0;
+  for (const item of items) {
+    total += await effectiveItemDurationSeconds(item);
+  }
+  return Math.max(0, total);
 }
 
 /**

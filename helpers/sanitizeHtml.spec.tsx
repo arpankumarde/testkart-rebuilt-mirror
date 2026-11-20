@@ -1,6 +1,23 @@
 import { sanitizeHtml, sanitizeOptionalHtml } from "./sanitizeHtml";
 
 describe("sanitizeHtml", () => {
+  it("keeps literal text after a bare '<' that does not open a tag", () => {
+    const chem = sanitizeHtml("A + B <=> C + D");
+    expect(chem).toContain("C + D");
+    expect(chem).toContain("&lt;");
+    const ineq = sanitizeHtml("If 3 < x and x > 1, pick x");
+    expect(ineq).toContain("pick x");
+    const opt = sanitizeHtml("x<5");
+    expect(opt).toContain("5");
+  });
+
+  it("still parses real tags around an escaped bare '<'", () => {
+    const out = sanitizeHtml("<p>a < b</p><script>alert(1)</script>");
+    expect(out).toContain("<p>");
+    expect(out).toContain("a &lt; b");
+    expect(out).not.toContain("alert");
+  });
+
   it("removes script tags and their contents", () => {
     expect(sanitizeHtml("<p>Hi</p><script>alert(1)</script>")).toBe("<p>Hi</p>");
   });

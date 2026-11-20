@@ -405,12 +405,12 @@ const ACTIONS: Record<string, TeacherAction> = {
   "editor-images/upload-url": write(editorImagesUploadUrl, editorImagesUploadUrlSchema, "Get a 15-minute link to PUT one image file to, for clients that can run code with internet access. Use the returned url only after the PUT succeeds."),
   inquiry: write(inquiry, inquirySchema, "Send an inquiry to the Testkart team."),
   "live-test/publish": write(liveTestPublish, liveTestPublishSchema, "Publish a live test by liveTestId. A public one goes to review and goes live once an admin approves it; an unlisted one goes live at once."),
-  "live-tests/create": write(liveTestsCreate, liveTestsCreateSchema, "Create a live test: a paper students register for and take in one scheduled window, with price, seats and optional cash prize tiers (hasPrizes, prizeTiers). Prizes go to the top-ranked students and are paid from the live test's own entry revenue, scaled down if revenue falls short; the teacher pays nothing up front."),
+  "live-tests/create": write(liveTestsCreate, liveTestsCreateSchema, "Create a live test: a paper students register for and take in one scheduled window, with price, seats and optional cash prize tiers (hasPrizes, prizeTiers). Prizes go to the top-ranked students. A paid live test pays them from its own entry revenue, scaled down if revenue falls short; a free one reserves the prize pool from the teacher's earnings balance when it is published."),
   "live-tests/delete": write(liveTestsDelete, liveTestsDeleteSchema, "Delete a live test.", CONFIRM),
   "live-tests/duplicate": write(liveTestsDuplicate, liveTestsDuplicateSchema, "Duplicate a live test."),
   "live-tests/publish": write(liveTestsPublish, liveTestsPublishSchema, "Publish a live test. A public one goes to review and goes live once an admin approves it; an unlisted one goes live at once."),
   "live-tests/unpublish": write(liveTestsUnpublish, liveTestsUnpublishSchema, "Take a live test off the site.", CONFIRM),
-  "live-tests/update": write(liveTestsUpdate, liveTestsUpdateSchema, "Update a live test by id. Only the fields sent are changed. Once the live test is published its exam, timing, pricing, seats, schedule and prize tiers can no longer be changed. Prizes are paid from the live test's own entry revenue."),
+  "live-tests/update": write(liveTestsUpdate, liveTestsUpdateSchema, "Update a live test by id. Only the fields sent are changed. Once the live test is published its exam, timing, pricing, seats, schedule and prize tiers can no longer be changed. A paid live test pays prizes from its entry revenue; a free one reserves the prize pool from the teacher's earnings balance when it is published."),
   "onboarding/complete": write(onboardingComplete, onboardingCompleteSchema, "Complete teacher onboarding."),
   "products/analyze-pdf": write(productsAnalyzePdf, productsAnalyzePdfSchema, "AI: suggest category, tags and exam from text taken from a PDF. Saves nothing."),
   "products/bulk": write(productsBulk, productsBulkSchema, "Submit for review, unpublish or archive several study notes at once.", CONFIRM),
@@ -421,7 +421,7 @@ const ACTIONS: Record<string, TeacherAction> = {
   "products/unpublish": write(productsUnpublish, productsUnpublishSchema, "Take study notes off sale.", CONFIRM),
   "products/update": write(productsUpdate, productsUpdateSchema, "Update study notes."),
   "profile/update": write(profileUpdate, profileUpdateSchema, "Update your public teacher profile, including display name and academy name. Fields left out stay unchanged. Changing slug changes your public profile URL, and old links stop working."),
-  "promo-codes/delete": write(promoCodesDelete, promoCodesDeleteSchema, "Deactivate a promo code so students can no longer apply it. The teacher can reactivate it on the Testkart website.", CONFIRM),
+  "promo-codes/delete": write(promoCodesDelete, promoCodesDeleteSchema, "Deactivate a discount code (called a promo code on the website) so students can no longer apply it. Nothing is deleted, and the teacher can reactivate it on the Testkart website.", CONFIRM),
   "question-bank/bulk-upload": write(questionBankBulkUpload, questionBankBulkUploadSchema, "Add many questions to your question bank at once."),
   "question-bank/create": write(questionBankCreate, questionBankCreateSchema, "Add a question to your question bank."),
   "question-bank/delete": write(questionBankDelete, questionBankDeleteSchema, "Delete question bank questions.", CONFIRM),
@@ -496,6 +496,50 @@ export const BLOCKED_ACTIONS: Readonly<Record<string, string>> = {
     "This returns a PDF file, which the connector cannot carry. Download it from the teacher console.",
 };
 
+const PRIZE_FIELDS = ["hasPrizes", "prizeTiers"] as const;
+const PRIZES_ON_WEBSITE =
+  "Cash prizes make a live test a paid-entry contest, so prizes are set up and a live test with prizes is changed, copied or published only on the Testkart website.";
+
+type ConnectorLimit = {
+  /** Replaces the action summary in the teacher connector's tool description. */
+  summary: string;
+  /** Input fields the teacher connector neither offers nor accepts. */
+  omitFields?: readonly string[];
+  /** Input field holding a live test id; the call is refused when that live test has cash prizes. */
+  prizeTestIdField?: string;
+};
+
+/**
+ * Limits the teacher connector adds on top of ACTIONS. The admin connector's content editing runs
+ * ACTIONS as they are.
+ */
+const TEACHER_CONNECTOR_LIMITS: Readonly<Record<string, ConnectorLimit>> = {
+  "live-tests/create": {
+    summary:
+      "Create a live test: a paper students register for and take in one scheduled window, with a price and a seat limit. This tool cannot add cash prizes; the teacher sets them up on the Testkart website.",
+    omitFields: PRIZE_FIELDS,
+  },
+  "live-tests/update": {
+    summary:
+      "Update a live test by id. Only the fields sent are changed. Once the live test is published its exam, timing, pricing, seats and schedule can no longer be changed. Refused for a live test with cash prizes, which the teacher changes on the Testkart website.",
+    omitFields: PRIZE_FIELDS,
+    prizeTestIdField: "id",
+  },
+  "live-tests/duplicate": {
+    summary:
+      "Copy a live test, with its papers and questions, into a new unpublished live test on a new schedule. Refused for a live test with cash prizes, which the teacher copies on the Testkart website.",
+    prizeTestIdField: "liveTestId",
+  },
+  "live-test/publish": {
+    summary:
+      "Publish a live test by liveTestId. A public one goes to review and goes live once an admin approves it; an unlisted one goes live at once. Refused for a live test with cash prizes, which the teacher publishes on the Testkart website.",
+    prizeTestIdField: "liveTestId",
+  },
+};
+
+/** live-tests/publish repeats live-test/publish keyed by the backing test id, so the teacher connector offers only one. */
+const TEACHER_CONNECTOR_HIDDEN = new Set(["live-tests/publish"]);
+
 const SESSION_TTL = "5m";
 
 function lookup(action: string): TeacherAction {
@@ -544,6 +588,31 @@ export function teacherActionCatalog(): TeacherActionInfo[] {
         confirm: definition.confirm,
         questionFormat: definition.kind === "write" && QUESTION_ACTION.test(action),
         inputSchema: toJsonSchema(definition.schema),
+      };
+    });
+}
+
+function withoutFields(schema: Record<string, unknown>, fields: readonly string[]): Record<string, unknown> {
+  if (fields.length === 0) return schema;
+  const properties = { ...((schema.properties as Record<string, unknown> | undefined) ?? {}) };
+  for (const field of fields) delete properties[field];
+  const required = Array.isArray(schema.required)
+    ? (schema.required as string[]).filter((field) => !fields.includes(field))
+    : undefined;
+  return { ...schema, properties, ...(required ? { required } : {}) };
+}
+
+/** The actions the teacher connector exposes as tools, with its own limits applied. */
+export function teacherConnectorCatalog(): TeacherActionInfo[] {
+  return teacherActionCatalog()
+    .filter((entry) => !TEACHER_CONNECTOR_HIDDEN.has(entry.action))
+    .map((entry) => {
+      const limit = TEACHER_CONNECTOR_LIMITS[entry.action];
+      if (!limit) return entry;
+      return {
+        ...entry,
+        summary: limit.summary,
+        inputSchema: withoutFields(entry.inputSchema, limit.omitFields ?? []),
       };
     });
 }
@@ -834,16 +903,44 @@ export function redactSensitive(value: unknown): unknown {
   return kept;
 }
 
+async function enforceConnectorLimits(
+  action: string,
+  input: Record<string, unknown>,
+  headers: AuthHeaders
+): Promise<void> {
+  const limit = TEACHER_CONNECTOR_LIMITS[action];
+  if (!limit) return;
+  const sent = (limit.omitFields ?? []).filter((field) => input[field] !== undefined);
+  if (sent.length > 0) {
+    throw new McpTeacherToolError(`Refused: ${sent.join(" and ")} cannot be set through this connector. ${PRIZES_ON_WEBSITE}`);
+  }
+  if (!limit.prizeTestIdField) return;
+  const liveTestId = Number(input[limit.prizeTestIdField]);
+  if (!Number.isInteger(liveTestId) || liveTestId <= 0) return;
+  const { effectiveTeacherId } = await getServerUserSession(buildRequest(headers, action, { method: "GET" }));
+  const liveTest = await db
+    .selectFrom("liveTests")
+    .select("hasPrizes")
+    .where("id", "=", liveTestId)
+    .where("teacherId", "=", effectiveTeacherId)
+    .executeTakeFirst();
+  if (liveTest?.hasPrizes) {
+    throw new McpTeacherToolError(`Refused: this live test has cash prizes. ${PRIZES_ON_WEBSITE}`);
+  }
+}
+
 /**
  * Runs one action for its per-action tool. A read's arguments are its query parameters and a
  * write's are its body; confirm is the connector's own flag and is never forwarded. A sponsored
- * student's new sign-in details always go to them by SMS, since the result withholds them.
+ * student's new sign-in details always go to them by SMS, since the result withholds them. The
+ * teacher connector's own limits (TEACHER_CONNECTOR_LIMITS) are checked before the endpoint runs.
  */
 export async function callTeacherAction(
   access: TeacherAccess,
   action: string,
   args: Record<string, unknown>
 ): Promise<unknown> {
+  if (TEACHER_CONNECTOR_HIDDEN.has(action)) throw new McpTeacherToolError(`Unknown action "${action}".`);
   const definition = lookup(action);
   let input = args;
   if (definition.confirm) {
@@ -857,5 +954,7 @@ export async function callTeacherAction(
     input = rest;
   }
   if (action === "sponsor-student/enroll") input = { ...input, sendCredentials: true };
-  return redactSensitive(await execute(definition, action, input, await connectionHeaders(access)));
+  const headers = await connectionHeaders(access);
+  await enforceConnectorLimits(action, input, headers);
+  return redactSensitive(await execute(definition, action, input, headers));
 }

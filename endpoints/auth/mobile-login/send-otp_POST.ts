@@ -6,7 +6,7 @@ import { allAccounts } from "../../../helpers/allAccounts";
 import { sendSMS } from "../../../helpers/sendSMS";
 import { getClientIp } from "../../../helpers/getClientIp";
 import { checkOtpRateLimit } from "../../../helpers/otpRateLimit";
-import { verifyTurnstileToken } from "../../../helpers/verifyTurnstileToken";
+import { checkOtpSendTurnstile } from "../../../helpers/otpSendTurnstile";
 import { generateOtpCode } from "../../../helpers/otpVerifyGuard";
 
 const OTP_EXPIRATION_MINUTES = 10;
@@ -25,8 +25,9 @@ export async function handle(request: Request) {
     // 0. Turnstile challenge — the primary defense against the automated
     // SMS-pumping abuse (large rotating pool of numbers/IPs that stayed
     // under the per-number/per-IP caps below). No-ops if
-    // TURNSTILE_SECRET_KEY isn't configured yet.
-    const turnstileResult = await verifyTurnstileToken(turnstileToken, ipAddress);
+    // TURNSTILE_SECRET_KEY isn't configured yet. The mobile app skips it
+    // (see helpers/otpSendTurnstile.tsx).
+    const turnstileResult = await checkOtpSendTurnstile(request, turnstileToken, ipAddress);
     if (turnstileResult.status === "invalid") {
       return new Response(
         superjson.stringify({ error: "Verification failed. Please try again." }),

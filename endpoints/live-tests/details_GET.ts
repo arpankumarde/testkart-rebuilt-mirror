@@ -9,6 +9,7 @@ import { slugify } from "../../helpers/slugify";
 import { PRODUCT_DISCLAIMER } from "../../helpers/productDisclaimer";
 import { liveTestDiscountPrice } from "../../helpers/liveTestPricing";
 import { isExpired } from "../../helpers/contentExpiry";
+import { getLiveTestPaperDurationSeconds } from "../../helpers/liveTestAttemptWindow";
 
 
 
@@ -135,14 +136,12 @@ export async function handle(request: Request) {
       );
     }
 
-    // Calculate total duration by summing durationMinutes from all mock test items in the package
-    const totalDurationResult = await db
-      .selectFrom("mockTestItems")
-      .select((eb) => eb.fn.sum<number>("durationMinutes").as("totalDuration"))
-      .where("packageId", "=", liveTest.mockTestId)
-      .executeTakeFirst();
-
-    const totalDurationMinutes = Number(totalDurationResult?.totalDuration ?? 0);
+    // Total running time across the package. Papers with subject-wise or
+    // question-wise timing store durationMinutes = 0, so this sums their
+    // subject or question durations instead (helpers/liveTestAttemptWindow).
+    const totalDurationMinutes = Math.ceil(
+      (await getLiveTestPaperDurationSeconds(firstTestItem.id)) / 60
+    );
 
     // Count actual questions from test_questions table
     const totalQuestionsResult = await db
