@@ -101,14 +101,6 @@ import * as withdrawalListSchema from "../endpoints/teacher/withdrawal/list_GET.
 import { handle as workExperiencesList } from "../endpoints/teacher/work-experiences/list_GET";
 import * as workExperiencesListSchema from "../endpoints/teacher/work-experiences/list_GET.schema";
 
-import { handle as aiGenerateAll } from "../endpoints/teacher/ai/generate-all_POST";
-import * as aiGenerateAllSchema from "../endpoints/teacher/ai/generate-all_POST.schema";
-import { handle as aiGenerateDistractors } from "../endpoints/teacher/ai/generate-distractors_POST";
-import * as aiGenerateDistractorsSchema from "../endpoints/teacher/ai/generate-distractors_POST.schema";
-import { handle as aiGenerateList } from "../endpoints/teacher/ai/generate-list_POST";
-import * as aiGenerateListSchema from "../endpoints/teacher/ai/generate-list_POST.schema";
-import { handle as aiRewrite } from "../endpoints/teacher/ai/rewrite_POST";
-import * as aiRewriteSchema from "../endpoints/teacher/ai/rewrite_POST.schema";
 import { handle as bundlesCreate } from "../endpoints/teacher/bundles/create_POST";
 import * as bundlesCreateSchema from "../endpoints/teacher/bundles/create_POST.schema";
 import { handle as bundlesDelete } from "../endpoints/teacher/bundles/delete_POST";
@@ -167,8 +159,6 @@ import { handle as liveTestsUpdate } from "../endpoints/teacher/live-tests/updat
 import * as liveTestsUpdateSchema from "../endpoints/teacher/live-tests/update_POST.schema";
 import { handle as onboardingComplete } from "../endpoints/teacher/onboarding/complete_POST";
 import * as onboardingCompleteSchema from "../endpoints/teacher/onboarding/complete_POST.schema";
-import { handle as productsAnalyzePdf } from "../endpoints/teacher/products/analyze-pdf_POST";
-import * as productsAnalyzePdfSchema from "../endpoints/teacher/products/analyze-pdf_POST.schema";
 import { handle as productsBulk } from "../endpoints/teacher/products/bulk_POST";
 import * as productsBulkSchema from "../endpoints/teacher/products/bulk_POST.schema";
 import { handle as productsCreate } from "../endpoints/teacher/products/create_POST";
@@ -213,8 +203,6 @@ import { handle as questionsCreate } from "../endpoints/teacher/questions/create
 import * as questionsCreateSchema from "../endpoints/teacher/questions/create_POST.schema";
 import { handle as questionsDelete } from "../endpoints/teacher/questions/delete_POST";
 import * as questionsDeleteSchema from "../endpoints/teacher/questions/delete_POST.schema";
-import { handle as questionsGenerateAi } from "../endpoints/teacher/questions/generate-ai_POST";
-import * as questionsGenerateAiSchema from "../endpoints/teacher/questions/generate-ai_POST.schema";
 import { handle as questionsReorder } from "../endpoints/teacher/questions/reorder_POST";
 import * as questionsReorderSchema from "../endpoints/teacher/questions/reorder_POST.schema";
 import { handle as questionsUpdate } from "../endpoints/teacher/questions/update_POST";
@@ -375,10 +363,6 @@ const ACTIONS: Record<string, TeacherAction> = {
   "withdrawal/list": read(withdrawalList, withdrawalListSchema, "Your withdrawal requests."),
   "work-experiences/list": read(workExperiencesList, workExperiencesListSchema, "Work experience entries on your public profile."),
 
-  "ai/generate-all": write(aiGenerateAll, aiGenerateAllSchema, "AI: draft a title, descriptions, tags and price for new content from a prompt. Saves nothing."),
-  "ai/generate-distractors": write(aiGenerateDistractors, aiGenerateDistractorsSchema, "AI: suggest wrong answer options for a question. Saves nothing."),
-  "ai/generate-list": write(aiGenerateList, aiGenerateListSchema, "AI: suggest list items for a content field. Saves nothing."),
-  "ai/rewrite": write(aiRewrite, aiRewriteSchema, "AI: rewrite a piece of text. Saves nothing."),
   "bundles/create": write(bundlesCreate, bundlesCreateSchema, "Create a bundle."),
   "bundles/delete": write(bundlesDelete, bundlesDeleteSchema, "Delete a bundle.", CONFIRM),
   "bundles/publish": write(bundlesPublish, bundlesPublishSchema, "Publish a bundle, or unpublish it. It goes live at once without review; every item in it must already be published."),
@@ -412,7 +396,6 @@ const ACTIONS: Record<string, TeacherAction> = {
   "live-tests/unpublish": write(liveTestsUnpublish, liveTestsUnpublishSchema, "Take a live test off the site.", CONFIRM),
   "live-tests/update": write(liveTestsUpdate, liveTestsUpdateSchema, "Update a live test by id. Only the fields sent are changed. Once the live test is published its exam, timing, pricing, seats, schedule and prize tiers can no longer be changed. A paid live test pays prizes from its entry revenue; a free one reserves the prize pool from the teacher's earnings balance when it is published."),
   "onboarding/complete": write(onboardingComplete, onboardingCompleteSchema, "Complete teacher onboarding."),
-  "products/analyze-pdf": write(productsAnalyzePdf, productsAnalyzePdfSchema, "AI: suggest category, tags and exam from text taken from a PDF. Saves nothing."),
   "products/bulk": write(productsBulk, productsBulkSchema, "Submit for review, unpublish or archive several study notes at once.", CONFIRM),
   "products/create": write(productsCreate, productsCreateSchema, "Create study notes from PDF files already at https URLs."),
   "products/delete": write(productsDelete, productsDeleteSchema, "Delete study notes.", CONFIRM),
@@ -428,14 +411,13 @@ const ACTIONS: Record<string, TeacherAction> = {
   "question-bank/import-to-test": write(questionBankImportToTest, questionBankImportToTestSchema, "Copy question bank questions into a test subject."),
   "question-bank/save-from-test": write(questionBankSaveFromTest, questionBankSaveFromTestSchema, "Save questions from a test into your question bank."),
   "question-bank/update": write(questionBankUpdate, questionBankUpdateSchema, "Update a question bank question."),
-  "questions/accept-ai": write(questionsAcceptAi, questionsAcceptAiSchema, "Save AI question drafts from questions/generate-ai into a subject (at most 20).", { plainJson: true }),
+  "questions/accept-ai": write(questionsAcceptAi, questionsAcceptAiSchema, "Save up to 20 question drafts into a subject.", { plainJson: true }),
   "questions/assign-sections": write(questionsAssignSections, questionsAssignSectionsSchema, "Assign questions to sections within a subject."),
   "questions/bulk-update-marks": write(questionsBulkUpdateMarks, questionsBulkUpdateMarksSchema, "Set marks on many questions at once."),
   "questions/bulk-update-timing": write(questionsBulkUpdateTiming, questionsBulkUpdateTimingSchema, "Set time limits on many questions at once."),
   "questions/bulk-upload": write(questionsBulkUpload, questionsBulkUploadSchema, "Add many questions to a test subject at once."),
   "questions/create": write(questionsCreate, questionsCreateSchema, "Add a question to a test subject."),
   "questions/delete": write(questionsDelete, questionsDeleteSchema, "Delete a question.", CONFIRM),
-  "questions/generate-ai": write(questionsGenerateAi, questionsGenerateAiSchema, "AI: draft up to 20 questions for a subject. Saves nothing - pass the drafts the teacher keeps to questions/accept-ai.", { plainJson: true }),
   "questions/reorder": write(questionsReorder, questionsReorderSchema, "Reorder questions."),
   "questions/update": write(questionsUpdate, questionsUpdateSchema, "Update a question."),
   "sponsor-student/check": write(sponsorStudentCheck, sponsorStudentCheckSchema, "Look up a student before sponsoring them into your content. Changes nothing. Returns the account status and name, not contact details."),
@@ -494,6 +476,18 @@ export const BLOCKED_ACTIONS: Readonly<Record<string, string>> = {
     "Promo codes discount sales, so they are only reactivated on the Testkart website.",
   "test-item/download-pdf":
     "This returns a PDF file, which the connector cannot carry. Download it from the teacher console.",
+  "questions/generate-ai":
+    "Server-side AI question generation is not offered through this connector. Draft the questions yourself and save them with the questions tools.",
+  "ai/generate-all":
+    "Server-side AI drafting is not offered through this connector. Draft the title, descriptions, tags and price yourself.",
+  "ai/generate-distractors":
+    "Server-side AI drafting is not offered through this connector. Draft the wrong answer options yourself.",
+  "ai/generate-list":
+    "Server-side AI drafting is not offered through this connector. Draft the list items yourself.",
+  "ai/rewrite":
+    "Server-side AI rewriting is not offered through this connector. Rewrite the text yourself.",
+  "products/analyze-pdf":
+    "Server-side AI analysis is not offered through this connector. Choose the category, tags and exam yourself from the PDF text.",
 };
 
 const PRIZE_FIELDS = ["hasPrizes", "prizeTiers"] as const;

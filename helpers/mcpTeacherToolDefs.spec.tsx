@@ -57,6 +57,9 @@ describe("teacher MCP tool definitions", () => {
     expect(defs.teacherActionForTool("teacher_discount_codes_deactivate")).toBe("promo-codes/delete");
     expect(defs.teacherActionForTool("teacher_promo_codes_delete")).toBeNull();
     expect(defs.teacherActionForTool("teacher_subscription_cancel")).toBeNull();
+    expect(defs.teacherActionForTool("teacher_questions_generate_ai")).toBeNull();
+    expect(defs.teacherActionForTool("teacher_ai_rewrite")).toBeNull();
+    expect(defs.teacherActionForTool("teacher_products_analyze_pdf")).toBeNull();
     expect(defs.teacherActionForTool("teacher_whoami")).toBeNull();
   });
 
@@ -89,7 +92,7 @@ describe("teacher MCP tool definitions", () => {
     expect(tool("teacher_tests_list").annotations).toEqual(
       jasmine.objectContaining({ readOnlyHint: true, destructiveHint: false, openWorldHint: false })
     );
-    expect(tool("teacher_ai_rewrite").annotations).toEqual(
+    expect(tool("teacher_products_pdf_page_count").annotations).toEqual(
       jasmine.objectContaining({ readOnlyHint: true, destructiveHint: false, openWorldHint: true })
     );
     expect(tool("teacher_questions_create").annotations).toEqual(
@@ -166,7 +169,7 @@ describe("teacher MCP tool definitions", () => {
   });
 
   it("refers to other tools by tool name, not action path", () => {
-    expect(tool("teacher_questions_generate_ai").description).toContain("teacher_questions_accept_ai");
+    expect(tool("teacher_support_attachments_upload").description).toContain("teacher_support_thread_create");
     for (const definition of tools()) {
       expect(/(?<![\w/-])[a-z-]+\/[a-z-]+(?![\w/-])/.test(definition.description))
         .withContext(definition.name)

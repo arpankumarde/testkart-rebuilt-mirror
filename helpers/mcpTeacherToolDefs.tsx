@@ -13,7 +13,7 @@ import { teacherConnectorCatalog, type TeacherActionInfo } from "./mcpTeacherAct
 
 // static/.well-known/mcp/server-card.json repeats the name and version; keep them in step.
 export const TEACHER_SERVER_NAME = "testkart-teacher";
-export const TEACHER_SERVER_VERSION = "2.3.0";
+export const TEACHER_SERVER_VERSION = "2.5.0";
 
 export const TEACHER_SERVER_INSTRUCTIONS = `Operates a Testkart teacher account as the signed-in teacher.
 
@@ -79,8 +79,8 @@ test - the teacher does those on the website. Live tests with cash prizes are al
 and published only on the website. PDFs and videos cannot be uploaded, so those fields take
 existing https URLs, and PDF downloads are not supported.
 
-The AI drafting tools (teacher_ai_*, teacher_questions_generate_ai, teacher_products_analyze_pdf)
-return drafts and save nothing.
+There are no server-side AI tools: you draft questions, titles, descriptions and other content
+yourself and save them with the ordinary tools.
 
 Sensitive data. Never ask the teacher for, or pass to any tool, passwords, OTPs, card, bank or UPI
 details, tax numbers or government ID numbers or images; if the teacher offers them, ask them not to
@@ -97,28 +97,18 @@ type ToolAnnotations = {
   openWorldHint: boolean;
 };
 
-/** Writes that change nothing in the account: AI drafts, a student lookup and PDF previews. */
+/** Writes that change nothing in the account: a student lookup and PDF previews. */
 const SAVES_NOTHING = new Set([
-  "ai/generate-all",
-  "ai/generate-distractors",
-  "ai/generate-list",
-  "ai/rewrite",
-  "products/analyze-pdf",
   "products/pdf-page-count",
-  "questions/generate-ai",
   "sponsor-student/check",
 ]);
 
 /**
- * Tools that reach beyond the teacher's own account: an outside AI provider or URL, marketplace
- * listings and the public teacher profile students see, content made public or taken down,
- * messages and invites to other people, and payouts.
+ * Tools that reach beyond the teacher's own account: an outside URL, marketplace listings and the
+ * public teacher profile students see, content made public or taken down, messages and invites to
+ * other people, and payouts.
  */
 const OPEN_WORLD = new Set([
-  "ai/generate-all",
-  "ai/generate-distractors",
-  "ai/generate-list",
-  "ai/rewrite",
   "bundles/create",
   "bundles/publish",
   "bundles/update",
@@ -136,7 +126,6 @@ const OPEN_WORLD = new Set([
   "live-tests/publish",
   "live-tests/unpublish",
   "live-tests/update",
-  "products/analyze-pdf",
   "products/bulk",
   "products/create",
   "products/pdf-page-count",
@@ -144,7 +133,6 @@ const OPEN_WORLD = new Set([
   "products/unpublish",
   "products/update",
   "profile/update",
-  "questions/generate-ai",
   "sponsor-student/enroll",
   "support/thread/create",
   "support/thread/reply",
