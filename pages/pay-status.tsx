@@ -6,7 +6,7 @@ import { Button } from "../components/Button";
 import { paymentFailureReason } from "../helpers/paymentFailureReason";
 import styles from "./pay.$token.module.css";
 
-/** Where PayU sends someone who paid through a payment link. It shows no order details. */
+/** Where PayU or Cashfree sends someone who paid through a payment link. It shows no order details. */
 const PayStatusPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const status = searchParams.get("status");
@@ -18,6 +18,12 @@ const PayStatusPage: React.FC = () => {
         <CheckCircle size={40} className={styles.okIcon} aria-hidden="true" />
         <h1 className={styles.title}>Payment received</h1>
         <p className={styles.text}>Thank you. The items are now in the student's Testkart account, and they can start using them right away.</p>
+      </>
+    ) : status === "pending" ? (
+      <>
+        <CheckCircle size={40} className={styles.okIcon} aria-hidden="true" />
+        <h1 className={styles.title}>Payment is being confirmed</h1>
+        <p className={styles.text}>Your bank has not confirmed the payment yet. You can close this page: the items reach the student's Testkart account as soon as it is confirmed, usually within a few minutes. If it fails, no money is kept.</p>
       </>
     ) : (
       <>

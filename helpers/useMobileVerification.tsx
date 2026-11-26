@@ -10,6 +10,9 @@ import {
   InputType as VerifyOtpInput,
 } from "../endpoints/auth/verify_otp_POST.schema";
 import { AUTH_QUERY_KEY } from "./useAuth";
+import type { User } from "./User";
+
+type SessionData = { user: User; impersonatorAdminId?: number };
 
 export const useSendOtpMutation = () => {
   return useMutation({
@@ -33,9 +36,15 @@ export const useVerifyOtpMutation = () => {
 
   return useMutation({
     mutationFn: (data: VerifyOtpInput) => postVerifyOtp(data),
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
       toast.success(data.message);
-      // Invalidate session to refetch user data which now includes mobileVerified status
+      // Callers navigate straight after this, so the cached session takes the verified
+      // number now; screens that read it on mount (teacher onboarding) would otherwise
+      // see the old session and ask for the number again. The refetch then fills the rest.
+      const mobileNumber = variables.mobileNumber.replace(/\D/g, "").slice(-10);
+      queryClient.setQueryData<SessionData | null>(AUTH_QUERY_KEY, (current) =>
+        current ? { ...current, user: { ...current.user, mobileNumber, mobileVerified: true } } : current
+      );
       queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEY });
     },
     onError: (error) => {

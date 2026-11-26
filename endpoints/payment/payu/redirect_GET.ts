@@ -25,6 +25,8 @@ import {
 } from "../../../helpers/cartCouponStackServer";
 import { recordSpinRedemption } from "../../../helpers/spinWinServer";
 import { assertCartNotExpired } from "../../../helpers/contentExpiryServer";
+import { checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../../helpers/checkoutGateway";
+import { cashfreeFullPageCheckout, htmlResponse } from "../../../helpers/cashfreeRedirectPage";
 
 const generateErrorHtml = (errorMessage: string, backUrl: string) => `
 <!DOCTYPE html>
@@ -168,8 +170,17 @@ export async function handle(request: Request) {
       return new Response(errorHtml, { status: 500, headers: { "Content-Type": "text/html" } });
     }
 
+    // Cashfree or PayU, as set in admin Settings (helpers/checkoutGateway).
+    const gateway = await checkoutGatewayFor(request);
+
     // Use a union type to distinguish between paid and free order results
-    type PaidOrderResult = { kind: 'paid'; orderId: number; amount: string; formData: { [key: string]: string } };
+    type PaidOrderResult = {
+      kind: 'paid';
+      orderId: number;
+      amount: string;
+      formData: { [key: string]: string };
+      cashfree: { cashfreeOrderId: string; note: string } | null;
+    };
     type FreeOrderResult = { kind: 'free'; orderId: number };
     type TransactionResult = PaidOrderResult | FreeOrderResult;
 
@@ -414,6 +425,7 @@ export async function handle(request: Request) {
         .substring(0, 100);
 
       const txnid = `testkart-${nanoid(12)}`;
+      const gatewayColumns = pendingOrderGatewayColumns(gateway, txnid);
 
       const newOrder = await trx
         .insertInto("orders")
@@ -424,8 +436,7 @@ export async function handle(request: Request) {
           totalAmount: finalAmount.toFixed(2),
           ...coupons,
           status: "pending",
-          paymentMethod: "payu",
-          paymentTransactionId: txnid,
+          ...gatewayColumns,
           tcoinsRedeemed: tcoins.tcoinsRedeemed,
           tcoinsCashback: tcoins.tcoinsCashback,
           tcoinsCashbackExpiresAt: tcoins.tcoinsCashbackExpiresAt,
@@ -478,10 +489,19 @@ export async function handle(request: Request) {
       await recordCouponUsages(trx, stack, user.id, newOrder.id);
 
       if (spinApplied) {
-        await recordSpinRedemption(trx, spinApplied, { id: newOrder.id, userId: user.id, finalAmount, paymentMethod: "payu" });
+        await recordSpinRedemption(trx, spinApplied, { id: newOrder.id, userId: user.id, finalAmount, paymentMethod: gatewayColumns.paymentMethod });
       }
 
       const amount = finalAmount.toFixed(2);
+      if (gateway === "cashfree") {
+        return {
+          kind: 'paid' as const,
+          orderId: newOrder.id,
+          amount,
+          formData: {},
+          cashfree: { cashfreeOrderId: gatewayColumns.paymentTransactionId, note: productInfo },
+        };
+      }
       // Normalize email once and reuse for both hash and form to avoid mismatch
       const email = user.email ?? `${user.mobileNumber}@mail.testkart.in`;
       // Sanitize firstname and productInfo: remove pipe characters as PayU uses | as delimiter
@@ -515,6 +535,7 @@ export async function handle(request: Request) {
           hash,
           payuUrl,
         },
+        cashfree: null,
       };
     });
 
@@ -531,7 +552,17 @@ export async function handle(request: Request) {
       return new Response(html, { headers: { "Content-Type": "text/html" } });
     }
 
-    await recordFunnelEvent({ event: "checkout_started", request, userId: user.id, orderId: result.orderId, amount: result.amount, props: { path: "cart_web" } });
+    await recordFunnelEvent({ event: "checkout_started", request, userId: user.id, orderId: result.orderId, amount: result.amount, props: { path: "cart_web", gateway } });
+    if (result.cashfree) {
+      const session = await openCheckoutCashfreeSession({
+        orderId: result.orderId,
+        cashfreeOrderId: result.cashfree.cashfreeOrderId,
+        amount: Number(result.amount),
+        user,
+        note: result.cashfree.note || "Testkart order",
+      });
+      return htmlResponse(cashfreeFullPageCheckout({ sessionId: session.paymentSessionId, mode: session.mode }));
+    }
     const html = generateRedirectHtml(result.formData);
     return new Response(html, { headers: { "Content-Type": "text/html" } });
 

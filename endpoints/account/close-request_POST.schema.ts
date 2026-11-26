@@ -1,8 +1,15 @@
 import { z } from "zod";
 import superjson from "superjson";
 
+export const CLOSE_REASON_MIN = 10;
+export const CLOSE_REASON_MAX = 1000;
+
 export const schema = z.object({
-  reason: z.string().optional(),
+  reason: z
+    .string({ required_error: "Please tell us why you are closing your account." })
+    .trim()
+    .min(CLOSE_REASON_MIN, `Please tell us why you are closing your account (at least ${CLOSE_REASON_MIN} characters).`)
+    .max(CLOSE_REASON_MAX, `Please keep the reason under ${CLOSE_REASON_MAX} characters.`),
 });
 
 export type InputType = z.infer<typeof schema>;

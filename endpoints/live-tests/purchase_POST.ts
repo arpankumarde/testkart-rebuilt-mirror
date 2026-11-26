@@ -13,6 +13,7 @@ import { getOrderClientInfo } from "../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
 import { expiredPurchaseError } from "../../helpers/contentExpiryServer";
+import { checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../helpers/checkoutGateway";
 
 export async function handle(request: Request) {
   try {
@@ -32,8 +33,11 @@ export async function handle(request: Request) {
       throw new Error("Payment gateway is not configured.");
     }
 
+    // Cashfree or PayU, as set in admin Settings (helpers/checkoutGateway).
+    const gateway = await checkoutGatewayFor(request);
+
     let createdOrderId: number | null = null;
-    const payuFormData = await db.transaction().execute(async (trx) => {
+    const payuFormData = await db.transaction().execute(async (trx): Promise<OutputType> => {
       const liveTest = await trx
         .selectFrom("liveTests")
         .selectAll()
@@ -94,8 +98,7 @@ export async function handle(request: Request) {
           ...getOrderAttribution(request),
           totalAmount: amount,
           status: "pending",
-          paymentMethod: "payu",
-          paymentTransactionId: txnid,
+          ...pendingOrderGatewayColumns(gateway, txnid),
         })
         .returning("id")
         .executeTakeFirstOrThrow();
@@ -121,6 +124,16 @@ export async function handle(request: Request) {
           platformFeePercentage: platformFeePercentage.toFixed(2),
         })
         .execute();
+
+      if (gateway === "cashfree") {
+        // The session is opened after commit; this carries what it needs.
+        return {
+          gateway: "cashfree" as const,
+          orderId: newOrder.id,
+          amount,
+          cashfree: { orderId: newOrder.id, cashfreeOrderId: txnid, paymentSessionId: "", mode: "production" as const },
+        };
+      }
 
       const firstname = sanitizePayuText(user.displayName || "Student");
       const email = user.email ?? `${user.mobileNumber}@mail.testkart.in`;
@@ -156,7 +169,17 @@ export async function handle(request: Request) {
     });
 
     if (createdOrderId !== null) {
-      await recordFunnelEvent({ event: "checkout_started", request, userId: user.id, orderId: createdOrderId, entityType: "live_test", entityId: liveTestId, amount: payuFormData.amount, props: { path: "live_test" } });
+      await recordFunnelEvent({ event: "checkout_started", request, userId: user.id, orderId: createdOrderId, entityType: "live_test", entityId: liveTestId, amount: payuFormData.amount, props: { path: "live_test", gateway } });
+    }
+    if (payuFormData.gateway === "cashfree") {
+      const cashfree = await openCheckoutCashfreeSession({
+        orderId: payuFormData.orderId,
+        cashfreeOrderId: payuFormData.cashfree.cashfreeOrderId,
+        amount: Number(payuFormData.amount),
+        user,
+        note: "Testkart live test",
+      });
+      return new Response(superjson.stringify({ ...payuFormData, cashfree } satisfies OutputType));
     }
     return new Response(superjson.stringify(payuFormData));
   } catch (error) {

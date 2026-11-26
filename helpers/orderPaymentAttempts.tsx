@@ -8,8 +8,9 @@ type Executor = Kysely<DB> | Transaction<DB>;
 
 /**
  * Which checkout a failed order came from, when it can be paid again in place from its order page.
- * Pay-link orders (paid by someone else), sponsor and subscription payments, and non-PayU orders
- * keep their own flows.
+ * PayU and one-time Cashfree checkout orders (testkart-... and live-test-... ids) qualify. Pay-link
+ * orders (paid by someone else), sponsor and subscription payments and live class orders keep their
+ * own flows.
  */
 export type DirectRetryKind = "cart" | "bundle" | "live";
 
@@ -21,7 +22,8 @@ export function directRetryKind(order: {
   bundleId: number | null;
   paymentFailure: PaymentFailureColumns;
 }): DirectRetryKind | null {
-  if (order.status !== "failed" || order.paymentMethod !== "payu" || order.payRequestId !== null) return null;
+  if (order.status !== "failed" || order.payRequestId !== null) return null;
+  if (order.paymentMethod !== "payu" && order.paymentMethod !== "cashfree") return null;
   const txnid = order.paymentTransactionId;
   if (!txnid) return null;
   // PayU reported money on this order; it needs confirming, not a second payment.

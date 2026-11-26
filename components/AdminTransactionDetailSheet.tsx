@@ -22,6 +22,7 @@ import {
   osLabel,
 } from "../helpers/transactionDisplay";
 import { ORDER_DISCOUNT_METHOD_LABELS } from "../helpers/orderDiscountMethod";
+import { AdminCashfreeOrderSection } from "./AdminCashfreeOrderSection";
 import styles from "./AdminTransactionDetailSheet.module.css";
 
 const STATUS_VARIANTS = {
@@ -198,6 +199,8 @@ export const AdminTransactionDetailSheet: React.FC<AdminTransactionDetailSheetPr
                     : []),
                 ]}
               />
+
+              {orderGateway(order.paymentMethod) === "cashfree" && <AdminCashfreeOrderSection orderId={order.id} />}
 
               <Section title="Payment breakdown" rows={paymentBreakdownRows(order)} />
 

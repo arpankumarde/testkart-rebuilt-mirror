@@ -7,7 +7,8 @@ export const schema = z.object({
 
 export type InputType = z.infer<typeof schema>;
 
-export type OutputType = { success: true };
+/** token is the session JWT for the mobile app, which sends it as a Bearer header; browsers use the cookie. */
+export type OutputType = { success: true; token: string };
 
 export const postLoginLinkRedeem = async (body: InputType, init?: RequestInit): Promise<OutputType> => {
   const validatedInput = schema.parse(body);

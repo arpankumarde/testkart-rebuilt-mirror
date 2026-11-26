@@ -47,7 +47,7 @@ import { VerifiedBadge } from "../components/VerifiedBadge";
 const ProductPDFPreview = React.lazy(() => import("../components/ProductPDFPreview").then(m => ({ default: m.ProductPDFPreview })));
 import { MobileStickyPurchaseBar } from "../components/MobileStickyPurchaseBar";
 import { coursePriceView, formatOfferInr } from "../helpers/courseCouponOffer";
-import { DIGITAL_OFFER_SHIPPING_DETAILS } from "../helpers/digitalOfferShipping";
+import { DIGITAL_OFFER_RETURN_POLICY, DIGITAL_OFFER_SHIPPING_DETAILS } from "../helpers/digitalOfferShipping";
 import { toast } from "sonner";
 import { AssetTopRow } from "../components/AssetTopRow";
 import { useTrackStorefrontView } from "../helpers/trackStorefrontEvent";
@@ -177,6 +177,7 @@ const ProductDetailsPage: React.FC = () => {
         "priceCurrency": "INR",
         "availability": "https://schema.org/InStock",
         "shippingDetails": DIGITAL_OFFER_SHIPPING_DETAILS,
+        "hasMerchantReturnPolicy": DIGITAL_OFFER_RETURN_POLICY,
         ...(priceView.offer?.validFrom && {
           "validFrom": new Date(priceView.offer.validFrom).toISOString(),
         }),

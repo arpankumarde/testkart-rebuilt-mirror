@@ -424,6 +424,73 @@ export interface CartItems {
   userId: number;
 }
 
+export interface CashfreeReconEvents {
+  cfPaymentId: string | null;
+  cfSettlementId: string | null;
+  eventAmount: Numeric | null;
+  eventId: string;
+  eventSettlementAmount: Numeric | null;
+  eventStatus: string | null;
+  eventTime: Timestamp | null;
+  eventType: string;
+  gatewayEnv: string;
+  gatewayOrderId: string | null;
+  orderId: number | null;
+  paymentGroup: string | null;
+  raw: Json | null;
+  refundId: string | null;
+  saleType: string | null;
+  serviceCharge: Numeric | null;
+  serviceTax: Numeric | null;
+  settlementDate: Timestamp | null;
+  settlementUtr: string | null;
+  syncedAt: Generated<Timestamp>;
+}
+
+export interface CashfreeReconRuns {
+  error: string | null;
+  eventsSynced: Generated<number>;
+  finishedAt: Timestamp | null;
+  gatewayEnv: string;
+  id: Generated<number>;
+  ordersHealed: Generated<number>;
+  settlementsSynced: Generated<number>;
+  startedAt: Generated<Timestamp>;
+  trigger: string;
+  windowEnd: Timestamp;
+  windowStart: Timestamp;
+}
+
+export interface CashfreeSettlements {
+  adjustment: Numeric | null;
+  amountSettled: Numeric | null;
+  cfSettlementId: string;
+  gatewayEnv: string;
+  initiatedOn: Timestamp | null;
+  paymentAmount: Numeric | null;
+  paymentFrom: Timestamp | null;
+  paymentTill: Timestamp | null;
+  processedOn: Timestamp | null;
+  raw: Json | null;
+  serviceCharge: Numeric | null;
+  serviceTax: Numeric | null;
+  settlementUtr: string | null;
+  status: string | null;
+  syncedAt: Generated<Timestamp>;
+}
+
+export interface CashfreeWebhookEvents {
+  channel: string;
+  eventType: string | null;
+  gatewayRef: string | null;
+  id: Generated<Int8>;
+  orderId: number | null;
+  outcome: string | null;
+  payload: Json | null;
+  receivedAt: Generated<Timestamp>;
+  signatureOk: boolean;
+}
+
 export interface Certificates {
   certificateData: Json;
   certificateNumber: string;
@@ -1962,6 +2029,7 @@ export interface Orders {
   firstTouchAt: Timestamp | null;
   firstTouchSource: string | null;
   gatewayEnv: string | null;
+  gatewayPaymentId: string | null;
   id: Generated<number>;
   invoiceEmailSentAt: Timestamp | null;
   invoiceNumber: string | null;
@@ -2083,6 +2151,40 @@ export interface OtpVerifyFailures {
   id: Generated<number>;
   identifier: string;
   ipAddress: string | null;
+}
+
+export interface PaymentDisputes {
+  amount: Numeric | null;
+  createdAt: Generated<Timestamp>;
+  disputeType: string | null;
+  gateway: Generated<string>;
+  gatewayDisputeId: string;
+  gatewayOrderId: string | null;
+  id: Generated<number>;
+  orderId: number | null;
+  raw: Json | null;
+  reason: string | null;
+  respondBy: Timestamp | null;
+  status: string | null;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface PaymentRefunds {
+  amount: Numeric;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  gateway: Generated<string>;
+  gatewayEnv: string | null;
+  gatewayRefundId: string | null;
+  id: Generated<number>;
+  orderId: number;
+  processedAt: Timestamp | null;
+  reason: string | null;
+  refundId: string;
+  source: string;
+  status: Generated<string>;
+  statusDescription: string | null;
+  updatedAt: Generated<Timestamp>;
 }
 
 export interface PayRequests {
@@ -3199,6 +3301,10 @@ export interface DB {
   careerApplications: CareerApplications;
   careerPostings: CareerPostings;
   cartItems: CartItems;
+  cashfreeReconEvents: CashfreeReconEvents;
+  cashfreeReconRuns: CashfreeReconRuns;
+  cashfreeSettlements: CashfreeSettlements;
+  cashfreeWebhookEvents: CashfreeWebhookEvents;
   certificates: Certificates;
   contactSubmissions: ContactSubmissions;
   contentReports: ContentReports;
@@ -3309,6 +3415,8 @@ export interface DB {
   organizations: Organizations;
   organizationTeachers: OrganizationTeachers;
   otpVerifyFailures: OtpVerifyFailures;
+  paymentDisputes: PaymentDisputes;
+  paymentRefunds: PaymentRefunds;
   payRequests: PayRequests;
   pdfPreviewPages: PdfPreviewPages;
   pdfRecoveryJobs: PdfRecoveryJobs;

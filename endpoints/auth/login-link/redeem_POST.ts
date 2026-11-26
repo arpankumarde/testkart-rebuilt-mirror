@@ -66,12 +66,18 @@ export async function handle(request: Request): Promise<Response> {
 
     if (userId === null) return json({ error: UNUSABLE }, 400);
 
-    const response = json({ success: true } satisfies OutputType);
-    await setServerSession(response, {
+    // The mobile app has no cookie jar, so the session token also goes in the body, as OTP sign-in does.
+    const tempResponse = new Response();
+    await setServerSession(tempResponse, {
       id: sessionId,
       createdAt: now.getTime(),
       lastAccessed: now.getTime(),
     });
+    const setCookieHeader = tempResponse.headers.get("Set-Cookie") || "";
+    const sessionToken = setCookieHeader.split("=").slice(1).join("=").split(";")[0] || "";
+
+    const response = json({ success: true, token: sessionToken } satisfies OutputType);
+    response.headers.set("Set-Cookie", setCookieHeader);
     await recordSignIn(request, userId, "login", "login_link");
     return response;
   } catch (error) {

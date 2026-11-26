@@ -1,5 +1,6 @@
 import { z } from "zod";
 import superjson from "superjson";
+import type { CashfreeCheckoutSession } from "../../helpers/cashfreeCheckout";
 
 export const schema = z.object({
   liveTestId: z.number().int().positive(),
@@ -8,7 +9,16 @@ export const schema = z.object({
 
 export type InputType = z.infer<typeof schema>;
 
-export type OutputType = {
+/**
+ * PayU's form fields (post them with postPaymentPayuRedirect), or a Cashfree session when Cashfree
+ * takes payments and the client supports it (open with startCashfreeRedirect).
+ */
+export type OutputType = PayuFields | CashfreeCheckoutResult;
+
+export type CashfreeCheckoutResult = { gateway: "cashfree"; orderId: number; amount: string; cashfree: CashfreeCheckoutSession };
+
+export type PayuFields = {
+  gateway?: "payu";
   key: string;
   txnid: string;
   amount: string;

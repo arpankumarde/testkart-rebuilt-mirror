@@ -2,6 +2,7 @@ import { db } from "../../../helpers/db";
 import { isValidCashfreeWebhookSignature } from "../../../helpers/cashfree";
 import { DEAD_SUBSCRIPTION_STATUSES } from "../../../helpers/cashfreeSubscriptions";
 import { reconcileAbandonedMandate, settleLivePackageCheckout, settleLiveRenewal } from "../../../helpers/livePackages";
+import { logCashfreeWebhook } from "../../../helpers/cashfreeWebhookLog";
 import { schema, OutputType } from "./subscription-webhook_POST.schema";
 
 const reply = (body: string, status = 200) => new Response(body, { status });
@@ -17,6 +18,7 @@ export async function handle(request: Request) {
     const rawBody = await request.text();
     if (!isValidCashfreeWebhookSignature(rawBody, request.headers.get("x-webhook-timestamp"), request.headers.get("x-webhook-signature"))) {
       console.error("[Cashfree Subscription Webhook] Rejected a request with a bad signature.");
+      await logCashfreeWebhook({ channel: "subscription", rawBody, signatureOk: false, outcome: "rejected: bad signature" });
       return reply("Invalid signature", 401);
     }
 
@@ -41,6 +43,7 @@ export async function handle(request: Request) {
       .executeTakeFirst();
     if (!mandate) {
       console.error(`[Cashfree Subscription Webhook] No mandate for ${subscriptionId} (${type})`);
+      await logCashfreeWebhook({ channel: "subscription", rawBody, signatureOk: true, eventType: type, gatewayRef: subscriptionId, outcome: "no matching mandate" });
       return reply("OK");
     }
 
@@ -66,6 +69,7 @@ export async function handle(request: Request) {
     }
 
     console.log(`[Cashfree Subscription Webhook] ${type} for ${subscriptionId}`);
+    await logCashfreeWebhook({ channel: "subscription", rawBody, signatureOk: true, eventType: type, gatewayRef: subscriptionId, outcome: "handled" });
     return reply(JSON.stringify({ received: true } satisfies OutputType));
   } catch (error) {
     console.error("[Cashfree Subscription Webhook] Failed:", error);

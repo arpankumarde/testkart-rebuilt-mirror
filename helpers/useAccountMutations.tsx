@@ -3,8 +3,8 @@ import { postAccountCloseRequest } from "../endpoints/account/close-request_POST
 
 export const useCloseAccountMutation = () => {
   return useMutation({
-    mutationFn: async (reason?: string) => {
-      return await postAccountCloseRequest({ reason });
+    mutationFn: async (reason: string) => {
+      return await postAccountCloseRequest({ reason: reason.trim() });
     },
   });
 };

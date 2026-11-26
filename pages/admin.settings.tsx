@@ -5,6 +5,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { Skeleton } from "../components/Skeleton";
 import { ScriptsManager } from "../components/ScriptsManager";
 import { AIProviderManager } from "../components/AIProviderManager";
+import { PaymentGatewayManager } from "../components/PaymentGatewayManager";
 import { AdminUploadLimitsManager } from "../components/AdminUploadLimitsManager";
 import { AdminManagementSection } from "../components/AdminManagementSection";
 import { ConnectedAppsSection } from "../components/TeacherAccountAccess";
@@ -63,6 +64,7 @@ const AdminSettingsPage: React.FC = () => {
             {canManageAdmins && <TabsTrigger value="general">Admins and access</TabsTrigger>}
             {canEditSettings && (
               <>
+                <TabsTrigger value="payments">Payments</TabsTrigger>
                 <TabsTrigger value="scripts">Scripts</TabsTrigger>
                 <TabsTrigger value="ai">AI provider</TabsTrigger>
                 <TabsTrigger value="limits">Upload limits</TabsTrigger>
@@ -79,6 +81,10 @@ const AdminSettingsPage: React.FC = () => {
 
           {canEditSettings && (
             <>
+              <TabsContent value="payments">
+                <PaymentGatewayManager />
+              </TabsContent>
+
               <TabsContent value="scripts">
                 <ScriptsManager />
               </TabsContent>

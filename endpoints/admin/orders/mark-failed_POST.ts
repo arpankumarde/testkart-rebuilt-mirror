@@ -1,6 +1,8 @@
 import { db } from "../../../helpers/db";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { orderGateway } from "../../../helpers/orderAttribution";
+import { terminateCashfreeOrder } from "../../../helpers/cashfree";
+import { settleCashfreeOrder } from "../../../helpers/cashfreeOrders";
 import { schema, OutputType } from "./mark-failed_POST.schema";
 import superjson from "superjson";
 
@@ -16,7 +18,7 @@ export async function handle(request: Request) {
     // 3. Fetch the order to verify it exists and is pending
     const order = await db
       .selectFrom("orders")
-      .select(["id", "status", "userId", "paymentMethod"])
+      .select(["id", "status", "userId", "paymentMethod", "paymentTransactionId"])
       .where("id", "=", orderId)
       .executeTakeFirst();
 
@@ -32,7 +34,27 @@ export async function handle(request: Request) {
       );
     }
 
-    // A pending Cashfree order holds class slots and balance; its sweep closes it at Cashfree and releases them.
+    // A pending Cashfree order is stopped at Cashfree first, so it can no longer be paid; if Cashfree
+    // says it was paid meanwhile, the order is settled instead of failed.
+    if (order.paymentMethod === "cashfree" && order.status === "pending" && order.paymentTransactionId) {
+      const stopped = await terminateCashfreeOrder(order.paymentTransactionId);
+      if (stopped) {
+        await db
+          .updateTable("orders")
+          .set({ status: "failed", paymentGatewayStatus: "TERMINATED", paymentErrorMessage: "Closed by Testkart.", updatedAt: new Date() })
+          .where("id", "=", order.id)
+          .where("status", "=", "pending")
+          .execute();
+      }
+      const result = await settleCashfreeOrder(order.id);
+      return new Response(
+        superjson.stringify({
+          success: result.orderStatus !== "pending",
+          message: stopped ? `Stopped at Cashfree. Order is now '${result.orderStatus}'.` : `Cashfree would not stop it: ${result.message}`,
+          order: { id: order.id, previousStatus: order.status, newStatus: result.orderStatus },
+        } satisfies OutputType)
+      );
+    }
     if (orderGateway(order.paymentMethod) === "cashfree") {
       return new Response(
         superjson.stringify({

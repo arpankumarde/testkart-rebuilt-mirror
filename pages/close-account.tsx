@@ -9,6 +9,7 @@ import { useCloseAccountMutation } from "../helpers/useAccountMutations";
 import { Button } from "../components/Button";
 import { Textarea } from "../components/Textarea";
 import { Skeleton } from "../components/Skeleton";
+import { CLOSE_REASON_MAX, CLOSE_REASON_MIN } from "../endpoints/account/close-request_POST.schema";
 import styles from "./close-account.module.css";
 
 const CloseAccountSkeleton = () => (
@@ -28,8 +29,10 @@ const CloseAccountPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [reason, setReason] = useState("");
   const closeAccountMutation = useCloseAccountMutation();
+  const reasonReady = reason.trim().length >= CLOSE_REASON_MIN;
 
   const handleCloseAccount = async () => {
+    if (!reasonReady) return;
     if (!window.confirm("Are you absolutely sure you want to close your account? This action cannot be undone.")) {
       return;
     }
@@ -107,7 +110,7 @@ const CloseAccountPage: React.FC = () => {
 
             <div className={styles.formGroup}>
               <label htmlFor="reason" className={styles.label}>
-                Reason for leaving (Optional)
+                Reason for leaving
               </label>
               <Textarea
                 id="reason"
@@ -116,8 +119,16 @@ const CloseAccountPage: React.FC = () => {
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 disabled={closeAccountMutation.isPending}
+                maxLength={CLOSE_REASON_MAX}
+                required
+                aria-required="true"
                 rows={4}
               />
+              {!reasonReady && (
+                <p className={styles.reasonHint}>
+                  Required. At least {CLOSE_REASON_MIN} characters.
+                </p>
+              )}
             </div>
 
             <div className={styles.actions}>
@@ -127,7 +138,7 @@ const CloseAccountPage: React.FC = () => {
               <Button 
                 variant="destructive" 
                 onClick={handleCloseAccount}
-                disabled={closeAccountMutation.isPending}
+                disabled={closeAccountMutation.isPending || !reasonReady}
               >
                 {closeAccountMutation.isPending ? "Closing Account..." : "Close My Account"}
               </Button>

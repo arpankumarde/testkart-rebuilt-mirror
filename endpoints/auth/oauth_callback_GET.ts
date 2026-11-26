@@ -412,6 +412,17 @@ export async function handle(request: Request) {
         .where("id", "=", oauthState.id)
         .execute();
 
+      if (actualRedirectPath !== null && isAppDeepLink(actualRedirectPath)) {
+        // Back to the app with the reason, so its browser sheet closes instead of stalling here.
+        const deepLinkUrl = new URL(actualRedirectPath);
+        deepLinkUrl.searchParams.set("error", "account_handling_failed");
+        deepLinkUrl.searchParams.set(
+          "message",
+          accountError instanceof Error ? accountError.message : "Failed to process user account"
+        );
+        return new Response("Redirecting...", { status: 302, headers: { Location: deepLinkUrl.toString() } });
+      }
+
       const errorMessage: OAuthErrorMessage = {
         type: "OAUTH_ERROR",
         provider: oauthState.provider as OAuthProviderType,

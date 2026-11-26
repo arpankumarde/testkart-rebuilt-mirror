@@ -4,6 +4,7 @@ import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { verifyPayUPayment } from "../../../helpers/verifyPayUPayment";
 import { ensureOrderCompletionSideEffects } from "../../../helpers/ensureOrderCompletionSideEffects";
 import { neverReachedPayU, PAYU_NOT_FOUND_COLUMNS, unpaidOrderStatus } from "../../../helpers/extractPayUFailure";
+import { settleCashfreeOrder } from "../../../helpers/cashfreeOrders";
 import { schema, OutputType } from "./reconcile_POST.schema";
 import superjson from "superjson";
 import { sql } from "kysely";
@@ -35,11 +36,23 @@ export async function handle(request: Request) {
         { status: 404 }
       );
     }
+    if (order.paymentMethod === "cashfree") {
+      // Re-reads the order and its payments from Cashfree and applies them, the same path the webhook takes.
+      const result = await settleCashfreeOrder(order.id);
+      const changed = result.orderStatus !== order.status;
+      return new Response(
+        superjson.stringify({
+          success: changed,
+          message: changed ? `Cashfree: ${result.message} Order is now '${result.orderStatus}'.` : `Cashfree: ${result.message}`,
+          order: { id: order.id, previousStatus: order.status, newStatus: result.orderStatus },
+        } satisfies OutputType)
+      );
+    }
     if (orderGateway(order.paymentMethod) === "cashfree") {
       return new Response(
         superjson.stringify({
           success: false,
-          message: "This is a Cashfree order. It settles on its own once Cashfree confirms or abandons the payment.",
+          message: "This is a live class autopay payment. It settles from the Cashfree subscription; check it under 1:1 live classes.",
           order: { id: order.id, previousStatus: order.status, newStatus: order.status },
         } satisfies OutputType),
         { status: 400 }

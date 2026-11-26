@@ -3,6 +3,7 @@ import { db } from "./db";
 import type { DB, LiveCourses, Users } from "./schema";
 import { createCashfreeRefund, fetchCashfreeRefund, type CashfreeRefund } from "./cashfree";
 import { LIVE_COURSE_REFUND_CLOSES_AT_CLASS, liveCourseSlugBase } from "./liveCourseRules";
+import { recordGatewayRefund, type RefundSource } from "./paymentRefunds";
 
 /*
  * Server-only live course logic. A live course owns its classes as group_lessons rows
@@ -115,22 +116,42 @@ export function isRefundable(enrolledAt: Date, closesAt: Date | null, now = new 
 export type RefundOutcome = { enrollmentId: string; amount: number; refundStatus: string };
 
 /**
- * Starts a Cashfree refund under our own refund id. If the call fails (a timeout, or a retry after
- * the first call landed), the refund is looked up by the same id and an existing one counts as started.
+ * Starts a Cashfree refund under our own refund id and records it in payment_refunds. If the call
+ * fails (a timeout, or a retry after the first call landed), the refund is looked up by the same id
+ * and an existing one counts as started.
  */
 export async function startCashfreeRefund(args: {
+  orderId: number;
   cashfreeOrderId: string;
   refundId: string;
   amount: number;
   note: string;
+  source: RefundSource;
+  reason?: string | null;
+  createdBy?: string | null;
 }): Promise<CashfreeRefund> {
+  let refund: CashfreeRefund;
   try {
-    return await createCashfreeRefund(args);
+    refund = await createCashfreeRefund(args);
   } catch (error) {
     const existing = await fetchCashfreeRefund(args.cashfreeOrderId, args.refundId).catch(() => null);
-    if (existing?.refund_id) return existing;
-    throw error;
+    if (!existing?.refund_id) throw error;
+    refund = existing;
   }
+  try {
+    await recordGatewayRefund({
+      orderId: args.orderId,
+      refundId: args.refundId,
+      amount: args.amount,
+      source: args.source,
+      reason: args.reason ?? args.note,
+      createdBy: args.createdBy,
+      refund,
+    });
+  } catch (error) {
+    console.error(`[startCashfreeRefund] Refund ${args.refundId} started but could not be recorded:`, error);
+  }
+  return refund;
 }
 
 /**
@@ -160,10 +181,14 @@ export async function refundUnfulfilledCashfreeOrder(args: {
   let refund: CashfreeRefund;
   try {
     refund = await startCashfreeRefund({
+      orderId: order.id,
       cashfreeOrderId: order.paymentTransactionId,
       refundId,
       amount: args.amount ?? Number(order.totalAmount),
       note: "Automatic refund",
+      source: "auto",
+      reason: args.reason,
+      createdBy: "system",
     });
   } catch (error) {
     console.error(`[refundUnfulfilledCashfreeOrder] Refund for order ${order.id} could not be started:`, error);
@@ -242,10 +267,13 @@ export async function refundLiveCourseEnrollment(args: {
   let refund: CashfreeRefund;
   try {
     refund = await startCashfreeRefund({
+      orderId: row.orderId,
       cashfreeOrderId: row.paymentTransactionId,
       refundId: `lc-refund-${row.id}`,
       amount,
       note: "Live course refund",
+      source: "live_course",
+      createdBy: args.by,
     });
   } catch (error) {
     await db.updateTable("liveCourseEnrollments").set({ refundRequestedAt: null }).where("id", "=", row.id).execute();
@@ -275,7 +303,12 @@ export async function refundLiveCourseEnrollment(args: {
       .execute();
     await trx
       .updateTable("orders")
-      .set({ status: "refunded", updatedAt: new Date() })
+      .set({
+        status: "refunded",
+        refundedAt: new Date(),
+        refundReason: `Live course refund by ${args.by}. Cashfree refund lc-refund-${row.id} (${refund.refund_status ?? "PENDING"}).`.slice(0, 500),
+        updatedAt: new Date(),
+      })
       .where("id", "=", row.orderId)
       .where("status", "=", "completed")
       .execute();

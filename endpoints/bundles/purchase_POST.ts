@@ -14,6 +14,7 @@ import { getOrderClientInfo } from "../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
 import { expiredPurchaseError } from "../../helpers/contentExpiryServer";
+import { checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../helpers/checkoutGateway";
 
 export async function handle(request: Request): Promise<Response> {
   const PAYU_MERCHANT_KEY = process.env.PAYU_MERCHANT_KEY;
@@ -219,7 +220,8 @@ export async function handle(request: Request): Promise<Response> {
       return new Response(superjson.stringify({ success: true, isFree: true }));
     }
 
-    // For paid bundles, proceed with PayU
+    // Paid bundles go to Cashfree or PayU, as set in admin Settings (helpers/checkoutGateway).
+    const gateway = await checkoutGatewayFor(request);
     const { txnid, amountToPay, orderId } = await db.transaction().execute(async (trx) => {
       const platformFeePercentage = await getTeacherPlatformFee(bundle.teacherId, trx);
       const tcoins = await planTcoinsForOrder(trx, {
@@ -251,14 +253,25 @@ export async function handle(request: Request): Promise<Response> {
       const orderTxnid = `testkart-bundle-${order.id}-${Date.now()}`;
       await trx
         .updateTable("orders")
-        .set({ paymentTransactionId: orderTxnid })
+        .set(pendingOrderGatewayColumns(gateway, orderTxnid))
         .where("id", "=", order.id)
         .execute();
 
       return { txnid: orderTxnid, amountToPay: tcoins.amountToPay, orderId: order.id };
     });
 
-    await recordFunnelEvent({ event: "checkout_started", request, userId: user.id, orderId, entityType: "bundle", entityId: bundle.id, amount: amountToPay, props: { path: "bundle_api" } });
+    await recordFunnelEvent({ event: "checkout_started", request, userId: user.id, orderId, entityType: "bundle", entityId: bundle.id, amount: amountToPay, props: { path: "bundle_api", gateway } });
+
+    if (gateway === "cashfree") {
+      const cashfree = await openCheckoutCashfreeSession({
+        orderId,
+        cashfreeOrderId: txnid,
+        amount: amountToPay,
+        user,
+        note: bundle.title,
+      });
+      return new Response(superjson.stringify({ success: true, isFree: false, cashfree } satisfies OutputType));
+    }
 
     const productInfo = bundle.title.substring(0, 100).replace(/\|/g, " ");
     const firstname = (user.displayName || "Student").replace(/\|/g, " ");

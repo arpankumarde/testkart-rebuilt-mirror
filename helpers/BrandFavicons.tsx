@@ -9,8 +9,11 @@ const FAVICON_96 = "/_cdn/static/64a4c812-1010-4a6a-a6ea-5427277beb87-favicon-96
 const FAVICON_192 = "/_cdn/static/2bddf99f-f02a-466e-b554-658e4e194150-favicon-192x192.png";
 const APPLE_TOUCH_ICON = "/_cdn/static/ace72303-e46f-4365-bf2d-a965525b41ca-apple-touch-icon.png";
 
-export const BrandFavicons = () => (
+// appManifest links static/manifest.json, which points Chrome on Android at the
+// Play Store app (prefer_related_applications). Public and student layouts only.
+export const BrandFavicons = ({ appManifest = false }: { appManifest?: boolean }) => (
   <Helmet>
+    {appManifest && <link rel="manifest" href="/manifest.json" />}
     <link rel="icon" type="image/png" sizes="48x48" href={FAVICON_48} />
     <link rel="icon" type="image/png" sizes="96x96" href={FAVICON_96} />
     <link rel="icon" type="image/png" sizes="192x192" href={FAVICON_192} />

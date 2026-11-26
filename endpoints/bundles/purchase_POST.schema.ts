@@ -1,5 +1,6 @@
 import { z } from "zod";
 import superjson from "superjson";
+import type { CashfreeCheckoutSession } from "../../helpers/cashfreeCheckout";
 
 export const schema = z.object({
   bundleId: z.number().int().positive(),
@@ -27,7 +28,10 @@ type PayUForm = {
 export type OutputType = {
   success: true;
   isFree: boolean;
+  /** PayU's form fields; post them with postPaymentPayuRedirect. */
   paymentData?: PayUForm;
+  /** Set instead of paymentData when Cashfree takes payments and the client supports it (startCashfreeRedirect). */
+  cashfree?: CashfreeCheckoutSession;
 };
 
 export const postBundlesPurchase = async (

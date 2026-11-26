@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { Helmet } from "react-helmet";
 import { useAdminFinanceSummaryQuery } from "../helpers/useAdminFinance";
 import { PeriodType } from "../endpoints/admin/finance/summary_GET.schema";
+import { useQuery } from "@tanstack/react-query";
+import { getCashfreePayouts } from "../endpoints/admin/finance/cashfree-payouts_GET.schema";
 import {
   Select,
   SelectContent,
@@ -91,6 +93,12 @@ const AdminFinancePage: React.FC = () => {
     period,
     startDate: startDate?.toISOString(),
     endDate: endDate?.toISOString(),
+  });
+
+  const { data: cashfree, isPending: cashfreePending } = useQuery({
+    queryKey: ["admin", "finance", "cashfree-payouts"],
+    queryFn: () => getCashfreePayouts(),
+    refetchOnMount: true,
   });
 
   /* Whole rupees. maximumFractionDigits alone gave one card ₹80,427.35 and the
@@ -258,6 +266,46 @@ const AdminFinancePage: React.FC = () => {
               subValue={data ? `${getPercentage(data.sponsoredRevenue, productRevenueSum)}%` : "0%"}
               subLabel="of order revenue"
               isLoading={isFetching}
+            />
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Cashfree</h2>
+          <div className={styles.grid4}>
+            <StatCard
+              title="Collected"
+              value={cashfree ? formatCurrency(cashfree.collected) : "₹0"}
+              icon={<DollarSign size={18} />}
+              subValue={cashfree ? String(cashfree.payments) : "0"}
+              subLabel="payments"
+              badge="Last 30 days"
+              isLoading={cashfreePending}
+            />
+            <StatCard
+              title="Cashfree fees"
+              value={cashfree ? formatCurrency(cashfree.fees) : "₹0"}
+              icon={<Receipt size={18} />}
+              subLabel="Charges and taxes"
+              badge="Last 30 days"
+              isLoading={cashfreePending}
+            />
+            <StatCard
+              title="Paid to bank"
+              value={cashfree ? formatCurrency(cashfree.settled) : "₹0"}
+              icon={<Wallet size={18} />}
+              subValue={cashfree ? formatCurrency(cashfree.refunded) : "₹0"}
+              subLabel="refunded"
+              badge="Last 30 days"
+              isLoading={cashfreePending}
+            />
+            <StatCard
+              title="Waiting for payout"
+              value={cashfree ? formatCurrency(cashfree.awaitingSettlement) : "₹0"}
+              icon={<Clock size={18} />}
+              subLabel="Paid, not yet settled"
+              badge="Last 30 days"
+              isLoading={cashfreePending}
             />
           </div>
         </section>

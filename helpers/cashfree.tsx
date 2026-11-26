@@ -231,14 +231,99 @@ export function isValidCashfreeWebhookSignature(rawBody: string, timestamp: stri
 
 const PAYMENT_GROUP_TO_MODE: Record<string, string> = {
   upi: "UPI",
+  upi_ppi: "UPI",
+  upi_ppi_offline: "UPI",
+  upi_credit_card: "UPI",
+  sbc_upi: "UPI",
+  sbc_credit_card: "CC",
+  sbc_debit_card: "DC",
   credit_card: "CC",
   debit_card: "DC",
   net_banking: "NB",
   wallet: "WALLET",
   paylater: "PAYLATER",
+  pay_later: "PAYLATER",
   cardless_emi: "CLW",
   emi: "EMI",
+  credit_card_emi: "EMI",
+  debit_card_emi: "EMI",
 };
+
+type Page<T> = { cursor?: string | null; limit?: number; data?: T[] | null };
+
+/** One row of POST /recon: every money movement (payment, refund, dispute, chargeback, adjustment) with its settlement. */
+export type CashfreeReconRow = {
+  event_details?: {
+    event_id?: string | number;
+    event_type?: string;
+    event_status?: string;
+    sale_type?: string;
+    event_amount?: number | string | null;
+    event_settlement_amount?: number | string | null;
+    event_service_charge?: number | string | null;
+    event_service_tax?: number | string | null;
+    event_time?: string | null;
+    event_remarks?: string | null;
+  };
+  order_details?: { order_id?: string | null; order_amount?: number | string | null };
+  payment_details?: {
+    cf_payment_id?: string | number | null;
+    payment_group?: string | null;
+    payment_amount?: number | string | null;
+    payment_service_charge?: number | string | null;
+    payment_service_tax?: number | string | null;
+  };
+  settlement_details?: {
+    cf_settlement_id?: string | number | null;
+    utr?: string | null;
+    settlement_utr?: string | null;
+    settlement_date?: string | null;
+  };
+  /** Documented as an object, returned as an array (empty on the refunds seen so far). */
+  refund_details?: { refund_id?: string | null } | { refund_id?: string | null }[] | null;
+};
+
+export type CashfreeSettlement = {
+  cf_settlement_id?: string | number;
+  status?: string;
+  settlement_utr?: string | null;
+  payment_from?: string | null;
+  payment_till?: string | null;
+  settlement_initiated_on?: string | null;
+  settlement_processed_on?: string | null;
+  payment_amount?: number | string | null;
+  pg_service_charge?: number | string | null;
+  pg_service_tax?: number | string | null;
+  adjustment?: number | string | null;
+  amount_settled?: number | string | null;
+};
+
+const PAGE_LIMIT = 1000;
+const MAX_PAGES = 20;
+
+async function fetchAllPages<T>(path: string, filters: Record<string, unknown>): Promise<T[]> {
+  const config = getCashfreeConfig();
+  const rows: T[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const res: Page<T> = await cashfreeRequest<Page<T>>(config, "POST", path, { pagination: { limit: PAGE_LIMIT, cursor }, filters });
+    rows.push(...(res?.data ?? []));
+    cursor = res?.cursor ?? null;
+    if (!cursor || !res?.data?.length) break;
+  }
+  return rows;
+}
+
+/** Cashfree's recon filters take ISO 8601 without milliseconds, e.g. 2026-12-01T00:00:00Z. */
+const reconDate = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
+
+/** Every money movement Cashfree recorded between the two times. */
+export const fetchCashfreeRecon = (start: Date, end: Date) =>
+  fetchAllPages<CashfreeReconRow>("/recon", { start_date: reconDate(start), end_date: reconDate(end) });
+
+/** Settlements (payouts to our bank account) between the two times. */
+export const fetchCashfreeSettlements = (start: Date, end: Date) =>
+  fetchAllPages<CashfreeSettlement>("/settlements", { start_date: reconDate(start), end_date: reconDate(end) });
 
 /** Maps Cashfree's payment group onto the mode codes the orders table already uses. */
 export function cashfreeModeCode(paymentGroup: string | null | undefined): string | null {

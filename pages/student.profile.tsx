@@ -12,7 +12,6 @@ import { useStudentProfileMutations } from '../helpers/useStudentProfileMutation
 import { useUploadLimits } from '../helpers/useUploadLimits';
 import { useForm, Form, FormItem, FormLabel, FormControl, FormMessage, FormDescription } from '../components/Form';
 import { Input } from '../components/Input';
-import { Textarea } from '../components/Textarea';
 import { Button } from '../components/Button';
 import { Skeleton } from '../components/Skeleton';
 import { Avatar, AvatarImage, AvatarFallback } from '../components/Avatar';
@@ -35,7 +34,6 @@ const profileSchema = z.object({
     .refine((value) => !containsEmoji(value), NAME_EMOJI_MESSAGE),
   avatarUrl: z.string().url('Please enter a valid URL.').or(z.literal('')).nullable(),
   avatarFileId: z.string().nullable().optional(),
-  bio: z.string().max(500, 'Bio must be 500 characters or less.').optional(),
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
@@ -52,7 +50,6 @@ const StudentProfilePage: React.FC = () => {
       displayName: '',
       avatarUrl: '',
       avatarFileId: null,
-      bio: '',
     },
   });
 
@@ -63,7 +60,6 @@ const StudentProfilePage: React.FC = () => {
         displayName: user.displayName || '',
         avatarUrl: user.avatarUrl || '',
         avatarFileId: user.avatarFileId || null,
-        bio: user.bio || '',
       });
     }
   }, [authState, form.setValues]);
@@ -209,7 +205,7 @@ const StudentProfilePage: React.FC = () => {
                 </div>
                 <div>
                   <h2 className={styles.cardTitle}>Personal information</h2>
-                  <p className={styles.cardDescription}>Your name and bio, as other people see them</p>
+                  <p className={styles.cardDescription}>Your name, as it shows on reviews and leaderboards</p>
                 </div>
               </div>
               <div className={styles.cardContent}>
@@ -221,20 +217,6 @@ const StudentProfilePage: React.FC = () => {
                       onChange={(e) => form.setValues(prev => ({ ...prev, displayName: e.target.value }))}
                     />
                   </FormControl>
-                  <FormMessage />
-                </FormItem>
-
-                <FormItem name="bio">
-                  <FormLabel>Bio</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Tell us a little about yourself..."
-                      value={form.values.bio || ''}
-                      onChange={(e) => form.setValues(prev => ({ ...prev, bio: e.target.value }))}
-                      rows={4}
-                    />
-                  </FormControl>
-                  <FormDescription>A brief description for your public profile.</FormDescription>
                   <FormMessage />
                 </FormItem>
               </div>

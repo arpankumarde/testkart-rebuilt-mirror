@@ -106,6 +106,15 @@ export const startCashfreeCheckout = (session: CashfreeCheckoutSession): Promise
   });
 };
 
+/**
+ * Opens Cashfree's checkout in this tab for a cart, bundle, live test or retry order. Cashfree
+ * returns the student to /_api/payment/cashfree/return, which settles the order and moves on.
+ */
+export const startCashfreeRedirect = (session: CashfreeCheckoutSession): void => {
+  if (typeof window === "undefined") throw new Error("Payments can only start in the browser.");
+  submitToRedirect("_self", { kind: "order", sessionId: session.paymentSessionId, mode: session.mode });
+};
+
 /** Opens Cashfree's autopay (mandate) page in this tab; it returns to the subscription's return URL. */
 export const startCashfreeSubscriptionCheckout = async (session: { subsSessionId: string; mode: CashfreeMode }): Promise<void> => {
   if (typeof window === "undefined") throw new Error("Payments can only start in the browser.");

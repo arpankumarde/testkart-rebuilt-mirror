@@ -16,6 +16,8 @@ import { getOrderAttribution } from "../../../helpers/getOrderAttribution";
 import { recordFunnelEvent } from "../../../helpers/recordFunnelEvent";
 import { recordOrderOutcome } from "../../../helpers/recordOrderOutcome";
 import { expiredPurchaseError } from "../../../helpers/contentExpiryServer";
+import { checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../../helpers/checkoutGateway";
+import { cashfreeFullPageCheckout, htmlResponse } from "../../../helpers/cashfreeRedirectPage";
 
 const generateErrorHtml = (errorMessage: string, backUrl: string) => `
 <!DOCTYPE html>
@@ -153,7 +155,16 @@ export async function handle(request: Request) {
       return new Response(errorHtml, { status: 500, headers: { "Content-Type": "text/html" } });
     }
 
-    type PaidOrderResult = { kind: 'paid'; orderId: number; amount: string; formData: { [key: string]: string } };
+    // Cashfree or PayU, as set in admin Settings (helpers/checkoutGateway).
+    const gateway = await checkoutGatewayFor(request);
+
+    type PaidOrderResult = {
+      kind: 'paid';
+      orderId: number;
+      amount: string;
+      formData: { [key: string]: string };
+      cashfree: { cashfreeOrderId: string; note: string } | null;
+    };
     type FreeOrderResult = { kind: 'free'; orderId: number };
     type TransactionResult = PaidOrderResult | FreeOrderResult;
 
@@ -245,6 +256,7 @@ export async function handle(request: Request) {
       }
 
       const txnid = `testkart-${nanoid(12)}`;
+      const gatewayColumns = pendingOrderGatewayColumns(gateway, txnid);
 
       const newOrder = await trx
         .insertInto("orders")
@@ -255,8 +267,7 @@ export async function handle(request: Request) {
           bundleId: bundle.id,
           totalAmount: finalAmount.toFixed(2),
           status: "pending",
-          paymentMethod: "payu",
-          paymentTransactionId: txnid,
+          ...gatewayColumns,
           discountAmount: discountAmount.toFixed(2),
           promoCodeId: promoCode ? promoCode.id : null,
           platformFeePercentage: platformFeePercentage.toFixed(2),
@@ -276,6 +287,15 @@ export async function handle(request: Request) {
       const sanitizedProductInfo = bundle.title.substring(0, 100).replace(/\|/g, " ");
 
       const amountStr = finalAmount.toFixed(2);
+      if (gateway === "cashfree") {
+        return {
+          kind: 'paid' as const,
+          orderId: newOrder.id,
+          amount: amountStr,
+          formData: {},
+          cashfree: { cashfreeOrderId: gatewayColumns.paymentTransactionId, note: sanitizedProductInfo },
+        };
+      }
       const hashString = `${PAYU_MERCHANT_KEY}|${txnid}|${amountStr}|${sanitizedProductInfo}|${firstname}|${email}|||||||||||${PAYU_MERCHANT_SALT}`;
       const hash = createHash("sha512").update(hashString).digest("hex");
 
@@ -301,6 +321,7 @@ export async function handle(request: Request) {
           hash,
           payuUrl,
         },
+        cashfree: null,
       };
     });
 
@@ -313,7 +334,17 @@ export async function handle(request: Request) {
       return new Response(html, { headers: { "Content-Type": "text/html" } });
     }
 
-    await recordFunnelEvent({ event: "checkout_started", request, userId: user.id, orderId: result.orderId, entityType: "bundle", amount: result.amount, props: { path: "bundle_web" } });
+    await recordFunnelEvent({ event: "checkout_started", request, userId: user.id, orderId: result.orderId, entityType: "bundle", amount: result.amount, props: { path: "bundle_web", gateway } });
+    if (result.cashfree) {
+      const session = await openCheckoutCashfreeSession({
+        orderId: result.orderId,
+        cashfreeOrderId: result.cashfree.cashfreeOrderId,
+        amount: Number(result.amount),
+        user,
+        note: result.cashfree.note || "Testkart bundle",
+      });
+      return htmlResponse(cashfreeFullPageCheckout({ sessionId: session.paymentSessionId, mode: session.mode }));
+    }
     const html = generateRedirectHtml(result.formData);
     return new Response(html, { headers: { "Content-Type": "text/html" } });
 

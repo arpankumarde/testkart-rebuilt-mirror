@@ -1,5 +1,6 @@
 import { schema, OutputType } from "./close-request_POST.schema";
 import superjson from "superjson";
+import { ZodError } from "zod";
 import { db } from "../../helpers/db";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
 import { clearServerSession, NotAuthenticatedError } from "../../helpers/getSetServerSession";
@@ -126,6 +127,12 @@ export async function handle(request: Request) {
   } catch (error) {
     if (error instanceof NotAuthenticatedError) {
       return new Response(superjson.stringify({ error: "Not authenticated" }), { status: 401 });
+    }
+    if (error instanceof ZodError) {
+      return new Response(
+        superjson.stringify({ error: error.errors[0]?.message ?? "Please tell us why you are closing your account." }),
+        { status: 400 }
+      );
     }
     if (error instanceof AccountNotFoundError) {
       return new Response(superjson.stringify({ error: "User not found" }), { status: 404 });

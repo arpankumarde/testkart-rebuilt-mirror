@@ -41,7 +41,7 @@ export const StudentDashboardLayout: React.FC<{ children: React.ReactNode; class
       ) : (
         <MissingContactInfoDialog />
       )}
-      <BrandFavicons />
+      <BrandFavicons appManifest />
       
       {/* Mobile-only top bar: hamburger left, brand centred, an equal-width
           spacer on the right keeps the brand optically centred. Hidden above

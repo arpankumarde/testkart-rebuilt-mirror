@@ -41,6 +41,7 @@ type ShortfallRow = {
   amountPaid: string;
   shortfallRefundedClasses: number;
   shortfallRefundAmount: string;
+  orderId: number;
   paymentTransactionId: string | null;
 };
 
@@ -70,10 +71,13 @@ async function refundShortfall(e: ShortfallRow, minClasses: number, owed: number
   if (amount > 0) {
     try {
       refund = await startCashfreeRefund({
+        orderId: e.orderId,
         cashfreeOrderId: e.paymentTransactionId,
         refundId,
         amount,
         note: "Live course classes not held",
+        source: "shortfall",
+        createdBy: "system",
       });
     } catch (error) {
       await db.updateTable("liveCourseEnrollments").set({ shortfallRefundRequestedAt: null }).where("id", "=", e.id).execute();
@@ -124,6 +128,7 @@ export async function reconcileShortfallRefunds(courseId: string, by = "system")
       "liveCourseEnrollments.amountPaid",
       "liveCourseEnrollments.shortfallRefundedClasses",
       "liveCourseEnrollments.shortfallRefundAmount",
+      "orders.id as orderId",
       "orders.paymentTransactionId",
     ])
     .where("liveCourseEnrollments.liveCourseId", "=", course.id)

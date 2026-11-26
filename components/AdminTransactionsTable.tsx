@@ -18,6 +18,7 @@ import {
   SquareArrowOutUpRight,
   Undo2,
 } from "lucide-react";
+import { AdminCashfreeCheck } from "./AdminCashfreeCheck";
 import { Skeleton } from "./Skeleton";
 import { Badge } from "./Badge";
 import { Button } from "./Button";
@@ -602,17 +603,23 @@ export const AdminTransactionsTable: React.FC = () => {
         )
       );
     }
-    // Cashfree orders settle through the webhook and the pending-order sweep, never through PayU.
+    // PayU orders are re-checked with PayU; one-time Cashfree orders with Cashfree (Mark as failed stops
+    // them there first). Autopay orders settle from their subscription, so they get neither.
+    const checkable = gateway !== "cashfree" || order.paymentMethod === "cashfree";
     if (
-      gateway !== "cashfree" &&
+      checkable &&
       (order.status === "pending" || order.status === "cancelled" || order.status === "failed") &&
       order.paymentTransactionId
     ) {
       const busy = reconcilingId === order.id || markingFailedId === order.id;
       items.push(
-        action("reconcile", "Reconcile order", reconcilingId === order.id ? spinner : <RefreshCw />, () => reconcileMutation.mutate(order.id), busy),
-        action("fail", "Mark as failed", markingFailedId === order.id ? spinner : <Ban />, () => markFailedMutation.mutate(order.id), busy, true)
+        action("reconcile", "Reconcile order", reconcilingId === order.id ? spinner : <RefreshCw />, () => reconcileMutation.mutate(order.id), busy)
       );
+      if (gateway !== "cashfree" || order.status === "pending") {
+        items.push(
+          action("fail", "Mark as failed", markingFailedId === order.id ? spinner : <Ban />, () => markFailedMutation.mutate(order.id), busy, true)
+        );
+      }
     }
     return <div className={styles.rowActions}>{items}</div>;
   };
@@ -898,6 +905,7 @@ export const AdminTransactionsTable: React.FC = () => {
 
   return (
     <div className={styles.container}>
+      <AdminCashfreeCheck />
       <AdminTransactionsFilters api={api} facets={facets} />
 
       <div className={styles.tableHeader} id="transactions-results">
@@ -971,7 +979,11 @@ export const AdminTransactionsTable: React.FC = () => {
         title="Refund this order?"
         description={
           refundTarget
-            ? `Order #${refundTarget.id} for ${formatInr(refundTarget.amount)} is marked refunded and the amount comes back out of the teacher's earnings. The student loses access to everything this order unlocked, unless they also bought it in another order. The money itself is returned through ${refundTarget.gateway === "cashfree" ? "Cashfree" : "PayU"} separately.`
+            ? `Order #${refundTarget.id} for ${formatInr(refundTarget.amount)} is marked refunded and the amount comes back out of the teacher's earnings. The student loses access to everything this order unlocked, unless they also bought it in another order. ${
+                refundTarget.gateway === "cashfree"
+                  ? "Cashfree sends the money back to the student's original payment method; it usually arrives in 5-7 working days."
+                  : "The money itself is returned through PayU separately."
+              }`
             : undefined
         }
         note={{

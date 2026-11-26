@@ -4,6 +4,7 @@ import { Helmet } from "react-helmet";
 import { Spinner } from "../components/Spinner";
 import { postPaymentPayuVerifyAndComplete } from "../endpoints/payment/payu/verify-and-complete_POST.schema";
 import { postPaymentPayuSubscriptionVerifyAndComplete } from "../endpoints/payment/payu/subscription/verify-and-complete_POST.schema";
+import { postPaymentCashfreeVerify } from "../endpoints/payment/cashfree/verify_POST.schema";
 import { toast } from "sonner";
 import styles from "./payment.callback.module.css";
 
@@ -26,6 +27,14 @@ export default function PaymentCallbackPage() {
     // Prevent double execution in strict mode
     if (hasVerifiedRef.current) return;
     
+    // Cashfree orders land here only while Cashfree is still confirming (payment/cashfree/return).
+    const cashfreeOrderId = Number(searchParams.get("order_id"));
+    if (searchParams.get("gateway") === "cashfree" && cashfreeOrderId > 0) {
+      hasVerifiedRef.current = true;
+      pollCashfree(cashfreeOrderId);
+      return;
+    }
+
     const txnid = searchParams.get("txnid");
     // 'type' param distinguishes between regular orders and subscription payments
     // default to 'order' for backward compatibility if not present
@@ -118,6 +127,36 @@ export default function PaymentCallbackPage() {
       toast.error("Error verifying payment.");
       handleRedirect(type, "error", "network_error");
     }
+  };
+
+  const pollCashfree = (orderId: number) => {
+    setIsPolling(true);
+    setStatusMessage("Payment is being processed, please wait...");
+    pollingStartTimeRef.current = Date.now();
+    const poll = async () => {
+      try {
+        const result = await postPaymentCashfreeVerify({ orderId });
+        if (result.orderStatus === "completed") {
+          toast.success("Payment successful!");
+          navigate(`/student/dashboard?order_id=${orderId}`, { replace: true });
+          return;
+        }
+        if (result.orderStatus !== "pending") {
+          toast.error(result.message || "Payment failed");
+          navigate(`/order/${orderId}?status=failed`, { replace: true });
+          return;
+        }
+      } catch {
+        // Retried on the next tick until the time runs out.
+      }
+      if (Date.now() - pollingStartTimeRef.current > MAX_POLLING_TIME) {
+        toast.warning("Payment is taking longer than expected. Please check your order history.");
+        navigate(`/order/${orderId}`, { replace: true });
+        return;
+      }
+      setTimeout(poll, POLLING_INTERVAL);
+    };
+    poll();
   };
 
   const startPolling = (txnid: string, type: PaymentType) => {

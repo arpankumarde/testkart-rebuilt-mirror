@@ -236,7 +236,7 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
         <link rel="dns-prefetch" href="https://cdn.testkart.in" />
         <link rel="dns-prefetch" href="https://assets.floot.app" />
       </Helmet>
-      <BrandFavicons />
+      <BrandFavicons appManifest />
       <div className={styles.layoutContainer}>
       <header
         className={`${styles.header} ${isCompactHeader ? styles.headerCompact : ''} ${isHeaderHidden ? styles.headerHidden : ''}`}

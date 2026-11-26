@@ -6,17 +6,29 @@ import { revokeOrderAccess, RevokeOrderAccessResult } from "../../../helpers/rev
 import { sendEmail } from "../../../helpers/sendEmail";
 import { emailTemplatesExtra } from "../../../helpers/emailTemplatesExtra";
 import { stopLivePackage } from "../../../helpers/livePackages";
+import { cashfreeGatewayEnv } from "../../../helpers/cashfree";
+import { startCashfreeRefund } from "../../../helpers/liveCourseServer";
+
+const refuse = (order: { id: number; status: string }, message: string, status = 400) =>
+  new Response(
+    superjson.stringify({
+      success: false,
+      message,
+      order: { id: order.id, previousStatus: order.status, newStatus: order.status },
+    } as OutputType),
+    { status }
+  );
 
 export async function handle(request: Request) {
   try {
-    await getAdminServerSessionOrThrow(request);
+    const admin = await getAdminServerSessionOrThrow(request);
 
     const json = superjson.parse(await request.text());
     const { orderId, reason } = schema.parse(json);
 
     const order = await db
       .selectFrom("orders")
-      .select(["id", "status"])
+      .select(["id", "status", "paymentMethod", "paymentTransactionId", "totalAmount", "gatewayEnv"])
       .where("id", "=", orderId)
       .executeTakeFirst();
 
@@ -43,6 +55,39 @@ export async function handle(request: Request) {
           },
         } satisfies OutputType),
         { status: 400 }
+      );
+    }
+
+    // Cashfree orders get their money back through Cashfree before the order is marked refunded;
+    // the refund id is fixed per order, so pressing Refund again never pays out twice.
+    let gatewayNote = "";
+    if (order.paymentMethod === "cashfree" && Number(order.totalAmount) > 0) {
+      if (!order.paymentTransactionId) {
+        return refuse(order, "This Cashfree order has no Cashfree order id, so it cannot be refunded here.");
+      }
+      if (order.gatewayEnv && order.gatewayEnv !== cashfreeGatewayEnv()) {
+        return refuse(order, `This order was paid in Cashfree ${order.gatewayEnv} mode, which is not the mode the site runs in now.`);
+      }
+      try {
+        const refund = await startCashfreeRefund({
+          orderId: order.id,
+          cashfreeOrderId: order.paymentTransactionId,
+          refundId: `admin-${order.id}`,
+          amount: Number(order.totalAmount),
+          note: "Refund by Testkart",
+          source: "admin",
+          reason,
+          createdBy: admin.fullName,
+        });
+        gatewayNote = ` Cashfree refund started (${refund.refund_status ?? "PENDING"}); it usually reaches the student in 5-7 working days.`;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "unknown error";
+        return refuse(order, `Cashfree did not accept the refund, so nothing was changed: ${message}`, 502);
+      }
+    } else if (order.paymentMethod === "cashfree_mandate") {
+      return refuse(
+        order,
+        "This is a live class autopay payment. Refund it in the Cashfree dashboard (Subscriptions), then cancel the package from 1:1 live classes."
       );
     }
 
@@ -90,7 +135,7 @@ export async function handle(request: Request) {
       return new Response(
         superjson.stringify({
           success: true,
-          message: `Order refunded.${accessNote}`,
+          message: `Order refunded.${accessNote}${gatewayNote}`,
           order: {
             id: orderId,
             previousStatus: order.status,

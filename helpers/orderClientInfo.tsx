@@ -361,14 +361,18 @@ export function getOrderClientInfo(request: Request): OrderClientInfo {
     const platform = clientSource === "android_app" ? "android" : "ios";
     const appOs = parseAppOs(headers.get("x-client-os"), platform);
     osName = appOs.osName;
-    osVersion = trimVersion(matching(headers.get("x-client-os-version"), VERSION_RE)) ?? appOs.osVersion;
+    osVersion =
+      trimVersion(matching(headers.get("x-client-os-version"), VERSION_RE)) ?? appOs.osVersion ?? parsed.osVersion;
     const appDevice = deviceFromAppHeader(headers.get("x-client-device"));
     deviceType = appDevice !== "unknown" ? appDevice : parsed.deviceType;
-    deviceModel = matching(headers.get("x-client-model"), MODEL_RE);
+    // App builds before the model header, and in-app WebView pages that are
+    // opened without app headers, still carry the model in a WebView User-Agent.
+    deviceModel = matching(headers.get("x-client-model"), MODEL_RE) ?? parsed.deviceModel;
     deviceBrand =
       normalizeBrand(headers.get("x-client-brand")) ??
       appOs.brand ??
       brandFromModel(deviceModel) ??
+      parsed.deviceBrand ??
       (platform === "ios" ? "Apple" : null);
     screen = matching(headers.get("x-client-screen"), SCREEN_RE);
     // The app's HTTP client is not a browser.

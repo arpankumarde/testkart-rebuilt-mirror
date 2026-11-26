@@ -27,6 +27,8 @@ import { expiredPurchaseError } from "../../helpers/contentExpiryServer";
 import { validateBundlePromo, recordBundlePromoUsage, type BundlePromoResult } from "../../helpers/bundlePromoServer";
 import { sanitizePayuText } from "../../helpers/sanitizePayuText";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
+import { fetchCashfreeOrder, terminateCashfreeOrder } from "../../helpers/cashfree";
+import { checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../helpers/checkoutGateway";
 import {
   directRetryKind,
   liveTestIdFromTxnid,
@@ -36,8 +38,9 @@ import {
 
 /*
  * Pays a failed order again without rebuilding it from the cart. The order keeps its id and items;
- * prices, coupons and Tcoins are checked again as a fresh checkout would, and PayU gets a new txnid.
- * The PayU callback, verify-and-complete and verify-pending then settle it like any pending order.
+ * prices, coupons and Tcoins are checked again as a fresh checkout would, and the gateway set in
+ * admin Settings (helpers/checkoutGateway) gets a new txnid. The PayU callback and verify endpoints,
+ * or Cashfree's return, webhook and sweep, then settle it like any pending order.
  */
 
 class RetryRefusal extends Error {
@@ -372,28 +375,13 @@ export async function handle(request: Request) {
     if (!kind) throw new RetryRefusal("This order cannot be paid again from here.", 409);
     const previousTxnid = order.paymentTransactionId!;
 
-    // The last attempt must be settled at PayU, or the student could pay twice.
-    const previous = await verifyPayUPayment(previousTxnid);
-    if (previous.success && previous.status === "success") {
-      await db
-        .updateTable("orders")
-        .set(previous.failure ?? { paymentGatewayStatus: "success" })
-        .where("id", "=", order.id)
-        .where("status", "=", "failed")
-        .execute();
-      console.error(`[RetryPayment] PayU reports txnid ${previousTxnid} of failed order ${order.id} as paid. Needs reconciliation.`);
-      throw new RetryRefusal(
-        "PayU has reported a payment for this order, so it was not charged again. We will confirm it shortly; contact support if it is not.",
-        409
-      );
+    if (order.paymentMethod === "cashfree") {
+      await assertCashfreeAttemptClosed(order.id, previousTxnid);
+    } else {
+      await assertPayUAttemptClosed(order.id, previousTxnid);
     }
-    if (previous.success && previous.status !== "failure") {
-      throw new RetryRefusal("Your last payment attempt for this order is still being processed by the bank. Please check again in a few minutes.", 409);
-    }
-    if (!previous.success && previous.status !== "not_found") {
-      console.error(`[RetryPayment] Could not verify txnid ${previousTxnid} for order ${order.id}: ${previous.error}`);
-      throw new RetryRefusal("We could not check your last payment attempt with PayU. Please try again in a minute.", 503);
-    }
+
+    const gateway = await checkoutGatewayFor(request);
 
     const started = await db.transaction().execute(async (trx) => {
       // The row lock and the txnid check let only one retry start per failed attempt.
@@ -424,7 +412,7 @@ export async function handle(request: Request) {
           ...priced.orderColumns,
           totalAmount: total.toFixed(2),
           status: "pending",
-          paymentTransactionId: txnid,
+          ...pendingOrderGatewayColumns(gateway, txnid),
           paymentErrorCode: null,
           paymentErrorMessage: null,
           paymentBankMessage: null,
@@ -440,6 +428,27 @@ export async function handle(request: Request) {
 
       return { txnid, amount: total.toFixed(2), productInfo: priced.productInfo };
     });
+
+    await recordFunnelEvent({
+      event: "checkout_started",
+      request,
+      userId: user.id,
+      orderId: order.id,
+      amount: started.amount,
+      props: { path: "order_retry", kind, gateway },
+    });
+    console.log(`[RetryPayment] Order ${order.id} (${kind}) retried on ${gateway}: ${previousTxnid} -> ${started.txnid}, amount ${started.amount}`);
+
+    if (gateway === "cashfree") {
+      const cashfree = await openCheckoutCashfreeSession({
+        orderId: order.id,
+        cashfreeOrderId: started.txnid,
+        amount: Number(started.amount),
+        user,
+        note: started.productInfo || "Testkart order",
+      });
+      return json({ kind: "cashfree", orderId: order.id, cashfree } satisfies OutputType);
+    }
 
     const email = user.email ?? `${user.mobileNumber}@mail.testkart.in`;
     const firstname = sanitizePayuText(user.displayName || "Student");
@@ -459,16 +468,6 @@ export async function handle(request: Request) {
       payuUrl: PAYU_MODE !== "production" ? "https://test.payu.in/_payment" : "https://secure.payu.in/_payment",
     };
 
-    await recordFunnelEvent({
-      event: "checkout_started",
-      request,
-      userId: user.id,
-      orderId: order.id,
-      amount: started.amount,
-      props: { path: "order_retry", kind },
-    });
-    console.log(`[RetryPayment] Order ${order.id} (${kind}) retried: ${previousTxnid} -> ${started.txnid}, amount ${started.amount}`);
-
     return json({ kind: "redirect", orderId: order.id, payu } satisfies OutputType);
   } catch (error) {
     if (error instanceof AmountChanged) {
@@ -485,5 +484,54 @@ export async function handle(request: Request) {
     }
     console.error("[RetryPayment] Failed to retry payment:", error);
     return json({ error: error instanceof Error ? error.message : "Could not restart the payment. Please try again." }, 500);
+  }
+}
+
+/** The last PayU attempt must be settled at PayU, or the student could pay twice. */
+async function assertPayUAttemptClosed(orderId: number, previousTxnid: string): Promise<void> {
+  const previous = await verifyPayUPayment(previousTxnid);
+  if (previous.success && previous.status === "success") {
+    await db
+      .updateTable("orders")
+      .set(previous.failure ?? { paymentGatewayStatus: "success" })
+      .where("id", "=", orderId)
+      .where("status", "=", "failed")
+      .execute();
+    console.error(`[RetryPayment] PayU reports txnid ${previousTxnid} of failed order ${orderId} as paid. Needs reconciliation.`);
+    throw new RetryRefusal(
+      "PayU has reported a payment for this order, so it was not charged again. We will confirm it shortly; contact support if it is not.",
+      409
+    );
+  }
+  if (previous.success && previous.status !== "failure") {
+    throw new RetryRefusal("Your last payment attempt for this order is still being processed by the bank. Please check again in a few minutes.", 409);
+  }
+  if (!previous.success && previous.status !== "not_found") {
+    console.error(`[RetryPayment] Could not verify txnid ${previousTxnid} for order ${orderId}: ${previous.error}`);
+    throw new RetryRefusal("We could not check your last payment attempt with PayU. Please try again in a minute.", 503);
+  }
+}
+
+/**
+ * The last Cashfree attempt must be closed at Cashfree, or the student could pay twice: a paid one
+ * is refused (the sweep settles it), a still-open one is stopped first.
+ */
+async function assertCashfreeAttemptClosed(orderId: number, previousTxnid: string): Promise<void> {
+  let cashfreeOrder;
+  try {
+    cashfreeOrder = await fetchCashfreeOrder(previousTxnid);
+  } catch (error) {
+    console.error(`[RetryPayment] Could not read Cashfree order ${previousTxnid} for order ${orderId}:`, error);
+    throw new RetryRefusal("We could not check your last payment attempt with Cashfree. Please try again in a minute.", 503);
+  }
+  if (cashfreeOrder.order_status === "PAID") {
+    console.error(`[RetryPayment] Cashfree reports ${previousTxnid} of failed order ${orderId} as paid. Needs reconciliation.`);
+    throw new RetryRefusal(
+      "Cashfree has reported a payment for this order, so it was not charged again. We will confirm it shortly; contact support if it is not.",
+      409
+    );
+  }
+  if (cashfreeOrder.order_status === "ACTIVE" && !(await terminateCashfreeOrder(previousTxnid))) {
+    throw new RetryRefusal("Your last payment attempt for this order is still being processed by the bank. Please check again in a few minutes.", 409);
   }
 }

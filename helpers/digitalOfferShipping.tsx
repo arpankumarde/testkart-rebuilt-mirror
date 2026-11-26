@@ -13,3 +13,17 @@ export const DIGITAL_OFFER_SHIPPING_DETAILS = {
     transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" },
   },
 } as const;
+
+/**
+ * Return policy block for the schema.org Offer on digital items. Mirrors
+ * /refund: refunds are limited to the listed cases and must be requested within
+ * 30 days, so it is declared as a finite 30 day window pointing at the policy.
+ */
+export const DIGITAL_OFFER_RETURN_POLICY = {
+  "@type": "MerchantReturnPolicy",
+  applicableCountry: "IN",
+  returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+  merchantReturnDays: 30,
+  merchantReturnLink: "https://testkart.in/refund",
+  returnFees: "https://schema.org/FreeReturn",
+} as const;

@@ -25,7 +25,7 @@ import { useRelatedTestsQuery } from "../helpers/useTestsQuery";
 import { TestCard } from "../components/TestCard";
 import { NotFoundState } from "../components/NotFoundState";
 import { isNotFoundError } from "../helpers/isNotFoundError";
-import { DIGITAL_OFFER_SHIPPING_DETAILS } from "../helpers/digitalOfferShipping";
+import { DIGITAL_OFFER_RETURN_POLICY, DIGITAL_OFFER_SHIPPING_DETAILS } from "../helpers/digitalOfferShipping";
 import styles from "./mock-test.$testSlug.module.css";
 
 type SectionTone = "peach" | "mint" | "lavender" | "sky" | "butter";
@@ -126,7 +126,7 @@ const TestDetailsPage: React.FC = () => {
       "description": testPackage.description || `Comprehensive mock test series for ${testPackage.examName || 'exam preparation'}`,
       "image": testPackage.thumbnailUrl || Placeholder.TEST,
       "brand": {
-        "@type": "Organization",
+        "@type": "Brand",
         "name": "Testkart"
       },
       "offers": {
@@ -135,7 +135,8 @@ const TestDetailsPage: React.FC = () => {
         "priceCurrency": "INR",
         "availability": "https://schema.org/InStock",
         "url": canonicalUrl,
-        "shippingDetails": DIGITAL_OFFER_SHIPPING_DETAILS
+        "shippingDetails": DIGITAL_OFFER_SHIPPING_DETAILS,
+        "hasMerchantReturnPolicy": DIGITAL_OFFER_RETURN_POLICY
       },
       "sku": `TEST-${testPackage.id}`,
       "identifier": testPackage.id.toString()

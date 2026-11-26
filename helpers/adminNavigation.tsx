@@ -135,7 +135,7 @@ const groups: AdminNavGroup[] = [
     label: "Finance",
     items: [
       { href: "/admin/finance", label: "Finance overview", icon: PieChart, modules: ["finance"], keywords: "revenue fees payouts" },
-      { href: "/admin/transactions", label: "Transactions", icon: Receipt, modules: ["transactions"], countKeys: ["staleOrders"], keywords: "orders payments payu invoices" },
+      { href: "/admin/transactions", label: "Transactions", icon: Receipt, modules: ["transactions"], countKeys: ["staleOrders"], keywords: "orders payments payu cashfree invoices reconciliation refunds disputes" },
       { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard, modules: ["subscriptions"], countKeys: ["subscriptionsExpiring7d"], keywords: "plans trials mandates" },
       { href: "/admin/teachers/earnings", label: "Teacher earnings", icon: Wallet, modules: ["teacher_earnings"], keywords: "wallet balance" },
       { href: "/admin/teachers/withdrawals", label: "Withdrawal requests", icon: ArrowDownToLine, modules: ["teacher_withdrawals"], countKeys: ["teacherWithdrawals"], keywords: "payout teacher" },

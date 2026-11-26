@@ -4,16 +4,19 @@ import { AUTO_COMPLETE_AFTER_MINUTES } from "./liveLessonConfig";
 import { recordSessionEvent } from "./liveSessionLifecycle";
 import { SWEEP_TEACHER_ABSENT_REASON } from "./adminLiveLessonsSql";
 import { sendClassReminder } from "./liveCourseNotices";
-import { cashfreeGatewayEnv, fetchCashfreeRefund, terminateCashfreeOrder } from "./cashfree";
+import { cashfreeGatewayEnv, terminateCashfreeOrder } from "./cashfree";
 import { settleCashfreeOrder } from "./cashfreeOrders";
 import { runShortfallSweep } from "./liveCourseShortfall";
+import { refreshOpenRefunds } from "./paymentRefunds";
+import { runScheduledCashfreeRecon } from "./cashfreeRecon";
 
 /*
  * Live course upkeep, run from the live teaching sweep every 15 minutes: class reminders 24 hours
  * and 1 hour ahead, closing classes once they end (held when the teacher joined the classroom,
  * missed when not), closing courses whose last class is over, refunding students for min classes
- * a course can no longer hold, refreshing open refund statuses, and settling or expiring every
- * pending one-time Cashfree order (1:1, pay-now and live courses).
+ * a course can no longer hold, refreshing every open Cashfree refund, settling or expiring every
+ * pending one-time Cashfree order (1:1, pay-now and live courses), and the Cashfree
+ * reconciliation sync every 6 hours.
  */
 
 const MIN_MS = 60000;
@@ -114,37 +117,6 @@ async function closeFinishedClasses() {
   }
 }
 
-/** Refunds start as PENDING at Cashfree; re-read the ones still open until they settle. */
-async function syncRefundStatuses() {
-  const open = await db
-    .selectFrom("liveCourseEnrollments")
-    .innerJoin("orders", "orders.id", "liveCourseEnrollments.orderId")
-    .select(["liveCourseEnrollments.id", "liveCourseEnrollments.refundId", "orders.paymentTransactionId"])
-    .where("liveCourseEnrollments.status", "=", "refunded")
-    .where("liveCourseEnrollments.refundId", "is not", null)
-    .where((eb) =>
-      eb.or([eb("liveCourseEnrollments.refundStatus", "is", null), eb("liveCourseEnrollments.refundStatus", "not in", ["SUCCESS", "CANCELLED"])])
-    )
-    .where("liveCourseEnrollments.refundedAt", ">", new Date(Date.now() - 30 * 24 * HOUR_MS))
-    .limit(50)
-    .execute();
-  for (const e of open) {
-    if (!e.paymentTransactionId || !e.refundId) continue;
-    try {
-      const refund = await fetchCashfreeRefund(e.paymentTransactionId, e.refundId);
-      if (refund.refund_status) {
-        await db
-          .updateTable("liveCourseEnrollments")
-          .set({ refundStatus: refund.refund_status, updatedAt: new Date() })
-          .where("id", "=", e.id)
-          .execute();
-      }
-    } catch (error) {
-      console.warn(`[liveCourseSweep] refund status for enrolment ${e.id}:`, error);
-    }
-  }
-}
-
 const SETTLE_PENDING_AFTER_MS = 30 * MIN_MS;
 const EXPIRE_PENDING_AFTER_MS = 24 * HOUR_MS;
 const EXPIRED_MESSAGE = "The payment was not completed within 24 hours.";
@@ -210,6 +182,7 @@ export async function runLiveCourseSweep(part: (name: string, work: () => Promis
   await part("course classes", closeFinishedClasses);
   await part("courses", closeFinishedCourses);
   await part("course shortfall refunds", runShortfallSweep);
-  await part("course refunds", syncRefundStatuses);
+  await part("Cashfree refunds", refreshOpenRefunds);
   await part("pending Cashfree orders", settlePendingCashfreeOrders);
+  await part("Cashfree reconciliation", runScheduledCashfreeRecon);
 }

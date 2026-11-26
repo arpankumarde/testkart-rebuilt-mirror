@@ -1,3 +1,4 @@
+import { sql } from "kysely";
 import { db } from "./db";
 import type { OrderStatus } from "./schema";
 import { ensureOrderCompletionSideEffects } from "./ensureOrderCompletionSideEffects";
@@ -23,6 +24,58 @@ const FAILED_PAYMENT_STATUSES = ["FAILED", "USER_DROPPED", "CANCELLED", "VOID"];
 const LATE_PAYMENT_REFUNDED = "This payment came in after the order was closed, so it is being refunded in full.";
 const UNFULFILLED_PAYMENT_REFUNDED =
   "This payment could not be used (you already have this course, or it closed), so it is being refunded in full.";
+
+/**
+ * Runs once, when this call is the one that completed the order: what PayU's verify does for
+ * catalogue orders and ensureOrderCompletionSideEffects does not (it is not idempotent). Takes
+ * the bought items out of the cart and bumps the test and study note sales counters. Live class
+ * orders carry no catalogue items, so nothing happens for them.
+ */
+async function applyFirstCompletion(orderId: number): Promise<void> {
+  try {
+    await db.transaction().execute(async (trx) => {
+      const order = await trx.selectFrom("orders").select("userId").where("id", "=", orderId).executeTakeFirst();
+      const items = await trx
+        .selectFrom("orderItems")
+        .select(["mockTestId", "courseId", "digitalProductId"])
+        .where("orderId", "=", orderId)
+        .execute();
+      if (!order || items.length === 0) return;
+      const mockTestIds = items.map((i) => i.mockTestId).filter((v): v is number => v !== null);
+      const courseIds = items.map((i) => i.courseId).filter((v): v is number => v !== null);
+      const productIds = items.map((i) => i.digitalProductId).filter((v): v is number => v !== null);
+      if (mockTestIds.length + courseIds.length + productIds.length === 0) return;
+
+      await trx
+        .deleteFrom("cartItems")
+        .where("userId", "=", order.userId)
+        .where((eb) =>
+          eb.or([
+            ...(mockTestIds.length ? [eb("mockTestId", "in", mockTestIds)] : []),
+            ...(courseIds.length ? [eb("courseId", "in", courseIds)] : []),
+            ...(productIds.length ? [eb("digitalProductId", "in", productIds)] : []),
+          ])
+        )
+        .execute();
+      if (mockTestIds.length) {
+        await trx
+          .updateTable("mockTests")
+          .set({ studentsEnrolled: sql`students_enrolled + 1` })
+          .where("id", "in", mockTestIds)
+          .execute();
+      }
+      if (productIds.length) {
+        await trx
+          .updateTable("digitalProducts")
+          .set({ totalPurchases: sql`COALESCE(total_purchases, 0) + 1` })
+          .where("id", "in", productIds)
+          .execute();
+      }
+    });
+  } catch (error) {
+    console.error(`[Cashfree] first-completion counters for order ${orderId} failed:`, error);
+  }
+}
 
 const describeFailure = (payment: CashfreePayment): string =>
   payment.error_details?.error_description ||
@@ -92,11 +145,12 @@ export async function settleCashfreeOrder(orderId: number): Promise<CashfreeSett
       };
     }
 
-    await db
+    const completed = await db
       .updateTable("orders")
       .set({
         status: "completed",
         paymentMode: cashfreeModeCode(successfulPayment.payment_group),
+        gatewayPaymentId: String(successfulPayment.cf_payment_id),
         paymentGatewayStatus: "SUCCESS",
         paymentErrorCode: null,
         paymentErrorMessage: null,
@@ -105,8 +159,10 @@ export async function settleCashfreeOrder(orderId: number): Promise<CashfreeSett
       })
       .where("id", "=", order.id)
       .where("status", "=", "pending")
-      .execute();
+      .returning("id")
+      .executeTakeFirst();
 
+    if (completed) await applyFirstCompletion(order.id);
     await ensureOrderCompletionSideEffects(order.id);
     const after = await db.selectFrom("orders").select("status").where("id", "=", order.id).executeTakeFirst();
     if (after?.status === "refunded") {

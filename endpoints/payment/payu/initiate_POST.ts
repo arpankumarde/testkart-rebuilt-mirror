@@ -26,6 +26,7 @@ import {
 } from "../../../helpers/cartCouponStackServer";
 import { recordSpinRedemption } from "../../../helpers/spinWinServer";
 import { assertCartNotExpired, ContentExpiryError } from "../../../helpers/contentExpiryServer";
+import { checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../../helpers/checkoutGateway";
 
 export async function handle(request: Request) {
   try {
@@ -52,8 +53,11 @@ export async function handle(request: Request) {
       throw new Error("Payment gateway is not configured.");
     }
 
+    // Cashfree only for app builds that support it (helpers/checkoutGateway).
+    const gateway = await checkoutGatewayFor(request);
+
     let createdOrderId: number | null = null;
-    const orderId = await db.transaction().execute(async (trx) => {
+    const orderId = await db.transaction().execute(async (trx): Promise<OutputType> => {
       // Cancel any existing pending orders for this user before creating a new one.
       // This prevents accumulation of multiple pending orders when users retry payments.
       // Each payment attempt gets a fresh transaction ID, so old pending orders are no longer valid.
@@ -144,6 +148,7 @@ export async function handle(request: Request) {
         .substring(0, 100);
 
       const txnid = `testkart-${nanoid(12)}`;
+      const gatewayColumns = pendingOrderGatewayColumns(gateway, txnid);
 
       const newOrder = await trx
         .insertInto("orders")
@@ -154,8 +159,7 @@ export async function handle(request: Request) {
           totalAmount: finalAmount.toFixed(2),
           ...coupons,
           status: "pending",
-          paymentMethod: "payu",
-          paymentTransactionId: txnid,
+          ...gatewayColumns,
           tcoinsRedeemed: tcoins.tcoinsRedeemed,
           tcoinsCashback: tcoins.tcoinsCashback,
           tcoinsCashbackExpiresAt: tcoins.tcoinsCashbackExpiresAt,
@@ -220,10 +224,19 @@ export async function handle(request: Request) {
       await recordCouponUsages(trx, stack, user.id, newOrder.id);
 
       if (spinApplied) {
-        await recordSpinRedemption(trx, spinApplied, { id: newOrder.id, userId: user.id, finalAmount, paymentMethod: "payu" });
+        await recordSpinRedemption(trx, spinApplied, { id: newOrder.id, userId: user.id, finalAmount, paymentMethod: gatewayColumns.paymentMethod });
       }
 
       const amount = finalAmount.toFixed(2);
+      if (gateway === "cashfree") {
+        // The session is opened after commit; paymentSessionId is filled in there.
+        return {
+          gateway: "cashfree" as const,
+          orderId: newOrder.id,
+          amount,
+          cashfree: { orderId: newOrder.id, cashfreeOrderId: txnid, paymentSessionId: "", mode: "production" as const },
+        };
+      }
       // Normalize email once and reuse for both hash and form to avoid mismatch
       const email = user.email ?? `${user.mobileNumber}@mail.testkart.in`;
       // Sanitize firstname and productInfo: remove pipe characters as PayU uses | as delimiter
@@ -262,7 +275,17 @@ export async function handle(request: Request) {
     });
 
     if (createdOrderId !== null) {
-      await recordFunnelEvent({ event: "checkout_started", request, userId: user.id, orderId: createdOrderId, amount: orderId.amount, props: { path: "cart_app" } });
+      await recordFunnelEvent({ event: "checkout_started", request, userId: user.id, orderId: createdOrderId, amount: orderId.amount, props: { path: "cart_app", gateway } });
+    }
+    if (orderId.gateway === "cashfree") {
+      const cashfree = await openCheckoutCashfreeSession({
+        orderId: orderId.orderId,
+        cashfreeOrderId: orderId.cashfree.cashfreeOrderId,
+        amount: Number(orderId.amount),
+        user,
+        note: "Testkart order",
+      });
+      return new Response(superjson.stringify({ ...orderId, cashfree } satisfies OutputType));
     }
     return new Response(superjson.stringify(orderId));
   } catch (error) {

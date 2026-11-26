@@ -26,12 +26,15 @@ import {
   payuAutoPostHtml,
 } from "../../helpers/payLinkServer";
 import { schema } from "./redirect_GET.schema";
+import { checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../helpers/checkoutGateway";
+import { cashfreeFullPageCheckout, htmlResponse } from "../../helpers/cashfreeRedirectPage";
 
 const html = (body: string, status = 200) => new Response(body, { status, headers: { "Content-Type": "text/html; charset=utf-8" } });
 
 /**
- * Public: starts a PayU payment for a payment link. The order belongs to the
- * student; udf2 marks it so the PayU callback does not sign the payer in.
+ * Public: starts a payment for a payment link, on Cashfree or PayU (helpers/checkoutGateway). The
+ * order belongs to the student. On PayU, udf2 marks it so the callback does not sign the payer in;
+ * Cashfree's return (payment/cashfree/return) never signs anyone in and sends the payer to /pay-status.
  */
 export async function handle(request: Request): Promise<Response> {
   const baseUrl = "https://testkart.in";
@@ -66,6 +69,8 @@ export async function handle(request: Request): Promise<Response> {
     }
 
     const items = parsePayLinkItems(payRequest.items);
+    // Cashfree or PayU, as set in admin Settings (helpers/checkoutGateway).
+    const gateway = await checkoutGatewayFor(request);
     const result = await db.transaction().execute(async (trx) => {
       await trx
         .updateTable("orders")
@@ -102,8 +107,7 @@ export async function handle(request: Request): Promise<Response> {
           totalAmount: finalAmount.toFixed(2),
           ...orderCouponColumns(stack),
           status: "pending",
-          paymentMethod: "payu",
-          paymentTransactionId: txnid,
+          ...pendingOrderGatewayColumns(gateway, txnid),
         })
         .returning("id")
         .executeTakeFirstOrThrow();
@@ -134,6 +138,8 @@ export async function handle(request: Request): Promise<Response> {
       return {
         orderId: order.id,
         amount,
+        txnid,
+        productinfo,
         fields: {
           key: PAYU_MERCHANT_KEY,
           txnid,
@@ -158,8 +164,19 @@ export async function handle(request: Request): Promise<Response> {
       amount: result.amount,
       entityType: "pay_request",
       entityId: payRequest.id,
-      props: { path: "pay_link" },
+      props: { path: "pay_link", gateway },
     });
+
+    if (gateway === "cashfree") {
+      const session = await openCheckoutCashfreeSession({
+        orderId: result.orderId,
+        cashfreeOrderId: result.txnid,
+        amount: Number(result.amount),
+        user: student,
+        note: result.productinfo || "Testkart order",
+      });
+      return htmlResponse(cashfreeFullPageCheckout({ sessionId: session.paymentSessionId, mode: session.mode }));
+    }
 
     const payuUrl = PAYU_MODE !== "production" ? "https://test.payu.in/_payment" : "https://secure.payu.in/_payment";
     return html(payuAutoPostHtml(payuUrl, result.fields));
