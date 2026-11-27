@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { startServerCheckout } from '../helpers/cashfreeCheckout';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet';
@@ -410,8 +411,9 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
     } else {
       void ensurePurchaseDetails().then((ok) => {
         if (!ok) return;
-        toast.loading('Redirecting to payment gateway...');
-        window.location.href = getBundleRedirectUrl(bundle.id, promoCodeId, tcoinsUsed > 0);
+        startServerCheckout(getBundleRedirectUrl(bundle.id, promoCodeId, tcoinsUsed > 0)).catch((err) => {
+          toast.error(err instanceof Error ? err.message : 'The payment was not completed.');
+        });
       });
     }
   };

@@ -6,6 +6,7 @@ import { Button } from "../components/Button";
 import { Skeleton } from "../components/Skeleton";
 import { usePayLinkInfo } from "../helpers/usePayLink";
 import { formatOfferInr } from "../helpers/courseCouponOffer";
+import { startServerCheckout } from "../helpers/cashfreeCheckout";
 import { payLinkRedirectPath } from "../endpoints/pay-link/redirect_GET.schema";
 import styles from "./pay.$token.module.css";
 
@@ -108,16 +109,16 @@ const PayLinkPage: React.FC = () => {
           onClick={() => {
             if (!token) return;
             setStarting(true);
-            window.location.href = payLinkRedirectPath(token);
+            startServerCheckout(payLinkRedirectPath(token)).catch(() => setStarting(false));
           }}
         >
-          {starting ? "Opening PayU..." : `Pay ${formatOfferInr(data.amount)}`}
+          {starting ? "Opening payment..." : `Pay ${formatOfferInr(data.amount)}`}
         </Button>
 
         <div className={styles.safety}>
           <ShieldCheck size={18} aria-hidden="true" className={styles.safetyIcon} />
           <p>
-            Pay only if {data.studentName} asked you to. The payment goes through PayU on testkart.in. Testkart never asks for money on any other website, and paying here does not sign you in to their account. Valid till {formatDateTime(data.expiresAt)}.
+            Pay only if {data.studentName} asked you to. The payment is taken securely on testkart.in. Testkart never asks for money on any other website, and paying here does not sign you in to their account. Valid till {formatDateTime(data.expiresAt)}.
           </p>
         </div>
       </div>

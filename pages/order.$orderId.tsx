@@ -7,7 +7,7 @@ import { getOrdersDetails, type ItemType, type OrderItem } from "../endpoints/or
 import { postPaymentPayuVerifyAndComplete } from "../endpoints/payment/payu/verify-and-complete_POST.schema";
 import { postCartAdd } from "../endpoints/cart/add_POST.schema";
 import { postOrdersRetryPayment } from "../endpoints/orders/retry-payment_POST.schema";
-import { startCashfreeRedirect } from "../helpers/cashfreeCheckout";
+import { startCashfreeOrderPopup } from "../helpers/cashfreeCheckout";
 import { postPaymentPayuRedirect } from "../endpoints/payment/payu/redirect_POST.schema";
 import { CART_QUERY_KEY } from "../helpers/useCartQuery";
 import { gatePurchase, usePurchaseDetailsGate } from "../helpers/usePurchaseDetailsGate";
@@ -112,8 +112,12 @@ const OrderConfirmationPage: React.FC = () => {
         return;
       }
       setRedirectingToPayu(true);
-      if (result.kind === "cashfree") startCashfreeRedirect(result.cashfree);
-      else postPaymentPayuRedirect(result.payu);
+      if (result.kind === "cashfree") {
+        startCashfreeOrderPopup(result.cashfree).catch((err) => {
+          setRedirectingToPayu(false);
+          toast.error(err instanceof Error ? err.message : "The payment was not completed.");
+        });
+      } else postPaymentPayuRedirect(result.payu);
     },
     onError: (err) => {
       setPriceChange(null);

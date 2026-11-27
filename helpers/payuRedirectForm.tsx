@@ -42,7 +42,7 @@ export function buildPayuRedirectHtml(
         <p>Please wait while we securely redirect you to the payment gateway. Do not refresh or close this page.</p>
         <div class="loader"></div>
       </div>
-      <form action="${escapeHtmlAttribute(payuUrl)}" method="POST" name="payuForm" id="payuForm">
+      <form action="${escapeHtmlAttribute(payuUrl)}" method="POST" target="_top" name="payuForm" id="payuForm">
         ${formInputs}
         <noscript>
           <p>JavaScript is disabled. Please click the button below to continue.</p>

@@ -1,13 +1,13 @@
 import { z } from "zod";
 import superjson from "superjson";
-import type { CheckoutGateway } from "../../../helpers/checkoutGateway";
+import type { CheckoutGateway, CheckoutPlatform } from "../../../helpers/checkoutGateway";
 
 export const schema = z.object({});
 
 export type InputType = z.infer<typeof schema>;
 
 export type OutputType = {
-  gateway: CheckoutGateway;
+  gateways: Record<CheckoutPlatform, CheckoutGateway>;
   cashfreeMode: "sandbox" | "production" | "not_configured";
   payuConfigured: boolean;
 };

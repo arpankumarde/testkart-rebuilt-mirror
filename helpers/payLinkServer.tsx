@@ -203,7 +203,7 @@ export function payuAutoPostHtml(payuUrl: string, fields: Record<string, string>
 </head>
 <body>
   <p>Opening PayU, our secure payment page. Please do not refresh or press back.</p>
-  <form id="payuForm" method="POST" action="${escapeHtml(payuUrl)}">
+  <form id="payuForm" method="POST" target="_top" action="${escapeHtml(payuUrl)}">
     ${inputs}
   </form>
   <script>document.getElementById("payuForm").submit();</script>

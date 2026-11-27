@@ -26,7 +26,7 @@ import {
   payuAutoPostHtml,
 } from "../../helpers/payLinkServer";
 import { schema } from "./redirect_GET.schema";
-import { checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../helpers/checkoutGateway";
+import { CASHFREE_RETURN_PATH, checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../helpers/checkoutGateway";
 import { cashfreeFullPageCheckout, htmlResponse } from "../../helpers/cashfreeRedirectPage";
 
 const html = (body: string, status = 200) => new Response(body, { status, headers: { "Content-Type": "text/html; charset=utf-8" } });
@@ -175,7 +175,9 @@ export async function handle(request: Request): Promise<Response> {
         user: student,
         note: result.productinfo || "Testkart order",
       });
-      return htmlResponse(cashfreeFullPageCheckout({ sessionId: session.paymentSessionId, mode: session.mode }));
+      return htmlResponse(
+        cashfreeFullPageCheckout({ sessionId: session.paymentSessionId, mode: session.mode, returnUrl: `${CASHFREE_RETURN_PATH}?order_id=${result.orderId}` })
+      );
     }
 
     const payuUrl = PAYU_MODE !== "production" ? "https://test.payu.in/_payment" : "https://secure.payu.in/_payment";

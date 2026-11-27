@@ -1,6 +1,6 @@
 import superjson from "superjson";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
-import { getConfiguredCheckoutGateway } from "../../../helpers/checkoutGateway";
+import { getConfiguredCheckoutGateways } from "../../../helpers/checkoutGateway";
 import { getCashfreeConfig } from "../../../helpers/cashfree";
 import type { OutputType } from "./payment-gateway_GET.schema";
 
@@ -14,7 +14,7 @@ export async function handle(request: Request) {
       cashfreeMode = "not_configured";
     }
     const output: OutputType = {
-      gateway: await getConfiguredCheckoutGateway(),
+      gateways: await getConfiguredCheckoutGateways(),
       cashfreeMode,
       payuConfigured: !!process.env.PAYU_MERCHANT_KEY && !!process.env.PAYU_MERCHANT_SALT,
     };

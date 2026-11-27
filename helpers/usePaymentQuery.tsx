@@ -2,13 +2,14 @@ import { useMutation } from "@tanstack/react-query";
 import { getPaymentPayuRedirectUrl } from "../endpoints/payment/payu/redirect_GET.schema";
 import { toast } from "sonner";
 import { PurchaseDetailsRequiredError, usePurchaseDetailsGate } from "./usePurchaseDetailsGate";
+import { startServerCheckout } from "./cashfreeCheckout";
 
 const PAYMENT_QUERY_KEY = ["payment", "initiate"] as const;
 
 /**
- * A React Query mutation hook to initiate a payment with PayU.
- * It navigates the user directly to the redirect endpoint which handles
- * the payment initiation and form submission server-side.
+ * Starts cart checkout. The endpoint creates the order on the gateway admin Settings names:
+ * Cashfree opens as a popup over the cart, PayU takes the whole tab (helpers/cashfreeCheckout).
+ * Resolves once the tab is moving on; rejects when the popup is closed or fails.
  *
  * @param promoCodeId - The coupon the student chose, added on top of the teacher offers
  * @param useTcoins - Pay part of the order with Tcoins
@@ -20,12 +21,11 @@ export const useInitiatePaymentMutation = () => {
     mutationKey: PAYMENT_QUERY_KEY,
     mutationFn: async ({ promoCodeId, useTcoins, autoPromoCodeIds }) => {
       if (!(await ensurePurchaseDetails())) throw new PurchaseDetailsRequiredError();
-      // The endpoint starts the payment server-side and redirects to PayU.
-      toast.loading("Redirecting to payment gateway...");
-      window.location.href = getPaymentPayuRedirectUrl(promoCodeId, useTcoins, autoPromoCodeIds);
-
-      // Never resolves: the page is navigating away, so no onSuccess/onError should fire.
-      return new Promise<void>(() => {});
+      await startServerCheckout(getPaymentPayuRedirectUrl(promoCodeId, useTcoins, autoPromoCodeIds));
+    },
+    onError: (error) => {
+      if (error instanceof PurchaseDetailsRequiredError) return;
+      toast.error(error.message || "The payment was not completed.");
     },
   });
 };

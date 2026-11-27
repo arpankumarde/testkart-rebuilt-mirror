@@ -16,7 +16,7 @@ import { getOrderAttribution } from "../../../helpers/getOrderAttribution";
 import { recordFunnelEvent } from "../../../helpers/recordFunnelEvent";
 import { recordOrderOutcome } from "../../../helpers/recordOrderOutcome";
 import { expiredPurchaseError } from "../../../helpers/contentExpiryServer";
-import { checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../../helpers/checkoutGateway";
+import { CASHFREE_RETURN_PATH, checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../../helpers/checkoutGateway";
 import { cashfreeFullPageCheckout, htmlResponse } from "../../../helpers/cashfreeRedirectPage";
 
 const generateErrorHtml = (errorMessage: string, backUrl: string) => `
@@ -103,7 +103,7 @@ const generateRedirectHtml = (formData: { [key: string]: string }) => {
         <p>Redirecting to our secure payment gateway...</p>
         <p>Please do not refresh or press back.</p>
     </div>
-    <form id="payuForm" method="POST" action="${escapeHtmlAttr(payuUrl)}">
+    <form id="payuForm" method="POST" target="_top" action="${escapeHtmlAttr(payuUrl)}">
         ${hiddenInputs}
     </form>
     <script>
@@ -343,7 +343,9 @@ export async function handle(request: Request) {
         user,
         note: result.cashfree.note || "Testkart bundle",
       });
-      return htmlResponse(cashfreeFullPageCheckout({ sessionId: session.paymentSessionId, mode: session.mode }));
+      return htmlResponse(
+        cashfreeFullPageCheckout({ sessionId: session.paymentSessionId, mode: session.mode, returnUrl: `${CASHFREE_RETURN_PATH}?order_id=${result.orderId}` })
+      );
     }
     const html = generateRedirectHtml(result.formData);
     return new Response(html, { headers: { "Content-Type": "text/html" } });

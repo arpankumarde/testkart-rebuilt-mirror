@@ -27,7 +27,7 @@ export type PayuFormFields = {
 export type OutputType =
   // Post these fields to PayU (postPaymentPayuRedirect). The order is pending under a new txnid.
   | { kind: "redirect"; orderId: number; payu: PayuFormFields }
-  // Open Cashfree (startCashfreeRedirect). Only for clients that support Cashfree (helpers/checkoutGateway).
+  // Open Cashfree (startCashfreeOrderPopup). Only for clients that support Cashfree (helpers/checkoutGateway).
   | { kind: "cashfree"; orderId: number; cashfree: CashfreeCheckoutSession }
   // Nothing was changed: the order now costs a different amount. Retry with confirmedAmount to pay it.
   | { kind: "amountChanged"; orderId: number; previousAmount: number; newAmount: number; notes: string[] };

@@ -30,7 +30,7 @@ export type OutputType = {
   isFree: boolean;
   /** PayU's form fields; post them with postPaymentPayuRedirect. */
   paymentData?: PayUForm;
-  /** Set instead of paymentData when Cashfree takes payments and the client supports it (startCashfreeRedirect). */
+  /** Set instead of paymentData when Cashfree takes payments and the client supports it (startCashfreeOrderPopup). */
   cashfree?: CashfreeCheckoutSession;
 };
 

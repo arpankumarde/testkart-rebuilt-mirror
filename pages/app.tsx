@@ -83,7 +83,7 @@ const structuredData = {
       url: PAGE_URL,
       installUrl: PLAY_STORE_URL,
       downloadUrl: PLAY_STORE_URL,
-      screenshot: ALL_SCREENS.map((screen) => `${SITE}${screen.src}`),
+      screenshot: ALL_SCREENS.map((screen) => screen.src),
       offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
       publisher: {
         "@type": "Organization",

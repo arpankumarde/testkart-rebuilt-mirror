@@ -5,11 +5,12 @@ import type { CashfreeMode } from "./cashfreeCheckout";
  * no Content Security Policy, because the SDK opens checkout by posting a form to cashfree.com and
  * app pages may only post to our own origin.
  * kind "order" inside a frame (helpers/cashfreeCheckout popup): Cashfree's modal, reported back to
- * the parent page with postMessage. kind "order" as a whole page, and kind "subscription": the
- * tab goes to Cashfree and comes back to the order's return URL.
+ * the parent page with postMessage, with returnUrl when the server knows where the order settles.
+ * kind "order" as a whole page (app WebViews), and kind "subscription": the tab goes to Cashfree
+ * and comes back to the order's return URL.
  */
 
-export type CashfreePageInput = { kind: "order" | "subscription"; sessionId: string; mode: CashfreeMode };
+export type CashfreePageInput = { kind: "order" | "subscription"; sessionId: string; mode: CashfreeMode; returnUrl?: string };
 
 const STYLE = `
   html, body { margin: 0; height: 100%; }
@@ -60,8 +61,12 @@ export function cashfreeCheckoutPage(input: CashfreePageInput): string {
 (function () {
   var cfg = ${config};
   var inPopup = cfg.kind === "order" && window.parent !== window;
+  if (inPopup && document.body.className !== "popup") {
+    document.body.className = "popup";
+    document.getElementById("box").innerHTML = '<div class="loader"></div>';
+  }
   function report(status, message) {
-    window.parent.postMessage({ type: "testkart-cashfree", status: status, message: message || "" }, window.location.origin);
+    window.parent.postMessage({ type: "testkart-cashfree", status: status, message: message || "", returnUrl: cfg.returnUrl || "" }, window.location.origin);
   }
   function fail(message) {
     message = message || "Please go back and try again.";
@@ -87,7 +92,10 @@ export function cashfreeCheckoutPage(input: CashfreePageInput): string {
     : page("full", `<h1>Opening secure payment</h1><p>Please wait and do not close this page.</p><div class="loader"></div>`, script);
 }
 
-/** The same checkout as a whole page, for server-rendered checkouts (cart, bundle, pay link). */
+/**
+ * The checkout for server-rendered checkouts (cart, bundle, pay link): a whole page in app
+ * WebViews, the popup when a web page loads it in its frame (helpers/cashfreeCheckout).
+ */
 export const cashfreeFullPageCheckout = (input: Omit<CashfreePageInput, "kind">): string =>
   cashfreeCheckoutPage({ kind: "order", ...input }).replace('<body class="popup">', '<body class="full">').replace(
     '<div class="box" id="box"><div class="loader"></div></div>',

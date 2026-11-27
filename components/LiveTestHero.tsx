@@ -15,7 +15,7 @@ import { Avatar, AvatarImage, AvatarFallback } from './Avatar';
 import type { OutputType as LiveTestDetails } from '../endpoints/live-tests/details_GET.schema';
 import { useLiveTestEnrollment } from '../helpers/useLiveTestEnrollment';
 import { postLiveTestsPurchase } from '../endpoints/live-tests/purchase_POST.schema';
-import { startCashfreeRedirect } from '../helpers/cashfreeCheckout';
+import { startCashfreeOrderPopup } from '../helpers/cashfreeCheckout';
 import { postPaymentPayuRedirect } from '../endpoints/payment/payu/redirect_POST.schema';
 import { postPaymentPayuVerifyAndComplete } from '../endpoints/payment/payu/verify-and-complete_POST.schema';
 import { toast } from 'sonner';
@@ -180,11 +180,14 @@ export const LiveTestHero: React.FC<LiveTestHeroProps> = ({ liveTest, className 
       toast.loading("Initiating payment...");
       const paymentData = await postLiveTestsPurchase({ liveTestId: liveTest.id });
       toast.dismiss();
-      toast.loading("Redirecting to payment gateway...");
-      // Both go through our own redirect endpoints to avoid CSP form-action restrictions.
-      if (paymentData.gateway === "cashfree") startCashfreeRedirect(paymentData.cashfree);
-      else postPaymentPayuRedirect(paymentData);
-      // Note: The page will redirect, so we don't set loading to false
+      // Both go through our own endpoints to avoid CSP form-action restrictions. Cashfree opens as a
+      // popup and settles through its return route; PayU takes the whole tab.
+      if (paymentData.gateway === "cashfree") {
+        await startCashfreeOrderPopup(paymentData.cashfree);
+      } else {
+        toast.loading("Redirecting to payment gateway...");
+        postPaymentPayuRedirect(paymentData);
+      }
     } catch (error) {
       setIsProcessingPayment(false);
       toast.dismiss();

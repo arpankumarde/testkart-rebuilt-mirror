@@ -2,6 +2,7 @@ import { z } from "zod";
 import superjson from "superjson";
 
 export const schema = z.object({
+  platform: z.enum(["web", "app"]),
   gateway: z.enum(["payu", "cashfree"]),
 });
 

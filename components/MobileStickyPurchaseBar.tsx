@@ -1,4 +1,5 @@
 import React from 'react';
+import { startServerCheckout } from '../helpers/cashfreeCheckout';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../helpers/useAuth';
 import { useAddToCartMutation, useCartItemsQuery, CART_QUERY_KEY } from '../helpers/useCartQuery';
@@ -150,8 +151,9 @@ export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = (
           navigate('/cart');
         } else if (product.type === 'bundle') {
           if (!(await ensurePurchaseDetails())) return;
-          toast.loading('Redirecting to payment gateway...');
-          window.location.href = getBundleRedirectUrl(product.id, product.promoCodeId, product.useTcoins);
+          startServerCheckout(getBundleRedirectUrl(product.id, product.promoCodeId, product.useTcoins)).catch((err) => {
+            toast.error(err instanceof Error ? err.message : 'The payment was not completed.');
+          });
         } else if (product.type === 'liveTest') {
           // direct purchase not going through cart
         }

@@ -1,3 +1,5 @@
+import { R2_PUBLIC_URL } from "./_publicConfigs";
+
 /**
  * Content for the /app landing page.
  *
@@ -15,10 +17,9 @@ export const PLAY_BADGE_IMAGE =
 export const APP_STORE_NAME = "Testkart: Student App";
 
 /**
- * The app's Play Store screenshots, re-encoded as 600 x 1200 WebP (25-50 KB
- * each, down from 0.6-1.7 MB PNGs in R2 at platform/app/screenN.png) and
- * hosted as project assets under descriptive names. 9:18, the same as
- * AppPhoneMockup's screen, so each is shown whole.
+ * The app's Play Store screenshots, served straight from the R2 bucket at
+ * platform/app/screenN.png on the public CDN host. Each is 1080 x 2160 (9:18),
+ * the same ratio as AppPhoneMockup's screen, so each is shown whole.
  */
 export interface AppScreen {
   src: string;
@@ -27,38 +28,25 @@ export interface AppScreen {
   height: number;
 }
 
-const screen = (src: string, alt: string): AppScreen => ({ src, alt, width: 600, height: 1200 });
+const screen = (n: number, alt: string): AppScreen => ({
+  src: `https://${R2_PUBLIC_URL}/platform/app/screen${n}.png`,
+  alt,
+  width: 1080,
+  height: 2160,
+});
 
 const SCREENS = {
-  homeSearch: screen(
-    "/_cdn/static/6fbbcdc7-6d55-4524-bf26-5b835490a072-testkart-app-home-search-screen.webp",
-    "Testkart app home screen with a search bar for exams, mock tests and courses",
-  ),
-  mockTestListing: screen(
-    "/_cdn/static/abbcb587-9834-484f-9c9d-9295a97f87d6-testkart-app-mock-test-listing.webp",
-    "Mock test listing in the Testkart app showing question count, duration, rating and price",
-  ),
-  coursePage: screen(
-    "/_cdn/static/f72a6b27-a46c-405e-996d-c7a9f7b3808d-testkart-app-course-page.webp",
-    "UGC NET recorded course page in the Testkart app with level, educator and price",
-  ),
-  mockTestInProgress: screen(
-    "/_cdn/static/9d9b33a9-cc0d-45af-8e3e-b03faea9aac7-testkart-app-mock-test-in-progress.webp",
-    "RRB Group D mock test in progress in the Testkart app with a timer and question palette",
-  ),
-  studentLibrary: screen(
-    "/_cdn/static/5303e026-2899-4580-b477-b23c5bb13419-testkart-app-student-library.webp",
-    "Student library in the Testkart app with test series progress and purchased study notes",
-  ),
-  liveLeaderboard: screen(
-    "/_cdn/static/1fcc5925-4789-4133-9bba-731a2375ccf5-testkart-app-live-competition-leaderboard.webp",
-    "Live competition leaderboard in the Testkart app ranking students by score and time",
-  ),
+  screen1: screen(1, "Testkart app home screen with a search bar for mock tests, courses and study notes"),
+  screen2: screen(2, "Mock test listing in the Testkart app showing questions, duration, rating and price"),
+  screen3: screen(3, "UGC NET recorded course page in the Testkart app with level, educator and price"),
+  screen4: screen(4, "RRB Group D mock test in progress in the Testkart app with a timer and question palette"),
+  screen5: screen(5, "Student library in the Testkart app with test series progress and purchased study notes"),
+  screen6: screen(6, "Live competition leaderboard in the Testkart app ranking students by score and time"),
 };
 
 export const HERO_SCREENS = {
-  front: SCREENS.homeSearch,
-  back: SCREENS.mockTestListing,
+  front: SCREENS.screen1,
+  back: SCREENS.screen2,
 };
 
 export const ALL_SCREENS: AppScreen[] = Object.values(SCREENS);
@@ -93,7 +81,7 @@ export const APP_FEATURES: AppFeature[] = [
     note: "See the level and price before you enrol.",
     href: "/course",
     cta: "Browse online courses",
-    screen: SCREENS.coursePage,
+    screen: SCREENS.screen3,
     tone: "lavender",
     shape: 1,
   },
@@ -106,7 +94,7 @@ export const APP_FEATURES: AppFeature[] = [
     note: "Questions, time limit and reviews, all up front.",
     href: "/mock-test",
     cta: "Explore mock tests",
-    screen: SCREENS.mockTestInProgress,
+    screen: SCREENS.screen4,
     tone: "mint",
     shape: 2,
   },
@@ -119,7 +107,7 @@ export const APP_FEATURES: AppFeature[] = [
     note: "Free notes sit right next to the paid ones.",
     href: "/study-notes",
     cta: "Find study notes",
-    screen: SCREENS.studentLibrary,
+    screen: SCREENS.screen5,
     tone: "butter",
     shape: 3,
   },
@@ -132,7 +120,7 @@ export const APP_FEATURES: AppFeature[] = [
     note: "Your rank, score and time on one leaderboard.",
     href: "/live-test",
     cta: "See live competitions",
-    screen: SCREENS.liveLeaderboard,
+    screen: SCREENS.screen6,
     tone: "peach",
     shape: 4,
   },

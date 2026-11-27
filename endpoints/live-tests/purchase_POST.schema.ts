@@ -11,7 +11,7 @@ export type InputType = z.infer<typeof schema>;
 
 /**
  * PayU's form fields (post them with postPaymentPayuRedirect), or a Cashfree session when Cashfree
- * takes payments and the client supports it (open with startCashfreeRedirect).
+ * takes payments and the client supports it (open with startCashfreeOrderPopup).
  */
 export type OutputType = PayuFields | CashfreeCheckoutResult;
 
