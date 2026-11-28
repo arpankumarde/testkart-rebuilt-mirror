@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { buildTopSellingTeachersSql } from "./teacherEarningsSql";
+import { effectiveFollowerCountSql } from "./teacherFollowerCount";
 import { HomepageTeacher } from "../endpoints/homepage/data_GET.schema";
 
 const SALES_WINDOW_DAYS = 30;
@@ -29,7 +30,7 @@ export async function fetchPopularTeachers(): Promise<HomepageTeacher[]> {
   const oneYearAgo = new Date();
   oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
 
-  const [teachers, testCounts, courseCounts, productCounts, followerCounts, enrollments] = await Promise.all([
+  const [teachers, testCounts, courseCounts, productCounts, enrollments] = await Promise.all([
     db
       .selectFrom("teachers")
       .where("teachers.id", "in", candidateIds)
@@ -44,6 +45,7 @@ export async function fetchPopularTeachers(): Promise<HomepageTeacher[]> {
         "teachers.tagline",
         "teachers.targetExams",
       ])
+      .select(effectiveFollowerCountSql("teachers").as("followerCount"))
       .execute(),
 
     db
@@ -72,13 +74,6 @@ export async function fetchPopularTeachers(): Promise<HomepageTeacher[]> {
       .where("digitalProducts.visibility", "=", "public")
       .groupBy("digitalProducts.teacherId")
       .select(["digitalProducts.teacherId", db.fn.count("digitalProducts.id").as("productCount")])
-      .execute(),
-
-    db
-      .selectFrom("teacherFollows")
-      .where("teacherFollows.teacherId", "in", candidateIds)
-      .groupBy("teacherFollows.teacherId")
-      .select(["teacherFollows.teacherId", db.fn.count("teacherFollows.id").as("followerCount")])
       .execute(),
 
     // studentCount keeps its earlier meaning (enrolments in the last year) for the mobile app.
@@ -122,7 +117,6 @@ export async function fetchPopularTeachers(): Promise<HomepageTeacher[]> {
   const testCountMap = new Map(testCounts.map((t) => [t.teacherId, Number(t.testCount)]));
   const courseCountMap = new Map(courseCounts.map((c) => [c.teacherId, Number(c.courseCount)]));
   const productCountMap = new Map(productCounts.map((p) => [p.teacherId, Number(p.productCount)]));
-  const followerCountMap = new Map(followerCounts.map((f) => [f.teacherId, Number(f.followerCount)]));
   const enrollmentsMap = new Map<number, number>();
   for (const row of enrollments.flat()) {
     enrollmentsMap.set(row.teacherId, (enrollmentsMap.get(row.teacherId) ?? 0) + Number(row.enrollments ?? 0));
@@ -148,7 +142,7 @@ export async function fetchPopularTeachers(): Promise<HomepageTeacher[]> {
       courseCount,
       productCount,
       studentCount: enrollmentsMap.get(id) ?? 0,
-      followerCount: followerCountMap.get(id) ?? 0,
+      followerCount: Number(t.followerCount ?? 0),
       targetExams: t.targetExams ? (Array.isArray(t.targetExams) ? (t.targetExams as string[]) : []) : null,
     });
     if (result.length === OUTPUT_LIMIT) break;

@@ -1,5 +1,6 @@
 import { db } from "../../helpers/db";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
+import { getEffectiveFollowerCount } from "../../helpers/teacherFollowerCount";
 import { schema, OutputType, TeacherPostListItem } from "./posts_GET.schema";
 import superjson from "superjson";
 
@@ -29,12 +30,7 @@ export async function handle(request: Request) {
       // Unauthenticated visitor - fine for this endpoint.
     }
 
-    const followerCountRow = await db
-      .selectFrom("teacherFollows")
-      .select((eb) => eb.fn.countAll<number>().as("count"))
-      .where("teacherId", "=", teacher.id)
-      .executeTakeFirst();
-    const followerCount = Number(followerCountRow?.count ?? 0);
+    const followerCount = await getEffectiveFollowerCount(teacher.id);
 
     const rows = await db
       .selectFrom("teacherPosts")

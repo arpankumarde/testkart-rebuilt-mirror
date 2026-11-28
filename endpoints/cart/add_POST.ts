@@ -97,16 +97,24 @@ export async function handle(request: Request) {
       return new Response(superjson.stringify({ message: "Item is already in your cart." } satisfies OutputType));
     }
 
-    await db
-      .insertInto("cartItems")
-      .values({
-        userId: user.id,
-        mockTestId: kind === "mock_test" ? contentId : null,
-        courseId: kind === "course" ? contentId : null,
-        digitalProductId: kind === "digital_product" ? contentId : null,
-        accessPlanId: plan.planId,
-      })
-      .execute();
+    try {
+      await db
+        .insertInto("cartItems")
+        .values({
+          userId: user.id,
+          mockTestId: kind === "mock_test" ? contentId : null,
+          courseId: kind === "course" ? contentId : null,
+          digitalProductId: kind === "digital_product" ? contentId : null,
+          accessPlanId: plan.planId,
+        })
+        .execute();
+    } catch (insertError) {
+      // A double tap races two inserts; the loser hits the unique key and the item is in the cart either way.
+      if ((insertError as { code?: string }).code === "23505") {
+        return new Response(superjson.stringify({ message: "Item is already in your cart." } satisfies OutputType));
+      }
+      throw insertError;
+    }
     await recordFunnelEvent({ event: "cart_add", request, userId: user.id, entityType, entityId: contentId });
 
     return new Response(superjson.stringify({ message: "Item added to cart successfully." } satisfies OutputType));

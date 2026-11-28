@@ -6,6 +6,7 @@ import { fetchTestsListServer } from "../helpers/fetchTestsListServer";
 import { fetchShopProductsListServer } from "../helpers/fetchShopProductsListServer";
 import { fetchCourseDetailsServer } from "../helpers/fetchCourseDetailsServer";
 import { prefetchHomepageNews } from "../helpers/examNewsLatestPrefetch";
+import { HUB_CACHE_SECONDS } from "../helpers/hubListingQueries";
 import {
   UGC_NET_EXAM_SLUG,
   UGC_NET_FEATURED_TEACHER_SLUG,
@@ -70,5 +71,5 @@ export const prefetch: PagePrefetchFn = async (ctx) => {
     prefetchHomepageNews(qc),
   ]);
 
-  return { maxAge: 300 }; // Cache for 5 minutes
+  return { maxAge: HUB_CACHE_SECONDS.home };
 };

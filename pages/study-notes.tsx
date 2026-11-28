@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback, Suspense, lazy } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useShopProductsQuery } from "../helpers/useShopQuery";
+import { useCatalogueFeaturedQuery } from "../helpers/useCatalogueFeatured";
+import { CatalogueFeaturedRow } from "../components/CatalogueFeaturedRow";
+import type { OutputType as ShopListOutput } from "../endpoints/shop/list_GET.schema";
 import { Button } from "../components/Button";
 import { Search } from "lucide-react";
 import { Input } from "../components/Input";
@@ -21,6 +24,26 @@ import {
   PaginationPrevious,
 } from "../components/Pagination";
 import styles from "./study-notes.module.css";
+
+type ShopListProduct = ShopListOutput["products"][number];
+
+const renderNoteCard = (product: ShopListProduct) => (
+  <ExpertResourceCard
+    key={product.id}
+    to={"/study-notes/" + product.slug}
+    kind="notes"
+    title={product.title.trim()}
+    rating={product.rating}
+    ratingsCount={product.ratingsCount}
+    facts={studyNoteFacts(product)}
+    educator={{
+      name: product.teacherName,
+      avatarUrl: product.teacherAvatar,
+      isVerified: product.teacherIsVerified,
+    }}
+    price={itemPriceProps(product.price, product.discountPrice)}
+  />
+);
 
 const ShopPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -79,6 +102,12 @@ const ShopPage: React.FC = () => {
     limit: 50,
     search: debouncedSearch || undefined,
   });
+
+  // The admin-picked Featured row leads the default first page only; its notes leave the grid below it.
+  const showFeatured = !debouncedSearch && sort === "popular" && page === 1;
+  const { data: featured } = useCatalogueFeaturedQuery("notes", showFeatured);
+  const featuredNotes = showFeatured ? featured?.items ?? [] : [];
+  const featuredIds = new Set(featuredNotes.map((product) => product.id));
 
   return (
     <>
@@ -139,6 +168,14 @@ const ShopPage: React.FC = () => {
               </div>
             </div>
 
+            {featuredNotes.length > 0 && (
+              <div className={styles.featuredWrap}>
+                <CatalogueFeaturedRow title="Featured study notes" gridClassName={styles.featuredGrid}>
+                  {featuredNotes.map(renderNoteCard)}
+                </CatalogueFeaturedRow>
+              </div>
+            )}
+
             {isLoading ? (
               <div className={styles.grid}>
                 {Array.from({ length: 6 }).map((_, i) => (
@@ -170,23 +207,7 @@ const ShopPage: React.FC = () => {
             ) : (
               <>
                 <div className={styles.grid}>
-                  {data?.products.map((product) => (
-                    <ExpertResourceCard
-                      key={product.id}
-                      to={"/study-notes/" + product.slug}
-                      kind="notes"
-                      title={product.title.trim()}
-                      rating={product.rating}
-                      ratingsCount={product.ratingsCount}
-                      facts={studyNoteFacts(product)}
-                      educator={{
-                        name: product.teacherName,
-                        avatarUrl: product.teacherAvatar,
-                        isVerified: product.teacherIsVerified,
-                      }}
-                      price={itemPriceProps(product.price, product.discountPrice)}
-                    />
-                  ))}
+                  {data?.products.filter((product) => !featuredIds.has(product.id)).map(renderNoteCard)}
                 </div>
 
                 {/* Pagination */}

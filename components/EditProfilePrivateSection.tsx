@@ -3,6 +3,7 @@ import { Input } from './Input';
 import { Badge } from './Badge';
 import { Button } from './Button';
 import { PhoneNumberInput } from './PhoneNumberInput';
+import { WhatsAppNumberField } from './WhatsAppNumberField';
 import { User } from '../helpers/User';
 import { useSendOtpMutation, useVerifyOtpMutation } from '../helpers/useMobileVerification';
 import { useSendEmailOtpMutation, useVerifyEmailOtpMutation } from '../helpers/useEmailVerification';
@@ -93,7 +94,7 @@ export const EditProfilePrivateSection: React.FC<EditProfilePrivateSectionProps>
     <div className={styles.section}>
       <h2 className={styles.sectionTitle}>Sign-in details</h2>
       <p className={styles.sectionDescription}>
-        The email and mobile number you sign in with. Neither appears on your public profile.
+        The email and mobile number you sign in with, and where WhatsApp messages go. None of these appear on your public profile.
       </p>
 
       <div className={styles.fieldGroup}>
@@ -275,6 +276,10 @@ export const EditProfilePrivateSection: React.FC<EditProfilePrivateSectionProps>
             Changing it needs a code sent to the new number.
           </p>
         )}
+      </div>
+
+      <div className={styles.fieldGroup}>
+        <WhatsAppNumberField user={user} labelClassName={styles.fieldLabel} />
       </div>
     </div>
   );

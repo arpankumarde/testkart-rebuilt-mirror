@@ -9,6 +9,8 @@ import { useDebounce } from "../helpers/useDebounce";
 import { Button } from "../components/Button";
 
 import { usePublicCoursesQuery } from "../helpers/useStudentCoursesQuery";
+import { useCatalogueFeaturedQuery } from "../helpers/useCatalogueFeatured";
+import { CatalogueFeaturedRow } from "../components/CatalogueFeaturedRow";
 import { TeacherProductCard } from "../components/HomepageContentSection";
 import { Placeholder } from "../helpers/placeholderImages";
 import { itemPriceProps } from "../helpers/homepageItemUtils";
@@ -94,6 +96,17 @@ const CoursesPage: React.FC = () => {
 
   const { data, isFetching, error } = usePublicCoursesQuery(queryFilters);
 
+  // The admin-picked Featured row leads the default view only; its courses leave the grid below it.
+  const showFeatured = !debouncedSearch && sortBy === DEFAULT_SORT;
+  const { data: featured } = useCatalogueFeaturedQuery("courses", showFeatured);
+  const featuredCourses = showFeatured ? featured?.items ?? [] : [];
+  const featuredIds = new Set(featuredCourses.map((course) => course.id));
+
+  // The server HTML has no effects, so page 1 renders straight from the prefetched query
+  // until the effect below copies it into allCourses.
+  const shownCourses =
+    allCourses.length === 0 && page === 1 && data?.pagination.page === 1 ? data.courses : allCourses;
+
   useEffect(() => {
     if (data && data.pagination.page === page) {
       setAllCourses((prev) => {
@@ -177,6 +190,23 @@ const CoursesPage: React.FC = () => {
     };
   }, [data]);
 
+  const renderCourseCard = (course: CourseListItem) => (
+    <TeacherProductCard
+      key={course.id}
+      link={"/course/" + course.slug}
+      teacherName={course.teacherName}
+      teacherAvatarUrl={course.teacherAvatarUrl}
+      teacherTagline={course.teacherTagline}
+      teacherYearsOfExperience={course.teacherYearsOfExperience}
+      teacherSlug={course.teacherSlug}
+      teacherIsVerified={course.teacherIsVerified}
+      productTitle={course.title}
+      {...itemPriceProps(course.price, course.discountPrice, course.couponOffer ?? null)}
+      thumbnailUrl={course.thumbnailImageUrl || course.thumbnailUrl}
+      placeholderUrl={Placeholder.COURSE}
+    />
+  );
+
   const renderContent = () => {
     if (isFetching && page === 1) {
       return Array.from({ length: 6 }).map((_, index) => (
@@ -204,7 +234,7 @@ const CoursesPage: React.FC = () => {
       );
     }
 
-    if (!isFetching && allCourses.length === 0) {
+    if (!isFetching && shownCourses.length === 0) {
       return (
         <div className={styles.stateContainer}>
           {debouncedSearch ? (
@@ -221,26 +251,11 @@ const CoursesPage: React.FC = () => {
 
     return (
       <>
-        {allCourses.map((course) => (
-          <TeacherProductCard
-            key={course.id}
-            link={"/course/" + course.slug}
-            teacherName={course.teacherName}
-            teacherAvatarUrl={course.teacherAvatarUrl}
-            teacherTagline={course.teacherTagline}
-            teacherYearsOfExperience={course.teacherYearsOfExperience}
-            teacherSlug={course.teacherSlug}
-            teacherIsVerified={course.teacherIsVerified}
-            productTitle={course.title}
-            {...itemPriceProps(course.price, course.discountPrice, course.couponOffer ?? null)}
-            thumbnailUrl={course.thumbnailImageUrl || course.thumbnailUrl}
-            placeholderUrl={Placeholder.COURSE}
-          />
-        ))}
+        {shownCourses.filter((course) => !featuredIds.has(course.id)).map(renderCourseCard)}
         {data && data.pagination.page < data.pagination.totalPages && (
           <div className={styles.loadMoreContainer}>
             <p className={styles.loadMoreInfo}>
-              Showing {allCourses.length} of {data.pagination.totalCount}
+              Showing {shownCourses.length} of {data.pagination.totalCount}
             </p>
             <Button
               onClick={() => setPage((p) => p + 1)}
@@ -323,6 +338,11 @@ const CoursesPage: React.FC = () => {
                 </Select>
               </div>
             </div>
+            {featuredCourses.length > 0 && (
+              <CatalogueFeaturedRow title="Featured courses">
+                {featuredCourses.map(renderCourseCard)}
+              </CatalogueFeaturedRow>
+            )}
             <div className={styles.coursesGrid}>{renderContent()}</div>
           </div>
         </main>

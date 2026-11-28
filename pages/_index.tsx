@@ -13,6 +13,9 @@ import { ExamNewsLatest } from "../components/ExamNewsLatest";
 import type { HomepageTestItem, HomepageCourseItem, HomepageNoteItem } from "../endpoints/homepage/data_GET.schema";
 import { itemPriceProps } from "../helpers/homepageItemUtils";
 import { Placeholder } from "../helpers/placeholderImages";
+import { WINTER_THEME_ENABLED } from "../helpers/winterTheme";
+import { WinterPageSnow } from "../components/WinterSnowfall";
+import { WinterSection } from "../components/WinterSection";
 import styles from "./_index.module.css";
 
 const HomePage: React.FC = () => {
@@ -69,12 +72,18 @@ const HomePage: React.FC = () => {
       />
       <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
       <div className={styles.pageContainer}>
+        {WINTER_THEME_ENABLED && <WinterPageSnow />}
         <HomepageSearchHero />
 
         <div className={styles.contentWrapper}>
-          <HomepageTopExams productCounts={data?.topExamCounts} />
-          <HomepageUgcNetSpotlight />
+          <WinterSection variant="exams">
+            <HomepageTopExams productCounts={data?.topExamCounts} />
+          </WinterSection>
+          <WinterSection variant="ugc">
+            <HomepageUgcNetSpotlight />
+          </WinterSection>
 
+          <WinterSection variant="mockTests">
           <HomepageContentSection
             title="Top mock tests this week"
             viewAllLink="/mock-test"
@@ -105,13 +114,18 @@ const HomePage: React.FC = () => {
               );
             }}
           />
+          </WinterSection>
 
-          <HomepageFeaturedCourses
-            courses={data?.featuredCourses ?? []}
-            isLoading={isFetching}
-          />
+          <WinterSection variant="featured">
+            <HomepageFeaturedCourses
+              courses={data?.featuredCourses ?? []}
+              isLoading={isFetching}
+            />
+          </WinterSection>
 
-          <ExamNewsLatest variant="home" />
+          <WinterSection variant="news">
+            <ExamNewsLatest variant="home" />
+          </WinterSection>
 
           {/* Popular courses hidden for now: Featured courses covers it. homepage/data still returns popularCourses.
           <HomepageContentSection
@@ -138,6 +152,7 @@ const HomePage: React.FC = () => {
           />
           */}
 
+          <WinterSection variant="notes">
           <HomepageContentSection
             title="Popular study notes"
             viewAllLink="/study-notes"
@@ -166,20 +181,27 @@ const HomePage: React.FC = () => {
               />
             )}
           />
+          </WinterSection>
 
-          <HomepageTeacherSpotlight
-            teachers={data?.popularTeachers ?? []}
-            isLoading={isFetching}
-            isError={isError && !data}
-            onRetry={() => refetch()}
-          />
+          <WinterSection variant="teachers">
+            <HomepageTeacherSpotlight
+              teachers={data?.popularTeachers ?? []}
+              isLoading={isFetching}
+              isError={isError && !data}
+              onRetry={() => refetch()}
+            />
+          </WinterSection>
 
-          <AppPromoBanner
-            title="Prepare on the go with the Testkart app"
-            text="Mock tests, courses, study notes and live competitions on your Android phone, free to download."
-          />
+          <WinterSection variant="app">
+            <AppPromoBanner
+              title="Prepare on the go with the Testkart app"
+              text="Mock tests, courses, study notes and live competitions on your Android phone, free to download."
+            />
+          </WinterSection>
 
-          <JoinTestkart />
+          <WinterSection variant="join">
+            <JoinTestkart />
+          </WinterSection>
         </div>
       </div>
     </>

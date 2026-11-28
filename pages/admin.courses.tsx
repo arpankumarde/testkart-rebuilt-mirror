@@ -11,6 +11,7 @@ import { Skeleton } from "../components/Skeleton";
 import { Badge } from "../components/Badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../components/Tooltip";
 import { ConsolePageHeader } from "../components/ConsolePageHeader";
+import { AdminCatalogueFeaturedButton } from "../components/AdminCatalogueFeaturedDialog";
 import { ConsoleListToolbar } from "../components/ConsoleListToolbar";
 import { ConsoleListEmpty } from "../components/ConsoleListEmpty";
 import { ConsoleFilterNotice } from "../components/ConsoleFilterNotice";
@@ -434,7 +435,9 @@ const AdminCoursesPage: React.FC = () => {
         <meta name="description" content="Courses across the Testkart platform." />
       </Helmet>
       <div className={styles.page}>
-        <ConsolePageHeader title="Courses" />
+        <ConsolePageHeader title="Courses">
+          <AdminCatalogueFeaturedButton section="courses" />
+        </ConsolePageHeader>
 
         <ConsoleListToolbar
           tabs={statusTabs}

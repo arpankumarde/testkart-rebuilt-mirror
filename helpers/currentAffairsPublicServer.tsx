@@ -292,9 +292,8 @@ const storyNewestFirst = sql`coalesce(p.digest_date, (p.published_at at time zon
 
 /** Stories sharing the most topics with this one, newest first; with no overlap, simply the newest. */
 async function relatedStories(itemId: number, language: CurrentAffairsLanguage, tagIds: number[]): Promise<PublicRelatedArticle[]> {
-  const shared = tagIds.length
-    ? sql<number>`(select count(*)::int from current_affairs_tag_links l where l.item_id = i.id and l.tag_id in (${sql.join(tagIds)}))`
-    : sql<number>`0`;
+  const sharedTopics = () =>
+    sql<number>`(select count(*)::int from current_affairs_tag_links l where l.item_id = i.id and l.tag_id in (${sql.join(tagIds)}))`;
   const rows = await storyQuery()
     .select([
       "i.id",
@@ -306,7 +305,7 @@ async function relatedStories(itemId: number, language: CurrentAffairsLanguage, 
     ])
     .where("p.language", "=", language)
     .where("i.id", "!=", itemId)
-    .orderBy(shared, "desc")
+    .$if(tagIds.length > 0, (qb) => qb.orderBy(sharedTopics(), "desc"))
     .orderBy(storyNewestFirst, "desc")
     .orderBy("i.position", "asc")
     .limit(RELATED_ARTICLES)

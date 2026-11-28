@@ -17,6 +17,7 @@ import {
   MapPin,
   NotebookPen,
   Pencil,
+  Sparkles,
   Target,
   UserRound,
   X,
@@ -39,10 +40,11 @@ import { EditProfileSocialSection } from '../components/EditProfileSocialSection
 import { EditProfileAwardsSection } from '../components/EditProfileAwardsSection';
 import { EditProfileWorkExperienceSection } from '../components/EditProfileWorkExperienceSection';
 import { ExamFocusSection } from '../components/ExamFocusSection';
+import { EditProfileFeaturedSection } from '../components/EditProfileFeaturedSection';
 import { ExpertProfileView } from '../components/ExpertProfileView';
 import styles from './teacher.edit-profile.module.css';
 
-type PanelId = 'photo' | 'about' | 'links' | 'awards' | 'experience' | 'exams';
+type PanelId = 'photo' | 'about' | 'links' | 'awards' | 'experience' | 'featured' | 'exams';
 
 // The panel holding each form field, for jumping to a failed or missing field.
 const FIELD_PANEL: Record<string, PanelId> = {
@@ -434,6 +436,16 @@ const EditProfilePage: React.FC = () => {
 
               {isOwner && (
                 <Panel
+                  id="featured"
+                  title="Featured on your page"
+                  description="Choose up to 8 resources to show first on your page, in your order."
+                >
+                  <EditProfileFeaturedSection slug={slug} onGoToLinks={() => scrollToPanel('links')} />
+                </Panel>
+              )}
+
+              {isOwner && (
+                <Panel
                   id="exams"
                   title="Exam focus"
                   description="The exams you prepare students for, up to 5. Private - it is not shown on your page."
@@ -503,6 +515,7 @@ const PANEL_ICON: Record<PanelId, { Icon: LucideIcon; tone: string }> = {
   links: { Icon: Link2, tone: styles.toneBlue },
   awards: { Icon: Award, tone: styles.toneButter },
   experience: { Icon: Briefcase, tone: styles.toneSage },
+  featured: { Icon: Sparkles, tone: styles.tonePeach },
   exams: { Icon: Target, tone: styles.toneMint },
 };
 

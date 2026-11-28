@@ -20,8 +20,8 @@ export async function handle(request: Request): Promise<Response> {
       language: searchParams.get("language") || undefined,
       search: searchParams.get("search") || undefined,
       sort: searchParams.get("sort") || "newest",
-      page: searchParams.get("page") ? Number(searchParams.get("page")) : 1,
-      limit: searchParams.get("limit") ? Number(searchParams.get("limit")) : 20,
+      page: Math.max(1, parseInt(searchParams.get("page") ?? "", 10) || 1),
+      limit: Math.min(100, Math.max(1, parseInt(searchParams.get("limit") ?? "", 10) || 20)),
       examId: searchParams.get("examId") ? Number(searchParams.get("examId")) : undefined,
     };
 

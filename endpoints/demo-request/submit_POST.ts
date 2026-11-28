@@ -1,5 +1,4 @@
 import { db } from "../../helpers/db";
-import { allAccounts } from "../../helpers/allAccounts";
 import {
   schema,
   OutputType,
@@ -157,11 +156,13 @@ export async function handle(request: Request): Promise<Response> {
       .filter(Boolean)
       .join(" ");
 
-    // If the phone (or email) belongs to an existing user, attach the demo
+    // If the phone (or email) belongs to an existing teacher, attach the demo
     // request to their pipeline row rather than creating a parallel lead.
+    // Teachers only: sales_contacts.user_id references teachers, and a
+    // student's number on this form is a would-be teacher, not a match.
     let matchedUserId: number | null = null;
     const userByPhone = await db
-      .selectFrom(allAccounts(db).as("users"))
+      .selectFrom("teachers")
       .select("id")
       .where("mobileNumber", "=", phone)
       .executeTakeFirst();
@@ -169,7 +170,7 @@ export async function handle(request: Request): Promise<Response> {
       matchedUserId = userByPhone.id;
     } else if (email) {
       const userByEmail = await db
-        .selectFrom(allAccounts(db).as("users"))
+        .selectFrom("teachers")
         .select("id")
         .where("email", "=", email)
         .executeTakeFirst();
@@ -178,7 +179,7 @@ export async function handle(request: Request): Promise<Response> {
       }
     }
 
-    // No existing account behind this number/email — stand one up as a teacher,
+    // No teacher account behind this number/email - stand one up as a teacher,
     // tagged as demo-sourced. From here the pipeline treats it like any signup.
     const createdNewAccount = matchedUserId === null;
     if (createdNewAccount) {

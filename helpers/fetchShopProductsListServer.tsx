@@ -13,8 +13,14 @@ import { productDiscountPrice, productEffectivePriceSql } from "./digitalProduct
  * helpers/fetchBlogPostDetailServer.tsx for why the network endpoint can't
  * be called from within the SSR pass. Keep in sync with
  * endpoints/shop/list_GET.ts.
+ *
+ * scope.ids limits the list to those notes (the hub's Featured row,
+ * helpers/catalogueFeatured); the endpoint has no such filter.
  */
-export async function fetchShopProductsListServer(rawInput: Partial<InputType> = {}): Promise<OutputType> {
+export async function fetchShopProductsListServer(
+  rawInput: Partial<InputType> = {},
+  scope: { ids?: number[] } = {}
+): Promise<OutputType> {
   const input = schema.parse(rawInput);
 
   const reviewsSubquery = db
@@ -79,6 +85,8 @@ export async function fetchShopProductsListServer(rawInput: Partial<InputType> =
     .where("digitalProducts.status", "=", "published")
     .where("digitalProducts.isPublished", "=", true)
     .where("digitalProducts.visibility", "=", "public");
+
+  if (scope.ids) query = query.where("digitalProducts.id", "in", scope.ids.length > 0 ? scope.ids : [-1]);
 
   if (input.category) query = query.where("digitalProducts.category", "=", input.category);
   if (input.examId !== undefined) {

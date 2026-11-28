@@ -37,7 +37,7 @@ export async function handle(request: Request): Promise<Response> {
     await getAdminServerSessionOrThrow(request);
 
     const url = new URL(request.url);
-    const { period } = schema.parse({ period: url.searchParams.get("period") });
+    const { period } = schema.parse({ period: url.searchParams.get("period") ?? "daily" });
     const { unit, count } = UNITS[period];
     const unitLit = sql.lit(unit);
     const span = sql.lit(`${count - 1} ${unit}`);

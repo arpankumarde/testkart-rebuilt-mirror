@@ -76,6 +76,7 @@ export async function handle(request: Request) {
         "orderItems.liveCourseId",
         "orderItems.mentorshipTeacherId",
         "orderItems.mentorshipDurationMinutes",
+        "orderItems.accessPlanId",
         "mockTests.title as mockTestTitle",
         "mockTests.thumbnailUrl as mockTestThumbnail",
         "courses.title as courseTitle",
@@ -126,6 +127,7 @@ export async function handle(request: Request) {
           title: item.mockTestTitle ?? "Unknown Test",
           thumbnailUrl: item.mockTestThumbnail,
           priceAtPurchase: parseFloat(item.priceAtPurchase),
+          accessPlanId: item.accessPlanId,
         };
       } else if (item.courseId != null) {
         return {
@@ -138,6 +140,7 @@ export async function handle(request: Request) {
           title: item.courseTitle ?? "Unknown Course",
           thumbnailUrl: item.courseThumbnail,
           priceAtPurchase: parseFloat(item.priceAtPurchase),
+          accessPlanId: item.accessPlanId,
         };
       } else if (item.digitalProductId != null) {
         return {
@@ -150,6 +153,7 @@ export async function handle(request: Request) {
           title: item.digitalProductTitle ?? "Unknown Product",
           thumbnailUrl: item.digitalProductThumbnail,
           priceAtPurchase: parseFloat(item.priceAtPurchase),
+          accessPlanId: item.accessPlanId,
         };
       } else if (item.liveCourseId != null) {
         return {

@@ -1,0 +1,215 @@
+/* Garland band: real 30px of space under the navbar (24px on phones), so it
+   never sits over page content. Ornaments hang out of it into the margins. */
+.garland {
+  --w-ink: hsl(215 30% 28%);
+  --w-rope: hsl(148 36% 34%);
+  --w-rope-dark: hsl(150 40% 24%);
+  --w-rope-tip: hsl(140 34% 52%);
+  --w-bow: hsl(2 70% 52%);
+  --w-bow-edge: hsl(2 60% 34%);
+  --w-gold: hsl(42 82% 58%);
+  --w-red: hsl(4 64% 55%);
+  --w-blue: hsl(210 58% 56%);
+  --w-cream: hsl(40 60% 95%);
+  --w-string: hsl(215 16% 58%);
+  position: relative;
+  z-index: 2;
+  height: 30px;
+  pointer-events: none;
+}
+
+:global(.dark) .garland {
+  --w-ink: hsl(222 38% 9%);
+  --w-rope: hsl(148 34% 40%);
+  --w-rope-dark: hsl(150 38% 28%);
+  --w-rope-tip: hsl(140 40% 58%);
+  --w-bow: hsl(2 78% 60%);
+  --w-bow-edge: hsl(2 50% 30%);
+  --w-string: hsl(215 14% 50%);
+}
+
+.strip {
+  display: flex;
+  justify-content: center;
+  height: 100%;
+  overflow: hidden;
+}
+
+.swag {
+  flex: 0 0 auto;
+  width: 140px;
+  height: 30px;
+  overflow: visible;
+}
+
+@media (max-width: 767px) {
+  .garland {
+    height: 24px;
+  }
+
+  .swag {
+    width: 112px;
+    height: 24px;
+  }
+}
+
+.rope,
+.ropeNeedles,
+.ropeTips {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.rope {
+  stroke: var(--w-rope);
+  stroke-width: 5.5;
+}
+
+.ropeNeedles {
+  stroke: var(--w-rope-dark);
+  stroke-width: 5.5;
+  stroke-dasharray: 1.4 3;
+}
+
+.ropeTips {
+  stroke: var(--w-rope-tip);
+  stroke-width: 2;
+  stroke-dasharray: 1 4.5;
+  stroke-dashoffset: 2;
+}
+
+.bow path,
+.bow circle {
+  fill: var(--w-bow);
+  stroke: var(--w-bow-edge);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
+.bulbCap {
+  fill: hsl(150 10% 38%);
+}
+
+.bulbRed { color: hsl(2 85% 62%); }
+.bulbGold { color: hsl(45 100% 58%); }
+.bulbGreen { color: hsl(140 58% 48%); }
+.bulbBlue { color: hsl(205 88% 60%); }
+
+:global(.dark) .bulbRed { color: hsl(2 95% 67%); }
+:global(.dark) .bulbGold { color: hsl(48 100% 64%); }
+:global(.dark) .bulbGreen { color: hsl(140 72% 58%); }
+:global(.dark) .bulbBlue { color: hsl(200 98% 68%); }
+
+.bulbGlass {
+  fill: currentColor;
+  stroke: var(--w-ink);
+  stroke-width: 0.6;
+  filter: drop-shadow(0 0 2px currentColor) drop-shadow(0 0 5px currentColor);
+}
+
+:global(.dark) .bulbGlass {
+  stroke: none;
+  filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px currentColor);
+}
+
+.bulbSpark {
+  fill: hsl(50 100% 96%);
+}
+
+/* Hanging ornaments, only where the side margin is wide enough. */
+.ornaments {
+  position: absolute;
+  top: 8px;
+  display: none;
+  width: 60px;
+  height: 150px;
+  overflow: visible;
+}
+
+.left {
+  left: 28px;
+}
+
+.right {
+  right: 28px;
+}
+
+@media (min-width: 1600px) {
+  .ornaments {
+    display: block;
+  }
+}
+
+.string {
+  fill: none;
+  stroke: var(--w-string);
+  stroke-width: 1.2;
+}
+
+.inked {
+  stroke: var(--w-ink);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.gold { fill: var(--w-gold); }
+.red { fill: var(--w-red); }
+.blue { fill: var(--w-blue); }
+.shine { fill: var(--w-cream); }
+
+.band {
+  fill: none;
+  stroke: var(--w-gold);
+  stroke-width: 2.6;
+}
+
+/* Footer snow: a zero-height anchor right above the footer. */
+.footerSnow {
+  position: relative;
+  z-index: 1;
+  height: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bulb {
+    animation: winterGarlandTwinkle 2.6s ease-in-out infinite;
+  }
+
+  .swing {
+    transform-box: view-box;
+    animation: winterOrnamentSwing 3.4s ease-in-out infinite alternate;
+  }
+
+  .swing:nth-child(1) {
+    transform-origin: 16px 0;
+  }
+
+  .swing:nth-child(2) {
+    transform-origin: 44px 0;
+  }
+
+  .swing:nth-child(3) {
+    transform-origin: 30px 0;
+  }
+}
+
+@keyframes winterGarlandTwinkle {
+  0%,
+  55%,
+  100% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes winterOrnamentSwing {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}

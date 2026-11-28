@@ -1,6 +1,7 @@
 import { sql } from "kysely";
 import { db } from "./db";
 import { allAccounts } from "./allAccounts";
+import { whatsappDigits } from "./whatsappNumber";
 import { AUTOPILOT_PLAYBOOKS, AUTOPILOT_PLAYBOOK_LABELS } from "./autopilotPlaybooks";
 
 /**
@@ -68,7 +69,7 @@ const CHANNEL = (value: string | null) => (value === "whatsapp" ? "WhatsApp" : v
 export async function getAutopilotJourney(userId: number): Promise<AutopilotJourney | null> {
   const user = await db
     .selectFrom(allAccounts(db).as("account"))
-    .select(["id", "displayName", "email", "emailBouncedAt", "mobileNumber", "createdAt", "isActive"])
+    .select(["id", "displayName", "email", "emailBouncedAt", "mobileNumber", "whatsappNumber", "createdAt", "isActive"])
     .where("id", "=", userId)
     .executeTakeFirst();
   if (!user) return null;
@@ -127,9 +128,8 @@ export async function getAutopilotJourney(userId: number): Promise<AutopilotJour
         : pick(b, "email_unsub")
           ? "Unsubscribed from reminders"
           : "Usable";
-  const mobile = (user.mobileNumber ?? "").replace(/\D/g, "").slice(-10);
-  const whatsappNote = !/^[6-9]\d{9}$/.test(mobile)
-    ? "No valid mobile number"
+  const whatsappNote = !whatsappDigits(user)
+    ? "No valid WhatsApp or mobile number"
     : pick(b, "whatsapp_stop")
       ? "Replied STOP"
       : pick(b, "whatsapp_declined")

@@ -1,4 +1,6 @@
 import { db } from "../../helpers/db";
+import { getEffectiveFollowerCount } from "../../helpers/teacherFollowerCount";
+import { loadFeaturedResources } from "../../helpers/teacherFeaturedResources";
 import { OutputType, TestListItem, LiveTestListItem, CourseListItem, ShopProductListItem } from "./profile_GET.schema";
 import superjson from "superjson";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
@@ -443,17 +445,13 @@ export async function handle(request: Request) {
       }
     }
 
-    const [courseExams, productExams, testExams, bundles, organization, followerCountRow, followingRow] = await Promise.all([
+    const [courseExams, productExams, testExams, bundles, organization, followerCount, followingRow, featured] = await Promise.all([
       loadContentExams(db, "course", courses.map((course) => course.id)),
       loadContentExams(db, "digital_product", products.map((product) => product.id)),
       loadContentExams(db, "mock_test", tests.map((test) => test.id)),
       loadTeacherProfileBundles(teacher.id),
       loadTeacherOrganization(teacher.id),
-      db
-        .selectFrom("teacherFollows")
-        .select((eb) => eb.fn.countAll<number>().as("count"))
-        .where("teacherId", "=", teacher.id)
-        .executeTakeFirst(),
+      getEffectiveFollowerCount(teacher.id),
       userId !== null
         ? db
             .selectFrom("teacherFollows")
@@ -462,6 +460,7 @@ export async function handle(request: Request) {
             .where("studentId", "=", userId)
             .executeTakeFirst()
         : Promise.resolve(null),
+      loadFeaturedResources(teacher.id),
     ]);
     const examNames = [
       ...new Set(
@@ -506,8 +505,9 @@ export async function handle(request: Request) {
       bundles,
       examNames,
       organization,
-      followerCount: Number(followerCountRow?.count ?? 0),
+      followerCount,
       isFollowing: !!followingRow,
+      featured,
     };
 
     return new Response(superjson.stringify(response));

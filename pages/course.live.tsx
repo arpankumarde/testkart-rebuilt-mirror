@@ -11,6 +11,7 @@ import styles from "./course.live.module.css";
 const LiveCoursesPage: React.FC = () => {
   const [search, setSearch] = useState("");
   const q = useDeferredValue(search.trim());
+  // Keep this input in step with pages/course.live.prefetch.ts.
   const { data, isLoading, isError, refetch } = useLiveCoursesQuery({ q: q || undefined, limit: 60 });
   const courses = data?.courses ?? [];
 

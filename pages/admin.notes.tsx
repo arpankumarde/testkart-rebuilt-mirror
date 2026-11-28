@@ -11,6 +11,7 @@ import { Skeleton } from "../components/Skeleton";
 import { Badge } from "../components/Badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../components/Tooltip";
 import { ConsolePageHeader } from "../components/ConsolePageHeader";
+import { AdminCatalogueFeaturedButton } from "../components/AdminCatalogueFeaturedDialog";
 import { ConsoleListToolbar } from "../components/ConsoleListToolbar";
 import { ConsoleListEmpty } from "../components/ConsoleListEmpty";
 import { ConsoleFilterNotice } from "../components/ConsoleFilterNotice";
@@ -437,7 +438,9 @@ export default function AdminNotesPage() {
         <meta name="description" content="Study notes and digital products across the Testkart platform." />
       </Helmet>
       <div className={styles.page}>
-        <ConsolePageHeader title="Study notes" />
+        <ConsolePageHeader title="Study notes">
+          <AdminCatalogueFeaturedButton section="notes" />
+        </ConsolePageHeader>
 
         <ConsoleListToolbar
           tabs={statusTabs}

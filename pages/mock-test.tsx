@@ -6,6 +6,8 @@ import { SEOHead } from "../components/SEOHead";
 import { Button } from "../components/Button";
 
 import { useTestsQuery } from "../helpers/useTestsQuery";
+import { useCatalogueFeaturedQuery } from "../helpers/useCatalogueFeatured";
+import { CatalogueFeaturedRow } from "../components/CatalogueFeaturedRow";
 import { TeacherProductCard } from "../components/HomepageContentSection";
 import { Placeholder } from "../helpers/placeholderImages";
 import { itemPriceProps } from "../helpers/homepageItemUtils";
@@ -95,6 +97,17 @@ const OnlineMockTestsPage: React.FC = () => {
 
   const { data, isFetching, error } = useTestsQuery(queryFilters);
 
+  // The admin-picked Featured row leads the default view only; its tests leave the grid below it.
+  const showFeatured = !debouncedSearch && sortBy === DEFAULT_SORT;
+  const { data: featured } = useCatalogueFeaturedQuery("tests", showFeatured);
+  const featuredTests = showFeatured ? featured?.items ?? [] : [];
+  const featuredIds = new Set(featuredTests.map((test) => test.id));
+
+  // The server HTML has no effects, so page 1 renders straight from the prefetched query
+  // until the effect below copies it into allTests.
+  const shownTests =
+    allTests.length === 0 && page === 1 && data?.pagination.page === 1 ? data.tests : allTests;
+
   useEffect(() => {
     if (data && data.pagination.page === page) {
       setAllTests((prev) => {
@@ -178,6 +191,25 @@ const OnlineMockTestsPage: React.FC = () => {
     };
   }, [data]);
 
+  const renderTestCard = (test: TestListItem) => (
+    <TeacherProductCard
+      key={test.id}
+      link={"/mock-test/" + test.slug}
+      teacherName={test.teacherName}
+      teacherAvatarUrl={test.teacherAvatarUrl}
+      teacherTagline={test.teacherTagline}
+      teacherYearsOfExperience={test.teacherYearsOfExperience}
+      teacherSlug={test.teacherSlug}
+      teacherIsVerified={test.teacherIsVerified}
+      productTitle={test.title}
+      examName={test.examName}
+      stats={test.rating ? `⭐ ${test.rating}` : undefined}
+      {...itemPriceProps(test.price, test.discountPrice)}
+      thumbnailUrl={test.thumbnailUrl}
+      placeholderUrl={Placeholder.TEST}
+    />
+  );
+
   const renderContent = () => {
     if (isFetching && page === 1) {
       return Array.from({ length: 6 }).map((_, index) => (
@@ -205,7 +237,7 @@ const OnlineMockTestsPage: React.FC = () => {
       );
     }
 
-    if (!isFetching && allTests.length === 0) {
+    if (!isFetching && shownTests.length === 0) {
       return (
         <div className={styles.stateContainer}>
           <p>No mock tests are available at the moment.</p>
@@ -216,28 +248,11 @@ const OnlineMockTestsPage: React.FC = () => {
 
     return (
       <>
-        {allTests.map((test) => (
-          <TeacherProductCard
-            key={test.id}
-            link={"/mock-test/" + test.slug}
-            teacherName={test.teacherName}
-            teacherAvatarUrl={test.teacherAvatarUrl}
-            teacherTagline={test.teacherTagline}
-            teacherYearsOfExperience={test.teacherYearsOfExperience}
-            teacherSlug={test.teacherSlug}
-            teacherIsVerified={test.teacherIsVerified}
-            productTitle={test.title}
-            examName={test.examName}
-            stats={test.rating ? `⭐ ${test.rating}` : undefined}
-            {...itemPriceProps(test.price, test.discountPrice)}
-            thumbnailUrl={test.thumbnailUrl}
-            placeholderUrl={Placeholder.TEST}
-          />
-        ))}
+        {shownTests.filter((test) => !featuredIds.has(test.id)).map(renderTestCard)}
         {data && data.pagination.page < data.pagination.totalPages && (
           <div className={styles.loadMoreContainer}>
             <p className={styles.loadMoreInfo}>
-              Showing {allTests.length} of {data.pagination.totalCount}
+              Showing {shownTests.length} of {data.pagination.totalCount}
             </p>
             <Button
               onClick={() => setPage((p) => p + 1)}
@@ -321,6 +336,11 @@ const OnlineMockTestsPage: React.FC = () => {
                 </Select>
               </div>
             </div>
+            {featuredTests.length > 0 && (
+              <CatalogueFeaturedRow title="Featured test series">
+                {featuredTests.map(renderTestCard)}
+              </CatalogueFeaturedRow>
+            )}
             <div className={styles.testsGrid}>{renderContent()}</div>
           </div>
         </main>

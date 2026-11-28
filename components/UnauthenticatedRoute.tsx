@@ -3,6 +3,7 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../helpers/useAuth";
 import { validateRedirectPath } from "../helpers/validateRedirectPath";
 import { getRoleHomePath } from "../helpers/roleHomePath";
+import { PrivatePageRobots } from "../helpers/PrivatePageRobots";
 import { AuthLoadingState } from "./AuthLoadingState";
 
 /**
@@ -14,6 +15,8 @@ import { AuthLoadingState } from "./AuthLoadingState";
  * otherwise they go to their own home. This used to be a fixed /mock-test,
  * which is why a logged-in teacher clicking "Join as a teacher" on any product
  * page ended up on the student mock-test listing.
+ *
+ * Every branch also renders noindex, since the server HTML only ever has the loading state.
  */
 export const UnauthenticatedRoute: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -22,7 +25,12 @@ export const UnauthenticatedRoute: React.FC<{ children: React.ReactNode }> = ({
   const [searchParams] = useSearchParams();
 
   if (authState.type === "loading") {
-    return <AuthLoadingState title="Checking session..." />;
+    return (
+      <>
+        <PrivatePageRobots />
+        <AuthLoadingState title="Checking session..." />
+      </>
+    );
   }
 
   if (authState.type === "authenticated") {
@@ -32,5 +40,10 @@ export const UnauthenticatedRoute: React.FC<{ children: React.ReactNode }> = ({
     );
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      <PrivatePageRobots />
+      {children}
+    </>
+  );
 };

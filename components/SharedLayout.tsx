@@ -23,6 +23,9 @@ import { BrandFavicons } from "../helpers/BrandFavicons";
 import { ORGANIZATION_PATH_PATTERN } from "../helpers/organizationRoutes";
 import { MORE_RESOURCES, isMoreResourcePath } from "../helpers/moreResources";
 import { useMediaQuery } from "../helpers/useMediaQuery";
+import { isWinterSitePath } from "../helpers/winterTheme";
+import { WinterGarland, WinterFooterSnow } from "./WinterSiteLayer";
+import { WinterPageSnow } from "./WinterSnowfall";
 import styles from "./SharedLayout.module.css";
 
 /** More-menu sections the desktop top bar links to directly from 1280px up; narrower, they stay in More. */
@@ -165,6 +168,7 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
   const isMobileNavVisible = !pathname.includes('/portal/') && !pathname.includes('/live-portal/') && !pathname.endsWith('/results');
   // Organisation pages use a slimmer header on phones; tablet and desktop are unchanged.
   const isCompactHeader = ORGANIZATION_PATH_PATTERN.test(pathname);
+  const showWinter = isWinterSitePath(pathname);
   const showResourcesInBar = useMediaQuery("(min-width: 1280px)");
   const barResourceHrefs = showResourcesInBar ? TOP_NAV_RESOURCE_HREFS : NO_HREFS;
   const isMoreActive = MORE_RESOURCES.some(
@@ -247,6 +251,7 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
       </Helmet>
       <BrandFavicons appManifest />
       <div className={styles.layoutContainer}>
+      {showWinter && <WinterPageSnow />}
       <header
         className={`${styles.header} ${isCompactHeader ? styles.headerCompact : ''} ${isHeaderHidden ? styles.headerHidden : ''}`}
       >
@@ -358,9 +363,11 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
       <main
         className={`${styles.main} ${isMobileNavVisible ? styles.mainWithMobileNav : ''} ${isCompactHeader ? styles.mainCompactHeader : ''}`}
       >
+        {showWinter && <WinterGarland />}
         {children}
         <ContentReportBar />
       </main>
+      {showWinter && <WinterFooterSnow />}
       <Footer />
       <MobileBottomNav />
       <GuestCartSync />

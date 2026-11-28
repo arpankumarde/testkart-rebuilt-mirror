@@ -22,6 +22,7 @@ import { BillingDetailsSection } from '../components/BillingDetailsSection';
 import { ExamFocusSection } from '../components/ExamFocusSection';
 // import { CommunicationPreferencesSection } from '../components/CommunicationPreferencesSection';
 import { ConsolePageHeader } from '../components/ConsolePageHeader';
+import { WhatsAppNumberField } from '../components/WhatsAppNumberField';
 
 import { containsEmoji, NAME_EMOJI_MESSAGE } from '../helpers/nameEmoji';
 
@@ -328,6 +329,8 @@ const StudentProfilePage: React.FC = () => {
                     </div>
                   )}
                 </div>
+
+                <WhatsAppNumberField user={user} labelClassName={styles.verificationSectionLabel} />
               </div>
             </div>
 

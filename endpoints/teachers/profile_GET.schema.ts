@@ -7,6 +7,7 @@ import { ShopProductListItem } from "../shop/list_GET.schema";
 import { TeacherPublicProfile, WorkExperience } from "../../helpers/teacherProfileTypes";
 import type { TeacherProfileBundle } from "../../helpers/loadTeacherProfileBundles";
 import type { TeacherOrganization } from "../../helpers/loadTeacherOrganization";
+import type { FeaturedResourceRef } from "../../helpers/teacherFeaturedShared";
 
 export const schema = z.object({
   teacherSlug: z.string(),
@@ -32,6 +33,10 @@ export type OutputType = {
   // The approved, active organisation the teacher belongs to. Optional for the
   // same cached-response reason; the mobile app does not read it.
   organization?: TeacherOrganization | null;
+  // The teacher's hand-picked Featured resources in order; empty means the
+  // automatic mix. Picks that are no longer on the page are skipped by the view.
+  // Optional for cached responses; the mobile app does not read it.
+  featured?: FeaturedResourceRef[];
 };
 
 export const getTeachersProfile = async (

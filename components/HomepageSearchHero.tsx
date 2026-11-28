@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
+import { WINTER_THEME_ENABLED } from "../helpers/winterTheme";
+import { WinterHeroOverlay } from "./WinterHeroOverlay";
 import styles from "./HomepageSearchHero.module.css";
 
 export function HomepageSearchHero() {
@@ -16,6 +18,7 @@ export function HomepageSearchHero() {
 
   return (
     <section className={styles.hero}>
+      {WINTER_THEME_ENABLED && <WinterHeroOverlay />}
       <div className={styles.inner}>
         <div className={styles.content}>
           <h1 className={styles.title}>Find mock tests, courses & study notes</h1>

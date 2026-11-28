@@ -96,7 +96,8 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
   // re-anchored to the official domain — see toCanonicalUrl.
   const canonicalUrl = toCanonicalUrl(url, location.pathname);
 
-  const fullTitle = appendSiteName ? `${title} | ${SITE_NAME}` : title;
+  const alreadyBranded = title.trimEnd().endsWith(`| ${SITE_NAME}`);
+  const fullTitle = appendSiteName && !alreadyBranded ? `${title} | ${SITE_NAME}` : title;
   const shareTitle = socialTitle ?? fullTitle;
   const shareDescription = socialDescription ?? description;
   const robots = `${noIndex ? 'noindex,follow' : 'index,follow'}${robotsExtra ? `,${robotsExtra}` : ''}`;

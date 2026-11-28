@@ -50,7 +50,8 @@ export async function fetchLiveTestDetailsServer(lookup: InputType): Promise<Out
     .executeTakeFirst();
 
   if (!firstTestItem) {
-    throw new Error("No test items found for this live test's mock test package.");
+    // No paper yet: the page does not exist for visitors, as details_GET answers 404 here.
+    throw Object.assign(new Error("No test items found for this live test's mock test package."), { status: 404 });
   }
 
   const totalDurationResult = await db

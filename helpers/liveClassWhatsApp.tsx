@@ -2,6 +2,7 @@ import { db } from "./db";
 import { waplify } from "./autopilotWhatsAppTemplates";
 import { sendWhatsAppTemplate } from "./autopilotChannels";
 import { formatIst } from "./livePackageEmails";
+import { whatsappPhone } from "./whatsappNumber";
 
 /**
  * WhatsApp class reminders for live 1:1 classes, one UTILITY template for the student and one for
@@ -101,10 +102,6 @@ async function approvedNames(): Promise<Set<string>> {
 }
 
 const firstName = (name: string | null | undefined) => (name ?? "").trim().split(/\s+/)[0] || "there";
-const indianMobile = (raw: string | null | undefined) => {
-  const digits = (raw ?? "").replace(/\D/g, "").slice(-10);
-  return /^[6-9]\d{9}$/.test(digits) ? `91${digits}` : null;
-};
 
 /** Sends the WhatsApp reminder for one booking to the student and the teacher. Never throws. */
 export async function sendClassReminderWhatsApp(bookingId: string): Promise<void> {
@@ -119,8 +116,10 @@ export async function sendClassReminderWhatsApp(bookingId: string): Promise<void
         "mentorshipBookings.scheduledAt",
         "student.displayName as studentName",
         "student.mobileNumber as studentMobile",
+        "student.whatsappNumber as studentWhatsapp",
         "teacher.displayName as teacherName",
         "teacher.mobileNumber as teacherMobile",
+        "teacher.whatsappNumber as teacherWhatsapp",
       ])
       .where("mentorshipBookings.id", "=", bookingId)
       .executeTakeFirst();
@@ -129,13 +128,13 @@ export async function sendClassReminderWhatsApp(bookingId: string): Promise<void
     const sends = [
       {
         template: "tk_live_class_reminder",
-        phone: indianMobile(b.studentMobile),
+        phone: whatsappPhone({ whatsappNumber: b.studentWhatsapp, mobileNumber: b.studentMobile }),
         name: b.studentName,
         variables: [firstName(b.studentName), b.teacherName, when],
       },
       {
         template: "tk_live_class_reminder_teacher",
-        phone: indianMobile(b.teacherMobile),
+        phone: whatsappPhone({ whatsappNumber: b.teacherWhatsapp, mobileNumber: b.teacherMobile }),
         name: b.teacherName,
         variables: [firstName(b.teacherName), b.studentName, when],
       },

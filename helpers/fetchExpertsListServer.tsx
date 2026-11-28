@@ -3,6 +3,7 @@ import { db } from "./db";
 import { MENTORSHIP_MIN_CLASS_PRICE } from "./liveLessonConfig";
 import { pricesMeetFloors, resolveLivePrices } from "./livePricing";
 import { bookableTutorCondition } from "./bookableTutorCondition";
+import { effectiveFollowerCountSql } from "./teacherFollowerCount";
 import { schema } from "../endpoints/experts/list_GET.schema";
 import type { OutputType, ExpertListItem } from "../endpoints/experts/list_GET.schema";
 
@@ -77,9 +78,7 @@ export async function fetchExpertsListServer(rawInput: Record<string, unknown>):
       SELECT COUNT(*) FROM group_lessons
       WHERE group_lessons.teacher_id = teachers.id AND group_lessons.status = 'completed'
     )`.as("totalLessons"),
-    sql<string>`(
-      SELECT COUNT(*) FROM teacher_follows WHERE teacher_follows.teacher_id = teachers.id
-    )`.as("totalFollowers"),
+    effectiveFollowerCountSql("teachers").as("totalFollowers"),
   ] as const;
 
   let listQuery = baseQuery

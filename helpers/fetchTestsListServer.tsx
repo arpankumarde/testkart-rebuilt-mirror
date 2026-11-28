@@ -19,8 +19,14 @@ import { mockTestValueScoreSql, relatedToMockTest } from "./mockTestRecommendati
  * client re-fetches with real session data after hydration.
  *
  * Keep in sync with endpoints/tests/list_GET.ts.
+ *
+ * scope.ids limits the list to those test series (the hub's Featured row,
+ * helpers/catalogueFeatured); the endpoint has no such filter.
  */
-export async function fetchTestsListServer(filters: InputType = {}): Promise<OutputType> {
+export async function fetchTestsListServer(
+  filters: InputType = {},
+  scope: { ids?: number[] } = {}
+): Promise<OutputType> {
   const search = filters.search;
   const examId = filters.examId;
   const language = filters.language;
@@ -93,6 +99,8 @@ export async function fetchTestsListServer(filters: InputType = {}): Promise<Out
     .where("mockTests.isPublished", "=", true)
     .where("mockTests.visibility", "=", "public")
     .where("mockTests.deletedAt", "is", null);
+
+  if (scope.ids) query = query.where("mockTests.id", "in", scope.ids.length > 0 ? scope.ids : [-1]);
 
   query = query.where((eb) =>
     eb.not(

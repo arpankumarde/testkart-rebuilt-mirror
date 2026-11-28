@@ -19,6 +19,8 @@ export interface User {
   websiteUrl?: string | null;
   mobileNumber?: string | null;
   mobileVerified?: boolean;
+  /** Optional separate WhatsApp number (10 digits); WhatsApp uses mobileNumber when it is empty. */
+  whatsappNumber?: string | null;
   emailVerified?: boolean;
   publicEmail?: string | null;
   publicPhone?: string | null;

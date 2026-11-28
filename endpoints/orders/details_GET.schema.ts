@@ -33,6 +33,9 @@ export type OrderItem = {
   // Only on liveCourse items, so a retry can send the student back to the live course page.
   liveCourseId?: string | null;
   liveCourseSlug?: string | null;
+  // Only on test, course and study note items: the access plan bought (null = the main plan),
+  // so a retry through the cart re-adds the same plan.
+  accessPlanId?: number | null;
   title: string;
   thumbnailUrl: string | null;
   priceAtPurchase: number;

@@ -185,6 +185,8 @@ const API_RULES: Record<string, ApiRule> = {
   "admin/bundles": ["bundles"],
   "admin/live-lessons": ["live_lessons"],
   "admin/live-courses": ["live_courses"],
+  // Each call is also checked against the module of the hub it sets (courses, notes or test series).
+  "admin/featured-listings": ["courses", "notes", "test_series"],
   // Each call is also limited to the product types whose section the admin holds.
   "admin/price-history": ["courses", "notes", "test_series", "live_tests", "bundles", "live_courses"],
 

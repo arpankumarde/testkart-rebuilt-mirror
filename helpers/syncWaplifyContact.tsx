@@ -2,6 +2,7 @@ import { db } from "./db";
 import { allAccounts } from "./allAccounts";
 import { WAPLIFY_ENDPOINT } from "./_publicConfigs";
 import { isPlaceholderDisplayName } from "./isPlaceholderDisplayName";
+import { whatsappPhone } from "./whatsappNumber";
 
 const API_BASE = `${WAPLIFY_ENDPOINT}/api/v1`;
 const CALL_TIMEOUT_MS = 4000;
@@ -90,9 +91,10 @@ async function upsertContact(
 
 /**
  * Mirrors a student's or teacher's name, email and role tag ("Student" /
- * "Teacher") onto their Waplify contact, keyed by mobile number. Creates the
+ * "Teacher") onto their Waplify contact, keyed by their WhatsApp number (the separate
+ * WhatsApp number when they set one, else the mobile number). Creates the
  * contact or updates the one already there, keeping its other tags. Accounts
- * without a valid Indian mobile, suspended accounts and admins are skipped, and
+ * without a valid Indian number, suspended accounts and admins are skipped, and
  * a placeholder name (User_123) never overwrites a real one.
  *
  * Waplify is not critical: this never throws, each call gives up after 4
@@ -110,16 +112,16 @@ export async function syncWaplifyContact(userId: number): Promise<void> {
 
     const user = await db
       .selectFrom(allAccounts(db).as("account"))
-      .select(["role", "displayName", "email", "mobileNumber", "isActive"])
+      .select(["role", "displayName", "email", "mobileNumber", "whatsappNumber", "isActive"])
       .where("id", "=", userId)
       .executeTakeFirst();
-    if (!user || user.isActive === false || !user.mobileNumber) return;
+    if (!user || user.isActive === false || (!user.mobileNumber && !user.whatsappNumber)) return;
     const tag = ROLE_TAGS[user.role];
     if (!tag) return;
 
-    const phone = toWaplifyPhone(user.mobileNumber);
+    const phone = whatsappPhone(user);
     if (!phone) {
-      console.warn(`[waplify-contact] user ${userId}: mobile number is not a valid Indian number, skipping`);
+      console.warn(`[waplify-contact] user ${userId}: WhatsApp number is not a valid Indian number, skipping`);
       return;
     }
 

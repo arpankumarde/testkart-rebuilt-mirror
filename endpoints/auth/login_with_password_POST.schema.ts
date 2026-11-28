@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { User } from "../../helpers/User";
+import { loginRoleSchema } from "../../helpers/loginRole";
 
 export const schema = z.object({
   email: z.string().email("Email is required"),
   password: z.string().min(1, "Password is required"),
-  role: z.enum(["user", "teacher"]).optional(),
+  role: loginRoleSchema.optional(),
   /** Clients that can show the "you have an account on the other side" choice (helpers/loginAccount). */
   supportsAccountChoice: z.boolean().optional(),
 });

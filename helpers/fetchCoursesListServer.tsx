@@ -14,8 +14,14 @@ import { withCourseCouponOffers } from "./courseCouponOffersServer";
  * helpers/fetchBlogPostDetailServer.tsx for why the network endpoint can't
  * be called from within the SSR pass. Keep in sync with
  * endpoints/courses/list_GET.ts.
+ *
+ * scope.ids limits the list to those courses (the hub's Featured row,
+ * helpers/catalogueFeatured); the endpoint has no such filter.
  */
-export async function fetchCoursesListServer(filters: InputType = {}): Promise<OutputType> {
+export async function fetchCoursesListServer(
+  filters: InputType = {},
+  scope: { ids?: number[] } = {}
+): Promise<OutputType> {
   const search = filters.search;
   const examId = filters.examId;
   const level = filters.level;
@@ -74,6 +80,8 @@ export async function fetchCoursesListServer(filters: InputType = {}): Promise<O
     ])
     .where("courses.status", "=", "published")
     .where("courses.visibility", "=", "public");
+
+  if (scope.ids) query = query.where("courses.id", "in", scope.ids.length > 0 ? scope.ids : [-1]);
 
   if (search) {
     const searchPattern = `%${search}%`;

@@ -400,6 +400,7 @@ export type CourseStudent = {
   name: string;
   email: string | null;
   mobileNumber: string | null;
+  whatsappNumber: string | null;
 };
 
 export async function enrolledStudents(courseId: string, exec: Exec = db): Promise<CourseStudent[]> {
@@ -411,6 +412,7 @@ export async function enrolledStudents(courseId: string, exec: Exec = db): Promi
       "students.displayName as name",
       "students.email as email",
       "students.mobileNumber as mobileNumber",
+      "students.whatsappNumber as whatsappNumber",
     ])
     .where("liveCourseEnrollments.liveCourseId", "=", courseId)
     .where("liveCourseEnrollments.status", "=", "enrolled")

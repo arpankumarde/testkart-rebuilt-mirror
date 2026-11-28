@@ -26,6 +26,7 @@ import {
   sideFromRoleParam,
 } from "../../../helpers/loginAccount";
 import { insertAccount, updateAccount } from "../../../helpers/accountRows";
+import { allAccounts } from "../../../helpers/allAccounts";
 
 export async function handle(request: Request) {
   try {
@@ -103,6 +104,24 @@ export async function handle(request: Request) {
     // 5. If no user exists, create a new account (signup flow)
     const isNewUser = !user;
     if (!user) {
+      // An account on this side may hold the address without having verified it (mobile sign-ups add it
+      // unverified). Creating another would hit the unique email key, and signing into that account on the
+      // strength of this code could hand it to whoever owns a mistyped address, so send them to mobile sign-in.
+      const unverifiedHolder = await db
+        .selectFrom(allAccounts(db).as("account"))
+        .select("id")
+        .where("email", "=", email)
+        .where("role", "=", side)
+        .executeTakeFirst();
+      if (unverifiedHolder) {
+        return new Response(
+          superjson.stringify({
+            error: "This email is on an account that has not verified it yet. Please sign in with your mobile number.",
+          }),
+          { status: 409 }
+        );
+      }
+
       const newUser = await insertAccount(db, side, {
         displayName: "User",
         email,

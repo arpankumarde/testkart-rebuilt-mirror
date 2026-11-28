@@ -505,6 +505,14 @@ export interface CashfreeWebhookEvents {
   signatureOk: boolean;
 }
 
+export interface CatalogueFeaturedItems {
+  createdAt: Generated<Timestamp>;
+  itemId: number;
+  position: number;
+  section: string;
+  updatedBy: number | null;
+}
+
 export interface Certificates {
   certificateData: Json;
   certificateNumber: string;
@@ -2754,6 +2762,7 @@ export interface Students {
   suspensionReason: string | null;
   timezone: Generated<string>;
   updatedAt: Generated<Timestamp | null>;
+  whatsappNumber: string | null;
 }
 
 export interface StudentWalletTransactions {
@@ -2967,6 +2976,15 @@ export interface TeacherCampaigns {
   updatedAt: Generated<Timestamp>;
 }
 
+export interface TeacherFeaturedResources {
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  itemId: string;
+  kind: string;
+  position: number;
+  teacherId: number;
+}
+
 export interface TeacherFollows {
   createdAt: Generated<Timestamp>;
   id: Generated<number>;
@@ -3038,6 +3056,7 @@ export interface Teachers {
   emailBouncedAt: Timestamp | null;
   emailVerified: Generated<boolean>;
   expertiseAreas: Generated<Json | null>;
+  followersCountOverride: number | null;
   goals: string | null;
   id: Generated<number>;
   instituteType: InstituteType | null;
@@ -3080,6 +3099,7 @@ export interface Teachers {
   timezone: Generated<string>;
   updatedAt: Generated<Timestamp | null>;
   websiteUrl: string | null;
+  whatsappNumber: string | null;
   yearsOfExperience: number | null;
 }
 
@@ -3363,6 +3383,7 @@ export interface DB {
   cashfreeReconRuns: CashfreeReconRuns;
   cashfreeSettlements: CashfreeSettlements;
   cashfreeWebhookEvents: CashfreeWebhookEvents;
+  catalogueFeaturedItems: CatalogueFeaturedItems;
   certificates: Certificates;
   contactSubmissions: ContactSubmissions;
   contentReports: ContentReports;
@@ -3523,6 +3544,7 @@ export interface DB {
   teacherCampaignClaims: TeacherCampaignClaims;
   teacherCampaignExcludedContent: TeacherCampaignExcludedContent;
   teacherCampaigns: TeacherCampaigns;
+  teacherFeaturedResources: TeacherFeaturedResources;
   teacherFollows: TeacherFollows;
   teacherInquiries: TeacherInquiries;
   teacherOnboarding: TeacherOnboarding;

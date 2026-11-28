@@ -1,0 +1,377 @@
+/* Winter palette: icy sky, soft greens, muted festive red, gold and blue.
+   Light and dark sets; snow stays light in both. */
+.layer {
+  --w-sky: hsl(206 58% 94.5%);
+  --w-flake: hsl(208 40% 68%);
+  --w-ink: hsl(215 30% 28%);
+  --w-snow: hsl(0 0% 100%);
+  --w-snow-edge: hsl(208 36% 80%);
+  --w-hill-far: hsl(208 44% 88%);
+  --w-hill-mid: hsl(208 46% 97%);
+  --w-pine-far: hsl(165 16% 63%);
+  --w-pine: hsl(152 30% 36%);
+  --w-pine-shade: hsl(152 34% 28%);
+  --w-tree: hsl(146 38% 37%);
+  --w-tree-shade: hsl(148 42% 28%);
+  --w-trunk: hsl(24 38% 36%);
+  --w-moon: hsl(45 82% 84%);
+  --w-moon-crater: hsl(42 58% 74%);
+  --w-sparkle: hsl(42 80% 58%);
+  --w-gold: hsl(42 82% 58%);
+  --w-red: hsl(4 64% 55%);
+  --w-blue: hsl(210 58% 56%);
+  --w-green: hsl(150 42% 46%);
+  --w-coral: hsl(20 100% 70%);
+  --w-cream: hsl(40 60% 95%);
+  --w-light: hsl(46 100% 64%);
+  --w-gift-coral: hsl(14 72% 66%);
+  --w-gift-coral-lid: hsl(14 58% 57%);
+  --w-gift-sage: hsl(148 28% 60%);
+  --w-gift-sage-lid: hsl(148 26% 49%);
+  --w-gift-butter: hsl(44 82% 70%);
+  --w-gift-butter-lid: hsl(40 72% 59%);
+  --w-carrot: hsl(24 86% 58%);
+  --w-hat: hsl(222 22% 26%);
+  --w-twig: hsl(25 35% 34%);
+  --w-wire: hsl(150 22% 28%);
+  --w-bulb-cap: hsl(150 10% 38%);
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--w-sky);
+}
+
+:global(.dark) .layer {
+  --w-sky: hsl(216 38% 14%);
+  --w-flake: hsl(210 40% 92%);
+  --w-ink: hsl(222 38% 9%);
+  --w-snow: hsl(210 35% 92%);
+  --w-snow-edge: hsl(210 22% 70%);
+  --w-hill-far: hsl(214 28% 24%);
+  --w-hill-mid: hsl(210 26% 80%);
+  --w-pine-far: hsl(170 16% 32%);
+  --w-pine: hsl(152 28% 36%);
+  --w-pine-shade: hsl(152 32% 27%);
+  --w-tree: hsl(146 36% 40%);
+  --w-tree-shade: hsl(148 40% 30%);
+  --w-moon: hsl(46 78% 82%);
+  --w-moon-crater: hsl(42 50% 70%);
+  --w-sparkle: hsl(44 90% 70%);
+  --w-wire: hsl(150 14% 52%);
+  --w-bulb-cap: hsl(150 8% 60%);
+}
+
+/* Lines up with the hero's .inner column (1336px, hero side padding). */
+.sceneFrame {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: calc(100% - 2 * var(--spacing-4));
+  max-width: 1336px;
+  transform: translateX(-50%);
+}
+
+.scene,
+.sceneCompact {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  display: none;
+  overflow: visible;
+}
+
+/* Tablets: the tree and gifts only, in the space right of the 640px text column. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .sceneCompact {
+    display: block;
+    width: min(150px, calc(100% - 640px));
+    height: calc(100% - 30px);
+  }
+}
+
+/* Desktop: the full scene fills the empty right column (640px text + 2.5rem gap). */
+@media (min-width: 1024px) {
+  .scene {
+    display: block;
+    width: min(600px, calc(100% - 640px - 2.5rem));
+    height: calc(100% - 30px);
+  }
+}
+
+/* Fairy lights */
+.lights {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  height: 44px;
+  overflow: hidden;
+}
+
+.swag {
+  flex: 0 0 auto;
+  width: 160px;
+  height: 34px;
+  overflow: visible;
+}
+
+@media (max-width: 767px) {
+  .lights {
+    height: 34px;
+  }
+
+  .swag {
+    width: 122px;
+    height: 26px;
+  }
+}
+
+.wire {
+  fill: none;
+  stroke: var(--w-wire);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.bulbCap {
+  fill: var(--w-bulb-cap);
+}
+
+/* Each bulb glows in its own colour: the tone sets `color`, and the glass
+   takes it as fill and as a two-step drop-shadow halo. */
+.bulbRed { color: hsl(2 85% 62%); }
+.bulbGold { color: hsl(45 100% 58%); }
+.bulbGreen { color: hsl(140 58% 48%); }
+.bulbBlue { color: hsl(205 88% 60%); }
+.bulbCoral { color: hsl(20 100% 66%); }
+
+:global(.dark) .bulbRed { color: hsl(2 95% 67%); }
+:global(.dark) .bulbGold { color: hsl(48 100% 64%); }
+:global(.dark) .bulbGreen { color: hsl(140 72% 58%); }
+:global(.dark) .bulbBlue { color: hsl(200 98% 68%); }
+:global(.dark) .bulbCoral { color: hsl(22 100% 70%); }
+
+.bulbGlass {
+  fill: currentColor;
+  stroke: var(--w-ink);
+  stroke-width: 0.6;
+  filter: drop-shadow(0 0 2px currentColor) drop-shadow(0 0 5px currentColor);
+}
+
+:global(.dark) .bulbGlass {
+  stroke: none;
+  filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 8px currentColor);
+}
+
+.bulbSpark {
+  fill: hsl(50 100% 96%);
+}
+
+/* Scene shapes */
+.inked {
+  stroke: var(--w-ink);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+.moon { fill: var(--w-moon); }
+.moonCrater { fill: var(--w-moon-crater); }
+.sparkle { fill: var(--w-sparkle); }
+
+.hillFar { fill: var(--w-hill-far); }
+
+.hillMid {
+  fill: var(--w-hill-mid);
+  stroke: var(--w-snow-edge);
+  stroke-width: 1.2;
+}
+
+.ground {
+  fill: var(--w-snow);
+  stroke: var(--w-snow-edge);
+  stroke-width: 1.2;
+}
+
+.farPine { fill: var(--w-pine-far); }
+.farCap { fill: var(--w-snow); }
+
+.pine {
+  --tier: var(--w-pine);
+  --tier-shade: var(--w-pine-shade);
+}
+
+.tree {
+  --tier: var(--w-tree);
+  --tier-shade: var(--w-tree-shade);
+}
+
+.trunk {
+  fill: var(--w-trunk);
+  stroke: var(--w-ink);
+  stroke-width: 1.2;
+}
+
+.tierFill { fill: var(--tier); }
+.tierShade { fill: var(--tier-shade); }
+
+.outline {
+  fill: none;
+  stroke: var(--w-ink);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+.snow { fill: var(--w-snow); }
+
+.garland {
+  fill: none;
+  stroke: var(--w-gold);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-dasharray: 0 6.5;
+}
+
+.fillRed { fill: var(--w-red); }
+.fillGold { fill: var(--w-gold); }
+.fillBlue { fill: var(--w-blue); }
+.fillCream { fill: var(--w-cream); }
+.shine { fill: var(--w-cream); }
+.treeLight {
+  fill: var(--w-light);
+  filter: drop-shadow(0 0 2.5px var(--w-light));
+}
+.star { fill: var(--w-gold); }
+
+.giftCoral { fill: var(--w-gift-coral); }
+.giftCoralLid { fill: var(--w-gift-coral-lid); }
+.giftSage { fill: var(--w-gift-sage); }
+.giftSageLid { fill: var(--w-gift-sage-lid); }
+.giftButter { fill: var(--w-gift-butter); }
+.giftButterLid { fill: var(--w-gift-butter-lid); }
+
+.snowBody { fill: var(--w-snow); }
+.coal { fill: var(--w-hat); }
+.carrot { fill: var(--w-carrot); stroke-width: 0.9; }
+.hat { fill: var(--w-hat); }
+
+.twig {
+  fill: none;
+  stroke: var(--w-twig);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.scarfStripe {
+  fill: none;
+  stroke: var(--w-cream);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+/* Snow drift on the hero's bottom edge */
+.drift {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 16px;
+}
+
+.drift path {
+  fill: var(--w-snow);
+  stroke: var(--w-snow-edge);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (min-width: 1024px) {
+  .drift {
+    height: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bulb {
+    animation: winterBulbTwinkle 2.6s ease-in-out infinite;
+  }
+
+  .treeLight {
+    animation: winterTwinkle 1.9s ease-in-out infinite;
+  }
+
+  .star {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: winterStar 3.2s ease-in-out infinite;
+  }
+
+  .sparkle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: winterSparkle 3s ease-in-out infinite;
+  }
+
+  .scarfTail {
+    transform-box: fill-box;
+    transform-origin: top center;
+    animation: winterScarf 3.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes winterTwinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Bulbs stay mostly lit and dip briefly, so the string reads as glowing. */
+@keyframes winterBulbTwinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes winterStar {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.12) rotate(6deg);
+  }
+}
+
+@keyframes winterSparkle {
+  0%,
+  100% {
+    transform: scale(0.6);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes winterScarf {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}

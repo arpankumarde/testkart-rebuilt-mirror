@@ -192,8 +192,9 @@ export default function SearchPage() {
   return (
     <div className={styles.container}>
       <SEOHead 
-        title={query ? `Search results for "${query}"` : 'Search'} 
-        description={`Search results for ${query} on Testkart`}
+        title={query ? `Search results for "${query}"` : 'Search'}
+        description={query ? `Search results for ${query} on Testkart` : 'Search mock tests, courses, study notes and teachers on Testkart'}
+        noIndex
       />
 
       {/* Search Header */}

@@ -1,5 +1,8 @@
-/* overflow-x clip keeps full-width sections from adding a sideways scroll; hidden is the fallback */
+/* overflow-x clip keeps full-width sections from adding a sideways scroll; hidden is the fallback.
+   Relative + isolate keep seasonal layers (WinterPageSnow, z-index -1) behind the sections but above the page background. */
 .pageContainer {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   width: 100%;

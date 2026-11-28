@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { postAuthRequest } from "../../../helpers/authRequest";
 import { User } from "../../../helpers/User";
+import { loginRoleSchema } from "../../../helpers/loginRole";
 export type { AccountChoiceOutput } from "../../../helpers/loginAccount";
 
 export const schema = z.object({
@@ -9,7 +10,7 @@ export const schema = z.object({
     .string()
     .length(6, "OTP must be 6 digits")
     .regex(/^[0-9]+$/, "OTP must contain only digits"),
-  role: z.enum(["user", "teacher"]).optional().default("user"),
+  role: loginRoleSchema.optional().default("user"),
   /** Clients that can show the "you have an account on the other side" choice (helpers/loginAccount). */
   supportsAccountChoice: z.boolean().optional(),
 });

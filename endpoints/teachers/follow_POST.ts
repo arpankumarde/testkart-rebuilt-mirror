@@ -1,5 +1,6 @@
 import { db } from "../../helpers/db";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
+import { getEffectiveFollowerCount } from "../../helpers/teacherFollowerCount";
 import { schema, OutputType } from "./follow_POST.schema";
 import superjson from "superjson";
 
@@ -66,16 +67,13 @@ export async function handle(request: Request) {
       }
     });
 
-    const countRow = await db
-      .selectFrom("teacherFollows")
-      .select((eb) => eb.fn.countAll<number>().as("count"))
-      .where("teacherId", "=", input.teacherId)
-      .executeTakeFirst();
+    // The public count, so the button's cached profile agrees with the header after a follow.
+    const followerCount = await getEffectiveFollowerCount(input.teacherId);
 
     return new Response(
       superjson.stringify({
         isFollowing: shouldFollow,
-        followerCount: Number(countRow?.count ?? 0),
+        followerCount,
       } satisfies OutputType)
     );
   } catch (error) {

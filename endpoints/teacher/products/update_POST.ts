@@ -279,6 +279,10 @@ export async function handle(request: Request): Promise<Response> {
     if (error instanceof ProductRuleError || error instanceof ContentExamError) {
       return new Response(superjson.stringify({ error: error.message }), { status: 400 });
     }
+    // The note was deleted while this save was running (an autosave racing a delete): nothing is left to update.
+    if ((error as { code?: string }).code === "23503") {
+      return new Response(superjson.stringify({ error: "This study note was deleted." }), { status: 404 });
+    }
     console.error("Error updating digital product:", error);
     const errorMessage =
       error instanceof Error ? error.message : "An unknown error occurred";

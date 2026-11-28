@@ -111,15 +111,21 @@ export async function handle(request: Request) {
       careerPostings,
       newsCoverage,
     ] = await Promise.all([
-      // Only teachers whose /expert profile lists at least one item: the same
-      // published + public filters endpoints/teachers/profile_GET.ts and
-      // helpers/loadTeacherProfileBundles.tsx apply. Empty profiles stay out.
+      // A teacher's /expert page is listed only once they finished onboarding
+      // (the quiz requires categories, subjects, exams, content types and
+      // languages), are approved for live 1:1 teaching, or have at least one
+      // published, public item under the same filters
+      // endpoints/teachers/profile_GET.ts and
+      // helpers/loadTeacherProfileBundles.tsx apply. Every other profile still
+      // opens by URL but stays out of the sitemap.
       db
         .selectFrom("teachers")
         .where("isActive", "=", true)
         .where(
           sql<boolean>`(
-            EXISTS (SELECT 1 FROM courses c WHERE c.teacher_id = teachers.id
+            teachers.onboarding_completed = true
+            OR teachers.live_teaching_status = 'approved'
+            OR EXISTS (SELECT 1 FROM courses c WHERE c.teacher_id = teachers.id
               AND c.status = 'published' AND c.visibility = 'public')
             OR EXISTS (SELECT 1 FROM digital_products d WHERE d.teacher_id = teachers.id
               AND d.status = 'published' AND d.visibility = 'public')
@@ -138,6 +144,10 @@ export async function handle(request: Request) {
         .innerJoin("mockTests", "mockTests.id", "liveTests.mockTestId")
         .where("liveTests.isActive", "=", true)
         .where("liveTests.visibility", "=", "public")
+        // A live test with no paper yet has no page (it answers 404).
+        .where((eb) =>
+          eb.exists(eb.selectFrom("mockTestItems").select("mockTestItems.id").whereRef("mockTestItems.packageId", "=", "liveTests.mockTestId"))
+        )
         .select(["mockTests.slug", "liveTests.updatedAt"])
         .execute(),
       db

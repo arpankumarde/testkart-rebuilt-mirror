@@ -113,6 +113,34 @@
   min-width: 0;
 }
 
+.featuredWrap {
+  margin-bottom: var(--spacing-6);
+}
+
+/* Same size container as .grid, so featured notes cards turn sideways at the same width. */
+.featuredGrid {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 600px) {
+  .featuredGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .featuredGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.featuredGrid > * {
+  min-width: 0;
+}
+
 .skeletonCard {
   background-color: var(--surface);
   border-radius: var(--radius-lg);

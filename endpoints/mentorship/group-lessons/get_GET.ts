@@ -6,7 +6,11 @@ import superjson from "superjson";
 export async function handle(request: Request) {
   try {
     const url = new URL(request.url);
-    const input = schema.parse({ id: url.searchParams.get("id") });
+    const parsed = schema.safeParse({ id: url.searchParams.get("id") });
+    if (!parsed.success) {
+      return new Response(superjson.stringify({ error: "Group lesson not found" }), { status: 404 });
+    }
+    const input = parsed.data;
 
     const row = await db
       .selectFrom("groupLessons")

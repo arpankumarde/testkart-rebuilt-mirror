@@ -10,6 +10,7 @@ import { waplify } from "./autopilotWhatsAppTemplates";
 import { sendWhatsAppTemplate } from "./autopilotChannels";
 import { formatIstShort } from "./liveCourseRules";
 import { enrolledStudents, type CourseStudent } from "./liveCourseServer";
+import { whatsappPhone } from "./whatsappNumber";
 
 /*
  * Live course notices: email plus WhatsApp to students, email to the teacher. Every WhatsApp
@@ -126,10 +127,6 @@ async function approvedTemplates(): Promise<Set<string>> {
 }
 
 const firstName = (name: string | null | undefined) => (name ?? "").trim().split(/\s+/)[0] || "there";
-const indianMobile = (raw: string | null | undefined) => {
-  const digits = (raw ?? "").replace(/\D/g, "").slice(-10);
-  return /^[6-9]\d{9}$/.test(digits) ? `91${digits}` : null;
-};
 
 async function inBatches<T>(items: T[], work: (item: T) => Promise<void>, size = 10) {
   for (let i = 0; i < items.length; i += size) {
@@ -138,7 +135,7 @@ async function inBatches<T>(items: T[], work: (item: T) => Promise<void>, size =
 }
 
 async function whatsApp(student: CourseStudent, template: string, variables: string[], linkCode: string) {
-  const phone = indianMobile(student.mobileNumber);
+  const phone = whatsappPhone(student);
   if (!phone) return;
   const approved = await approvedTemplates();
   if (!approved.has(template)) return;
@@ -167,7 +164,7 @@ async function courseInfo(courseId: string): Promise<CourseInfo | null> {
 async function studentById(studentId: number): Promise<CourseStudent | null> {
   const row = await db
     .selectFrom("students")
-    .select(["id as studentId", "displayName as name", "email", "mobileNumber"])
+    .select(["id as studentId", "displayName as name", "email", "mobileNumber", "whatsappNumber"])
     .where("id", "=", studentId)
     .executeTakeFirst();
   return row ?? null;

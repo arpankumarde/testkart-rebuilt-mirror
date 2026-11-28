@@ -1,0 +1,91 @@
+/* Flake colour comes from --w-flake on a parent (hero layer or page layer). */
+.snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--w-flake, hsl(208 40% 70%));
+}
+
+.flake {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  height: 100%;
+  transform: translateY(var(--y));
+}
+
+.flake > * {
+  display: block;
+  width: var(--s);
+  height: var(--s);
+}
+
+.dot {
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.star {
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flake {
+    animation: winterFall var(--d) linear var(--delay) infinite;
+    will-change: transform;
+  }
+
+  .flake > * {
+    animation: winterSway var(--sd) ease-in-out var(--delay) infinite alternate;
+  }
+}
+
+@keyframes winterFall {
+  from {
+    transform: translateY(-14%);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes winterSway {
+  from {
+    transform: translateX(calc(var(--sw) * -1)) rotate(-25deg);
+  }
+  to {
+    transform: translateX(var(--sw)) rotate(25deg);
+  }
+}
+
+@media (max-width: 767px) {
+  .desktopOnly {
+    display: none;
+  }
+}
+
+/* WinterPageSnow: overflow clip (not hidden) so the sticky box still sticks
+   to the viewport. */
+.page {
+  --w-flake: hsl(208 38% 74%);
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+:global(.dark) .page {
+  --w-flake: hsl(210 30% 78%);
+}
+
+.pageViewport {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}

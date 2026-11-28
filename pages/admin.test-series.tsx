@@ -7,6 +7,7 @@ import { Skeleton } from "../components/Skeleton";
 import { Badge } from "../components/Badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../components/Tooltip";
 import { ConsolePageHeader } from "../components/ConsolePageHeader";
+import { AdminCatalogueFeaturedButton } from "../components/AdminCatalogueFeaturedDialog";
 import { ConsoleListToolbar } from "../components/ConsoleListToolbar";
 import { ConsoleListEmpty } from "../components/ConsoleListEmpty";
 import { ConsoleConfirmDialog } from "../components/ConsoleConfirmDialog";
@@ -454,7 +455,9 @@ const AdminTestSeriesPage: React.FC = () => {
         />
       </Helmet>
       <div className={styles.page}>
-        <ConsolePageHeader title="Test series" />
+        <ConsolePageHeader title="Test series">
+          <AdminCatalogueFeaturedButton section="tests" />
+        </ConsolePageHeader>
 
         <ConsoleListToolbar
           tabs={statusTabs}

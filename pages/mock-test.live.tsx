@@ -1,4 +1,4 @@
-import React, { useState, useMemo, Suspense, lazy } from "react";
+import React, { useMemo } from "react";
 import { SEOHead } from "../components/SEOHead";
 
 import { useSearchParams, Link } from "react-router-dom";
@@ -6,34 +6,12 @@ import { Frown, Search } from "lucide-react";
 import { useLiveTestsQuery } from "../helpers/useLiveTestsQuery";
 import { Skeleton } from "../components/Skeleton";
 import { Button } from "../components/Button";
+import { LiveTestFilters } from "../components/LiveTestFilters";
+import { LiveTestCard } from "../components/LiveTestCard";
 import { InputType as LiveTestFiltersInput } from "../endpoints/live-tests/list_GET.schema";
 import styles from "./mock-test.live.module.css";
 
-// Lazy load heavy components
-const LiveTestFilters = lazy(() =>
-  import("../components/LiveTestFilters").then(m => ({ default: m.LiveTestFilters }))
-);
-const LiveTestCard = lazy(() =>
-  import("../components/LiveTestCard").then(m => ({ default: m.LiveTestCard }))
-);
-
 type StatusFilter = LiveTestFiltersInput["status"];
-
-const FiltersSkeleton = () => (
-  <div style={{ 
-    padding: 'var(--spacing-4)', 
-    backgroundColor: 'var(--surface)', 
-    borderRadius: 'var(--radius-lg)',
-    marginBottom: 'var(--spacing-6)'
-  }}>
-    <div style={{ display: 'flex', gap: 'var(--spacing-3)', marginBottom: 'var(--spacing-4)' }}>
-      <Skeleton style={{ height: '2.5rem', width: '120px' }} />
-      <Skeleton style={{ height: '2.5rem', width: '120px' }} />
-      <Skeleton style={{ height: '2.5rem', width: '120px' }} />
-    </div>
-    <Skeleton style={{ height: '2.5rem', width: '100%' }} />
-  </div>
-);
 
 const LiveTestsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -151,22 +129,14 @@ const LiveTestsPage: React.FC = () => {
         </header>
 
         <main className={styles.mainContent}>
-          <Suspense fallback={<FiltersSkeleton />}>
-            <LiveTestFilters
-              selectedStatus={status || "all"}
-              onStatusChange={(s) => handleFilterChange("status", s)}
-              searchQuery={searchQuery}
-              onSearchChange={(q) => handleFilterChange("searchQuery", q)}
-            />
-          </Suspense>
+          <LiveTestFilters
+            selectedStatus={status || "all"}
+            onStatusChange={(s) => handleFilterChange("status", s)}
+            searchQuery={searchQuery}
+            onSearchChange={(q) => handleFilterChange("searchQuery", q)}
+          />
 
-          <div className={styles.grid}>
-            <Suspense fallback={Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className={styles.cardSkeleton} />
-            ))}>
-              {renderContent()}
-            </Suspense>
-          </div>
+          <div className={styles.grid}>{renderContent()}</div>
 
           {data && data.total > data.limit && (
             <div className={styles.pagination}>

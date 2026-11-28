@@ -2,6 +2,7 @@ import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAdminAuth } from "../helpers/useAdminAuth";
 import { adminNavigation } from "../helpers/adminNavigation";
+import { PrivatePageRobots } from "../helpers/PrivatePageRobots";
 import { Skeleton } from "./Skeleton";
 import styles from "./AdminProtectedRoute.module.css";
 
@@ -10,6 +11,15 @@ import styles from "./AdminProtectedRoute.module.css";
  * on the current path through helpers/adminNavigation). Anyone else goes to their first allowed page.
  */
 export const AdminProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  return (
+    <>
+      <PrivatePageRobots />
+      <AdminGuard>{children}</AdminGuard>
+    </>
+  );
+};
+
+const AdminGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { authState } = useAdminAuth();
   const location = useLocation();
 

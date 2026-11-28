@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../helpers/useAuth";
 import { User } from "../helpers/User";
+import { PrivatePageRobots } from "../helpers/PrivatePageRobots";
 import { AuthErrorPage } from "./AuthErrorPage";
 import { Lock } from "lucide-react";
 import { AuthLoadingState } from "./AuthLoadingState";
@@ -37,8 +38,7 @@ const AccessDenied: React.FC<{ message: string; role: User["role"] }> = ({ messa
   </SharedLayout>
 );
 
-// Do not use this in pageLayout
-const MakeProtectedRoute: (
+const MakeProtectedGuard: (
   roles: User["role"][],
   customCheck?: ((user: User, pathname: string) => string | null) | null,
   options?: { checkOnboarding?: boolean }
@@ -96,6 +96,21 @@ const MakeProtectedRoute: (
     // Render children if authenticated
     return <>{children}</>;
   };
+
+// Do not use this in pageLayout
+const MakeProtectedRoute = (
+  roles: User["role"][],
+  customCheck?: ((user: User, pathname: string) => string | null) | null,
+  options?: { checkOnboarding?: boolean }
+): React.FC<{ children: React.ReactNode }> => {
+  const Guard = MakeProtectedGuard(roles, customCheck, options);
+  return ({ children }) => (
+    <>
+      <PrivatePageRobots />
+      <Guard>{children}</Guard>
+    </>
+  );
+};
 
 // Sections a team manager may not open; they belong to the academy owner.
 const TEACHER_OWNER_ONLY_PATHS = [

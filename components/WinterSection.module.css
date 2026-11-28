@@ -1,0 +1,159 @@
+.wrap {
+  --w-ink: hsl(215 30% 28%);
+  --w-snow: hsl(0 0% 100%);
+  --w-snow-edge: hsl(208 34% 66%);
+  --w-snow-shade: hsl(208 48% 84%);
+  position: relative;
+  min-width: 0;
+}
+
+:global(.dark) .wrap {
+  --w-ink: hsl(222 38% 9%);
+  --w-snow: hsl(210 35% 92%);
+  --w-snow-edge: hsl(210 22% 62%);
+  --w-snow-shade: hsl(210 22% 70%);
+}
+
+/* Heading icon: the SVG comes in through --winter-icon (set inline). */
+.withIcon h2::after {
+  content: "";
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  margin-left: 0.3em;
+  vertical-align: -0.24em;
+  background: var(--winter-icon) center / contain no-repeat;
+}
+
+:global(.dark) .withIcon h2::after {
+  background-image: var(--winter-icon-dark);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bauble h2::after,
+  .bell h2::after {
+    transform-origin: 50% 8%;
+    animation: winterSwing 2.8s ease-in-out infinite alternate;
+  }
+
+  .snowflake h2::after {
+    animation: winterSpin 14s linear infinite;
+  }
+}
+
+@keyframes winterSwing {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes winterSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Snow cap: sits on the panel's top edge, inset past its rounded corners.
+   Carries its own snow colours so it also works outside .wrap (footer). */
+.cap {
+  --w-snow: hsl(0 0% 100%);
+  --w-snow-edge: hsl(208 34% 66%);
+  --w-snow-shade: hsl(208 48% 84%);
+  position: absolute;
+  top: -5px;
+  left: 1.25rem;
+  right: 1.25rem;
+  z-index: 2;
+  display: flex;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.capTile {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 24px;
+  overflow: visible;
+}
+
+.capShade {
+  fill: var(--w-snow-shade);
+}
+
+.capFill {
+  fill: var(--w-snow);
+}
+
+.capEdge {
+  fill: none;
+  stroke: var(--w-snow-edge);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+:global(.dark) .cap {
+  --w-snow: hsl(210 35% 92%);
+  --w-snow-edge: hsl(210 22% 62%);
+  --w-snow-shade: hsl(210 22% 70%);
+}
+
+.capFlush {
+  top: -5px;
+}
+
+/* Footer: edge to edge, resting on the footer's top line. */
+.capFooter {
+  top: -4px;
+  left: 0;
+  right: 0;
+  border-radius: 0;
+}
+
+/* Featured courses keeps its own top margin inside the wrapper. */
+.capFeatured {
+  top: calc(var(--spacing-12) - 5px);
+}
+
+@media (max-width: 767px) {
+  .capFeatured {
+    top: calc(var(--spacing-6) - 5px);
+  }
+}
+
+/* Gifts on the bottom edge of Join Testkart, in its bottom padding. */
+.gifts {
+  position: absolute;
+  right: 7%;
+  bottom: 0;
+  display: none;
+  width: 80px;
+  height: 44px;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .gifts {
+    display: block;
+  }
+}
+
+.giftInk > * {
+  stroke: var(--w-ink);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+.giftSage { fill: hsl(148 28% 60%); }
+.giftSageLid { fill: hsl(148 26% 49%); }
+.giftCoral { fill: hsl(14 72% 66%); }
+.giftCoralLid { fill: hsl(14 58% 57%); }
+.giftButter { fill: hsl(44 82% 70%); }
+.giftButterLid { fill: hsl(40 72% 59%); }
+.ribbonRed { fill: hsl(4 64% 55%); }
+.ribbonCream { fill: hsl(40 60% 95%); }
+.ribbonBlue { fill: hsl(210 58% 56%); }

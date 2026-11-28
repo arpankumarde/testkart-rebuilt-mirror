@@ -1,5 +1,6 @@
 import type { PagePrefetchFn } from "@floot/prefetch";
 import { fetchLiveTestsListServer } from "../helpers/fetchLiveTestsListServer";
+import { HUB_CACHE_SECONDS } from "../helpers/hubListingQueries";
 
 export const prefetch: PagePrefetchFn = async (ctx) => {
   const { qc } = ctx;
@@ -17,5 +18,5 @@ export const prefetch: PagePrefetchFn = async (ctx) => {
     console.error("Error prefetching live tests list:", error);
   }
 
-  return { maxAge: 300 };
+  return { maxAge: HUB_CACHE_SECONDS.live };
 };

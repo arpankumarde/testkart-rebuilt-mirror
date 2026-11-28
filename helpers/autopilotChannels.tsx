@@ -1,6 +1,7 @@
 import { sql } from "kysely";
 import { db } from "./db";
 import { WAPLIFY_ENDPOINT } from "./_publicConfigs";
+import { whatsappDigits } from "./whatsappNumber";
 
 /**
  * How the autopilot reaches a person, in order of preference: the Testkart app
@@ -9,14 +10,15 @@ import { WAPLIFY_ENDPOINT } from "./_publicConfigs";
  * address that has not bounced or unsubscribed), and WhatsApp on other
  * messages for people with no usable email. WhatsApp consent is taken outside
  * the product (owner's decisions of 14-11-2026 and 15-11-2026): anyone with a
- * mobile number gets it unless a declined marketing_consents row or a STOP
+ * WhatsApp or mobile number gets it unless a declined marketing_consents row or a STOP
  * reply blocks it. The opt-in dialog step was removed and every recorded
  * choice set to granted on 15-11-2026, so in practice only STOP blocks it,
  * plus Meta's own refusals: a number Meta called undeliverable (131026, not on
  * WhatsApp) is skipped for 90 days, one over Meta's per-person marketing limit
  * (131049) for a day and one in Meta's marketing experiment (130472) for a week.
  * Also the senders for push (Expo) and WhatsApp (Waplify) and Expo's delivery
- * receipts. Server-only; never throws from a send, it returns the failure.
+ * receipts. WhatsApp goes to the student's separate WhatsApp number when set, else
+ * the mobile number. Server-only; never throws from a send, it returns the failure.
  */
 
 export type ChannelChoice =
@@ -33,7 +35,7 @@ export async function chooseChannel(
 ): Promise<ChannelChoice | null> {
   const user = await db
     .selectFrom("students")
-    .select(["email", "emailBouncedAt", "isActive", "mobileNumber"])
+    .select(["email", "emailBouncedAt", "isActive", "mobileNumber", "whatsappNumber"])
     .where("id", "=", userId)
     .executeTakeFirst();
   if (!user || user.isActive === false) return null;
@@ -49,8 +51,8 @@ export async function chooseChannel(
   if (tokens.length > 0) return { channel: "push", tokens: tokens.map((t) => t.token) };
 
   let whatsapp: ChannelChoice | null = null;
-  const mobile = (user.mobileNumber ?? "").replace(/\D/g, "").slice(-10);
-  if (whatsappTemplate && /^[6-9]\d{9}$/.test(mobile)) {
+  const mobile = whatsappDigits(user);
+  if (whatsappTemplate && mobile) {
     const declined = await sql<Row>`
       SELECT 1 FROM marketing_consents c WHERE c.user_id = ${userId} AND c.channel = 'whatsapp' AND c.granted = false
       UNION ALL

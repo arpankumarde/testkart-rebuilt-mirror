@@ -2,6 +2,7 @@ import { sql, type Kysely } from "kysely";
 import { db } from "./db";
 import { contentInExam } from "./contentExams";
 import { buildTeacherSaleRowsSql } from "./teacherEarningsSql";
+import { effectiveFollowerCountSql } from "./teacherFollowerCount";
 import type { DB } from "./schema";
 import type { ExamEducator, OutputType } from "../endpoints/exams/educators_GET.schema";
 
@@ -47,7 +48,7 @@ function pickSpecialization(value: unknown, examName: string, fullName: string |
  * sales of the teacher's content listed under this exam (mock tests, live
  * tests, courses and study notes; the qualifying sale rows come from
  * helpers/teacherEarningsSql, and free or fully discounted orders do not
- * count), then followers, then the most content in this exam, then the most
+ * count), then followers (the public count, helpers/teacherFollowerCount), then the most content in this exam, then the most
  * reviews. With teacherIds only those teachers are returned, in that order,
  * and any that are no longer eligible are left out.
  */
@@ -136,7 +137,7 @@ export async function queryEligibleExamEducators(
       t.avatar_url AS "avatarUrl",
       t.is_verified AS "isVerified",
       t.expertise_areas AS "expertiseAreas",
-      (SELECT COUNT(*) FROM teacher_follows f WHERE f.teacher_id = t.id) AS "followerCount",
+      ${effectiveFollowerCountSql("t")} AS "followerCount",
       (SELECT COUNT(*) FROM regular_tests rt WHERE rt.teacher_id = t.id)
         + (SELECT COUNT(*) FROM public_courses pc WHERE pc.teacher_id = t.id)
         + (SELECT COUNT(*) FROM public_notes pn WHERE pn.teacher_id = t.id) AS "resourceCount",

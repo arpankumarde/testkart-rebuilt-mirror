@@ -25,11 +25,16 @@ function when(value: unknown): Date {
   return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
 }
 
-/** Testkart users with this WhatsApp number (Waplify sends 91XXXXXXXXXX; users store 10 digits). */
+/** Testkart users with this WhatsApp number, as their separate WhatsApp number or their mobile (Waplify sends 91XXXXXXXXXX; users store 10 digits). */
 async function usersForPhone(phone: string | null): Promise<number[]> {
   const digits = (phone ?? "").replace(/\D/g, "");
   if (digits.length < 10) return [];
-  const rows = await db.selectFrom(allAccounts(db).as("users")).select("id").where("mobileNumber", "=", digits.slice(-10)).execute();
+  const last10 = digits.slice(-10);
+  const rows = await db
+    .selectFrom(allAccounts(db).as("users"))
+    .select("id")
+    .where((eb) => eb.or([eb("whatsappNumber", "=", last10), eb("mobileNumber", "=", last10)]))
+    .execute();
   return rows.map((row) => row.id);
 }
 

@@ -35,6 +35,7 @@ import { bundlePriceProps, itemPriceProps, type ItemPriceProps } from "../helper
 import { formatCalendarMonthYear } from "../helpers/calendarDate";
 import { liveTestPath } from "../helpers/liveTestRoutes";
 import { EXPERT_PROFILE_SHARE_CAMPAIGN } from "../helpers/shareLinks";
+import { MAX_FEATURED_RESOURCES, featuredKey } from "../helpers/teacherFeaturedShared";
 import { ExpertResourceCard, type ExpertResourceFact } from "./ExpertResourceCard";
 import { ShareAssetDialog } from "./ShareAssetDialog";
 import { VerifiedBadge } from "./VerifiedBadge";
@@ -370,6 +371,20 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
 
   const hasResources = groups.length > 0;
 
+  // The teacher's own picks for Overview (Edit profile, Featured on your page),
+  // in their order. Picks no longer on the page are skipped.
+  const cardByKey = new Map<string, React.ReactNode>();
+  courses.forEach((item, i) => cardByKey.set(featuredKey("course", item.id), courseCards[i]));
+  tests.forEach((item, i) => cardByKey.set(featuredKey("test", item.id), testCards[i]));
+  liveTests.forEach((item, i) => cardByKey.set(featuredKey("live", item.id), liveCards[i]));
+  products.forEach((item, i) => cardByKey.set(featuredKey("product", item.id), productCards[i]));
+  bundles.forEach((item, i) => cardByKey.set(featuredKey("bundle", item.id), bundleCards[i]));
+  const pickedCards = (data.featured ?? [])
+    .map((ref) => cardByKey.get(featuredKey(ref.kind, ref.id)))
+    .filter((card): card is React.ReactNode => card !== undefined)
+    .slice(0, MAX_FEATURED_RESOURCES);
+  const isHandPicked = pickedCards.length > 0;
+
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>(() =>
     initialFilter && groups.some((group) => group.key === initialFilter) ? initialFilter : "all"
   );
@@ -380,12 +395,15 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Overview takes the categories in turns, one card each, for two grid rows.
-  // A single category, or a selected one, shows every card.
+  // Overview shows the teacher's picks when there are any. Otherwise it takes
+  // the categories in turns, one card each, for two grid rows. A single
+  // category, or a selected one, shows every card.
   const featuredCount = (columns === 1 ? 2 : columns) * 2;
   let shownCards: React.ReactNode[];
   if (activeFilter !== "all") {
     shownCards = groups.find((group) => group.key === activeFilter)?.cards ?? [];
+  } else if (isHandPicked) {
+    shownCards = pickedCards;
   } else if (groups.length <= 1) {
     shownCards = groups[0]?.cards ?? [];
   } else {
@@ -555,18 +573,20 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
 
   const activeTitle =
     activeFilter === "all"
-      ? groups.length === 1
+      ? groups.length === 1 && !isHandPicked
         ? `${GROUP_LABELS[groups[0].key]} by ${shortName}`
         : "Featured resources"
       : `${GROUP_LABELS[activeFilter]} by ${shortName}`;
   const activeSubtitle =
-    activeFilter === "all" && groups.length > 1
+    activeFilter === "all" && isHandPicked
+      ? `Hand-picked by ${shortName}.`
+      : activeFilter === "all" && groups.length > 1
       ? `A mix of ${offeredLabels.join(", ").toLowerCase().replace(/, ([^,]*)$/, " and $1")}${
           primaryExam ? ` for ${primaryExam}` : ""
         }.`
       : null;
   const moreGroups =
-    activeFilter === "all" && groups.length > 1
+    activeFilter === "all" && (groups.length > 1 || isHandPicked)
       ? groups.filter((group) => group.cards.some((card) => !shownCards.includes(card)))
       : [];
 

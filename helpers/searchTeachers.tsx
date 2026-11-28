@@ -1,5 +1,6 @@
 import { sql } from "kysely";
 import { db } from "./db";
+import { effectiveFollowerCountSql } from "./teacherFollowerCount";
 import type { SearchTeacherItem } from "../endpoints/homepage/search_GET.schema";
 
 // Any active teacher with a profile link is searchable by name. Do not require
@@ -37,7 +38,7 @@ export async function searchTeachers({
           + (SELECT COUNT(*) FROM courses WHERE courses.teacher_id = teachers.id AND courses.status = 'published' AND courses.visibility = 'public')
           + (SELECT COUNT(*) FROM digital_products WHERE digital_products.teacher_id = teachers.id AND digital_products.status = 'published' AND digital_products.visibility = 'public')
         )`.as("resourceCount"),
-        sql<number>`(SELECT COUNT(*) FROM teacher_follows WHERE teacher_follows.teacher_id = teachers.id)`.as("followerCount"),
+        effectiveFollowerCountSql("teachers").as("followerCount"),
       ])
       .orderBy(sql`coalesce(teachers.is_verified, false)`, "desc")
       .orderBy("studentCount", "desc")

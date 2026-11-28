@@ -1,4 +1,6 @@
 import { db } from "./db";
+import { getEffectiveFollowerCount } from "./teacherFollowerCount";
+import { loadFeaturedResources } from "./teacherFeaturedResources";
 import { sql } from "kysely";
 import { courseDiscountPrice } from "./coursePricing";
 import { withCourseCouponOffers } from "./courseCouponOffersServer";
@@ -391,17 +393,14 @@ export async function fetchTeacherProfileServer(teacherSlug: string): Promise<Ou
     }
   }
 
-  const [courseExams, productExams, testExams, bundles, organization, followerCountRow] = await Promise.all([
+  const [courseExams, productExams, testExams, bundles, organization, followerCount, featured] = await Promise.all([
     loadContentExams(db, "course", courses.map((course) => course.id)),
     loadContentExams(db, "digital_product", products.map((product) => product.id)),
     loadContentExams(db, "mock_test", tests.map((test) => test.id)),
     loadTeacherProfileBundles(teacher.id),
     loadTeacherOrganization(teacher.id),
-    db
-      .selectFrom("teacherFollows")
-      .select((eb) => eb.fn.countAll<number>().as("count"))
-      .where("teacherId", "=", teacher.id)
-      .executeTakeFirst(),
+    getEffectiveFollowerCount(teacher.id),
+    loadFeaturedResources(teacher.id),
   ]);
   const examNames = [
     ...new Set(
@@ -442,7 +441,8 @@ export async function fetchTeacherProfileServer(teacherSlug: string): Promise<Ou
     bundles,
     examNames,
     organization,
-    followerCount: Number(followerCountRow?.count ?? 0),
+    followerCount,
     isFollowing: false,
+    featured,
   };
 }
