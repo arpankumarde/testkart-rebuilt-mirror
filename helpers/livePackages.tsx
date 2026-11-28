@@ -1,5 +1,6 @@
 import { sql, type Kysely } from "kysely";
 import { nanoid } from "nanoid";
+import { randomUUID } from "crypto";
 import { toZonedTime } from "date-fns-tz";
 import { db } from "./db";
 import type { DB } from "./schema";
@@ -26,17 +27,30 @@ import {
   PACKAGE_GRACE_DAYS,
   PACKAGE_RENEW_LEAD_DAYS,
   PACKAGE_WEEKS,
+  PAYU_RENEW_LEAD_DAYS,
 } from "./liveLessonConfig";
+import { executeSITransaction, revokeMandate, sendPreDebitNotification } from "./payuSIApi";
+import { mandateStateAtPayU } from "./teacherMandate";
+import { verifyPayUPayment } from "./verifyPayUPayment";
+import { normalizePaymentMode } from "./orderAttribution";
+import { addDaysToDay, istDay, NOTICE_LEAD_DAYS, NOTICE_MIN_LEAD_MS } from "./renewalNoticeSchedule";
 import {
   sendPackageStartedEmails,
+  sendRenewalDueEmail,
   sendRenewalFailedEmail,
   sendRenewalPaidEmail,
   type CycleSummary,
 } from "./livePackageEmails";
+import { compactUuid, uuidFromCompact } from "./liveOrderRefs";
+import { settlePayuLiveOrder } from "./payuLiveOrders";
+import { ensureOrderCompletionSideEffects } from "./ensureOrderCompletionSideEffects";
 
 /**
- * Live 1:1 packages: N classes a week for 4 weeks at the teacher's per-class price, paid by a
- * Cashfree mandate. Every paid class is a live_class_credits row. A credit is
+ * Live 1:1 packages: N classes a week for 4 weeks at the teacher's per-class price, renewed by an
+ * autopay mandate (billing 'mandate'): a Cashfree subscription, or a PayU standing instruction set
+ * up by the first PayU payment (live_mandates.gateway). A package without a mandate is paid one
+ * cycle at a time (billing 'pay_each_cycle': each renewal is due at once and paid with "Pay now").
+ * Every paid class is a live_class_credits row. A credit is
  *   unscheduled -> booked (a mentorship_bookings row) -> spent (held, or charged for a late cancel)
  * or released, which moves its amount to the student's live class balance. The balance is
  * derived, never stored: released credits minus orders.live_balance_used on completed orders and
@@ -62,15 +76,29 @@ export const studentBalanceLock = (studentId: number) =>
 
 export const roundMoney = (n: number) => Math.round(n * 100) / 100;
 
-/** Cashfree order ids for "Pay now" orders carry their cycle id, so a paid order always finds its cycle. */
+/*
+ * "Pay now" order references carry their cycle id, so a paid order always finds its cycle. Cashfree
+ * ids hold the uuid as hex; PayU ids, which must stay short, hold it compacted (helpers/liveOrderRefs).
+ */
 export const payNowRefPrefix = (cycleId: string) => `lpn-${cycleId.replace(/-/g, "")}-`;
-export const payNowOrderRef = (cycleId: string) => `${payNowRefPrefix(cycleId)}${nanoid(6)}`;
+export const payuPayNowRefPrefix = (cycleId: string) => `lpn-${compactUuid(cycleId)}-`;
+export const payNowOrderRef = (cycleId: string, gateway: "cashfree" | "payu" = "cashfree") =>
+  `${gateway === "payu" ? payuPayNowRefPrefix(cycleId) : payNowRefPrefix(cycleId)}${nanoid(6)}`;
+export const PAY_NOW_METHODS = ["cashfree", "payu"];
+/** Renewal orders debited on a mandate; their reference is the cycle's payment id. */
+const RENEWAL_METHODS = ["cashfree_mandate", "payu_mandate"];
+/** PayU autopay renewal debits: lpr- and 32 hex characters, inside PayU's txnid limit. */
+const newPayuRenewalRef = () => `lpr-${randomUUID().replace(/-/g, "")}`;
+export const isPayuRenewalRef = (ref: string | null | undefined) => !!ref && ref.startsWith("lpr-");
 
 function cycleIdFromPayNowRef(ref: string): string | null {
   const m = ref.match(/^lpn-([0-9a-f]{32})-/);
-  if (!m) return null;
-  const h = m[1];
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  if (m) {
+    const h = m[1];
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  const c = ref.match(/^lpn-([A-Za-z0-9_-]{22})-[A-Za-z0-9_-]{6}$/);
+  return c ? uuidFromCompact(c[1]) : null;
 }
 
 export async function getLiveBalance(studentId: number, exec: Exec = db): Promise<number> {
@@ -377,17 +405,25 @@ export async function schedulePackageCredits(
   return { booked, skipped, waiting: credits.length - next };
 }
 
-/** Marks this cycle's other unpaid "Pay now" orders cancelled; returns their Cashfree ids to terminate after commit. */
+/**
+ * Marks this cycle's other unpaid "Pay now" orders cancelled; returns the Cashfree ids to terminate
+ * after commit. PayU checkouts cannot be stopped; one paid anyway is refunded when PayU reports it.
+ */
 async function cancelPendingPayNowOrders(trx: Exec, cycleId: string, exceptOrderId: number | null = null): Promise<string[]> {
   let q = trx
     .updateTable("orders")
     .set({ status: "cancelled", updatedAt: new Date() })
     .where("status", "=", "pending")
-    .where("paymentMethod", "=", "cashfree")
-    .where("paymentTransactionId", "like", `${payNowRefPrefix(cycleId)}%`);
+    .where("paymentMethod", "in", PAY_NOW_METHODS)
+    .where((eb) =>
+      eb.or([
+        eb("paymentTransactionId", "like", `${payNowRefPrefix(cycleId)}%`),
+        eb("paymentTransactionId", "like", `${payuPayNowRefPrefix(cycleId)}%`),
+      ])
+    );
   if (exceptOrderId !== null) q = q.where("id", "!=", exceptOrderId);
-  const rows = await q.returning("paymentTransactionId").execute();
-  return rows.map((r) => r.paymentTransactionId).filter((r): r is string => !!r);
+  const rows = await q.returning(["paymentTransactionId", "paymentMethod"]).execute();
+  return rows.filter((r) => r.paymentMethod === "cashfree").map((r) => r.paymentTransactionId).filter((r): r is string => !!r);
 }
 
 /** Best effort: if Cashfree refuses, a later payment still settles and becomes balance. */
@@ -660,17 +696,32 @@ export async function abandonPendingPackage(trx: Exec, packageId: string, reason
 /**
  * A mandate whose checkout was abandoned or replaced. Cancels it at Cashfree; if the student
  * authorised it anyway and the first cycle was taken as the authorisation payment, that cycle
- * completes on the stopped package, so its money becomes live class balance. Safe to repeat;
- * returns the cash amount released.
+ * completes on the stopped package, so its money becomes live class balance. A PayU mandate is
+ * revoked if PayU registered it; its first payment was an ordinary order, refunded by the PayU
+ * callback when it lands on a closed checkout. Safe to repeat; returns the cash amount released.
  */
 export async function reconcileAbandonedMandate(subscriptionId: string): Promise<number> {
   const mandate = await db
     .selectFrom("liveMandates")
     .innerJoin("livePackages", "livePackages.id", "liveMandates.packageId")
-    .select(["liveMandates.id", "liveMandates.packageId", "liveMandates.status", "livePackages.status as packageStatus"])
+    .select([
+      "liveMandates.id",
+      "liveMandates.packageId",
+      "liveMandates.status",
+      "liveMandates.gateway",
+      "liveMandates.payuAuthId",
+      "liveMandates.gatewayStatus",
+      "livePackages.status as packageStatus",
+    ])
     .where("liveMandates.subscriptionId", "=", subscriptionId)
     .executeTakeFirst();
   if (!mandate || mandate.status !== "failed" || mandate.packageStatus !== "failed") return 0;
+  if (mandate.gateway === "payu") {
+    if (mandate.payuAuthId && mandate.gatewayStatus !== "REVOKED" && mandate.gatewayStatus !== "NOT_REGISTERED") {
+      await revokePayuLiveMandate(mandate.id);
+    }
+    return 0;
+  }
 
   let sub;
   try {
@@ -747,16 +798,210 @@ async function latestMandate(exec: Exec, packageId: string) {
     .executeTakeFirst();
 }
 
+/**
+ * Revokes a PayU package mandate (already marked cancelled or failed here). One PayU refuses but
+ * reports as ended counts as revoked; otherwise it stays REVOKE_PENDING for the sweep to retry.
+ */
+export async function revokePayuLiveMandate(mandateRowId: string): Promise<boolean> {
+  const m = await db
+    .selectFrom("liveMandates")
+    .select(["id", "payuAuthId", "paymentMethod"])
+    .where("id", "=", mandateRowId)
+    .executeTakeFirst();
+  if (!m?.payuAuthId) return true;
+  let revoked = false;
+  for (const mode of m.paymentMethod ? [m.paymentMethod] : [null, "UPI"]) {
+    if ((await revokeMandate(m.payuAuthId, mode)).success) {
+      revoked = true;
+      break;
+    }
+  }
+  if (!revoked) revoked = (await mandateStateAtPayU(m.payuAuthId, m.paymentMethod)) === "ended";
+  await db
+    .updateTable("liveMandates")
+    .set({ gatewayStatus: revoked ? "REVOKED" : "REVOKE_PENDING", updatedAt: new Date() })
+    .where("id", "=", m.id)
+    .execute();
+  if (!revoked) console.error(`[livePackages] PayU did not confirm revoking mandate ${m.payuAuthId}; the sweep retries it.`);
+  return revoked;
+}
+
+/** PayU package mandates stopped here that PayU may still hold. */
+export async function retryPayuMandateRevokes(): Promise<void> {
+  const rows = await db
+    .selectFrom("liveMandates")
+    .select("id")
+    .where("gateway", "=", "payu")
+    .where("payuAuthId", "is not", null)
+    .where("status", "in", ["cancelled", "failed"])
+    .where("gatewayStatus", "in", ["ACTIVE", "REVOKE_PENDING"])
+    .limit(20)
+    .execute();
+  for (const row of rows) {
+    await revokePayuLiveMandate(row.id).catch((error) => console.error(`[livePackages] Revoke of mandate ${row.id} failed:`, error));
+  }
+}
+
+/**
+ * Records the PayU autopay mandate a package's first payment set up: PayU's payment id of that
+ * payment is the mandate id. Without the callback's IsStandingInstructionSet flag PayU is asked,
+ * and with no payment details the order is looked up at PayU. A payment PayU took without a
+ * mandate leaves the package paid cycle by cycle; a mandate on a checkout that closed meanwhile is
+ * revoked. Safe to repeat.
+ */
+export async function registerPayuPackageMandate(
+  orderId: number,
+  paid?: { mihpayid: string | null | undefined; mode: string | null | undefined; siFlag?: unknown }
+): Promise<void> {
+  const first = await db
+    .selectFrom("livePackageCycles")
+    .innerJoin("orders", "orders.id", "livePackageCycles.orderId")
+    .select(["livePackageCycles.packageId", "orders.paymentTransactionId", "orders.paymentMethod"])
+    .where("livePackageCycles.orderId", "=", orderId)
+    .where("livePackageCycles.cycleNumber", "=", 1)
+    .executeTakeFirst();
+  if (!first || first.paymentMethod !== "payu" || !first.paymentTransactionId) return;
+  const mandate = await db
+    .selectFrom("liveMandates")
+    .select(["id"])
+    .where("packageId", "=", first.packageId)
+    .where("gateway", "=", "payu")
+    .where("payuAuthId", "is", null)
+    .where("status", "in", ["initialized", "failed"])
+    .orderBy("createdAt", "desc")
+    .executeTakeFirst();
+  if (!mandate) return;
+
+  let mihpayid = paid?.mihpayid ?? null;
+  let mode = paid?.mode ?? null;
+  if (!mihpayid) {
+    const verified = await verifyPayUPayment(first.paymentTransactionId);
+    if (!verified.success || verified.status !== "success" || !verified.mihpayid) return;
+    mihpayid = verified.mihpayid;
+    mode = verified.mode ?? null;
+  }
+  const paymentMethod = mode ? mode.toUpperCase() : null;
+  const flag = String(paid?.siFlag ?? "").toLowerCase();
+  let registered: boolean;
+  if (flag === "true" || flag === "1") registered = true;
+  else if (flag === "false" || flag === "0") registered = false;
+  else {
+    // No flag: ask PayU. An unclear answer leaves the mandate initialized for the sweep to try again.
+    const state = await mandateStateAtPayU(mihpayid, paymentMethod).catch(() => null);
+    if (state === null) return;
+    registered = state !== "ended";
+  }
+  const now = new Date();
+
+  if (!registered) {
+    await db.transaction().execute(async (trx) => {
+      await trx
+        .updateTable("liveMandates")
+        .set({ status: "failed", gatewayStatus: "NOT_REGISTERED", payuAuthId: mihpayid, paymentMethod, updatedAt: now })
+        .where("id", "=", mandate.id)
+        .execute();
+      await trx
+        .updateTable("livePackages")
+        .set({ billing: "pay_each_cycle", updatedAt: now })
+        .where("id", "=", first.packageId)
+        .where("billing", "=", "mandate")
+        .execute();
+    });
+    console.warn(`[livePackages] PayU registered no mandate on package ${first.packageId}'s first payment; it renews with Pay now.`);
+    return;
+  }
+
+  const pkg = await db.selectFrom("livePackages").select("status").where("id", "=", first.packageId).executeTakeFirst();
+  const live = !!pkg && ["pending", "active", "past_due"].includes(pkg.status);
+  await db
+    .updateTable("liveMandates")
+    .set({
+      status: live ? "active" : "cancelled",
+      gatewayStatus: live ? "ACTIVE" : "REVOKE_PENDING",
+      payuAuthId: mihpayid,
+      paymentMethod,
+      ...(live ? { activatedAt: now } : { cancelledAt: now }),
+      updatedAt: now,
+    })
+    .where("id", "=", mandate.id)
+    .execute();
+  if (!live) await revokePayuLiveMandate(mandate.id);
+}
+
+/** PayU mandates of started packages that the callback did not get to record. */
+export async function registerStrandedPayuMandates(): Promise<void> {
+  const rows = await db
+    .selectFrom("liveMandates")
+    .innerJoin("livePackageCycles", (join) =>
+      join.onRef("livePackageCycles.packageId", "=", "liveMandates.packageId").on("livePackageCycles.cycleNumber", "=", 1)
+    )
+    .select(["liveMandates.id", "livePackageCycles.orderId"])
+    .where("liveMandates.gateway", "=", "payu")
+    .where("liveMandates.status", "=", "initialized")
+    .where("livePackageCycles.status", "=", "paid")
+    .where("liveMandates.createdAt", "<", new Date(Date.now() - 10 * 60000))
+    .where("liveMandates.createdAt", ">", new Date(Date.now() - 30 * DAY_MS))
+    .limit(20)
+    .execute();
+  for (const row of rows) {
+    if (row.orderId === null) continue;
+    await registerPayuPackageMandate(row.orderId).catch((error) =>
+      console.error(`[livePackages] Could not record PayU mandate ${row.id}:`, error)
+    );
+  }
+}
+
 export type SettleOutcome = { status: "active" | "pending" | "failed"; message: string };
 
-/** Brings a first checkout (mandate + first cycle) in line with Cashfree. Safe to call repeatedly. */
+/**
+ * A first checkout paid as an ordinary one-time PayU order (a package paid cycle by cycle, or one
+ * whose PayU payment also sets up autopay), completed (and the package started) by
+ * ensureOrderCompletionSideEffects. A PayU mandate the callback did not record is recorded here.
+ */
+async function settlePayEachCycleCheckout(packageId: string): Promise<SettleOutcome> {
+  const first = await db
+    .selectFrom("livePackageCycles")
+    .innerJoin("orders", "orders.id", "livePackageCycles.orderId")
+    .select(["orders.id as orderId", "orders.status", "orders.paymentMethod"])
+    .where("livePackageCycles.packageId", "=", packageId)
+    .where("livePackageCycles.cycleNumber", "=", 1)
+    .executeTakeFirst();
+  if (!first) return { status: "failed", message: "This checkout did not go through." };
+
+  let status = first.status;
+  if (status === "completed") {
+    await ensureOrderCompletionSideEffects(first.orderId);
+  } else if (status === "pending" && first.paymentMethod === "payu") {
+    status = (await settlePayuLiveOrder(first.orderId).catch(() => null))?.orderStatus ?? "pending";
+  }
+  if (status === "completed" && first.paymentMethod === "payu") {
+    await registerPayuPackageMandate(first.orderId).catch((error) =>
+      console.error(`[livePackages] Could not record the PayU mandate of package ${packageId}:`, error)
+    );
+  }
+  const after = await db.selectFrom("livePackages").select("status").where("id", "=", packageId).executeTakeFirst();
+  if (after && after.status !== "pending" && after.status !== "failed") return { status: "active", message: "Your package is active." };
+  if (status === "pending") return { status: "pending", message: "We are still confirming your payment." };
+  if (after?.status === "pending") {
+    await db.transaction().execute((trx) => abandonPendingPackage(trx, packageId, "The payment did not go through."));
+  }
+  return { status: "failed", message: "The payment did not go through. Nothing was booked." };
+}
+
+/** Brings a first checkout (mandate + first cycle) in line with Cashfree, or with its one-time order. Safe to call repeatedly. */
 export async function settleLivePackageCheckout(packageId: string): Promise<SettleOutcome> {
-  const pkg = await db.selectFrom("livePackages").select(["id", "status"]).where("id", "=", packageId).executeTakeFirst();
+  const pkg = await db.selectFrom("livePackages").select(["id", "status", "billing"]).where("id", "=", packageId).executeTakeFirst();
   if (!pkg) throw new Error("Package not found.");
+  const mandate = await latestMandate(db, packageId);
+  const oneTimeCheckout = pkg.billing === "pay_each_cycle" || mandate?.gateway === "payu";
+  if (oneTimeCheckout && (pkg.status === "pending" || pkg.status === "failed")) {
+    if (pkg.status === "pending") return settlePayEachCycleCheckout(packageId);
+    if (mandate?.gateway === "payu") await reconcileAbandonedMandate(mandate.subscriptionId).catch(() => 0);
+    return { status: "failed", message: "This checkout did not go through." };
+  }
   if (pkg.status !== "pending") {
     if (pkg.status !== "failed") return { status: "active", message: "Your package is active." };
-    const old = await latestMandate(db, packageId);
-    const released = old ? await reconcileAbandonedMandate(old.subscriptionId).catch(() => 0) : 0;
+    const released = mandate ? await reconcileAbandonedMandate(mandate.subscriptionId).catch(() => 0) : 0;
     return {
       status: "failed",
       message:
@@ -765,7 +1010,6 @@ export async function settleLivePackageCheckout(packageId: string): Promise<Sett
           : "This checkout did not go through.",
     };
   }
-  const mandate = await latestMandate(db, packageId);
   if (!mandate) return { status: "failed", message: "This checkout did not go through." };
 
   let sub;
@@ -867,8 +1111,9 @@ async function markCycleFailed(trx: Exec, cycleId: string, reason: string): Prom
 const istDate = (d: Date) => new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 10);
 
 /**
- * Sets up the next cycle: holds last cycle's times 4 weeks on, uses balance first, raises the debit.
- * A teacher who no longer teaches 1:1 (not approved, 1:1 off, or account inactive) ends the package instead.
+ * Sets up the next cycle: holds last cycle's times 4 weeks on, uses balance first, raises the debit
+ * (with a PayU mandate, sends its pre-debit notice). A teacher who no longer teaches 1:1 (not
+ * approved, 1:1 off, or account inactive) ends the package instead.
  */
 export async function startLiveRenewal(packageId: string): Promise<void> {
   const prep = await db.transaction().execute(async (trx) => {
@@ -889,8 +1134,20 @@ export async function startLiveRenewal(packageId: string): Promise<void> {
       .orderBy("cycleNumber", "desc")
       .executeTakeFirst();
     if (!prev || prev.status !== "paid") return null;
+    // Without autopay the renewal order only carries the balance it uses; the student pays the rest with "Pay now".
+    const autopay = pkg.billing === "mandate";
+    const mandate = autopay
+      ? await trx
+          .selectFrom("liveMandates")
+          .select("gateway")
+          .where("packageId", "=", packageId)
+          .where("status", "=", "active")
+          .orderBy("createdAt", "desc")
+          .executeTakeFirst()
+      : undefined;
+    const payu = mandate?.gateway === "payu";
     const prevEnd = new Date(prev.endsAt);
-    if (prevEnd.getTime() - Date.now() > PACKAGE_RENEW_LEAD_DAYS * DAY_MS) return null;
+    if (prevEnd.getTime() - Date.now() > (payu ? PAYU_RENEW_LEAD_DAYS : PACKAGE_RENEW_LEAD_DAYS) * DAY_MS) return null;
 
     const teacher = await trx
       .selectFrom("teachers")
@@ -920,7 +1177,7 @@ export async function startLiveRenewal(packageId: string): Promise<void> {
     const startsAt = prevEnd;
     const endsAt = new Date(prevEnd.getTime() + PACKAGE_CYCLE_DAYS * DAY_MS);
     const holdUntil = new Date(startsAt.getTime() + PACKAGE_GRACE_DAYS * DAY_MS);
-    const paymentId = `lpc_${nanoid(18)}`;
+    const paymentId = payu ? newPayuRenewalRef() : `lpc_${nanoid(18)}`;
 
     const order = await trx
       .insertInto("orders")
@@ -928,12 +1185,12 @@ export async function startLiveRenewal(packageId: string): Promise<void> {
         userId: pkg.studentId,
         totalAmount: charge.toFixed(2),
         status: "pending",
-        paymentMethod: "cashfree_mandate",
+        paymentMethod: autopay ? (payu ? "payu_mandate" : "cashfree_mandate") : "live_balance",
         paymentTransactionId: paymentId,
         liveBalanceUsed: balanceUsed.toFixed(2),
         liveHoldUntil: holdUntil,
         emailsSentAt: new Date(),
-        ...(charge > 0 ? { gatewayEnv: cashfreeGatewayEnv() } : {}),
+        ...(charge > 0 && autopay && !payu ? { gatewayEnv: cashfreeGatewayEnv() } : {}),
       })
       .returning("id")
       .executeTakeFirstOrThrow();
@@ -952,7 +1209,7 @@ export async function startLiveRenewal(packageId: string): Promise<void> {
         endsAt,
         status: "pending",
         orderId: order.id,
-        paymentId,
+        paymentId: autopay ? paymentId : null,
       })
       .returning("id")
       .executeTakeFirstOrThrow();
@@ -985,7 +1242,7 @@ export async function startLiveRenewal(packageId: string): Promise<void> {
         .execute();
       taken.push(start.getTime());
     }
-    return { kind: "renew" as const, cycleId: cycle.id, charge };
+    return { kind: "renew" as const, cycleId: cycle.id, charge, autopay, amount };
   });
   if (!prep) return;
   if (prep.kind === "teacher_gone") {
@@ -996,6 +1253,12 @@ export async function startLiveRenewal(packageId: string): Promise<void> {
   if (prep.charge <= 0) {
     const summary = await db.transaction().execute((trx) => completeLiveCycle(trx, prep.cycleId));
     if (summary) await sendRenewalPaidEmail(summary);
+    return;
+  }
+  if (!prep.autopay) {
+    // No autopay: the cycle is due at once and waits, with the grace period, for "Pay now".
+    await db.transaction().execute((trx) => markCycleFailed(trx, prep.cycleId, "Your next 4 weeks are ready to pay."));
+    await sendRenewalDueEmail(packageId, prep.charge);
     return;
   }
   await raiseRenewalCharge(prep.cycleId);
@@ -1025,7 +1288,111 @@ async function chargeExistsAtCashfree(subscriptionId: string, paymentId: string)
   }
 }
 
-/** Asks Cashfree to debit a pending renewal. Retried by the sweep until the cycle starts. */
+/** NPCI allows UPI autopay debits only outside peak hours (IST): before 10:00, 13:00-17:00 and after 21:30. */
+function outsideUpiPeakHours(now: Date): boolean {
+  const ist = new Date(now.getTime() + 330 * 60000);
+  const m = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  return (m >= 360 && m < 600) || (m >= 780 && m < 1020) || m >= 1290;
+}
+
+/**
+ * One step of a PayU autopay renewal, run by the sweep. First the pre-debit notice, naming a debit
+ * day at least NOTICE_LEAD_DAYS away and otherwise the day before the cycle starts; then, on that
+ * day, outside UPI peak hours and at least 48 hours after the notice, the debit, claimed once
+ * through charge_requested_at; settleLiveRenewal follows it up. A debit day that passes unused fails the renewal.
+ */
+async function advancePayuRenewal(cycle: {
+  id: string;
+  packageId: string;
+  paymentId: string;
+  startsAt: Date | string;
+  totalAmount: string;
+  preDebitSentAt: Date | string | null;
+  debitDate: string | null;
+}): Promise<void> {
+  const mandate = await db
+    .selectFrom("liveMandates")
+    .innerJoin("students", "students.id", "liveMandates.studentId")
+    .select(["liveMandates.payuAuthId", "students.email", "students.mobileNumber", "students.displayName"])
+    .where("liveMandates.packageId", "=", cycle.packageId)
+    .where("liveMandates.gateway", "=", "payu")
+    .where("liveMandates.status", "=", "active")
+    .orderBy("liveMandates.createdAt", "desc")
+    .executeTakeFirst();
+  if (!mandate?.payuAuthId) {
+    await failRenewal(cycle.id, "Autopay is not active for this package.");
+    return;
+  }
+  const now = new Date();
+  const today = istDay(now);
+
+  if (!cycle.debitDate) {
+    const earliest = addDaysToDay(today, NOTICE_LEAD_DAYS);
+    const dayBeforeStart = addDaysToDay(istDay(cycle.startsAt), -1);
+    const debitDate = dayBeforeStart > earliest ? dayBeforeStart : earliest;
+    const notice = await sendPreDebitNotification({ authPayuId: mandate.payuAuthId, amount: cycle.totalAmount, debitDate });
+    if (notice.success) {
+      await db
+        .updateTable("livePackageCycles")
+        .set({ preDebitSentAt: now, debitDate, failureReason: null, updatedAt: now })
+        .where("id", "=", cycle.id)
+        .where("status", "=", "pending")
+        .execute();
+      return;
+    }
+    await db
+      .updateTable("livePackageCycles")
+      .set({ failureReason: notice.message.slice(0, 300), updatedAt: now })
+      .where("id", "=", cycle.id)
+      .execute();
+    if (new Date(cycle.startsAt).getTime() + DAY_MS < now.getTime()) {
+      await failRenewal(cycle.id, "We could not set up the autopay debit.");
+    }
+    return;
+  }
+
+  if (today > cycle.debitDate) {
+    await failRenewal(cycle.id, "The autopay debit could not be made on its date.");
+    return;
+  }
+  const noticeAge = cycle.preDebitSentAt ? now.getTime() - new Date(cycle.preDebitSentAt).getTime() : 0;
+  if (today < cycle.debitDate || noticeAge < NOTICE_MIN_LEAD_MS || !outsideUpiPeakHours(now)) return;
+
+  const claimed = await db
+    .updateTable("livePackageCycles")
+    .set({ chargeRequestedAt: now, updatedAt: now })
+    .where("id", "=", cycle.id)
+    .where("status", "=", "pending")
+    .where("chargeRequestedAt", "is", null)
+    .returning("id")
+    .executeTakeFirst();
+  if (!claimed) return;
+
+  const phone = (mandate.mobileNumber ?? "").replace(/\D/g, "").slice(-10);
+  const result = await executeSITransaction({
+    authPayuId: mandate.payuAuthId,
+    txnid: cycle.paymentId,
+    amount: Number(cycle.totalAmount).toFixed(2),
+    email: mandate.email ?? `${phone || "student"}@mail.testkart.in`,
+    phone,
+    firstname: mandate.displayName || "Student",
+  });
+  if (result.mihpayid) {
+    await db
+      .updateTable("orders")
+      .set({ gatewayPaymentId: result.mihpayid, updatedAt: new Date() })
+      .where("paymentTransactionId", "=", cycle.paymentId)
+      .execute();
+  }
+  const state = await settleLiveRenewal(cycle.id).catch(() => "pending" as const);
+  // A refusal with no transaction at PayU fails now; a timeout waits for the next settle.
+  if (state === "pending" && !result.success && !/timed out/i.test(result.message)) {
+    const verified = await verifyPayUPayment(cycle.paymentId).catch(() => null);
+    if (verified?.status === "not_found") await failRenewal(cycle.id, result.message || "The autopay debit failed.");
+  }
+}
+
+/** Asks Cashfree to debit a pending renewal, or moves a PayU renewal a step on. Retried by the sweep. */
 export async function raiseRenewalCharge(cycleId: string): Promise<void> {
   const cycle = await db
     .selectFrom("livePackageCycles")
@@ -1038,11 +1405,18 @@ export async function raiseRenewalCharge(cycleId: string): Promise<void> {
       "livePackageCycles.status",
       "livePackageCycles.chargeRequestedAt",
       "livePackageCycles.cycleNumber",
+      "livePackageCycles.preDebitSentAt",
+      "livePackageCycles.debitDate",
       "orders.totalAmount",
+      "orders.paymentMethod",
     ])
     .where("livePackageCycles.id", "=", cycleId)
     .executeTakeFirst();
   if (!cycle || cycle.status !== "pending" || cycle.chargeRequestedAt || !cycle.paymentId) return;
+  if (cycle.paymentMethod === "payu_mandate") {
+    await advancePayuRenewal({ ...cycle, paymentId: cycle.paymentId });
+    return;
+  }
 
   const mandate = await db
     .selectFrom("liveMandates")
@@ -1086,7 +1460,7 @@ export async function raiseRenewalCharge(cycleId: string): Promise<void> {
 /** True (and recorded) when Cashfree already holds this cycle's debit although we never saw the reply. */
 export async function confirmRaisedCharge(cycleId: string): Promise<boolean> {
   const cycle = await db.selectFrom("livePackageCycles").select(["packageId", "paymentId"]).where("id", "=", cycleId).executeTakeFirst();
-  if (!cycle?.paymentId) return false;
+  if (!cycle?.paymentId || isPayuRenewalRef(cycle.paymentId)) return false;
   const mandate = await latestMandate(db, cycle.packageId);
   if (!mandate || !(await chargeExistsAtCashfree(mandate.subscriptionId, cycle.paymentId))) return false;
   await markChargeRaised(cycleId, mandate.subscriptionId, cycle.paymentId);
@@ -1102,10 +1476,21 @@ export async function failRenewal(cycleId: string, reason: string): Promise<void
   if (packageId) await sendRenewalFailedEmail(packageId, reason);
 }
 
+/** Completes a cycle a renewal debit paid, and sends the renewal email. */
+async function completeRenewalDebit(cycleId: string, renewalOrderId: number, paymentMode: string | null): Promise<void> {
+  const result = await db.transaction().execute(async (trx) => {
+    const refs = await cancelPendingPayNowOrders(trx, cycleId, renewalOrderId);
+    const summary = await completeLiveCycle(trx, cycleId, paymentMode, renewalOrderId);
+    return { refs, summary };
+  });
+  await terminatePayNowOrders(result.refs);
+  if (result.summary) await sendRenewalPaidEmail(result.summary);
+}
+
 /**
- * Brings a renewal debit in line with Cashfree. A SUCCESS always counts: it completes the cycle
- * even if it was marked failed or cancelled meanwhile (on a stopped package the classes become
- * balance), and on a cycle already paid another way it becomes balance.
+ * Brings a renewal debit in line with Cashfree or PayU. A success always counts: it completes the
+ * cycle even if it was marked failed or cancelled meanwhile (on a stopped package the classes
+ * become balance), and on a cycle already paid another way it becomes balance.
  */
 export async function settleLiveRenewal(cycleId: string): Promise<"paid" | "pending" | "failed"> {
   const cycle = await db
@@ -1119,11 +1504,37 @@ export async function settleLiveRenewal(cycleId: string): Promise<"paid" | "pend
 
   const renewalOrder = await db
     .selectFrom("orders")
-    .select(["id", "status", "totalAmount"])
+    .select(["id", "status", "totalAmount", "paymentMethod"])
     .where("paymentTransactionId", "=", cycle.paymentId)
-    .where("paymentMethod", "=", "cashfree_mandate")
+    .where("paymentMethod", "in", RENEWAL_METHODS)
     .executeTakeFirst();
   if (!renewalOrder || renewalOrder.status === "completed" || renewalOrder.status === "refunded") return idle;
+
+  if (renewalOrder.paymentMethod === "payu_mandate") {
+    if (!cycle.chargeRequestedAt) return idle;
+    const verified = await verifyPayUPayment(cycle.paymentId);
+    if (verified.success && verified.status === "success") {
+      if (verified.amount != null && Math.abs(Number(verified.amount) - Number(renewalOrder.totalAmount)) > 0.009) {
+        console.error(`[livePackages] Renewal ${cycleId} paid ${verified.amount}, expected ${renewalOrder.totalAmount}. Not completing.`);
+        return idle;
+      }
+      if (verified.mihpayid) {
+        await db.updateTable("orders").set({ gatewayPaymentId: verified.mihpayid }).where("id", "=", renewalOrder.id).execute();
+      }
+      await completeRenewalDebit(cycleId, renewalOrder.id, normalizePaymentMode(verified.mode) ?? null);
+      return "paid";
+    }
+    if (cycle.status !== "pending") return idle;
+    if (verified.success && verified.status === "failure") {
+      await failRenewal(cycleId, verified.failure?.paymentErrorMessage || "The autopay debit failed.");
+      return "failed";
+    }
+    if (verified.status === "not_found" && new Date(cycle.chargeRequestedAt).getTime() + DAY_MS < Date.now()) {
+      await failRenewal(cycleId, "The autopay debit did not go through.");
+      return "failed";
+    }
+    return idle;
+  }
 
   const mandate = await latestMandate(db, cycle.packageId);
   if (!mandate) return idle;
@@ -1140,13 +1551,7 @@ export async function settleLiveRenewal(cycleId: string): Promise<"paid" | "pend
       console.error(`[livePackages] Renewal ${cycleId} paid ${payment.payment_amount}, expected ${renewalOrder.totalAmount}. Not completing.`);
       return idle;
     }
-    const result = await db.transaction().execute(async (trx) => {
-      const refs = await cancelPendingPayNowOrders(trx, cycleId, renewalOrder.id);
-      const summary = await completeLiveCycle(trx, cycleId, null, renewalOrder.id);
-      return { refs, summary };
-    });
-    await terminatePayNowOrders(result.refs);
-    if (result.summary) await sendRenewalPaidEmail(result.summary);
+    await completeRenewalDebit(cycleId, renewalOrder.id, null);
     return "paid";
   }
   if (cycle.status === "pending" && FAILED_SUBSCRIPTION_PAYMENT_STATUSES.includes(payment.payment_status)) {
@@ -1184,12 +1589,22 @@ export async function cancelUpcomingRenewals(trx: Exec, packageId: string, reaso
 
 /**
  * Cancels renewal debits at Cashfree, raised or possibly raised. One Cashfree refuses to cancel
- * (already debited) is settled, so money taken becomes classes or balance.
+ * (already debited) is settled, so money taken becomes classes or balance. A PayU debit cannot be
+ * cancelled: one already made is settled, and one not yet made never will be, as its cycle is closed.
  */
 export async function cancelRenewalCharges(packageId: string, charges: RaisedCharge[]): Promise<void> {
   if (charges.length === 0) return;
-  const mandates = await db.selectFrom("liveMandates").select("subscriptionId").where("packageId", "=", packageId).execute();
+  const mandates = await db
+    .selectFrom("liveMandates")
+    .select("subscriptionId")
+    .where("packageId", "=", packageId)
+    .where("gateway", "=", "cashfree")
+    .execute();
   for (const charge of charges) {
+    if (isPayuRenewalRef(charge.paymentId)) {
+      await settleLiveRenewal(charge.cycleId).catch((error) => console.error(`[livePackages] Settle of ${charge.cycleId} failed:`, error));
+      continue;
+    }
     let cancelled = false;
     for (const m of mandates) {
       try {
@@ -1309,13 +1724,27 @@ export async function stopLivePackage(
       .set({ status: "cancelled", cancelledAt: now, updatedAt: now })
       .where("packageId", "=", packageId)
       .where("status", "in", ["initialized", "active"])
-      .returning(["subscriptionId"])
+      .returning(["id", "subscriptionId", "gateway", "payuAuthId"])
       .execute();
+    const payuMandates = mandates.filter((m) => m.gateway === "payu" && m.payuAuthId);
+    if (payuMandates.length > 0) {
+      await trx
+        .updateTable("liveMandates")
+        .set({ gatewayStatus: "REVOKE_PENDING" })
+        .where("id", "in", payuMandates.map((m) => m.id))
+        .execute();
+    }
 
     const charges: RaisedCharge[] = openCycles
       .filter((c) => c.paymentId)
       .map((c) => ({ cycleId: c.id, paymentId: c.paymentId as string }));
-    return { released, subscriptionIds: mandates.map((m) => m.subscriptionId), charges, payNowRefs };
+    return {
+      released,
+      subscriptionIds: mandates.filter((m) => m.gateway === "cashfree").map((m) => m.subscriptionId),
+      payuMandateIds: payuMandates.map((m) => m.id),
+      charges,
+      payNowRefs,
+    };
   });
 
   await terminatePayNowOrders(result.payNowRefs);
@@ -1324,6 +1753,9 @@ export async function stopLivePackage(
     await cancelCashfreeSubscription(subscriptionId).catch((error) =>
       console.error(`[livePackages] Could not cancel mandate ${subscriptionId}:`, error)
     );
+  }
+  for (const id of result.payuMandateIds) {
+    await revokePayuLiveMandate(id).catch((error) => console.error(`[livePackages] Could not revoke PayU mandate ${id}:`, error));
   }
   return { released: result.released };
 }
@@ -1346,11 +1778,11 @@ export async function cycleForOrder(exec: Exec, orderId: number) {
     .executeTakeFirst();
   const ref = order?.paymentTransactionId;
   if (!order || !ref) return undefined;
-  const cycleId = order.paymentMethod === "cashfree" ? cycleIdFromPayNowRef(ref) : null;
+  const cycleId = PAY_NOW_METHODS.includes(order.paymentMethod ?? "") ? cycleIdFromPayNowRef(ref) : null;
   if (cycleId) {
     return exec.selectFrom("livePackageCycles").select(["id", "status"]).where("id", "=", cycleId).executeTakeFirst();
   }
-  if (order.paymentMethod === "cashfree_mandate") {
+  if (RENEWAL_METHODS.includes(order.paymentMethod ?? "")) {
     return exec.selectFrom("livePackageCycles").select(["id", "status"]).where("paymentId", "=", ref).executeTakeFirst();
   }
   return undefined;
@@ -1374,9 +1806,9 @@ export async function teacherNamesForPlanOrders(
   for (const o of orders) {
     const ref = o.paymentTransactionId;
     if (!ref) continue;
-    if (o.paymentMethod === "cashfree_mandate") {
+    if (RENEWAL_METHODS.includes(o.paymentMethod ?? "")) {
       orderIdByRef.set(ref, o.id);
-    } else if (o.paymentMethod === "cashfree") {
+    } else if (PAY_NOW_METHODS.includes(o.paymentMethod ?? "")) {
       const cycleId = cycleIdFromPayNowRef(ref);
       if (cycleId) orderIdByCycleId.set(cycleId, o.id);
     }

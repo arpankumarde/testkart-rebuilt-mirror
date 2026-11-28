@@ -5,6 +5,7 @@ import type { EnrolledTest } from '../endpoints/student/enrolled-tests_GET.schem
 import { Badge } from './Badge';
 import { Progress } from './Progress';
 import { Placeholder } from '../helpers/placeholderImages';
+import { AccessEndsNote } from './AccessEndsNote';
 import styles from './EnrolledTestCard.module.css';
 
 interface EnrolledTestCardProps {
@@ -63,6 +64,7 @@ export const EnrolledTestCard: React.FC<EnrolledTestCardProps> = ({ enrolledTest
           <Link to={seriesUrl} className={styles.titleLink}>
             <h3 className={styles.title}>{enrolledTest.title}</h3>
           </Link>
+          <AccessEndsNote expiresAt={enrolledTest.accessExpiresAt} renewTo={`/mock-test/${enrolledTest.slug}`} />
         </div>
       </div>
 

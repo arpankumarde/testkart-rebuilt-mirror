@@ -7,7 +7,9 @@ import { useQuery } from "@tanstack/react-query";
 import { SEOHead } from "../components/SEOHead";
 import { Skeleton } from "../components/Skeleton";
 import { ExamProductsSection, ExamProductsSectionSkeleton } from "../components/ExamProductsSection";
+import { ExamEducatorsSection } from "../components/ExamEducatorsSection";
 import { useInExamSectionShell } from "../components/ExamSectionLayout";
+import { HelpCircle } from "lucide-react";
 
 import { getPublicExamContent } from "../endpoints/exam-content/get_GET.schema";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "../components/Accordion";
@@ -16,16 +18,14 @@ import { renderExamContent } from "../helpers/renderExamContent";
 import { useContentToc } from "../helpers/contentToc";
 import { useHtmlFrame } from "../helpers/useHtmlFrame";
 import { NotFoundState } from "../components/NotFoundState";
-import { AppPromoBanner } from "../components/AppPromoBanner";
 
 import styles from "./exams.$examSlug.module.css";
 
 // Main Page Component
 export default function ExamDetailPage() {
   const { examSlug } = useParams<{ examSlug: string }>();
-  // Inside ExamSectionLayout the breadcrumb, header, product tabs and
-  // Important Links sidebar are already on screen; this renders the hub's
-  // own content.
+  // Inside ExamSectionLayout the breadcrumb, hero, Important Links chip row
+  // and resource strip are already on screen; this renders the hub's own content.
   const inShell = useInExamSectionShell();
 
   const { data: examDetail, isFetching: isExamFetching } = useExamDetailQuery(examSlug);
@@ -126,8 +126,7 @@ export default function ExamDetailPage() {
 
   // Coming back to Overview from another section before the exam has
   // loaded: the shell is already on screen, so only the content waits, on
-  // the products section's own skeleton (sized for the column beside the
-  // Important Links sidebar).
+  // the products section's own skeleton.
   if (inShell && !examDetail && isExamFetching) {
     return <ExamProductsSectionSkeleton />;
   }
@@ -172,30 +171,36 @@ export default function ExamDetailPage() {
         </Helmet>
       )}
 
-      {/* The breadcrumb, header (title, Share/Print), product tabs and
-          sidebar are rendered around this by ExamSectionLayout. */}
+      {/* The breadcrumb, hero (title, Share/Print), Important Links chip row
+          and resource strip are rendered around this by ExamSectionLayout. */}
+      <ExamEducatorsSection examSlug={examDetail.examSlug} examName={examDetail.examName} />
+
       <ExamProductsSection
         examId={examDetail.id}
         examSlug={examDetail.examSlug}
         examName={examDetail.examName}
       />
 
-      <AppPromoBanner
-        className={styles.appBanner}
-        title={`Prepare for ${examDetail.examName} on your phone`}
-        text="Take mock tests, read study notes and join live competitions in the Testkart app for Android."
-      />
-
       {overviewHtml && (
-        <section ref={setOverviewEl} className={styles.additionalContent} dangerouslySetInnerHTML={{ __html: overviewHtml }} />
+        <section
+          ref={setOverviewEl}
+          className={`${styles.additionalContent} tk-exam-prose`}
+          dangerouslySetInnerHTML={{ __html: overviewHtml }}
+        />
       )}
 
       {overviewFaqItems.length > 0 && (
         <section className={styles.faqSection}>
-          <h2 className={styles.faqSectionTitle}>Frequently Asked Questions</h2>
+          <h2 className={styles.faqSectionTitle}>
+            <span className={styles.faqIcon} aria-hidden="true">
+              <span className={styles.faqBlob} />
+              <HelpCircle size={17} />
+            </span>
+            Frequently Asked Questions
+          </h2>
           <Accordion type="single" collapsible>
             {overviewFaqItems.map((item, index) => (
-              <AccordionItem key={index} value={`faq-${index}`}>
+              <AccordionItem key={index} value={`faq-${index}`} className={styles.faqItem}>
                 <AccordionTrigger className={styles.faqTrigger}>{item.question}</AccordionTrigger>
                 <AccordionContent>{item.answer}</AccordionContent>
               </AccordionItem>

@@ -50,6 +50,19 @@ export type PreviewNoteFile = {
   fileUrl: string;
   pageCount: number | null;
   fileSizeBytes: number | null;
+  sectionId: number | null;
+  orderIndex: number;
+};
+
+export type PreviewNoteSection = { id: number; title: string };
+
+export type PreviewNoteText = {
+  id: number;
+  sectionId: number | null;
+  title: string;
+  content: string;
+  orderIndex: number;
+  isPreview: boolean;
 };
 
 export type PreviewBundleItem = {
@@ -89,7 +102,13 @@ type PreviewBase = {
 export type PreviewBody =
   | (PreviewBase & { type: "mock_test"; longDescription: string | null; whatYouLearn: string[]; tests: PreviewTestItem[] })
   | (PreviewBase & { type: "course"; sections: PreviewSection[] })
-  | (PreviewBase & { type: "digital_product"; shortDescription: string | null; files: PreviewNoteFile[] })
+  | (PreviewBase & {
+      type: "digital_product";
+      shortDescription: string | null;
+      files: PreviewNoteFile[];
+      sections: PreviewNoteSection[];
+      texts: PreviewNoteText[];
+    })
   | (PreviewBase & { type: "course_bundle"; items: PreviewBundleItem[] })
   | (PreviewBase & {
       type: "live_test";

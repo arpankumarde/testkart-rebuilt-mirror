@@ -1,0 +1,27 @@
+import React from "react";
+import { useLocation } from "react-router-dom";
+import { RequiredNameDialog } from "./RequiredNameDialog";
+import { useStudentNameRequired } from "../helpers/useStudentNameRequired";
+
+/**
+ * Pages where the name popup waits: a test in progress (the results page is
+ * not exempt) and the sign-in pages, where the login form asks for the name
+ * itself.
+ */
+const isExemptPath = (pathname: string) =>
+  /^\/portal\/[^/]+\/?$/.test(pathname) ||
+  pathname.startsWith("/live-portal/") ||
+  /^\/(login|signup|login-link)(\/|$)/.test(pathname);
+
+/**
+ * Site-wide: a signed-in student still on a generated `User_<id>` name gets the
+ * blocking RequiredNameDialog on every web page, not only the dashboard. The
+ * student dashboard layout additionally holds back its page content until the
+ * name is set.
+ */
+export const StudentNameGate: React.FC = () => {
+  const nameRequired = useStudentNameRequired();
+  const { pathname } = useLocation();
+  if (!nameRequired || isExemptPath(pathname)) return null;
+  return <RequiredNameDialog />;
+};

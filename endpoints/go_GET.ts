@@ -1,6 +1,6 @@
 import { sql } from "kysely";
 import { db } from "../helpers/db";
-import { isLinkPrefetch, safeRedirectPath } from "../helpers/messageLinkRules";
+import { isLinkPrefetch, safeRedirectPath, withMessageUtm } from "../helpers/messageLinkRules";
 import { recordFunnelEvent } from "../helpers/recordFunnelEvent";
 
 const CLICK_COOKIE_SECONDS = 72 * 60 * 60;
@@ -20,7 +20,8 @@ function redirect(origin: string, path: string, cookie?: string): Response {
  * Public: a tracked link from an autopilot email, WhatsApp or push
  * (helpers/createMessageLink). It logs the click against the message, sets
  * tk_mid for 72 hours so an order placed from this browser is credited to the
- * message, and redirects to the link's same-site path. Link previews and
+ * message, and redirects to the link's same-site path with UTM tags naming
+ * the channel, playbook and step (helpers/messageLinkRules withMessageUtm). Link previews and
  * scanners are logged as prefetches and never count as clicks. Unknown or
  * broken codes go to the home page.
  */
@@ -44,9 +45,16 @@ export async function handle(request: Request): Promise<Response> {
 
     const message = await db
       .selectFrom("revMessages")
-      .select(["userId", "intentId"])
+      .select(["userId", "intentId", "playbookKey", "step", "channel"])
       .where("id", "=", link.messageId)
       .executeTakeFirst();
+    const landing = message
+      ? withMessageUtm(target, {
+          medium: message.channel,
+          campaign: `autopilot_${message.playbookKey}`,
+          content: `step${message.step}`,
+        })
+      : target;
 
     await db
       .insertInto("messageEvents")
@@ -77,7 +85,7 @@ export async function handle(request: Request): Promise<Response> {
     const secure = url.protocol === "https:" ? "; Secure" : "";
     return redirect(
       origin,
-      target,
+      landing,
       `tk_mid=${link.messageId}; Path=/; Max-Age=${CLICK_COOKIE_SECONDS}; SameSite=Lax${secure}`
     );
   } catch (error) {

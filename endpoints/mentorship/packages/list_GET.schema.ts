@@ -12,6 +12,8 @@ export type LivePackageView = {
   pricePerClass: number;
   autoRenew: boolean;
   autopayActive: boolean;
+  /** "pay_each_cycle" packages have no autopay: each renewal is paid with Pay now. */
+  billing: "mandate" | "pay_each_cycle";
   /** The cycle running now (the latest paid one). */
   cycle: { number: number; startsAt: Date; endsAt: Date; amount: number } | null;
   /** The next cycle while it is being paid, or a renewal whose debit failed. */

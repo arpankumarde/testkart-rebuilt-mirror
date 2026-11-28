@@ -1,6 +1,7 @@
 import { z } from "zod";
 import superjson from "superjson";
 import type { CashfreeCheckoutSession } from "../../helpers/cashfreeCheckout";
+import type { PayuLiveFields } from "../../helpers/liveCheckout";
 
 /** Books a trial: the only 1:1 class sold on its own. Later classes come in packages. */
 export const schema = z.object({
@@ -12,9 +13,13 @@ export const schema = z.object({
 
 export type InputType = z.infer<typeof schema>;
 
-/** "completed" when the live class balance covered it and the class is booked. */
+/**
+ * "checkout" opens Cashfree's popup, "payu" posts PayU's form (website only, when admin Settings
+ * send live classes to PayU), "completed" when the live class balance covered it and the class is booked.
+ */
 export type OutputType =
   | { kind: "checkout"; session: CashfreeCheckoutSession }
+  | { kind: "payu"; orderId: number; payu: PayuLiveFields }
   | { kind: "completed"; orderId: number };
 
 export const postMentorshipPurchase = async (body: InputType, init?: RequestInit): Promise<OutputType> => {

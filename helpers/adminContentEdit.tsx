@@ -45,6 +45,9 @@ const QUESTION_ROUTES = [
 /* AI runs on the teacher's credits, so it stays out even under an allowed prefix. */
 const DENIED_ROUTES = ["teacher/questions/generate-ai", "teacher/questions/accept-ai"];
 
+/* Access plans (period pricing) sit beside the price fields of every sellable item. */
+const ACCESS_PLAN_ROUTES = ["teacher/access-plans/"] as const;
+
 /*
  * Route keys after /_api/; a key ending in "/" allows everything under it. Publishing, deleting
  * the item itself, AI tools and anything about money stay out.
@@ -54,6 +57,7 @@ const EDIT_ROUTES: Record<AdminEditType, readonly string[]> = {
     "teacher/products/details",
     "teacher/products/update",
     "teacher/products/pdf-page-count",
+    ...ACCESS_PLAN_ROUTES,
   ],
   // The item pickers list the teacher's own courses, tests and notes.
   course_bundle: [
@@ -62,6 +66,7 @@ const EDIT_ROUTES: Record<AdminEditType, readonly string[]> = {
     "teacher/courses/list",
     "teacher/tests/list",
     "teacher/products/list",
+    ...ACCESS_PLAN_ROUTES,
   ],
   // Chapters and lessons are part of the course's content, so they can be added, changed and removed.
   course: [
@@ -72,11 +77,12 @@ const EDIT_ROUTES: Record<AdminEditType, readonly string[]> = {
     "teacher/course-lessons/",
     "teacher/assets/list",
     "teacher/assets/create",
+    ...ACCESS_PLAN_ROUTES,
   ],
   // Prize changes are refused server-side for these sessions (teacher/live-tests/update).
   live_test: ["teacher/live-test/details", "teacher/live-tests/update", ...QUESTION_ROUTES],
   // Tests inside the series can be added, changed, reordered and moved to Trash.
-  mock_test: ["teacher/tests/update", "teacher/test-items/", ...QUESTION_ROUTES],
+  mock_test: ["teacher/tests/update", "teacher/test-items/", ...QUESTION_ROUTES, ...ACCESS_PLAN_ROUTES],
 };
 
 const UPLOAD_ROUTE_PREFIXES = ["upload/presign", "upload/delete", "upload/multipart/"];

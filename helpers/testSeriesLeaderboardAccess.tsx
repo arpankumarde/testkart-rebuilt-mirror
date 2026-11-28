@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { activeAccessSql } from "./accessPlansServer";
 import { User } from "./User";
 
 export type LeaderboardAccessReason = "enrolled" | "attempted" | "owner" | "admin";
@@ -36,6 +37,7 @@ export async function getTestSeriesLeaderboardAccess(
     .select("id")
     .where("studentId", "=", user.id)
     .where("mockTestId", "=", mockTestId)
+    .where(activeAccessSql("mockTestEnrollments.accessExpiresAt"))
     .executeTakeFirst();
   if (enrollment) return "enrolled";
 

@@ -6,6 +6,7 @@ import { ReviewDialog } from './ReviewDialog';
 import { StudentShopPdfViewer } from './StudentShopPdfViewer';
 import { useStudyNoteDownload } from '../helpers/useStudyNoteDownload';
 import type { StudentPurchaseItem } from '../endpoints/student/shop/purchases_GET.schema';
+import { AccessEndsNote } from './AccessEndsNote';
 import styles from './StudentProductCard.module.css';
 
 interface StudentProductCardProps {
@@ -72,6 +73,7 @@ export const StudentProductCard: React.FC<StudentProductCardProps> = ({ purchase
           </div>
 
           <p className={styles.meta}>by {purchase.teacherName}</p>
+          <AccessEndsNote expiresAt={purchase.accessExpiresAt} renewTo={`/study-notes/${purchase.slug}`} />
 
           {/* Multi-file notes route to a detail page with one row per file;
               single-file notes open the reader directly. Download shows only

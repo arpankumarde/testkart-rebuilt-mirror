@@ -147,8 +147,6 @@ export const TeacherLiveTestCard: React.FC<TeacherLiveTestCardProps> = ({
             live={liveTest.isActive}
             inReview={liveTest.inReview}
             rejected={!!liveTest.rejection}
-            expiresAt={liveTest.expiresAt}
-            expiredAt={liveTest.expiredAt}
           />
           <p className={styles.description}>{stripHtmlClient(liveTest.description)}</p>
 

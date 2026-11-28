@@ -3,7 +3,11 @@ import type { DB, UserRole } from "./schema";
 
 type Executor = Kysely<DB> | Transaction<DB>;
 
-/** Columns every student and teacher has, under the same names users used. */
+/**
+ * The account columns, under the same names users used. bio and slug are teacher-only: students have neither
+ * (dropped 05-12-2026), so the student half reads them as null. Onboarding is teacher-only too: the student half
+ * reads onboardingCompleted as false.
+ */
 export const SHARED_ACCOUNT_COLUMNS = [
   "id",
   "email",
@@ -41,7 +45,32 @@ export const SHARED_ACCOUNT_COLUMNS = [
 export function allAccounts(executor: Executor) {
   return executor
     .selectFrom("students")
-    .select([...SHARED_ACCOUNT_COLUMNS, sql<UserRole>`'student'::user_role`.as("role")])
+    .select([
+      "id",
+      "email",
+      "displayName",
+      "avatarUrl",
+      "avatarFileId",
+      sql<string | null>`null::text`.as("bio"),
+      "createdAt",
+      "updatedAt",
+      "isActive",
+      "mobileNumber",
+      "mobileVerified",
+      "emailVerified",
+      sql<string | null>`null::text`.as("slug"),
+      "signupSource",
+      sql<boolean>`false`.as("onboardingCompleted"),
+      "billingDetails",
+      "emailBouncedAt",
+      "timezone",
+      "suspensionKind",
+      "suspendedUntil",
+      "suspensionReason",
+      "suspendedAt",
+      "suspendedBy",
+      sql<UserRole>`'student'::user_role`.as("role"),
+    ])
     .unionAll(
       executor.selectFrom("teachers").select([...SHARED_ACCOUNT_COLUMNS, sql<UserRole>`'teacher'::user_role`.as("role")])
     );

@@ -1,12 +1,25 @@
 import { z } from "zod";
 import superjson from "superjson";
 import type { CartAutoCoupon } from "../../helpers/courseCouponOffer";
+import type { AccessPlan } from "../../helpers/accessPlans";
 
 export const schema = z.object({});
 
 export type InputType = z.infer<typeof schema>;
 
-export type CartItemTest = {
+/** The access plan a cart line buys. price and discountPrice on the line are that plan's. */
+export type CartItemAccess = {
+  /** null = the item's main plan. */
+  accessPlanId: number | null;
+  /** null = No expiry. */
+  accessMonths: number | null;
+  /** Every plan the item offers, shortest first; empty when it has only its main plan. */
+  plans: AccessPlan[];
+  /** When the student already has time-limited access: its current end (paying renews it from there, or from now if it has ended). */
+  renewsUntil: Date | null;
+};
+
+export type CartItemTest = CartItemAccess & {
   type: 'test';
   cartItemId: number;
   mockTestId: number;
@@ -16,11 +29,9 @@ export type CartItemTest = {
   discountPrice: number | null;
   thumbnailUrl: string | null;
   creatorName: string | null;
-  /** Past its expiry: checkout refuses the cart until it is removed. */
-  expired?: boolean;
 };
 
-export type CartItemCourse = {
+export type CartItemCourse = CartItemAccess & {
   type: 'course';
   cartItemId: number;
   courseId: number;
@@ -31,10 +42,9 @@ export type CartItemCourse = {
   thumbnailUrl: string | null;
   thumbnailImageUrl: string | null;
   teacherName: string | null;
-  expired?: boolean;
 };
 
-export type CartItemDigitalProduct = {
+export type CartItemDigitalProduct = CartItemAccess & {
   type: 'digitalProduct';
   cartItemId: number;
   digitalProductId: number;
@@ -44,7 +54,6 @@ export type CartItemDigitalProduct = {
   discountPrice: number | null;
   thumbnailUrl: string | null;
   teacherName: string | null;
-  expired?: boolean;
 };
 
 export type CartItem = CartItemTest | CartItemCourse | CartItemDigitalProduct;

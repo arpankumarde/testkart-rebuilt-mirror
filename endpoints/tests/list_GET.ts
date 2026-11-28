@@ -8,6 +8,7 @@ import { contentInExam } from "../../helpers/contentExams";
 import { matchesAnyLanguage } from "../../helpers/languageFilter";
 import { mockTestShownPriceSql, paidFirst, sortPutsPaidFirst } from "../../helpers/paidFirst";
 import { mockTestValueScoreSql, relatedToMockTest } from "../../helpers/mockTestRecommendation";
+import { activeAccessSql } from "../../helpers/accessPlansServer";
 
 export async function handle(request: Request) {
   try {
@@ -248,6 +249,7 @@ export async function handle(request: Request) {
         .select("mockTestId")
         .where("studentId", "=", userId)
         .where("mockTestId", "in", testIds)
+        .where(activeAccessSql("mockTestEnrollments.accessExpiresAt"))
         .execute();
       
       enrollments.forEach(e => enrolledSet.add(e.mockTestId));

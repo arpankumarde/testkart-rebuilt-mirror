@@ -10,7 +10,7 @@ import {
   type CashfreePayment,
 } from "./cashfree";
 import type { CashfreeCheckoutSession } from "./cashfreeCheckout";
-import { refundUnfulfilledCashfreeOrder } from "./liveCourseServer";
+import { refundUnfulfilledLiveOrder } from "./liveCourseServer";
 
 export type CashfreeSettleResult = {
   orderId: number;
@@ -28,7 +28,8 @@ const UNFULFILLED_PAYMENT_REFUNDED =
 /**
  * Runs once, when this call is the one that completed the order: what PayU's verify does for
  * catalogue orders and ensureOrderCompletionSideEffects does not (it is not idempotent). Takes
- * the bought items out of the cart and bumps the test and study note sales counters. Live class
+ * the bought items out of the cart and bumps the study note sales counter (the test enrolled count
+ * is bumped by ensureOrderCompletionSideEffects when it creates the enrollment). Live class
  * orders carry no catalogue items, so nothing happens for them.
  */
 async function applyFirstCompletion(orderId: number): Promise<void> {
@@ -57,13 +58,6 @@ async function applyFirstCompletion(orderId: number): Promise<void> {
           ])
         )
         .execute();
-      if (mockTestIds.length) {
-        await trx
-          .updateTable("mockTests")
-          .set({ studentsEnrolled: sql`students_enrolled + 1` })
-          .where("id", "in", mockTestIds)
-          .execute();
-      }
       if (productIds.length) {
         await trx
           .updateTable("digitalProducts")
@@ -124,7 +118,7 @@ export async function settleCashfreeOrder(orderId: number): Promise<CashfreeSett
     // Paid after we closed the order (replaced by a newer checkout, expired, or marked failed): the
     // slot, seat or cycle may be gone or bought again, so the money goes back instead.
     if (order.status === "cancelled" || order.status === "failed") {
-      const refunded = await refundUnfulfilledCashfreeOrder({
+      const refunded = await refundUnfulfilledLiveOrder({
         orderId: order.id,
         reason: `Paid after the order was ${order.status}.`,
         amount: Number(cashfreeOrder.order_amount),

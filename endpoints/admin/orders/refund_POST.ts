@@ -89,6 +89,11 @@ export async function handle(request: Request) {
         order,
         "This is a live class autopay payment. Refund it in the Cashfree dashboard (Subscriptions), then cancel the package from 1:1 live classes."
       );
+    } else if (order.paymentMethod === "payu_mandate") {
+      return refuse(
+        order,
+        "This is a live class autopay payment. Refund it in the PayU dashboard, then cancel the package from 1:1 live classes."
+      );
     }
 
     let revoked: RevokeOrderAccessResult | null = null;

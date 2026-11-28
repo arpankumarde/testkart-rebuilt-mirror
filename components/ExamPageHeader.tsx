@@ -33,6 +33,21 @@ export const ExamPageHeader: React.FC<ExamPageHeaderProps> = ({
 }) => (
   <div className={styles.root}>
     <header className={styles.header} aria-busy={loading || undefined}>
+      <span className={styles.decor} aria-hidden="true">
+        <span className={styles.decorBlob} />
+        <span className={styles.decorRing} />
+        <svg className={styles.decorSparkle} viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 1.5c.6 4.9 2.6 7.9 7.5 9-4.9 1.1-6.9 4.1-7.5 9-.6-4.9-2.6-7.9-7.5-9 4.9-1.1 6.9-4.1 7.5-9z" />
+        </svg>
+        <svg className={styles.decorSquiggle} viewBox="0 0 48 14" fill="none">
+          <path
+            d="M2 9c4-6 8-6 11 0s8 6 11 0 8-6 11 0 8 6 11 0"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+        </svg>
+      </span>
       <div className={styles.content}>
         {badge && <span className={styles.badge}>{badge}</span>}
         {loading ? (

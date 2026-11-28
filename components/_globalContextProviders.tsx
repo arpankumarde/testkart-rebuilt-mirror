@@ -15,6 +15,7 @@ import { BookDemoPopup } from "./BookDemoPopup";
 import { BookDemoDialogProvider } from "../helpers/useBookDemoDialog";
 import { PurchaseDetailsGateProvider } from "./PurchaseDetailsGate";
 import { LiveBookingVerificationGateProvider } from "./LiveBookingVerificationGate";
+import { StudentNameGate } from "./StudentNameGate";
 import { restoreThemeMode } from "../helpers/themeMode";
 import { installLanguageVideoTabs } from "../helpers/languageVideo";
 import { chunkLoadRecovery } from "../helpers/chunkLoadRecovery";
@@ -75,6 +76,8 @@ export const GlobalContextProviders = ({
             </PurchaseDetailsGateProvider>
             <BookDemoPopup />
           </BookDemoDialogProvider>
+          {/* Blocks every web page for a student still on a generated User_ name. */}
+          <StudentNameGate />
           <SonnerToaster />
         </TooltipProvider>
       </AuthProvider>

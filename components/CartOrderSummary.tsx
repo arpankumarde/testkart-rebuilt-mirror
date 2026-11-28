@@ -42,7 +42,7 @@ interface CartOrderSummaryProps {
   /** Opens the list of teacher offers and Testkart coupons for this cart. */
   couponPicker?: React.ReactNode;
   tcoinsOption?: React.ReactNode;
-  /** Why checkout cannot go ahead right now, e.g. an expired item in the cart; disables both pay buttons. */
+  /** Why checkout cannot go ahead right now; disables both pay buttons. */
   blockedReason?: string;
 }
 

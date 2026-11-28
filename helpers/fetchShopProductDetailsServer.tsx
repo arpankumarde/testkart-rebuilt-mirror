@@ -5,8 +5,8 @@ import { slugify } from "./slugify";
 import { PRODUCT_DISCLAIMER } from "./productDisclaimer";
 import { computeStudyNoteSeo } from "./seoIndexability";
 import { productDiscountPrice } from "./digitalProductPricing";
-import { isExpired } from "./contentExpiry";
 import { loadDigitalProductCouponOffers } from "./courseCouponOffersServer";
+import { loadNoteOutline } from "./digitalProductContents";
 
 export async function fetchShopProductDetailsServer(slug: string): Promise<OutputType> {
   const product = await db
@@ -37,8 +37,6 @@ export async function fetchShopProductDetailsServer(slug: string): Promise<Outpu
       "digitalProducts.publishedAt",
       "digitalProducts.allowDownload",
       "digitalProducts.visibility",
-      "digitalProducts.expiresAt",
-      "digitalProducts.expiredAt",
      "digitalProducts.examName",
      "digitalProducts.examId",
      "exams.examSlug as examSlug",
@@ -74,7 +72,7 @@ export async function fetchShopProductDetailsServer(slug: string): Promise<Outpu
   // Fetch the individual files (chapters) for the product's Files list.
   const fileRows = await db
     .selectFrom("digitalProductFiles")
-    .select(["id", "title", "pageCount", "fileSizeBytes", "orderIndex", "previewEnabled", "previewPages"])
+    .select(["id", "title", "pageCount", "fileSizeBytes", "orderIndex", "previewEnabled", "previewPages", "sectionId"])
     .where("productId", "=", product.id)
     .orderBy("orderIndex", "asc")
     .orderBy("id", "asc")
@@ -87,7 +85,9 @@ export async function fetchShopProductDetailsServer(slug: string): Promise<Outpu
     fileSizeBytes: f.fileSizeBytes ? Number(f.fileSizeBytes) : null,
     orderIndex: f.orderIndex,
     previewPages: fileSummaryPreviewPages(f.previewEnabled, f.previewPages, f.pageCount),
+    sectionId: f.sectionId,
   }));
+  const outline = await loadNoteOutline(db, product.id);
 
   // Legacy single-file products predate the multi-file feature and store
   // their one file on digitalProducts.pdfUrl instead of a
@@ -172,9 +172,10 @@ export async function fetchShopProductDetailsServer(slug: string): Promise<Outpu
       views: Number(product.views ?? 0),
       fileCount,
       files,
+      sections: outline.sections,
+      texts: outline.texts,
       allowDownload: product.allowDownload === true,
      isPurchased: false,
-     isExpired: isExpired(product),
      publishedAt: product.publishedAt,
      examName: product.examName ?? null,
      examId: product.examId ?? null,

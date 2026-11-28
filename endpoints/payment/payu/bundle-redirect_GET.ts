@@ -15,7 +15,7 @@ import { getOrderClientInfo } from "../../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../../helpers/getOrderAttribution";
 import { recordFunnelEvent } from "../../../helpers/recordFunnelEvent";
 import { recordOrderOutcome } from "../../../helpers/recordOrderOutcome";
-import { expiredPurchaseError } from "../../../helpers/contentExpiryServer";
+import { alreadyOwnedMessage, loadAccessState, resolveBundlePlan } from "../../../helpers/accessPlansServer";
 import { CASHFREE_RETURN_PATH, checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../../helpers/checkoutGateway";
 import { cashfreeFullPageCheckout, htmlResponse } from "../../../helpers/cashfreeRedirectPage";
 
@@ -131,9 +131,15 @@ export async function handle(request: Request) {
     const promoCodeIdParam = url.searchParams.get("promoCodeId");
     const promoCodeId = promoCodeIdParam ? parseInt(promoCodeIdParam, 10) : null;
     const useTcoins = url.searchParams.get("useTcoins") === "1";
+    const planIdParam = url.searchParams.get("planId");
+    const planId = planIdParam ? parseInt(planIdParam, 10) : null;
 
     if (!bundleId || isNaN(bundleId) || bundleId <= 0) {
       const errorHtml = generateErrorHtml("Invalid bundle ID parameter.", "/bundles");
+      return new Response(errorHtml, { status: 400, headers: { "Content-Type": "text/html" } });
+    }
+    if (planId !== null && (isNaN(planId) || planId <= 0)) {
+      const errorHtml = generateErrorHtml("Invalid plan parameter.", "/bundles");
       return new Response(errorHtml, { status: 400, headers: { "Content-Type": "text/html" } });
     }
 
@@ -178,19 +184,12 @@ export async function handle(request: Request) {
       if (!bundle || !bundle.isPublished) {
         throw new Error("Bundle not found or not available for purchase.");
       }
-      const expired = await expiredPurchaseError(trx, "course_bundle", bundle.id);
-      if (expired) throw new Error(expired);
 
-      const existingEnrollment = await trx
-        .selectFrom("bundleEnrollments")
-        .select("id")
-        .where("studentId", "=", user.id)
-        .where("bundleId", "=", bundle.id)
-        .executeTakeFirst();
-
-      if (existingEnrollment) {
+      if (alreadyOwnedMessage(await loadAccessState(trx, "course_bundle", user.id, bundle.id), "bundle")) {
         throw new Error("You are already enrolled in this bundle.");
       }
+      const plan = await resolveBundlePlan(trx, bundle, planId);
+      const planColumns = { bundleAccessPlanId: plan.planId, bundleAccessMonths: plan.months };
 
       await trx
         .updateTable("orders")
@@ -201,7 +200,7 @@ export async function handle(request: Request) {
 
       const platformFeePercentage = await getTeacherPlatformFee(bundle.teacherId, trx);
 
-      const originalAmount = Number(bundle.price);
+      const originalAmount = plan.price;
       let discountAmount = 0;
       let promoCode: Selectable<PromoCodes> | null = null;
 
@@ -231,6 +230,7 @@ export async function handle(request: Request) {
             ...getOrderAttribution(request),
             bundleId: bundle.id,
             totalAmount: "0.00",
+            ...planColumns,
             status: "completed",
             paymentMethod: "free",
             paymentTransactionId: null,
@@ -266,6 +266,7 @@ export async function handle(request: Request) {
           ...getOrderAttribution(request),
           bundleId: bundle.id,
           totalAmount: finalAmount.toFixed(2),
+          ...planColumns,
           status: "pending",
           ...gatewayColumns,
           discountAmount: discountAmount.toFixed(2),

@@ -180,12 +180,15 @@
   transform: rotate(180deg);
 }
 
-/* Widths that keep the side content inside its 1fr track (tray ~580px with every label, actions
-   ~335px logged out): below 1360px Live Competitions drops to its icon (it keeps its aria-label
-   and title); below 1280px the side padding narrows; below 1200px Create Account moves into the
-   drawer, the hamburger appears and the links tighten; at 968px the phone header takes over. */
+/* Widths that keep the side content inside its 1fr track (tray ~560px with every link, actions
+   ~335px logged out): below 1360px Home leaves the tray (the logo still links home) and Live
+   Competitions drops to its icon (it keeps its aria-label and title); below 1280px 1:1 Tutors moves
+   back into More (SharedLayout's useMediaQuery) and the side padding narrows; below 1200px Create
+   Account moves into the drawer, the hamburger appears and the links tighten; at 968px the phone
+   header takes over. */
 @media (max-width: 1359px) {
-  .liveLabel {
+  .liveLabel,
+  .homeLink {
     display: none;
   }
 }

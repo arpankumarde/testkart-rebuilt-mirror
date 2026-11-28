@@ -1,0 +1,150 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  width: 100%;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--foreground);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.label {
+  font-family: var(--font-family-base);
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--foreground);
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.field .inputInvalid {
+  border-color: var(--error);
+  box-shadow: 0 0 0 1px var(--error);
+}
+
+.fieldMessage,
+.fieldHint {
+  min-height: 1.3125rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.3125rem;
+}
+
+.fieldMessage {
+  font-weight: 500;
+  color: var(--error-text);
+}
+
+.fieldHint {
+  color: var(--muted-foreground);
+}
+
+.errorMessage {
+  background-color: var(--card);
+  border: 1px solid var(--error);
+  color: var(--error-text);
+  padding: var(--spacing-3);
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.codeInput {
+  text-align: center;
+  font-size: 1.5rem;
+  letter-spacing: 0.5rem;
+  font-family: var(--font-family-monospace);
+}
+
+.inlineLink {
+  margin-left: var(--spacing-1);
+  padding: 0;
+  height: auto;
+  vertical-align: baseline;
+  font-size: 0.875rem;
+}
+
+.resendRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  margin-top: calc(var(--spacing-2) * -1);
+}
+
+.timer {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.submitButton {
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.skipButton {
+  width: 100%;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+.skipButton:hover {
+  color: var(--foreground);
+}
+
+.loadingText {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+}
+
+.spinner {
+  color: currentColor;
+}
+
+@media (max-width: 768px) {
+  .label {
+    font-size: 1rem;
+  }
+
+  .fieldMessage,
+  .fieldHint {
+    font-size: 0.875rem;
+  }
+
+  .submitButton {
+    min-height: 3rem;
+  }
+}

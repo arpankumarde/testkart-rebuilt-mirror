@@ -4,11 +4,13 @@ import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { OPEN_REVIEW_STATUSES } from "../../../helpers/contentReviewStatus";
 import { loadContentExamList, type ContentExam } from "../../../helpers/contentExams";
 import { loadEffectiveDurations } from "../../../helpers/testItemEffectiveDuration";
+import { listProductSections, listProductTexts } from "../../../helpers/digitalProductContents";
 import {
   schema,
   PreviewContentType,
   PreviewBody,
   PreviewFact,
+  PreviewNoteFile,
   PreviewReview,
   PreviewStatus,
   PreviewTestItem,
@@ -292,12 +294,16 @@ export async function handle(request: Request): Promise<Response> {
         if (!row) return notFound();
         const fileRows = await db
           .selectFrom("digitalProductFiles")
-          .select(["id", "title", "fileUrl", "pageCount", "fileSizeBytes"])
+          .select(["id", "title", "fileUrl", "pageCount", "fileSizeBytes", "sectionId", "orderIndex"])
           .where("productId", "=", row.id)
           .orderBy("orderIndex", "asc")
           .orderBy("id", "asc")
           .execute();
-        let files = fileRows.map((f) => ({
+        const [noteSections, noteTexts] = await Promise.all([
+          listProductSections(db, row.id),
+          listProductTexts(db, row.id),
+        ]);
+        let files: PreviewNoteFile[] = fileRows.map((f) => ({
           ...f,
           fileSizeBytes: f.fileSizeBytes != null ? Number(f.fileSizeBytes) : null,
         }));
@@ -310,6 +316,8 @@ export async function handle(request: Request): Promise<Response> {
               fileUrl: row.pdfUrl,
               pageCount: row.pageCount,
               fileSizeBytes: row.fileSizeBytes != null ? Number(row.fileSizeBytes) : null,
+              sectionId: null,
+              orderIndex: 0,
             },
           ];
         }
@@ -340,6 +348,8 @@ export async function handle(request: Request): Promise<Response> {
             fact("Purchases", row.totalPurchases),
           ),
           files,
+          sections: noteSections.map(({ id, title }) => ({ id, title })),
+          texts: noteTexts,
         };
         break;
       }

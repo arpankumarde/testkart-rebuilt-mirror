@@ -26,7 +26,7 @@ import { CourseCardPreview } from "./CourseCardPreview";
 import { CourseSubmitDialog } from "./CourseSubmitDialog";
 import { CreatorBonusClaimCard } from "./CreatorBonusClaimCard";
 import { ContentVisibilityPanel } from "./ContentVisibilityPanel";
-// import { ContentExpiryPanel } from "./ContentExpiryPanel";
+import { AccessPlansPanel } from "./AccessPlansPanel";
 import { TeacherListingBadges } from "./TeacherListingBadges";
 import { ConsoleConfirmDialog } from "./ConsoleConfirmDialog";
 import { WithdrawReviewButton } from "./WithdrawReviewButton";
@@ -304,8 +304,6 @@ export const CourseEditorWorkspace = ({ courseId }: { courseId: number }) => {
                   live={isPublished}
                   inReview={course.inReview}
                   rejected={false}
-                  expiresAt={course.expiresAt}
-                  expiredAt={course.expiredAt}
                 />
                 <span>{summary}</span>
               </p>
@@ -452,8 +450,7 @@ export const CourseEditorWorkspace = ({ courseId }: { courseId: number }) => {
             )}
             {/* With the publish checks, so visibility is set at the publish step. */}
             <ContentVisibilityPanel contentType="course" contentId={courseId} />
-            {/* Course expiry is switched off for now; restore this line (and its import) to bring it back. */}
-            {/* <ContentExpiryPanel contentType="course" contentId={courseId} /> */}
+            <AccessPlansPanel contentType="course" contentId={courseId} />
             {!adminEdit && !isPublished && !isInReview && !isUnlisted && (
               <CreatorBonusClaimCard
                 type="course"

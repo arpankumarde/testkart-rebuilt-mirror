@@ -48,8 +48,8 @@ const PageSkeleton = () => (
  * for sellers), then the To do list beside the TeachApp card. With nothing to
  * do, that slot shows live teaching and quick create links instead, and the
  * full-width live teaching block below keeps only booked 1:1 sessions. The AI connector setup
- * is reached from Settings, which links here with its anchor, so it renders
- * only on that visit.
+ * is reached from the help strip's "Connect AI apps" pill and from Settings, both
+ * of which link here with its anchor, so it renders only then.
  */
 const TeacherDashboardPage: React.FC = () => {
   const { authState } = useAuth();

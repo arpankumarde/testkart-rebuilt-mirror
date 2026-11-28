@@ -26,6 +26,7 @@ export async function handle(request: Request) {
         "livePackages.classMinutes",
         "livePackages.pricePerClass",
         "livePackages.autoRenew",
+        "livePackages.billing",
         "teacher.displayName as teacherName",
         "teacher.avatarUrl as teacherAvatarUrl",
       ])
@@ -75,6 +76,7 @@ export async function handle(request: Request) {
         pricePerClass: Number(p.pricePerClass),
         autoRenew: p.autoRenew,
         autopayActive: mandates.some((m) => m.packageId === p.id),
+        billing: p.billing === "pay_each_cycle" ? "pay_each_cycle" : "mandate",
         cycle: paid
           ? { number: paid.cycleNumber, startsAt: paid.startsAt, endsAt: paid.endsAt, amount: Number(paid.amount) }
           : null,

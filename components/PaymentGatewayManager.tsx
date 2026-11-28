@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CreditCard, Globe, Loader2, Smartphone } from "lucide-react";
+import { AlertTriangle, CreditCard, Globe, Loader2, Smartphone, Video } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "./RadioGroup";
 import { Button } from "./Button";
 import { Badge } from "./Badge";
@@ -13,7 +13,9 @@ import styles from "./PaymentGatewayManager.module.css";
 
 const QUERY_KEY = ["admin", "settings", "payment-gateway"];
 
-const PLATFORMS: { platform: CheckoutPlatform; label: string; icon: React.ReactNode; cashfreeNote: string; payuNote: string }[] = [
+type GatewayTarget = CheckoutPlatform | "live";
+
+const PLATFORMS: { platform: GatewayTarget; label: string; icon: React.ReactNode; cashfreeNote: string; payuNote: string }[] = [
   {
     platform: "web",
     label: "Website",
@@ -28,12 +30,20 @@ const PLATFORMS: { platform: CheckoutPlatform; label: string; icon: React.ReactN
     cashfreeNote: "App versions released before Cashfree checkout keep paying through PayU until students update.",
     payuNote: "Every app version supports it.",
   },
+  {
+    platform: "live",
+    label: "Live classes (website)",
+    icon: <Video size={18} />,
+    cashfreeNote: "Opens as a payment window over the page. 1:1 packages renew by autopay.",
+    payuNote:
+      "Takes the student to PayU's page and back. 1:1 packages renew by PayU autopay, set up with the first payment. The app keeps Cashfree for live classes.",
+  },
 ];
 
 type GatewayStatus = Pick<OutputType, "cashfreeMode" | "payuConfigured">;
 
 const PlatformGateway: React.FC<{
-  platform: CheckoutPlatform;
+  platform: GatewayTarget;
   label: string;
   icon: React.ReactNode;
   cashfreeNote: string;
@@ -98,7 +108,7 @@ const PlatformGateway: React.FC<{
   );
 };
 
-/** Settings > Payments: which gateway takes student one-time payments, for the website and the app. */
+/** Settings > Payments: which gateway takes student one-time payments (website, app) and live class payments (website). */
 export const PaymentGatewayManager: React.FC = () => {
   const { data, isPending, isError, error } = useQuery({ queryKey: QUERY_KEY, queryFn: () => getAdminPaymentGateway(), refetchOnMount: true });
 
@@ -128,15 +138,21 @@ export const PaymentGatewayManager: React.FC = () => {
         <div>
           <h2 className={styles.title}>Payment gateway</h2>
           <p className={styles.description}>
-            Which gateway takes student payments: cart, bundles, live tests, retries and payment links. Set it separately
-            for the website and the app. Live classes always use Cashfree and teacher plans always use PayU. Switching
-            takes effect on the next checkout; orders already started finish on the gateway they began on.
+            Which gateway takes student payments: cart, bundles, live tests, retries and payment links, set separately
+            for the website and the app, and live classes (1:1 trials and packages, live courses) on the website.
+            Teacher plans always use PayU. Switching takes effect on the next checkout; orders already started finish on
+            the gateway they began on.
           </p>
         </div>
       </div>
 
       {PLATFORMS.map((p) => (
-        <PlatformGateway key={p.platform} {...p} current={data.gateways[p.platform]} status={data} />
+        <PlatformGateway
+          key={p.platform}
+          {...p}
+          current={p.platform === "live" ? data.liveGateway : data.gateways[p.platform]}
+          status={data}
+        />
       ))}
     </div>
   );

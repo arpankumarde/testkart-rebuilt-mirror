@@ -31,6 +31,7 @@ export const emailTemplatesExtra = {
       `,
       ctaLabel: "Try again",
       ctaUrl: "https://testkart.in/cart",
+      campaign: forStudent ? "student_payment_failed" : undefined,
       studentAppPromo: forStudent,
     });
 
@@ -67,6 +68,7 @@ export const emailTemplatesExtra = {
       ],
       ctaLabel: "See full results",
       ctaUrl: "https://testkart.in/student/tests",
+      campaign: "student_test_completed",
       studentAppPromo: true,
     });
 
@@ -95,6 +97,7 @@ export const emailTemplatesExtra = {
       `,
       ctaLabel: "Start the test",
       ctaUrl: "https://testkart.in/student/tests",
+      campaign: "student_free_test_enrollment",
       studentAppPromo: true,
     });
 
@@ -123,6 +126,7 @@ export const emailTemplatesExtra = {
       `,
       ctaLabel: "Start learning",
       ctaUrl: "https://testkart.in/student/courses",
+      campaign: "student_free_course_enrollment",
       studentAppPromo: true,
     });
 
@@ -153,6 +157,7 @@ export const emailTemplatesExtra = {
       table: [{ label: "Starts", value: formattedDate, emphasize: true }],
       ctaLabel: "View live tests",
       ctaUrl: "https://testkart.in/live-test",
+      campaign: "student_live_test_enrolled",
       studentAppPromo: true,
     });
 
@@ -230,6 +235,7 @@ export const emailTemplatesExtra = {
       ],
       ctaLabel: "View my booking",
       ctaUrl: `https://testkart.in/student/mentorship/bookings/${bookingId}`,
+      campaign: "student_mentorship_booking_confirmed",
       studentAppPromo: true,
     });
 
@@ -253,7 +259,7 @@ export const emailTemplatesExtra = {
     const html = getBrandedEmailHtml({
       title: subject,
       audience: forStudent ? "student" : "teacher",
-      campaign: forStudent ? undefined : "teacher_session_cancelled",
+      campaign: forStudent ? "student_session_cancelled" : "teacher_session_cancelled",
       eyebrow: "Session cancelled",
       accent: "danger",
       heading: "Session cancelled",
@@ -283,7 +289,7 @@ export const emailTemplatesExtra = {
     const html = getBrandedEmailHtml({
       title: subject,
       audience: forStudent ? "student" : "teacher",
-      campaign: forStudent ? undefined : "teacher_session_rescheduled",
+      campaign: forStudent ? "student_session_rescheduled" : "teacher_session_rescheduled",
       eyebrow: "New time",
       accent: "info",
       heading: "Session rescheduled",
@@ -323,6 +329,7 @@ export const emailTemplatesExtra = {
       table: [{ label: "Reason", value: esc(reason) }],
       ctaLabel: "Find another lesson",
       ctaUrl: "https://testkart.in/mentorship/group-lessons",
+      campaign: "student_group_lesson_cancelled",
       studentAppPromo: true,
     });
 
@@ -356,6 +363,7 @@ export const emailTemplatesExtra = {
       ],
       ctaLabel: "View my lesson",
       ctaUrl: `https://testkart.in/student/mentorship/group-lessons/${groupLessonId}`,
+      campaign: "student_group_lesson_enrolled",
       studentAppPromo: true,
     });
 
@@ -385,6 +393,7 @@ export const emailTemplatesExtra = {
       table: [{ label: "Reason", value: esc(reason) }],
       ctaLabel: "Find another lesson",
       ctaUrl: "https://testkart.in/mentorship/group-lessons",
+      campaign: "student_group_lesson_removed",
       studentAppPromo: true,
     });
 
@@ -452,6 +461,7 @@ export const emailTemplatesExtra = {
       `,
       ctaLabel: "Open my dashboard",
       ctaUrl: "https://testkart.in/student/dashboard",
+      campaign: "student_bundle_unlocked",
       studentAppPromo: true,
     });
 
@@ -480,6 +490,7 @@ export const emailTemplatesExtra = {
       `,
       ctaLabel: "Read now",
       ctaUrl: "https://testkart.in/student/shop",
+      campaign: "student_digital_product_purchase",
       studentAppPromo: true,
     });
 

@@ -17,7 +17,7 @@ import {
   usePackagePayNowMutation,
   usePackageUpdateMutation,
 } from "../helpers/useLivePackages";
-import { startCashfreeCheckout } from "../helpers/cashfreeCheckout";
+import { startLivePayment } from "../helpers/liveCheckout";
 import { postMentorshipReview } from "../endpoints/mentorship/review_POST.schema";
 import { formatClassLength, formatRupees, packagePerWeekOptions } from "../helpers/livePricing";
 import type { LivePackageView, TrialFollowUp } from "../endpoints/mentorship/packages/list_GET.schema";
@@ -113,7 +113,7 @@ const TrialFollowUpCard: React.FC<{ trial: TrialFollowUp; balance: number; onDis
   );
 };
 
-/** The package builder from the booking page, opened in place. Cashfree returns to the booking page, which confirms and comes back here. */
+/** The package builder from the booking page, opened in place. Cashfree and PayU return to the booking page, which confirms and comes back here. */
 const PlanDialog: React.FC<{ trial: TrialFollowUp; balance: number; onClose: () => void }> = ({ trial, balance, onClose }) => {
   const offerings = useMentorshipTeacherOfferingsQuery(trial.teacherId);
   const prices = offerings.data?.enabled ? offerings.data.prices : null;
@@ -131,6 +131,7 @@ const PlanDialog: React.FC<{ trial: TrialFollowUp; balance: number; onClose: () 
               prices={prices}
               balance={balance}
               maxClassesPerWeek={offerings.data?.maxClassesPerWeek ?? 0}
+              gateway={offerings.data?.packageGateway ?? "cashfree"}
             />
           ) : (
             <p className={styles.dialogNote}>{trial.teacherName} is not taking new plans right now.</p>
@@ -151,6 +152,7 @@ const PackageCard: React.FC<{ pkg: LivePackageView }> = ({ pkg }) => {
   const waiting = pkg.waitingCredits.length;
   const due = pkg.status === "past_due" && pkg.renewal?.status === "failed" ? pkg.renewal : null;
   const nextPerWeek = pkg.nextClassesPerWeek ?? pkg.classesPerWeek;
+  const autopay = pkg.billing !== "pay_each_cycle";
 
   const save = (input: { autoRenew?: boolean; nextClassesPerWeek?: number }, done: string) =>
     update.mutate(
@@ -162,7 +164,7 @@ const PackageCard: React.FC<{ pkg: LivePackageView }> = ({ pkg }) => {
     try {
       const result = await payNow.mutateAsync({ packageId: pkg.id });
       if (result.kind === "completed") toast.success("Paid from your balance. Your classes are booked.");
-      else await startCashfreeCheckout(result.session);
+      else await startLivePayment(result.kind === "payu" ? { payu: result.payu } : { session: result.session });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not start the payment.");
     }
@@ -191,7 +193,8 @@ const PackageCard: React.FC<{ pkg: LivePackageView }> = ({ pkg }) => {
         <div className={styles.alert} role="alert">
           <AlertTriangle size={16} aria-hidden="true" />
           <p>
-            Autopay did not go through{due.failureReason ? ` (${due.failureReason})` : ""}. Pay {formatRupees(due.amount)}
+            {autopay ? `Autopay did not go through${due.failureReason ? ` (${due.failureReason})` : ""}.` : "Your next 4 weeks are ready."} Pay{" "}
+            {formatRupees(due.amount)}
             {due.graceUntil ? ` by ${fmtDate(due.graceUntil)}` : ""} to keep your class times.
           </p>
           <Button size="sm" disabled={payNow.isPending} onClick={pay}>
@@ -250,8 +253,24 @@ const PackageCard: React.FC<{ pkg: LivePackageView }> = ({ pkg }) => {
 
       <div className={styles.settings}>
         <label className={styles.toggle}>
-          <input type="checkbox" checked={pkg.autoRenew} disabled={update.isPending} onChange={(e) => save({ autoRenew: e.target.checked }, e.target.checked ? "Autopay renewal is on." : "Autopay renewal is off.")} />
-          Renew by autopay
+          <input
+            type="checkbox"
+            checked={pkg.autoRenew}
+            disabled={update.isPending}
+            onChange={(e) =>
+              save(
+                { autoRenew: e.target.checked },
+                autopay
+                  ? e.target.checked
+                    ? "Autopay renewal is on."
+                    : "Autopay renewal is off."
+                  : e.target.checked
+                    ? "We will ask you to pay for each next 4 weeks."
+                    : "Your package ends after these 4 weeks."
+              )
+            }
+          />
+          {autopay ? "Renew by autopay" : "Renew every 4 weeks"}
         </label>
         <label className={styles.select}>
           Next 4 weeks
@@ -278,7 +297,7 @@ const PackageCard: React.FC<{ pkg: LivePackageView }> = ({ pkg }) => {
         open={confirmCancel}
         onOpenChange={setConfirmCancel}
         title={`Cancel your package with ${pkg.teacher.displayName}?`}
-        description="Classes more than 6 hours away are cancelled and their money goes to your live class balance, to use with any teacher. Classes within 6 hours still go ahead. Autopay stops."
+        description={`Classes more than 6 hours away are cancelled and their money goes to your live class balance, to use with any teacher. Classes within 6 hours still go ahead.${autopay ? " Autopay stops." : ""}`}
         tone="destructive"
         confirmLabel="Cancel package"
         pendingLabel="Cancelling..."

@@ -18,6 +18,8 @@ export const DIGITAL_OFFER_SHIPPING_DETAILS = {
  * Return policy block for the schema.org Offer on digital items. Mirrors
  * /refund: refunds are limited to the listed cases and must be requested within
  * 30 days, so it is declared as a finite 30 day window pointing at the policy.
+ * Google only accepts mail, store or kiosk as the return method; refunds are
+ * requested remotely, so it is declared as by mail.
  */
 export const DIGITAL_OFFER_RETURN_POLICY = {
   "@type": "MerchantReturnPolicy",
@@ -25,5 +27,6 @@ export const DIGITAL_OFFER_RETURN_POLICY = {
   returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
   merchantReturnDays: 30,
   merchantReturnLink: "https://testkart.in/refund",
+  returnMethod: "https://schema.org/ReturnByMail",
   returnFees: "https://schema.org/FreeReturn",
 } as const;

@@ -1,0 +1,115 @@
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-3);
+  min-width: 0;
+}
+
+.card {
+  padding: var(--spacing-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--card);
+}
+
+.skeleton {
+  height: 7rem;
+  border-radius: var(--radius-md);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.headIcon {
+  color: var(--foreground);
+}
+
+.legend {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.help,
+.note {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+.plans {
+  display: grid;
+  gap: var(--spacing-2);
+}
+
+.planRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)) auto;
+  align-items: end;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--background);
+}
+
+.field,
+.mainPrice {
+  display: grid;
+  gap: var(--spacing-1);
+  min-width: 0;
+}
+
+.fieldLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.mainAmount {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.lengthTrigger {
+  width: 100%;
+}
+
+.mainTag {
+  align-self: center;
+  justify-self: end;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid #b9d9c4;
+  background-color: #e3f3e8;
+  color: #1f5a35;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.remove {
+  align-self: end;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+
+.error {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--error-text);
+}

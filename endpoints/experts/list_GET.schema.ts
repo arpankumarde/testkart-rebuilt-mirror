@@ -38,7 +38,9 @@ export type ExpertListItem = {
   trialFrom: number | null;
   rating: number | null;
   reviewsCount: number;
+  /** Mock test enrolments; the web card no longer shows it, the mobile app still reads it. */
   studentsCount: number;
+  followerCount: number;
   /** Completed 1:1 sessions plus completed group lessons. */
   lessonsCount: number;
 };

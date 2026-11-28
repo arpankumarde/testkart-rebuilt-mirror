@@ -1,0 +1,139 @@
+.picker {
+  display: grid;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+.heading {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: var(--spacing-2);
+}
+
+.card {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+  padding: var(--spacing-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--card);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.card:hover {
+  border-color: #c9b8a6;
+}
+
+.cardChecked,
+.cardChecked:hover {
+  border-color: #2f6b45;
+  background-color: #eef7f1;
+  box-shadow: 0 0 0 1px #2f6b45;
+}
+
+.card:has(.radio:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.length {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.prices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.price {
+  font-size: 1.0625rem;
+  font-weight: 800;
+  color: var(--foreground);
+}
+
+.listPrice {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.note,
+.untilLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--foreground);
+}
+
+.ended {
+  margin: 0;
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid #e6c9a8;
+  border-radius: var(--radius-md);
+  background-color: #fbf1e6;
+  color: #6b3d12;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.until {
+  display: grid;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+.extendLink {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #2f6b45;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.extendBox {
+  display: grid;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--background);
+}
+
+.help {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.extendActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}

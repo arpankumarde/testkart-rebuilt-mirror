@@ -48,6 +48,8 @@ export type EnrolledTest = Pick<
   | "isPublished"
 > & {
   enrolledAt: Selectable<Orders>["createdAt"];
+  /** When the student's access ends; null = no expiry. */
+  accessExpiresAt: Date | null;
   testItems: TestItemWithProgress[];
   totalItems: number;
   completedItems: number;

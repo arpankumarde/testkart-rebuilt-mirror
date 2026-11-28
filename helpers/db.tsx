@@ -1,10 +1,13 @@
-import {type GeneratedAlways, Kysely, CamelCasePlugin} from 'kysely'
+import {type GeneratedAlways, Kysely} from 'kysely'
 import {PostgresJSDialect} from 'kysely-postgres-js'
 import {DB} from './schema'
 import postgres from 'postgres'
+import {FlootCamelCasePlugin} from './flootCamelCasePlugin'
 
 export const db = new Kysely<DB>({
-plugins: [new CamelCasePlugin()],
+// Not the plain CamelCasePlugin: that one maps reminder1DaySentAt to a
+// column that doesn't exist (see helpers/flootCamelCasePlugin).
+plugins: [new FlootCamelCasePlugin()],
 dialect: new PostgresJSDialect({
 postgres: postgres(process.env.DATABASE_URL, {
 prepare: false,

@@ -22,7 +22,7 @@ import {
 import { useAuth } from "../helpers/useAuth";
 import { usePurchaseLiveCourseMutation, useRefundLiveCourseMutation } from "../helpers/useLiveCourses";
 import { useQueryClient } from "@tanstack/react-query";
-import { startCashfreeCheckout } from "../helpers/cashfreeCheckout";
+import { isLiveOrderReturn, startLivePayment } from "../helpers/liveCheckout";
 import { postPaymentCashfreeVerify } from "../endpoints/payment/cashfree/verify_POST.schema";
 import type { OutputType as LiveCourseViewData } from "../endpoints/live-courses/get_GET.schema";
 import { classroomPath, formatIstDate, formatIstShort, formatRupees } from "../helpers/liveCourseRules";
@@ -40,13 +40,13 @@ import styles from "./LiveCourseView.module.css";
 const LEVEL: Record<string, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
 type Tone = "peach" | "mint" | "lavender" | "blue" | "butter" | "sage";
 
-/** Settles a Cashfree return (?order_id=..&gateway=cashfree) once, then refreshes the course. */
+/** Settles a checkout return (?order_id=..&gateway=cashfree or payu) once, then refreshes the course. */
 export function useCashfreeReturn() {
   const queryClient = useQueryClient();
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const orderId = Number(params.get("order_id"));
-    if (params.get("gateway") !== "cashfree" || !orderId) return;
+    if (!isLiveOrderReturn(params.get("gateway")) || !orderId) return;
     window.history.replaceState({}, "", window.location.pathname);
     const toastId = toast.loading("Confirming your payment...");
     postPaymentCashfreeVerify({ orderId })
@@ -134,8 +134,8 @@ export const LiveCourseView: React.FC<{ data: LiveCourseViewData }> = ({ data })
       return;
     }
     try {
-      const session = await purchase.mutateAsync(course.id);
-      await startCashfreeCheckout(session);
+      const result = await purchase.mutateAsync(course.id);
+      await startLivePayment("payu" in result ? { payu: result.payu } : { session: result });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not start the payment.");
     }

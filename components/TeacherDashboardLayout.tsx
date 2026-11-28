@@ -6,6 +6,7 @@ import { TeacherMasterclassBanner } from './TeacherMasterclassBanner';
 import { Button } from './Button';
 import { MissingContactInfoDialog } from './MissingContactInfoDialog';
 import { RequiredBillingStateDialog } from './RequiredBillingStateDialog';
+import { RequiredOccupationDialog } from './RequiredOccupationDialog';
 import { LogoutConfirmDialog } from './LogoutConfirmDialog';
 import { TeacherCreateChooserProvider, useTeacherCreateChooser } from './TeacherCreateChooser';
 import { teacherConsoleClass } from './TeacherConsoleTheme';
@@ -19,6 +20,7 @@ import {
 } from './DropdownMenu';
 import { useAuth } from '../helpers/useAuth';
 import { useBillingStateRequired } from '../helpers/useBillingStateRequired';
+import { isOccupationRequired } from '../helpers/teacherOccupation';
 import { useDarkModeObserver } from '../helpers/useDarkModeObserver';
 import { getBrandLogo } from '../helpers/brandAssets';
 import { BrandFavicons } from '../helpers/BrandFavicons';
@@ -78,9 +80,16 @@ export const TeacherDashboardLayout: React.FC<TeacherDashboardLayoutProps> = ({ 
   const navigate = useNavigate();
   const user = authState.type === 'authenticated' ? authState.user : null;
   const isManager = user?.role === 'teacher' && user.teacherRole === 'manager';
-  // Support stays reachable behind the billing gate, so a stuck teacher can ask for help.
+  // Support stays reachable behind the billing and occupation gates, so a stuck teacher can ask for help.
   const isSupportRoute = location.pathname.startsWith('/teacher/support');
   const billingStateRequired = useBillingStateRequired() && !isSupportRoute;
+  const occupationRequired =
+    !billingStateRequired &&
+    !isSupportRoute &&
+    user !== null &&
+    authState.type === 'authenticated' &&
+    isOccupationRequired(user, authState.impersonatorAdminId != null);
+  const consoleLocked = billingStateRequired || occupationRequired;
 
   // Same sign-out as the sidebar footer: confirmed through LogoutConfirmDialog,
   // then back to the home page.
@@ -110,9 +119,15 @@ export const TeacherDashboardLayout: React.FC<TeacherDashboardLayoutProps> = ({ 
       <a href="#teacher-main" className={styles.skipLink}>
         Skip to content
       </a>
-      {/* The billing state gate comes first; the optional contact steps wait until it is done,
-          and never open over an editor the teacher is working in. */}
-      {billingStateRequired ? <RequiredBillingStateDialog /> : !isFocusedRoute && <MissingContactInfoDialog />}
+      {/* The billing state gate comes first, then the occupation gate; the optional contact steps
+          wait until both are done, and never open over an editor the teacher is working in. */}
+      {billingStateRequired ? (
+        <RequiredBillingStateDialog />
+      ) : occupationRequired ? (
+        <RequiredOccupationDialog />
+      ) : (
+        !isFocusedRoute && <MissingContactInfoDialog />
+      )}
       <BrandFavicons />
 
       {/* Mobile-only top bar: hamburger and brand on the left, Create and the
@@ -133,7 +148,7 @@ export const TeacherDashboardLayout: React.FC<TeacherDashboardLayoutProps> = ({ 
           <span className={styles.mobileChip}>Teacher</span>
         </Link>
         <div className={styles.mobileHeaderActions}>
-        {!billingStateRequired && <MobileCreateButton />}
+        {!consoleLocked && <MobileCreateButton />}
         {user ? (
           // modal={false}: the menu hands off to a Dialog, and a modal menu
           // would leave the body's pointer lock behind when it closes.
@@ -207,7 +222,7 @@ export const TeacherDashboardLayout: React.FC<TeacherDashboardLayoutProps> = ({ 
             </nav>
           </div>
         )}
-        <div className={styles.pageBody}>{billingStateRequired ? null : children}</div>
+        <div className={styles.pageBody}>{consoleLocked ? null : children}</div>
       </main>
       </div>
     </div>

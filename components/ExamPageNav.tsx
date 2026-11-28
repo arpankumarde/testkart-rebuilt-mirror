@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import {
+  ArrowRight,
   BookOpen,
   ChevronRight,
   ClipboardCheck,
@@ -28,8 +29,11 @@ export type ExamNavLink = {
 };
 
 // A product listing page redirects to the hub when the exam has no items of
-// that type, so its tab only appears when the count is above zero.
-const PRODUCT_LINKS: (ExamNavLink & { countKey: keyof ExamProductCounts; icon: React.ReactNode })[] = [
+// that type, so its card only appears when the count is above zero.
+const PRODUCT_LINKS: (ExamNavLink & {
+  countKey: keyof ExamProductCounts;
+  icon: React.ReactNode;
+})[] = [
   { slug: "courses", label: "Courses", countKey: "courses", icon: <GraduationCap size={16} /> },
   { slug: "mock-tests", label: "Mock Tests", countKey: "mockTests", icon: <ClipboardCheck size={16} /> },
   { slug: "study-notes", label: "Study Notes", countKey: "digitalProducts", icon: <BookOpen size={16} /> },
@@ -60,19 +64,32 @@ interface ExamProductTabsProps {
   // URL segment of the page being shown ("mock-tests"); null when no product page is active.
   currentSlug: string | null;
   className?: string;
+  // "attached" sits flush under ExamPageHeader; "strip" is a standalone card
+  // row (the exam hub, under its hero).
+  variant?: "attached" | "strip";
 }
 
-// Product-only tab bar (Courses, Mock Tests, Study Notes, Bundles), attached
-// to the bottom of the exam page header (ExamPageHeader's `tabs` slot). Each
-// tab's pastel comes from its data-tab slug in ExamPageNav.module.css.
-export const ExamProductTabs: React.FC<ExamProductTabsProps> = ({ examSlug, currentSlug, className }) => {
+// Resource cards (Courses, Mock Tests, Study Notes, Bundles), attached to the
+// bottom of the exam page header (ExamPageHeader's `tabs` slot) or, on the
+// hub, a standalone strip. Each card's pastel comes from its data-tab slug in
+// ExamPageNav.module.css.
+export const ExamProductTabs: React.FC<ExamProductTabsProps> = ({
+  examSlug,
+  currentSlug,
+  className,
+  variant = "attached",
+}) => {
   const { data: countsData } = useExamProductCountsQuery(examSlug);
   const tabs = PRODUCT_LINKS.filter((link) => (countsData?.counts[link.countKey] ?? 0) > 0);
 
   if (tabs.length === 0) return null;
 
   return (
-    <nav className={`${styles.tabs} ${className ?? ""}`} aria-label="Study material">
+    <nav
+      className={`${styles.tabs} ${variant === "strip" ? styles.tabsStrip : ""} ${className ?? ""}`}
+      aria-label="Study material"
+      data-count={tabs.length}
+    >
       {tabs.map((tab) => {
         const isCurrent = tab.slug === currentSlug;
         return (
@@ -87,7 +104,10 @@ export const ExamProductTabs: React.FC<ExamProductTabsProps> = ({ examSlug, curr
               <span className={styles.tabBlob} />
               {tab.icon}
             </span>
-            <span>{tab.label}</span>
+            <span className={styles.tabText}>
+              <span className={styles.tabLabel}>{tab.label}</span>
+            </span>
+            <ArrowRight size={15} className={styles.tabArrow} aria-hidden="true" />
           </Link>
         );
       })}
@@ -172,3 +192,47 @@ export const ExamImportantLinks: React.FC<ExamImportantLinksProps> = ({
     </nav>
   );
 };
+
+interface ExamInfoChipsProps {
+  examSlug: string;
+  examName: string;
+  currentSlug: string | null;
+  links: ExamNavLink[];
+  isLoading?: boolean;
+}
+
+// The Important Links as one labelled row of pastel chips ("Explore UGC NET:
+// Overview, Syllabus, ..."), used on the exam hub in place of the sidebar
+// panel. Scrolls sideways when the chips outgrow the row.
+export const ExamInfoChips: React.FC<ExamInfoChipsProps> = ({
+  examSlug,
+  examName,
+  currentSlug,
+  links,
+  isLoading = false,
+}) => (
+  <nav className={styles.chipsRow} aria-label="Important links">
+    <span className={styles.chipsLabel}>Explore {examName}</span>
+    <ul className={styles.chipsList}>
+      {isLoading
+        ? Array.from({ length: 5 }).map((_, i) => <li key={i} className={styles.chipSkeleton} aria-hidden="true" />)
+        : links.map((link) => {
+            const isCurrent = link.slug === currentSlug;
+            return (
+              <li key={link.slug ?? "overview"}>
+                <Link
+                  to={linkUrl(examSlug, link.slug)}
+                  className={`${styles.chip} ${isCurrent ? styles.chipCurrent : ""}`}
+                  aria-current={isCurrent ? "page" : undefined}
+                >
+                  <span className={styles.chipIcon} aria-hidden="true">
+                    {INFO_LINK_ICONS[link.slug ?? "overview"] ?? <FileText size={16} />}
+                  </span>
+                  {link.label}
+                </Link>
+              </li>
+            );
+          })}
+    </ul>
+  </nav>
+);

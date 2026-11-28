@@ -158,6 +158,7 @@ export async function sendWhatsAppTemplate(params: {
         body_data: Object.fromEntries(params.variables.map((value, index) => [String(index + 1), value.slice(0, 200)])),
         url_button_data: params.linkCode,
         ...(params.mediaUrl ? { media_url: params.mediaUrl } : {}),
+        retry_on_failure: true,
       }),
       signal: AbortSignal.timeout(10000),
     });
@@ -187,6 +188,7 @@ export async function sendWhatsAppText(params: { phone: string; text: string; re
         message_type: "text",
         message: params.text.slice(0, 4000),
         ...(params.replyTo && params.replyTo.startsWith("wamid.") ? { reply_to_message_id: params.replyTo } : {}),
+        retry_on_failure: true,
       }),
       signal: AbortSignal.timeout(10000),
     });

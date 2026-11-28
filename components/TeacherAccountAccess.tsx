@@ -133,7 +133,7 @@ export const ConnectedAppsSection = ({ id, audience = "teacher", connectHref }: 
           <div className={styles.emptyText}>
             <p className={styles.emptyTitle}>No AI apps are connected</p>
             <p className={styles.emptyBody}>
-              Connect Claude, ChatGPT or Perplexity{connectTo ? ` from ${copy.connectFrom}` : ""} to {copy.emptyUse} by
+              Connect ChatGPT, Claude or Perplexity{connectTo ? ` from ${copy.connectFrom}` : ""} to {copy.emptyUse} by
               asking.
             </p>
           </div>

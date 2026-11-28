@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, Download, Eye, FileText, Layers, Star } from 'lucide-react';
+import { AlertTriangle, AlignLeft, ArrowLeft, Download, Eye, FileText, Layers, Star } from 'lucide-react';
 import { useStudentPurchasesQuery } from '../helpers/useShopQuery';
 import { useStudentShopFiles } from '../helpers/useStudentShopFiles';
 import { useStudyNoteDownload } from '../helpers/useStudyNoteDownload';
+import type { OutputType as StudentShopFiles } from '../endpoints/student/shop/files_GET.schema';
+import type { StudyNoteTextSummary } from '../endpoints/shop/details_GET.schema';
 import { ReviewDialog } from '../components/ReviewDialog';
 import { StudentShopPdfViewer } from '../components/StudentShopPdfViewer';
+import { NoteTextDialog } from '../components/NoteTextDialog';
 import { Button } from '../components/Button';
 import { Skeleton } from '../components/Skeleton';
 import { ConsoleListEmpty } from '../components/ConsoleListEmpty';
@@ -21,6 +24,7 @@ export default function StudentShopProductDetailPage() {
 
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [activeFile, setActiveFile] = useState<{ id: number; title: string } | null>(null);
+  const [activeText, setActiveText] = useState<StudyNoteTextSummary | null>(null);
 
   const { data: filesData, isFetching: isFilesFetching } = useStudentShopFiles(productId);
   const downloadMutation = useStudyNoteDownload();
@@ -33,6 +37,100 @@ export default function StudentShopProductDetailPage() {
       return `${(bytes / 1024).toFixed(0)} KB`;
     }
     return `${mb.toFixed(1)} MB`;
+  };
+
+  type FileEntry = StudentShopFiles['files'][number];
+
+  const renderFile = (file: FileEntry) => (
+    <div key={`file-${file.id}`} className={styles.fileItem}>
+      <div className={styles.fileItemIcon}>
+        <FileText size={18} />
+      </div>
+      <div className={styles.fileItemInfo}>
+        <span className={styles.fileItemTitle}>{file.title}</span>
+        <div className={styles.fileItemMeta}>
+          {file.pageCount && <span>{file.pageCount} pages</span>}
+          {canDownload && file.pageCount && file.fileSizeBytes && <span>&bull;</span>}
+          {canDownload && file.fileSizeBytes && <span>{formatBytes(file.fileSizeBytes)}</span>}
+        </div>
+      </div>
+      <div className={styles.fileActions}>
+        {canDownload && purchase && (
+          <button
+            type="button"
+            className={styles.fileDownloadButton}
+            onClick={() => downloadMutation.mutate({ productId: purchase.productId, fileId: file.id })}
+            disabled={downloadMutation.isPending}
+          >
+            <Download size={16} />
+            {downloadMutation.isPending && downloadMutation.variables?.fileId === file.id
+              ? 'Preparing...'
+              : 'Download'}
+          </button>
+        )}
+        <button
+          className={styles.fileViewButton}
+          onClick={() => setActiveFile({ id: file.id, title: file.title })}
+        >
+          <Eye size={16} />
+          Read
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderText = (text: StudyNoteTextSummary) => (
+    <div key={`text-${text.id}`} className={styles.fileItem}>
+      <div className={`${styles.fileItemIcon} ${styles.textItemIcon}`}>
+        <AlignLeft size={18} />
+      </div>
+      <div className={styles.fileItemInfo}>
+        <span className={styles.fileItemTitle}>{text.title}</span>
+        <div className={styles.fileItemMeta}>
+          <span>Text note</span>
+          {text.wordCount > 0 && <span>&bull;</span>}
+          {text.wordCount > 0 && <span>{Math.max(1, Math.round(text.wordCount / 200))} min read</span>}
+        </div>
+      </div>
+      <div className={styles.fileActions}>
+        <button className={styles.fileViewButton} onClick={() => setActiveText(text)}>
+          <Eye size={16} />
+          Read
+        </button>
+      </div>
+    </div>
+  );
+
+  // Notes with chapters list each chapter's PDFs and texts under its name, in
+  // the teacher's order; a PDF without a chapter goes under "More files".
+  const renderContents = (data: StudentShopFiles) => {
+    const sections = data.sections ?? [];
+    if (sections.length === 0) return data.files.map(renderFile);
+    const known = new Set(sections.map((s) => s.id));
+    const groups = [
+      ...sections.map((s) => ({ id: s.id, title: s.title })),
+      { id: -1, title: 'More files' },
+    ];
+    return groups.map((group, index) => {
+      const rows = [
+        ...data.files
+          .filter((f) => (group.id === -1 ? !f.sectionId || !known.has(f.sectionId) : f.sectionId === group.id))
+          .map((file) => ({ orderIndex: file.orderIndex, node: renderFile(file) })),
+        ...(data.texts ?? [])
+          .filter((t) => t.sectionId === group.id)
+          .map((text) => ({ orderIndex: text.orderIndex, node: renderText(text) })),
+      ].sort((a, b) => a.orderIndex - b.orderIndex);
+      if (rows.length === 0) return null;
+      return (
+        <section key={group.id} className={styles.chapterGroup} aria-label={group.title}>
+          <h2 className={styles.chapterHeading}>
+            {group.id !== -1 && <span className={styles.chapterNumber} aria-hidden="true">{index + 1}</span>}
+            {group.title}
+          </h2>
+          {rows.map((row) => row.node)}
+        </section>
+      );
+    });
   };
 
   if (isFetching) {
@@ -141,43 +239,7 @@ export default function StudentShopProductDetailPage() {
               <Skeleton className={styles.itemSkeleton} />
             </>
           ) : filesData?.files && filesData.files.length > 0 ? (
-            filesData.files.map((file) => (
-              <div key={file.id} className={styles.fileItem}>
-                <div className={styles.fileItemIcon}>
-                  <FileText size={18} />
-                </div>
-                <div className={styles.fileItemInfo}>
-                  <span className={styles.fileItemTitle}>{file.title}</span>
-                  <div className={styles.fileItemMeta}>
-                    {file.pageCount && <span>{file.pageCount} pages</span>}
-                    {canDownload && file.pageCount && file.fileSizeBytes && <span>&bull;</span>}
-                    {canDownload && file.fileSizeBytes && <span>{formatBytes(file.fileSizeBytes)}</span>}
-                  </div>
-                </div>
-                <div className={styles.fileActions}>
-                  {canDownload && (
-                    <button
-                      type="button"
-                      className={styles.fileDownloadButton}
-                      onClick={() => downloadMutation.mutate({ productId: purchase.productId, fileId: file.id })}
-                      disabled={downloadMutation.isPending}
-                    >
-                      <Download size={16} />
-                      {downloadMutation.isPending && downloadMutation.variables?.fileId === file.id
-                        ? 'Preparing...'
-                        : 'Download'}
-                    </button>
-                  )}
-                  <button
-                    className={styles.fileViewButton}
-                    onClick={() => setActiveFile({ id: file.id, title: file.title })}
-                  >
-                    <Eye size={16} />
-                    Read
-                  </button>
-                </div>
-              </div>
-            ))
+            renderContents(filesData)
           ) : (
             <div className={styles.stateBlock}>
               <span className={styles.stateIcon} aria-hidden="true">
@@ -196,6 +258,8 @@ export default function StudentShopProductDetailPage() {
           fileId={activeFile?.id}
           title={activeFile?.title ?? purchase.title}
         />
+
+        <NoteTextDialog productId={purchase.productId} text={activeText} onClose={() => setActiveText(null)} />
 
         <ReviewDialog
           isOpen={isReviewOpen}

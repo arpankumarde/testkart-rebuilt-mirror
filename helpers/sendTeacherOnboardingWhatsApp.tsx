@@ -51,6 +51,7 @@ export async function sendTeacherOnboardingWhatsApp(params: {
         contact_name: name,
         body_data: { "1": name.split(/\s+/)[0].slice(0, 60) },
         media_url: MEDIA_URL,
+        retry_on_failure: true,
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

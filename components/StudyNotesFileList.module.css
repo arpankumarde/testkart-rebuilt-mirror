@@ -1,160 +1,455 @@
-.container {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-4);
+/*
+ * Files block on the study notes detail page, matching CourseCurriculum: a
+ * surface card with a mint icon blob, pastel count pills, and each file as a
+ * rounded ivory row that washes mint while open. Pastels are the exam artwork
+ * hexes; washes mix into themed surfaces.
+ */
+.fileList {
+  --nf-mint: #a9dcc8;
+  --nf-lavender: #c8b6f2;
+  --nf-sky: #aed3f2;
+  --nf-butter: #f4dfa3;
+  --nf-peach: #f9b99a;
+  --nf-ink: hsl(220 30% 12%);
+  --nf-wash: 30%;
+
   width: 100%;
+  min-width: 0;
+  padding: var(--spacing-6);
+  background-color: var(--surface);
+  border: 1px solid var(--exam-ivory-border);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-sm);
 }
 
-.item {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  transition: box-shadow var(--animation-duration-normal);
+:global(.dark) .fileList {
+  --nf-wash: 12%;
 }
 
-.item:hover {
-  box-shadow: var(--shadow-md);
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3) var(--spacing-4);
+  margin-bottom: 1.25rem;
+  padding-bottom: var(--spacing-4);
+  border-bottom: 1.5px dashed var(--exam-ivory-border);
 }
 
-.itemHeader {
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-width: 0;
+}
+
+.headingIcon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: color-mix(in srgb, var(--nf-mint), var(--nf-ink) 72%);
+}
+
+.headingBlob {
+  position: absolute;
+  inset: 0.125rem 0.0625rem 0 0.1875rem;
+  border-radius: 38% 62% 44% 56% / 60% 40% 64% 36%;
+  background-color: var(--nf-mint);
+  transform: rotate(8deg);
+}
+
+.headingIcon svg {
+  position: relative;
+  width: 1.125rem;
+  height: 1.125rem;
+  stroke-width: 1.9;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--surface-foreground);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.summaryPill {
+  --pill: var(--nf-sky);
+
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1875rem 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--pill) 75%, var(--exam-ivory-border));
+  border-radius: var(--radius-full);
+  background-color: color-mix(in srgb, var(--pill) 32%, var(--surface));
+  color: color-mix(in srgb, var(--pill), var(--nf-ink) 78%);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.pillSky {
+  --pill: var(--nf-sky);
+}
+
+.pillLavender {
+  --pill: var(--nf-lavender);
+}
+
+.pillButter {
+  --pill: var(--nf-butter);
+}
+
+.pillMint {
+  --pill: var(--nf-mint);
+}
+
+:global(.dark) .summaryPill {
+  background-color: color-mix(in srgb, var(--pill) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--pill) 40%, var(--border));
+  color: var(--pill);
+}
+
+.accordionRoot {
   display: flex;
   flex-direction: column;
-  padding: var(--spacing-4) var(--spacing-6);
-  cursor: pointer;
-  user-select: none;
+  gap: var(--spacing-2);
+}
+
+.accordionItem {
+  overflow: hidden;
+  border: 1px solid var(--exam-ivory-border);
+  border-radius: 1rem;
+  background-color: var(--surface);
+}
+
+.accordionHeader {
+  margin: 0;
+}
+
+.accordionTrigger {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   gap: var(--spacing-3);
+  width: 100%;
+  padding: 0.875rem var(--spacing-4);
+  background-color: var(--exam-ivory);
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-family-base);
+  font-size: 1rem;
+  text-align: left;
+  color: var(--surface-foreground);
   transition: background-color var(--animation-duration-fast);
 }
 
-.itemHeader:hover {
-  background-color: color-mix(in srgb, var(--muted) 30%, transparent);
+.accordionTrigger:hover {
+  background-color: color-mix(in srgb, var(--nf-sky) var(--nf-wash), var(--exam-ivory));
 }
 
-.itemHeader:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: -2px;
+.accordionTrigger[data-state='open'] {
+  background-color: color-mix(in srgb, var(--nf-mint) var(--nf-wash), var(--exam-ivory));
+  border-bottom: 1.5px dashed var(--exam-ivory-border);
 }
 
-.itemHeaderTop {
+.accordionTrigger:focus-visible {
+  outline: 2px solid var(--tk-brand-text);
+  outline-offset: -3px;
+}
+
+.fileInfo {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--spacing-3);
-  width: 100%;
-}
-
-.itemHeaderBottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-4);
-  width: 100%;
-}
-
-.icon {
-  color: var(--primary);
-  flex-shrink: 0;
-}
-
-/* Wraps rather than truncating, matching TestItemsList. A nowrap title also
-   made this card's min-content the width of the whole file name, which forced
-   the detail page's 1fr content track wide enough to shove the sidebar off
-   the viewport. */
-.itemTitle {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--card-foreground);
-  margin: 0;
-  line-height: 1.5;
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+}
+
+.fileIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid color-mix(in srgb, var(--nf-peach) 70%, var(--exam-ivory-border));
+  border-radius: 0.5rem;
+  background-color: color-mix(in srgb, var(--nf-peach) 26%, var(--surface));
+  color: var(--tk-brand-text);
+}
+
+.fileIcon svg {
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+
+.chapterNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid color-mix(in srgb, var(--nf-mint) 80%, var(--exam-ivory-border));
+  border-radius: var(--radius-full);
+  background-color: color-mix(in srgb, var(--nf-mint) 40%, var(--surface));
+  color: color-mix(in srgb, var(--nf-mint), var(--nf-ink) 80%);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+:global(.dark) .chapterNumber {
+  background-color: color-mix(in srgb, var(--nf-mint) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--nf-mint) 40%, var(--border));
+  color: var(--nf-mint);
+}
+
+/* Wraps rather than truncating: a nowrap title made the card's min-content
+   the width of the whole file name, which pushed the sidebar off screen. */
+.fileTitle {
+  min-width: 0;
+  padding-top: 0.125rem;
+  font-weight: 700;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
-.freeBadge {
+.fileMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
   flex-shrink: 0;
-  font-size: 0.8125rem;
-}
-
-.metadata {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-4);
-  flex-wrap: wrap;
-  flex: 1;
-}
-
-.metadataItem {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-2);
   font-size: 0.875rem;
   color: var(--muted-foreground);
   white-space: nowrap;
 }
 
-.metadataItem svg {
-  flex-shrink: 0;
+.accordionChevron {
+  width: 1.125rem;
+  height: 1.125rem;
+  transition: transform var(--animation-duration-normal) ease;
 }
 
-.chevron {
-  color: var(--muted-foreground);
-  flex-shrink: 0;
-  transition: transform var(--animation-duration-fast);
+.accordionTrigger[data-state='open'] .accordionChevron {
+  transform: rotate(180deg);
 }
 
-.itemContent {
-  padding: var(--spacing-4) var(--spacing-6) var(--spacing-6) var(--spacing-6);
-  border-top: 1px solid var(--border);
+.accordionContent {
+  overflow: hidden;
+  background-color: var(--surface);
+}
+
+.accordionContent[data-state='open'] {
+  animation: slideDown var(--animation-duration-normal) ease-out;
+}
+
+.accordionContent[data-state='closed'] {
+  animation: slideUp var(--animation-duration-normal) ease-out;
+}
+
+.rowList {
+  list-style: none;
+  margin: 0;
+  padding: var(--spacing-2) var(--spacing-2) var(--spacing-3);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
-  animation: slideDown var(--animation-duration-normal) ease-out;
+}
+
+.rowList > li {
+  border-bottom: 1px solid var(--exam-ivory-border);
+}
+
+.rowList > li:last-child {
+  border-bottom: none;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-3);
+  width: 100%;
+  padding: var(--spacing-3) var(--spacing-2);
+}
+
+.rowClickable {
+  border: none;
+  border-radius: 0.625rem;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--animation-duration-fast);
+}
+
+.rowClickable:hover {
+  background-color: color-mix(in srgb, var(--nf-peach) 18%, var(--surface));
+}
+
+.rowClickable:focus-visible {
+  outline: 2px solid var(--tk-brand-text);
+  outline-offset: -2px;
+}
+
+.rowInfo {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--foreground);
+}
+
+.rowInfo > svg {
+  flex-shrink: 0;
+  margin-top: 0.1875rem;
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.rowTitle {
+  min-width: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.rowDetails {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+
+.rowMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.previewIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid color-mix(in srgb, var(--nf-peach) 70%, var(--exam-ivory-border));
+  border-radius: var(--radius-full);
+  background-color: color-mix(in srgb, var(--nf-peach) 26%, var(--surface));
+  color: var(--tk-brand-text);
+}
+
+:global(.dark) .previewIcon,
+:global(.dark) .fileIcon {
+  background-color: color-mix(in srgb, var(--nf-peach) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--nf-peach) 40%, var(--border));
+}
+
+.openBadge {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--nf-mint) 80%, var(--exam-ivory-border));
+  border-radius: var(--radius-full);
+  background-color: color-mix(in srgb, var(--nf-mint) 30%, var(--surface));
+  color: color-mix(in srgb, var(--nf-mint), var(--nf-ink) 80%);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+:global(.dark) .openBadge {
+  background-color: color-mix(in srgb, var(--nf-mint) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--nf-mint) 40%, var(--border));
+  color: var(--nf-mint);
+}
+
+.lockIcon {
+  opacity: 0.7;
 }
 
 @keyframes slideDown {
   from {
-    opacity: 0;
-    transform: translateY(-8px);
+    height: 0;
   }
   to {
-    opacity: 1;
-    transform: translateY(0);
+    height: var(--radix-accordion-content-height);
   }
 }
 
-.actions {
-  display: flex;
-  justify-content: flex-start;
-  padding-top: var(--spacing-2);
-}
-
-.noPreviewNote {
-  margin: 0;
-  font-size: 0.9375rem;
-  color: var(--muted-foreground);
+@keyframes slideUp {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
 }
 
 @media (max-width: 768px) {
-  .itemHeader {
+  .fileList {
     padding: var(--spacing-4);
+    border-radius: 1.25rem;
   }
 
-  .itemContent {
-    padding: var(--spacing-4);
+  .title {
+    font-size: 1.125rem;
+  }
+
+  .accordionTrigger {
+    padding: var(--spacing-3);
+  }
+
+  .fileInfo {
+    gap: var(--spacing-2);
+  }
+
+  .fileTitle {
+    font-size: 0.9375rem;
+  }
+
+  .rowList {
+    padding: var(--spacing-1) var(--spacing-1) var(--spacing-2);
+  }
+
+  .rowInfo {
+    gap: var(--spacing-2);
+  }
+
+  .rowTitle {
+    font-size: 0.875rem;
+  }
+
+  .rowMeta {
+    gap: var(--spacing-2);
+    font-size: 0.8125rem;
   }
 }
 
 @media (max-width: 480px) {
-  .metadata {
-    gap: var(--spacing-2);
-  }
-
-  .actions {
-    width: 100%;
-  }
-
-  .actions button {
-    width: 100%;
+  .pageCount {
+    display: none;
   }
 }

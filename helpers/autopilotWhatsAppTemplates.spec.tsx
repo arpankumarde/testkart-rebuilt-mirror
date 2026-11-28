@@ -14,12 +14,19 @@ describe("autopilot WhatsApp template choice", () => {
     "tk_more_practice_v2",
   ]);
 
-  it("defaults each playbook to its first-message template", () => {
-    expect(defaults.failed_payment).toBe("tk_payment_failed_v2");
-    expect(defaults.cart_abandoned).toBe("tk_cart_reminder_v2");
-    expect(defaults.onboarding).toBe("tk_free_mock_start_v2");
-    expect(defaults.free_to_paid).toBe("tk_full_series_v2");
-    expect(defaults.repeat_purchase).toBe("tk_more_practice_v2");
+  it("defaults each playbook to its first-message template (the _v3 image versions)", () => {
+    expect(defaults.failed_payment).toBe("tk_payment_failed_v3");
+    expect(defaults.cart_abandoned).toBe("tk_cart_reminder_v3");
+    expect(defaults.onboarding).toBe("tk_free_mock_start_v3");
+    expect(defaults.free_to_paid).toBe("tk_full_series_v3");
+    expect(defaults.repeat_purchase).toBe("tk_more_practice_v3");
+  });
+
+  it("prefers the _v3 template once Meta approved it, else keeps sending _v2", () => {
+    expect(resolveTemplate("cart_abandoned", "first", new Set([...all, "tk_cart_reminder_v3"]), defaults)).toBe(
+      "tk_cart_reminder_v3"
+    );
+    expect(resolveTemplate("cart_abandoned", "first", all, defaults)).toBe("tk_cart_reminder_v2");
   });
 
   it("picks the template for each slot", () => {
@@ -39,7 +46,7 @@ describe("autopilot WhatsApp template choice", () => {
   });
 
   it("trusts only configured first-message names when Waplify cannot be reached", () => {
-    expect(resolveTemplate("cart_abandoned", "first", null, defaults)).toBe("tk_cart_reminder_v2");
+    expect(resolveTemplate("cart_abandoned", "first", null, defaults)).toBe("tk_cart_reminder_v3");
     expect(resolveTemplate("cart_abandoned", "offer", null, defaults)).toBeNull();
   });
 

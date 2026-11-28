@@ -249,15 +249,6 @@ export async function handle(request: Request): Promise<Response> {
             .where("userId", "=", updatedOrder.userId)
             .execute(),
           
-          // For test items: increment students enrolled count
-          mockTestIds.length > 0
-            ? trx
-                .updateTable("mockTests")
-                .set({ studentsEnrolled: sql`students_enrolled + 1` })
-                .where("id", "in", mockTestIds)
-                .execute()
-            : Promise.resolve(),
-          
           // For course items: create enrollments (idempotent)
           courseItems.length > 0
             ? trx

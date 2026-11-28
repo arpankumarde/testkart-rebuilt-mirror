@@ -7,16 +7,20 @@ import {
   BookOpen,
   Briefcase,
   Building2,
+  CalendarClock,
   CalendarDays,
+  ClipboardList,
   Clock,
   GraduationCap,
   Languages,
+  Layers,
   Lightbulb,
   MapPin,
-  MessageSquare,
   Share2,
   ShoppingBag,
+  Sparkles,
   Star,
+  Timer,
   Trophy,
   UserRound,
   Users,
@@ -27,12 +31,11 @@ import type { OutputType } from "../endpoints/teachers/profile_GET.schema";
 import type { AwardCertificate } from "../helpers/teacherProfileTypes";
 import { computeTeacherProfileStats, formatStatCount } from "../helpers/teacherProfileStats";
 import { getOrganizationProfilePath } from "../helpers/organizationRoutes";
-import { bundlePriceProps, itemPriceProps } from "../helpers/homepageItemUtils";
-import { Placeholder } from "../helpers/placeholderImages";
+import { bundlePriceProps, itemPriceProps, type ItemPriceProps } from "../helpers/homepageItemUtils";
 import { formatCalendarMonthYear } from "../helpers/calendarDate";
 import { liveTestPath } from "../helpers/liveTestRoutes";
 import { EXPERT_PROFILE_SHARE_CAMPAIGN } from "../helpers/shareLinks";
-import { ExpertResourceCard } from "./ExpertResourceCard";
+import { ExpertResourceCard, type ExpertResourceFact } from "./ExpertResourceCard";
 import { ShareAssetDialog } from "./ShareAssetDialog";
 import { VerifiedBadge } from "./VerifiedBadge";
 import { TeacherCtaBanner } from "./TeacherCtaBanner";
@@ -41,7 +44,6 @@ import { TeacherPostsSection } from "./TeacherPostsSection";
 import { TeacherLiveTeachingCard } from "./TeacherLiveTeachingCard";
 import { useMentorshipTeacherOfferingsQuery } from "../helpers/useMentorship";
 import { liveBookingPath } from "../helpers/liveBookingRoutes";
-import { Button } from "./Button";
 import styles from "./ExpertProfileView.module.css";
 
 type CatalogueFilter = "courses" | "tests" | "live" | "products" | "bundles";
@@ -51,7 +53,7 @@ interface ExpertProfileViewProps {
   data: OutputType;
   /**
    * "preview" is the same page rendered inside the teacher's own dashboard,
-   * so it drops a size step and leaves out the follow action.
+   * so it leaves out the follow action and the follower count.
    */
   variant?: "page" | "preview";
   /** Opens the catalogue on that category, for ?tab= links. */
@@ -61,14 +63,13 @@ interface ExpertProfileViewProps {
 
 const GROUP_LABELS: Record<CatalogueFilter, string> = {
   courses: "Courses",
-  tests: "Test Series",
+  tests: "Mock Tests",
   live: "Live Tests",
-  products: "Study Notes & PDFs",
+  products: "Study Notes",
   bundles: "Bundles",
 };
 
 const TAG_TONES = ["toneLavender", "toneMint", "tonePowder", "toneButter"] as const;
-const DETAIL_TONES = ["toneLavender", "toneMint", "tonePowder", "toneButter", "toneSage", "tonePeach"] as const;
 
 // There are no separate profile fields for teaching approach or education, so
 // the About section sorts what the teacher already wrote. After the opening
@@ -133,71 +134,48 @@ const BioParagraph = ({ text }: { text: string }) => {
   );
 };
 
+/** The bio's opening text as one line of prose, list markers dropped. */
+const plainExcerpt = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => line.replace(BIO_BULLET, "").trim())
+    .filter(Boolean)
+    .join(" ");
+
 const formatLiveStatus = (status: string) => {
   const text = status.replace(/_/g, " ").trim().toLowerCase();
   return text ? text[0].toUpperCase() + text.slice(1) : null;
 };
 
-const bundleSavePercent = (price: number, originalPrice: number) =>
-  originalPrice > price && originalPrice > 0 ? Math.round(((originalPrice - price) / originalPrice) * 100) : null;
+const percentOff = (listPrice: number, paidPrice: number | null | undefined) =>
+  paidPrice != null && listPrice > 0 && paidPrice < listPrice
+    ? Math.round(((listPrice - paidPrice) / listPrice) * 100)
+    : 0;
 
-interface CatalogueGroupProps {
-  id: CatalogueFilter;
-  title: string;
-  cards: React.ReactNode[];
-  /** Showing every card, because this category is the selected filter. */
-  expanded: boolean;
-  onViewAll: () => void;
-}
-
-const CatalogueGroup: React.FC<CatalogueGroupProps> = ({ id, title, cards, expanded, onViewAll }) => {
-  const gridRef = useRef<HTMLDivElement | null>(null);
-  const [columns, setColumns] = useState(3);
-
-  // The column count comes from a container query, so read it off the resolved
-  // template: "one row" then means one row at every width, the dashboard
-  // preview included.
-  useEffect(() => {
-    const grid = gridRef.current;
-    if (!grid || typeof ResizeObserver === "undefined") return;
-    const measure = () => {
-      const count = window.getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length;
-      if (count > 0) setColumns(count);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(grid);
-    return () => observer.disconnect();
-  }, []);
-
-  const initialCount = columns === 1 ? 3 : columns;
-  const shownCards = expanded ? cards : cards.slice(0, initialCount);
-  const hasMore = shownCards.length < cards.length;
-
-  return (
-    <section className={styles.group} aria-labelledby={`expert-group-${id}`}>
-      <div className={styles.groupHead}>
-        <h3 id={`expert-group-${id}`} className={styles.groupTitle}>
-          {title}
-        </h3>
-        {hasMore && (
-          <button type="button" className={styles.viewAll} onClick={onViewAll}>
-            View all
-            <ArrowRight size={15} aria-hidden="true" />
-          </button>
-        )}
-      </div>
-      <div className={styles.grid} ref={gridRef}>
-        {shownCards}
-      </div>
-    </section>
-  );
+/** Adds the "N% OFF" chip from a plain discount when the price has none yet. */
+const withOffer = (props: ItemPriceProps, listPrice: number, paidPrice: number | null | undefined): ItemPriceProps => {
+  if (props.offerLabel || props.isFree) return props;
+  const off = percentOff(listPrice, paidPrice);
+  return off > 0 ? { ...props, offerLabel: `${off}% OFF` } : props;
 };
+
+const textOrNull = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
+
+const isRealExam = (name: string | null | undefined): name is string =>
+  !!name && name.trim().length > 0 && name !== "Unspecified";
+
+const facts = (...items: (ExpertResourceFact | null | false | "")[]) => items.filter(Boolean) as ExpertResourceFact[];
 
 const formatJoined = (value: Date | string | null | undefined) => {
   if (!value) return "";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "" : format(date, "MMMM yyyy");
+};
+
+const formatStart = (value: Date | string | null | undefined) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : format(date, "d MMM, h:mm a");
 };
 
 const initialsOf = (name: string) => {
@@ -212,6 +190,25 @@ const smoothScroll = (node: HTMLElement | null) => {
   node.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 };
 
+/** Reads the resolved column count of a grid whose columns come from a container query. */
+const useGridColumns = (fallback: number) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [columns, setColumns] = useState(fallback);
+  useEffect(() => {
+    const grid = ref.current;
+    if (!grid || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const count = window.getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length;
+      if (count > 0) setColumns(count);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, columns] as const;
+};
+
 export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
   data,
   variant = "page",
@@ -224,101 +221,132 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
   const stats = useMemo(() => computeTeacherProfileStats(data), [data]);
   const displayName = teacher.displayName.trim();
 
-  const catalogueRef = useRef<HTMLElement | null>(null);
+  const tabsRef = useRef<HTMLDivElement | null>(null);
   const aboutRef = useRef<HTMLElement | null>(null);
+  const [gridRef, columns] = useGridColumns(4);
   const [shareOpen, setShareOpen] = useState(false);
   const liveOfferingsQuery = useMentorshipTeacherOfferingsQuery(variant === "page" ? teacher.id : null);
   const offersOneToOne = variant === "page" && !!liveOfferingsQuery.data?.enabled;
-
-  const educator = {
-    teacherName: displayName,
-    teacherAvatarUrl: teacher.avatarUrl ?? null,
-    teacherIsVerified: !!teacher.isVerified,
-  };
 
   // A teacher's email, phone and personal website are not shown on the public
   // page; the website stays in their profile data and the admin panel. The
   // social links they chose to share are the only outbound routes offered here.
 
   // Enrolment, page and file counts are real data but are left off these
-  // cards on purpose: only the rating (with reviews), a test count, a live
-  // status or a bundle saving is shown, each only when it has a value.
+  // cards on purpose. Each fact below is shown only when it has a value.
   const courseCards = courses.map((course) => (
     <ExpertResourceCard
       key={`course-${course.id}`}
-      {...educator}
       kind="course"
       to={`/course/${course.slug}`}
       title={course.title}
-      examName={course.examName}
       rating={course.avgRating}
       ratingsCount={course.ratingsCount}
-      price={itemPriceProps(course.price, course.discountPrice, course.couponOffer ?? null)}
+      facts={facts(
+        isRealExam(course.examName) && { key: "exam", Icon: GraduationCap, text: course.examName.trim() },
+        textOrNull(course.language) && { key: "lang", Icon: Languages, text: textOrNull(course.language)! }
+      )}
+      price={
+        course.couponOffer
+          ? itemPriceProps(course.price, course.discountPrice, course.couponOffer)
+          : withOffer(itemPriceProps(course.price, course.discountPrice, null), course.price, course.discountPrice)
+      }
       thumbnailUrl={course.thumbnailImageUrl}
-      placeholderUrl={Placeholder.COURSE}
     />
   ));
 
-  const testCards = tests.map((test) => (
-    <ExpertResourceCard
-      key={`test-${test.id}`}
-      {...educator}
-      kind="test"
-      to={`/mock-test/${test.slug}`}
-      title={test.title}
-      examName={test.examName}
-      rating={test.rating}
-      ratingsCount={Number(test.reviewsCount ?? 0)}
-      detail={test.totalTests ? `${test.totalTests} ${test.totalTests === 1 ? "test" : "tests"}` : null}
-      price={itemPriceProps(test.price, test.discountPrice)}
-      thumbnailUrl={test.thumbnailUrl}
-      placeholderUrl={Placeholder.TEST}
-    />
-  ));
+  const testCards = tests.map((test) => {
+    const total = Number(test.totalTests ?? 0);
+    const free = Number(test.freeTestsCount ?? 0);
+    return (
+      <ExpertResourceCard
+        key={`test-${test.id}`}
+        kind="test"
+        to={`/mock-test/${test.slug}`}
+        title={test.title}
+        rating={test.rating}
+        ratingsCount={Number(test.reviewsCount ?? 0)}
+        facts={facts(
+          total > 0 && {
+            key: "count",
+            Icon: ClipboardList,
+            text: `${total} ${total === 1 ? "test" : "tests"}${free > 0 ? ` · ${free} free` : ""}`,
+          },
+          textOrNull(test.language) && { key: "lang", Icon: Languages, text: textOrNull(test.language)! },
+          isRealExam(test.examName) && { key: "exam", Icon: GraduationCap, text: test.examName.trim() }
+        )}
+        price={withOffer(itemPriceProps(test.price, test.discountPrice), test.price, test.discountPrice)}
+        thumbnailUrl={test.thumbnailUrl}
+      />
+    );
+  });
 
-  const liveCards = liveTests.map((liveTest) => (
-    <ExpertResourceCard
-      key={`live-${liveTest.id}`}
-      {...educator}
-      kind="live"
-      to={liveTestPath(liveTest.slug)}
-      title={liveTest.title}
-      examName={liveTest.examName}
-      detail={formatLiveStatus(liveTest.status)}
-      price={itemPriceProps(liveTest.price, liveTest.discountPrice)}
-      thumbnailUrl={liveTest.thumbnailUrl}
-      placeholderUrl={Placeholder.LIVE}
-    />
-  ));
+  const liveCards = liveTests.map((liveTest) => {
+    const status = formatLiveStatus(liveTest.status);
+    const start = formatStart(liveTest.startTime);
+    const paper = [
+      liveTest.durationMinutes > 0 ? `${liveTest.durationMinutes} min` : null,
+      liveTest.actualQuestionCount > 0 ? `${liveTest.actualQuestionCount} questions` : null,
+    ].filter(Boolean);
+    return (
+      <ExpertResourceCard
+        key={`live-${liveTest.id}`}
+        kind="live"
+        to={liveTestPath(liveTest.slug)}
+        title={liveTest.title}
+        isLiveNow={liveTest.status === "live"}
+        facts={facts(
+          (status || start) && {
+            key: "when",
+            Icon: CalendarClock,
+            text: [status, start].filter(Boolean).join(" · "),
+          },
+          paper.length > 0 && { key: "paper", Icon: Timer, text: paper.join(" · ") }
+        )}
+        price={withOffer(itemPriceProps(liveTest.price, liveTest.discountPrice), liveTest.price, liveTest.discountPrice)}
+        thumbnailUrl={liveTest.thumbnailUrl}
+      />
+    );
+  });
 
   // Study notes carry no thumbnail, by product decision.
   const productCards = products.map((product) => (
     <ExpertResourceCard
       key={`product-${product.id}`}
-      {...educator}
       kind="notes"
       to={`/study-notes/${product.slug}`}
       title={product.title}
-      examName={product.examName}
       rating={product.rating}
       ratingsCount={product.ratingsCount}
-      price={itemPriceProps(product.price, product.discountPrice)}
+      facts={facts(
+        textOrNull(product.language) && { key: "lang", Icon: Languages, text: textOrNull(product.language)! },
+        isRealExam(product.examName) && { key: "exam", Icon: GraduationCap, text: product.examName.trim() }
+      )}
+      price={withOffer(itemPriceProps(product.price, product.discountPrice), product.price, product.discountPrice)}
     />
   ));
 
-  const bundleCards = bundles.map((bundle) => (
-    <ExpertResourceCard
-      key={`bundle-${bundle.id}`}
-      {...educator}
-      kind="bundle"
-      to={`/bundles/${bundle.slug}`}
-      title={bundle.title}
-      savePercent={bundleSavePercent(bundle.price, bundle.originalPrice)}
-      price={bundlePriceProps(bundle.price, bundle.originalPrice)}
-      thumbnailUrl={bundle.thumbnailUrl}
-      placeholderUrl={Placeholder.BUNDLE}
-    />
-  ));
+  const bundleCards = bundles.map((bundle) => {
+    const save = percentOff(bundle.originalPrice, bundle.price);
+    const priceProps = bundlePriceProps(bundle.price, bundle.originalPrice);
+    return (
+      <ExpertResourceCard
+        key={`bundle-${bundle.id}`}
+        kind="bundle"
+        to={`/bundles/${bundle.slug}`}
+        title={bundle.title}
+        facts={facts(
+          bundle.itemCount > 0 && {
+            key: "items",
+            Icon: Layers,
+            text: `${bundle.itemCount} ${bundle.itemCount === 1 ? "item" : "items"} together`,
+          }
+        )}
+        price={save > 0 && !priceProps.isFree ? { ...priceProps, offerLabel: `${save}% OFF` } : priceProps}
+        thumbnailUrl={bundle.thumbnailUrl}
+      />
+    );
+  });
 
   // Fixed order; an empty category is left out rather than shown empty.
   const groups = (
@@ -336,17 +364,35 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>(() =>
     initialFilter && groups.some((group) => group.key === initialFilter) ? initialFilter : "all"
   );
-  const visibleGroups = activeFilter === "all" ? groups : groups.filter((group) => group.key === activeFilter);
 
   useEffect(() => {
-    if (initialFilter) catalogueRef.current?.scrollIntoView({ block: "start" });
+    if (initialFilter) tabsRef.current?.scrollIntoView({ block: "start" });
     // Only on first load - a ?tab= link opens on its category once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Overview takes the categories in turns, one card each, for two grid rows.
+  // A single category, or a selected one, shows every card.
+  const featuredCount = (columns === 1 ? 2 : columns) * 2;
+  let shownCards: React.ReactNode[];
+  if (activeFilter !== "all") {
+    shownCards = groups.find((group) => group.key === activeFilter)?.cards ?? [];
+  } else if (groups.length <= 1) {
+    shownCards = groups[0]?.cards ?? [];
+  } else {
+    shownCards = [];
+    for (let i = 0; shownCards.length < featuredCount; i++) {
+      const round = groups.filter((group) => i < group.cards.length).map((group) => group.cards[i]);
+      if (round.length === 0) break;
+      shownCards.push(...round);
+    }
+    shownCards = shownCards.slice(0, featuredCount);
+  }
+
   const selectFilter = (filter: ActiveFilter) => {
     setActiveFilter(filter);
-    smoothScroll(catalogueRef.current);
+    const tabs = tabsRef.current;
+    if (tabs && tabs.getBoundingClientRect().top < 0) smoothScroll(tabs);
   };
 
   // Only platforms with a usable link get an icon: placeholders like "no" or
@@ -368,6 +414,7 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
   const languages = teacher.languages?.filter(Boolean) ?? [];
   const orgName = organization?.name ?? teacher.academyName ?? null;
   const followerCount = data.followerCount ?? 0;
+  const years = stats.yearsTeaching !== null && stats.yearsTeaching > 0 ? stats.yearsTeaching : null;
 
   // A one or two word display name is a person, so headings can use the first
   // name. A titled name keeps the title with the surname ("Dr. Goyal").
@@ -392,55 +439,92 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
         .map((name) => name.trim())
     )
   ).slice(0, 16);
+  const primaryExam = expertise[0] ?? null;
 
   // Profile-level figures, each shown only when it has real data behind it: no
   // zeros, no placeholder rating, no filler metric. The rating needs actual
-  // reviews (stats only averages items that have them).
+  // reviews (stats only averages items that have them). Resources counts every
+  // published course, test series, live test, study note and bundle.
+  const resourceCount = courses.length + tests.length + liveTests.length + products.length + bundles.length;
   type HeadlineStat = {
     key: string;
     Icon: typeof Users;
-    tone: "statLavender" | "statButter" | "statPowder";
     value: string;
     label: string;
+    term: string;
     rating?: boolean;
   };
   const headlineStats = [
+    stats.rating !== null &&
+      stats.reviews > 0 && {
+        key: "rating",
+        Icon: Star,
+        value: stats.rating.toFixed(1),
+        label: `${formatStatCount(stats.reviews)} ${stats.reviews === 1 ? "review" : "reviews"}`,
+        term: "Average rating out of 5",
+        rating: true,
+      },
     variant === "page" &&
       followerCount > 0 && {
         key: "followers",
         Icon: Users,
-        tone: "statLavender",
         value: formatStatCount(followerCount),
-        label: followerCount === 1 ? "follower" : "followers",
+        label: followerCount === 1 ? "Follower" : "Followers",
+        term: "Followers",
       },
-    stats.rating !== null &&
-      stats.reviews > 0 && {
-        key: "rating",
-        Icon: MessageSquare,
-        tone: "statButter",
-        value: stats.rating.toFixed(1),
-        label: `${formatStatCount(stats.reviews)} ${stats.reviews === 1 ? "review" : "reviews"}`,
-        rating: true,
-      },
-    stats.yearsTeaching !== null &&
-      stats.yearsTeaching > 0 && {
-        key: "years",
-        Icon: Briefcase,
-        tone: "statPowder",
-        value: `${stats.yearsTeaching}+`,
-        label: stats.yearsTeaching === 1 ? "year teaching" : "years teaching",
-      },
+    resourceCount > 0 && {
+      key: "resources",
+      Icon: BookOpen,
+      value: formatStatCount(resourceCount),
+      label: resourceCount === 1 ? "Resource" : "Resources",
+      term: "Published resources",
+    },
   ].filter(Boolean) as HeadlineStat[];
 
   const { intro, approach } = splitBio(teacher.bio);
   const { education, achievements } = splitAwards(teacher.awardsCertificates ?? []);
   const workExperiences = teacher.workExperiences ?? [];
 
-  const details = [
+  // The banner's facts row: where they teach, their first short
+  // qualification and their teaching years, each from their own profile.
+  const firstQualification = education
+    .map((item) => item.title.trim())
+    .find((title) => title.length > 0 && title.length <= 48);
+  const heroMeta = [
     orgName && {
       key: "org",
       Icon: Building2,
-      label: "Organization",
+      value: organization ? (
+        <Link to={getOrganizationProfilePath(organization.orgType, organization.slug)} className={styles.orgLink}>
+          {organization.name}
+        </Link>
+      ) : (
+        orgName
+      ),
+    },
+    firstQualification && { key: "qualification", Icon: GraduationCap, value: firstQualification },
+    years && { key: "years", Icon: Briefcase, value: `${years}+ ${years === 1 ? "year" : "years"} teaching` },
+  ].filter(Boolean) as { key: string; Icon: typeof MapPin; value: React.ReactNode }[];
+
+  const offeredLabels = groups.map((group) => GROUP_LABELS[group.key]);
+
+  // The sidebar card: a short excerpt of the bio, then the facts a student
+  // checks first, qualifications leading.
+  const sidebarRows = [
+    ...education.slice(0, 2).map((item, i) => ({
+      key: `edu-${i}`,
+      Icon: GraduationCap,
+      value: item.title as React.ReactNode,
+      note: item.description ?? null,
+    })),
+    years && {
+      key: "experience",
+      Icon: Briefcase,
+      value: `${years}+ ${years === 1 ? "year" : "years"} teaching experience`,
+    },
+    orgName && {
+      key: "org",
+      Icon: Building2,
       value: organization ? (
         <Link to={getOrganizationProfilePath(organization.orgType, organization.slug)} className={styles.detailLink}>
           {organization.name}
@@ -449,107 +533,217 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
         orgName
       ),
     },
-    teacher.location && { key: "location", Icon: MapPin, label: "Location", value: teacher.location },
-    languages.length > 0 && { key: "languages", Icon: Languages, label: "Languages", value: languages.join(", ") },
-    stats.yearsTeaching !== null &&
-      stats.yearsTeaching > 0 && {
-        key: "experience",
-        Icon: Award,
-        label: "Teaching experience",
-        value: `${stats.yearsTeaching}+ ${stats.yearsTeaching === 1 ? "year" : "years"}`,
-      },
-    joined && { key: "joined", Icon: CalendarDays, label: "Joined Testkart", value: joined },
-    teacher.responseTime && { key: "response", Icon: Clock, label: "Response time", value: teacher.responseTime },
-  ].filter(Boolean) as { key: string; Icon: typeof MapPin; label: string; value: React.ReactNode }[];
+    languages.length > 0 && { key: "languages", Icon: Languages, value: `Teaches in ${languages.join(", ")}` },
+    teacher.location && { key: "location", Icon: MapPin, value: teacher.location },
+    teacher.responseTime && { key: "response", Icon: Clock, value: `Responds ${teacher.responseTime}` },
+    joined && { key: "joined", Icon: CalendarDays, value: `On Testkart since ${joined}` },
+  ].filter(Boolean) as { key: string; Icon: typeof MapPin; value: React.ReactNode; note?: string | null }[];
 
+  const excerpt = intro.length > 0 ? plainExcerpt(intro[0]) : textOrNull(teacher.tagline);
   const hasExperience = workExperiences.length > 0 || education.length > 0 || achievements.length > 0;
-  const hasAbout =
-    intro.length > 0 || approach.length > 0 || expertise.length > 0 || hasExperience || details.length > 0;
+  const hasAbout = intro.length > 0 || approach.length > 0 || expertise.length > 0 || hasExperience;
+  const hasSidebar = !!excerpt || sidebarRows.length > 0 || socialLinks.length > 0;
+
+  const activeTitle =
+    activeFilter === "all"
+      ? groups.length === 1
+        ? `${GROUP_LABELS[groups[0].key]} by ${shortName}`
+        : "Featured resources"
+      : `${GROUP_LABELS[activeFilter]} by ${shortName}`;
+  const activeSubtitle =
+    activeFilter === "all" && groups.length > 1
+      ? `A mix of ${offeredLabels.join(", ").toLowerCase().replace(/, ([^,]*)$/, " and $1")}${
+          primaryExam ? ` for ${primaryExam}` : ""
+        }.`
+      : null;
+  const moreGroups =
+    activeFilter === "all" && groups.length > 1
+      ? groups.filter((group) => group.cards.some((card) => !shownCards.includes(card)))
+      : [];
+
+  const emptyCatalogue = (
+    <section className={styles.catalogueSection} id="resources" aria-labelledby="expert-resources-title">
+      <div className={styles.catalogueHead}>
+        <h2 id="expert-resources-title" className={styles.sectionTitle}>
+          Learn with {shortName}
+        </h2>
+      </div>
+      <div className={styles.emptyPanel}>
+        <ShoppingBag size={22} aria-hidden="true" className={styles.emptyIcon} />
+        <h3 className={styles.emptyTitle}>Nothing published here yet</h3>
+        <p className={styles.emptyText}>
+          {shortName} is still building this catalogue. Follow to hear when new material goes live.
+        </p>
+      </div>
+    </section>
+  );
 
   return (
     <div className={`${styles.root} ${variant === "preview" ? styles.preview : ""} ${className || ""}`}>
       <section className={styles.hero}>
         <div className={styles.profileCard}>
-          {teacher.slug && (
-            <button
-              type="button"
-              className={styles.shareButton}
-              onClick={() => setShareOpen(true)}
-              aria-label="Share profile"
-              title="Share profile"
-            >
-              <Share2 size={16} aria-hidden="true" />
-              <span className={styles.shareLabel}>Share</span>
-            </button>
-          )}
-
-          <div className={styles.profileBody}>
-            {/* Decoration only: a few solid pastel shapes in the open right
-                side on wide screens, as on the blog article header. */}
-            <div className={styles.decor} aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-
-            <div className={styles.avatar}>
+          <div className={styles.banner}>
+            <div className={styles.bannerPhoto}>
               {teacher.avatarUrl ? (
-                <img src={teacher.avatarUrl} alt={displayName} className={styles.avatarImage} />
+                <img src={teacher.avatarUrl} alt={displayName} />
               ) : (
-                <span className={styles.avatarFallback} aria-hidden="true">
+                <span className={styles.photoFallback} aria-hidden="true">
                   {initialsOf(displayName)}
                 </span>
               )}
             </div>
 
-            <div className={styles.identity}>
-              <div className={styles.heading}>
-                {/* Inline, not flex: the tick follows the last word wherever it wraps. */}
-                <h1 className={styles.name}>
-                  {displayName}
-                  <VerifiedBadge isVerified={!!teacher.isVerified} size="md" className={styles.nameBadge} />
-                </h1>
-
-                <p className={styles.orgLine}>
-                  {organization ? (
-                    <>
-                      Educator at{" "}
-                      <Link to={getOrganizationProfilePath(organization.orgType, organization.slug)} className={styles.orgLink}>
-                        {organization.name}
-                      </Link>
-                    </>
-                  ) : teacher.academyName ? (
-                    <>
-                      Educator at <strong>{teacher.academyName}</strong>
-                    </>
-                  ) : (
-                    "Educator on Testkart"
-                  )}
-                </p>
-              </div>
-
+            <div className={styles.bannerText}>
+              {primaryExam && <span className={styles.examChip}>{primaryExam}</span>}
+              {/* Inline, not flex: the tick follows the last word wherever it wraps. */}
+              <h1 className={styles.name}>
+                {displayName}
+                <VerifiedBadge isVerified={!!teacher.isVerified} size="md" className={styles.nameBadge} />
+              </h1>
               {teacher.tagline && <p className={styles.tagline}>{teacher.tagline}</p>}
+              {heroMeta.length > 0 && (
+                <ul className={styles.heroMeta}>
+                  {heroMeta.map(({ key, Icon, value }) => (
+                    <li key={key}>
+                      <Icon size={15} aria-hidden="true" />
+                      <span>{value}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
 
-              <ul className={styles.meta}>
-                {teacher.location && (
-                  <li>
-                    <MapPin size={15} aria-hidden="true" />
-                    {teacher.location}
-                  </li>
-                )}
-                {languages.length > 0 && (
-                  <li>
-                    <Languages size={15} aria-hidden="true" />
-                    {languages.join(", ")}
-                  </li>
-                )}
-                {joined && (
-                  <li>
-                    <CalendarDays size={15} aria-hidden="true" />
-                    Joined {joined}
-                  </li>
-                )}
-              </ul>
+            {offeredLabels.length >= 2 && (
+              <div className={styles.bannerNote} aria-hidden="true">
+                <ul>
+                  {offeredLabels.slice(0, 4).map((label) => (
+                    <li key={label}>{label}</li>
+                  ))}
+                </ul>
+                <svg className={styles.swoosh} viewBox="0 0 120 18" fill="none">
+                  <path d="M3 13C32 5 74 2 117 7" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+                </svg>
+              </div>
+            )}
+          </div>
+
+          <div className={styles.strip}>
+            {headlineStats.length === 0 && (
+              <p className={styles.newTutor}>
+                <span className={styles.statIcon} aria-hidden="true">
+                  <Sparkles size={20} />
+                </span>
+                <span className={styles.newTutorTitle}>New tutor</span>
+              </p>
+            )}
+            {headlineStats.length > 0 && (
+              <dl className={styles.stats}>
+                {headlineStats.map(({ key, Icon, value, label, term, rating }) => (
+                  <div key={key} className={styles.stat}>
+                    <dt className={styles.srOnly}>{term}</dt>
+                    <dd className={styles.statBody}>
+                      <span className={styles.statIcon} aria-hidden="true">
+                        <Icon size={20} className={rating ? styles.statStar : undefined} />
+                      </span>
+                      <span className={styles.statText}>
+                        <span className={styles.statValue}>{value}</span>
+                        <span className={styles.statLabel}>{label}</span>
+                      </span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+
+            <div className={styles.actions}>
+              {teacher.slug && (
+                <button type="button" className={styles.outlineButton} onClick={() => setShareOpen(true)}>
+                  <Share2 size={16} aria-hidden="true" />
+                  Share
+                </button>
+              )}
+              {offersOneToOne && (
+                <Link to={liveBookingPath({ slug: teacher.slug ?? null })} className={styles.outlineButton}>
+                  {liveOfferingsQuery.data?.trialState === "done" || liveOfferingsQuery.data?.activePackageId
+                    ? "Book 1:1 classes"
+                    : "Book trial session"}
+                </Link>
+              )}
+              {variant === "page" && teacher.slug && (
+                <FollowTeacherButton
+                  teacherId={teacher.id}
+                  teacherSlug={teacher.slug}
+                  isFollowing={!!data.isFollowing}
+                  className={styles.followButton}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {(groups.length > 1 || hasAbout) && (
+        <div className={styles.tabsWrap} ref={tabsRef}>
+          <div className={styles.tabs} role="group" aria-label="Profile sections">
+            <button
+              type="button"
+              className={`${styles.tab} ${activeFilter === "all" ? styles.tabActive : ""}`}
+              aria-pressed={activeFilter === "all"}
+              onClick={() => selectFilter("all")}
+            >
+              Overview
+            </button>
+            {groups.length > 1 &&
+              groups.map(({ key }) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`${styles.tab} ${activeFilter === key ? styles.tabActive : ""}`}
+                  aria-pressed={activeFilter === key}
+                  onClick={() => selectFilter(key)}
+                >
+                  {GROUP_LABELS[key]}
+                </button>
+              ))}
+            {hasAbout && (
+              <button type="button" className={styles.tab} onClick={() => smoothScroll(aboutRef.current)}>
+                About
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className={`${styles.layout} ${hasSidebar ? "" : styles.layoutSolo}`}>
+        {hasSidebar && (
+          <aside className={styles.sidebar} aria-labelledby="expert-about-card">
+            <div className={styles.aboutCard}>
+              <h2 id="expert-about-card" className={styles.cardTitle}>
+                About the educator
+              </h2>
+              {excerpt && <p className={styles.excerpt}>{excerpt}</p>}
+              {hasAbout && (
+                <button type="button" className={styles.readMore} onClick={() => smoothScroll(aboutRef.current)}>
+                  Read full profile
+                  <ArrowRight size={14} aria-hidden="true" />
+                </button>
+              )}
+
+              {sidebarRows.length > 0 && (
+                <ul className={styles.factList}>
+                  {sidebarRows.map(({ key, Icon, value, note }) => (
+                    <li key={key} className={styles.factRow}>
+                      <span className={styles.factIcon} aria-hidden="true">
+                        <Icon size={16} />
+                      </span>
+                      <span className={styles.factBody}>
+                        <span className={styles.factValue}>{value}</span>
+                        {note && <span className={styles.factNote}>{note}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
               {socialLinks.length > 0 && (
                 <div className={styles.links}>
@@ -568,67 +762,53 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
                   ))}
                 </div>
               )}
+            </div>
+          </aside>
+        )}
 
-              <div className={styles.actions}>
-                {hasResources && (
-                  <Button size="md" className={styles.actionPrimary} onClick={() => selectFilter("all")}>
-                    Explore resources
-                  </Button>
-                )}
-                {hasAbout && (
-                  <button type="button" className={styles.actionSecondary} onClick={() => smoothScroll(aboutRef.current)}>
-                    About {shortName}
-                  </button>
-                )}
-                {offersOneToOne && (
-                  <Link to={liveBookingPath({ slug: teacher.slug ?? null })} className={styles.actionSecondary}>
-                    {liveOfferingsQuery.data?.trialState === "done" || liveOfferingsQuery.data?.activePackageId
-                      ? "Book 1:1 classes"
-                      : "Book trial session"}
-                  </Link>
-                )}
-                {variant === "page" && teacher.slug && (
-                  <FollowTeacherButton
-                    teacherId={teacher.id}
-                    teacherSlug={teacher.slug}
-                    isFollowing={!!data.isFollowing}
-                    className={styles.followButton}
-                  />
-                )}
+        {hasResources ? (
+          <section className={styles.catalogueSection} id="resources" aria-labelledby="expert-resources-title">
+            <div className={styles.catalogueHead}>
+              <h2 id="expert-resources-title" className={styles.sectionTitle}>
+                {activeTitle}
+              </h2>
+              {activeSubtitle && <p className={styles.sectionSub}>{activeSubtitle}</p>}
+            </div>
+
+            <div className={styles.catalogue}>
+              <div className={styles.grid} ref={gridRef}>
+                {shownCards}
               </div>
+              {moreGroups.length > 0 && (
+                <div className={styles.moreRow}>
+                  {moreGroups.map(({ key }) => (
+                    <button key={key} type="button" className={styles.moreButton} onClick={() => selectFilter(key)}>
+                      All {GROUP_LABELS[key].toLowerCase()}
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          </div>
-
-          {headlineStats.length > 0 && (
-            <div className={styles.statsBar}>
-              <dl className={styles.stats}>
-                {headlineStats.map(({ key, Icon, tone, value, label, rating }) => (
-                  <div key={key} className={styles.stat}>
-                    <span className={`${styles.statIcon} ${styles[tone]}`} aria-hidden="true">
-                      <Icon size={14} />
-                    </span>
-                    <dt className={styles.srOnly}>{rating ? "Average rating" : label}</dt>
-                    <dd className={styles.statBody}>
-                      <span className={styles.statValue}>{value}</span>
-                      {rating ? (
-                        <>
-                          <Star size={13} aria-label="out of 5 stars" className={styles.statStar} />
-                          <span className={styles.statLabel}>· {label}</span>
-                        </>
-                      ) : (
-                        <span className={styles.statLabel}>{label}</span>
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          )}
-        </div>
-      </section>
+          </section>
+        ) : variant === "page" ? (
+          // Nothing published: live teaching takes the catalogue's place, and
+          // the empty note shows only if there is no live teaching either.
+          <TeacherLiveTeachingCard
+            teacherId={teacher.id}
+            teacherSlug={teacher.slug ?? null}
+            teacherName={shortName}
+            className={styles.catalogueSection}
+            titleClassName={styles.sectionTitle}
+            fallback={emptyCatalogue}
+          />
+        ) : (
+          emptyCatalogue
+        )}
+      </div>
 
       {/* Renders only for teachers who switched on 1:1 sessions or have an open group class. */}
-      {variant === "page" && (
+      {variant === "page" && hasResources && (
         <TeacherLiveTeachingCard
           teacherId={teacher.id}
           teacherSlug={teacher.slug ?? null}
@@ -638,62 +818,10 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
         />
       )}
 
-      <section className={styles.section} ref={catalogueRef} id="resources">
-        <h2 className={styles.sectionTitle}>Learn with {shortName}</h2>
-
-        {groups.length > 1 && (
-          <div className={styles.filters} role="group" aria-label="Resource categories">
-            <button
-              type="button"
-              className={`${styles.filter} ${activeFilter === "all" ? styles.filterActive : ""}`}
-              aria-pressed={activeFilter === "all"}
-              onClick={() => selectFilter("all")}
-            >
-              All
-            </button>
-            {groups.map(({ key }) => (
-              <button
-                key={key}
-                type="button"
-                className={`${styles.filter} ${activeFilter === key ? styles.filterActive : ""}`}
-                aria-pressed={activeFilter === key}
-                onClick={() => selectFilter(key)}
-              >
-                {GROUP_LABELS[key]}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {hasResources ? (
-          <div className={styles.catalogue}>
-            {visibleGroups.map(({ key, cards }) => (
-              <CatalogueGroup
-                key={key}
-                id={key}
-                title={GROUP_LABELS[key]}
-                cards={cards}
-                expanded={activeFilter === key || groups.length === 1}
-                onViewAll={() => selectFilter(key)}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className={styles.emptyPanel}>
-            <ShoppingBag size={22} aria-hidden="true" className={styles.emptyIcon} />
-            <h3 className={styles.emptyTitle}>Nothing published here yet</h3>
-            <p className={styles.emptyText}>
-              {shortName} is still building this catalogue. Follow to hear when new material goes live.
-            </p>
-          </div>
-        )}
-      </section>
-
       {hasAbout && (
-      <section className={styles.section} ref={aboutRef} id="about">
-        <h2 className={`${styles.sectionTitle} ${styles.aboutTitle}`}>About {shortName}</h2>
+        <section className={styles.section} ref={aboutRef} id="about">
+          <h2 className={`${styles.sectionTitle} ${styles.aboutTitle}`}>About {shortName}</h2>
 
-        <div className={styles.aboutGrid}>
           <div className={styles.aboutMain}>
             {intro.length > 0 && (
               <div className={styles.aboutBlock}>
@@ -820,30 +948,7 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
               </div>
             )}
           </div>
-
-          {details.length > 0 && (
-            <aside className={styles.detailsPanel} aria-label="Expert details">
-              <h3 className={styles.panelTitle}>Expert details</h3>
-              <dl className={styles.detailList}>
-                {details.map(({ key, Icon, label, value }, i) => (
-                  <div key={key} className={styles.detailRow}>
-                    <span
-                      className={`${styles.detailIcon} ${styles[DETAIL_TONES[i % DETAIL_TONES.length]]}`}
-                      aria-hidden="true"
-                    >
-                      <Icon size={15} />
-                    </span>
-                    <div className={styles.detailBody}>
-                      <dt className={styles.detailLabel}>{label}</dt>
-                      <dd className={styles.detailValue}>{value}</dd>
-                    </div>
-                  </div>
-                ))}
-              </dl>
-            </aside>
-          )}
-        </div>
-      </section>
+        </section>
       )}
 
       {variant === "page" && teacher.slug && <TeacherPostsSection teacherSlug={teacher.slug} shortName={shortName} />}

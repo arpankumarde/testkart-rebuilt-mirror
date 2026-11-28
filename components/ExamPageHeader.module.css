@@ -1,8 +1,9 @@
 /* Exam page header, styled after the homepage "Explore Top Exams" cards: a
-   rounded warm-ivory card with a faint pastel wash in the corners, a mint
-   category pill, pastel pill buttons and the product tabs attached flush
-   underneath (see .tabs in ExamPageNav.module.css). The pastels are the
-   same artwork hexes the exam cards use. */
+   rounded warm-ivory card with a few pastel doodles tucked into its right
+   side (a peach blob, a lavender ring, a butter sparkle and a mint squiggle),
+   a mint category pill, pastel pill buttons and the resource cards attached
+   flush underneath (see .tabs in ExamPageNav.module.css). The pastels are
+   the same artwork hexes the exam cards use. */
 .root {
   --eh-peach: #f9b99a;
   --eh-mint: #a9dcc8;
@@ -10,13 +11,11 @@
   --eh-sky: #aed3f2;
   --eh-butter: #f4dfa3;
   --eh-ink: hsl(220 30% 12%);
-  --eh-wash: 18%;
+  --eh-wash: 26%;
 
   overflow: hidden;
-  background:
-    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--eh-peach) var(--eh-wash), transparent), transparent 38%),
-    radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--eh-lavender) calc(var(--eh-wash) * 0.7), transparent), transparent 32%),
-    var(--exam-ivory);
+  container: examHeader / inline-size;
+  background-color: var(--exam-ivory);
   border: 1px solid var(--exam-ivory-border);
   border-radius: 1.5rem;
   box-shadow:
@@ -25,22 +24,87 @@
 }
 
 :global(.dark) .root {
-  --eh-wash: 7%;
+  --eh-wash: 10%;
 }
 
 .header {
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--spacing-6);
-  padding: 1.25rem 1.5rem 1.125rem;
+  padding: 1.5rem 1.75rem 1.375rem;
+}
+
+/* Doodles sit under the text (z-index 0 vs 1) and never take clicks. */
+.decor {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.decorBlob {
+  position: absolute;
+  top: -4.25rem;
+  right: -3rem;
+  width: 12.5rem;
+  height: 12.5rem;
+  border-radius: 58% 42% 55% 45% / 48% 58% 42% 52%;
+  background-color: color-mix(in srgb, var(--eh-peach) var(--eh-wash), var(--exam-ivory));
+  transform: rotate(-14deg);
+}
+
+.decorRing {
+  position: absolute;
+  bottom: 1.125rem;
+  right: 9.5rem;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 2.5px solid color-mix(in srgb, var(--eh-lavender) 80%, var(--exam-ivory));
+  border-radius: 50%;
+}
+
+.decorSparkle {
+  position: absolute;
+  top: 3.75rem;
+  right: 12.25rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: color-mix(in srgb, var(--eh-butter), var(--eh-ink) 22%);
+  transform: rotate(8deg);
+}
+
+.decorSquiggle {
+  position: absolute;
+  bottom: 1.375rem;
+  right: 2rem;
+  width: 3rem;
+  height: 0.875rem;
+  color: color-mix(in srgb, var(--eh-mint), var(--eh-ink) 18%);
+  transform: rotate(-6deg);
+}
+
+:global(.dark) .decorRing {
+  border-color: color-mix(in srgb, var(--eh-lavender) 45%, var(--exam-ivory));
+}
+
+:global(.dark) .decorSparkle {
+  color: color-mix(in srgb, var(--eh-butter) 70%, var(--exam-ivory));
+}
+
+:global(.dark) .decorSquiggle {
+  color: color-mix(in srgb, var(--eh-mint) 60%, var(--exam-ivory));
 }
 
 .content {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.4375rem;
+  gap: 0.5rem;
   min-width: 0;
 }
 
@@ -84,23 +148,26 @@
 .title {
   margin: 0;
   font-family: var(--font-family-heading);
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 1.22;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   color: var(--surface-foreground);
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
 .description {
   margin: 0;
   max-width: 62ch;
-  font-size: 0.9375rem;
+  font-size: 0.96875rem;
   line-height: 1.55;
   color: var(--muted-foreground);
 }
 
 .actions {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -210,10 +277,10 @@
   animation: examHeaderShimmer 1.6s ease-in-out infinite;
 }
 
-/* Title line box: 1.5rem x 1.22 = 1.83rem. */
+/* Title line box: 1.75rem x 1.2 = 2.1rem. */
 .skeletonLine {
-  height: 1.3rem;
-  margin: 0.265rem 0;
+  height: 1.5rem;
+  margin: 0.3rem 0;
   border-radius: var(--radius-full);
 }
 
@@ -225,11 +292,11 @@
   width: 62%;
 }
 
-/* Description line box: 0.9375rem x 1.55 = 1.453rem, after the content gap. */
+/* Description line box: 0.96875rem x 1.55 = 1.5rem, after the content gap. */
 .skeletonDescription {
   width: 78%;
   height: 0.875rem;
-  margin: calc(0.4375rem + 0.289rem) 0 0.289rem;
+  margin: calc(0.5rem + 0.3125rem) 0 0.3125rem;
   border-radius: var(--radius-full);
   opacity: 0.8;
 }
@@ -277,6 +344,23 @@
     padding: 1.125rem 1.25rem 1rem;
   }
 
+  .title {
+    font-size: 1.5rem;
+  }
+
+  .decorRing,
+  .decorSparkle,
+  .decorSquiggle {
+    display: none;
+  }
+
+  .decorBlob {
+    width: 8rem;
+    height: 8rem;
+    top: -3rem;
+    right: -2.5rem;
+  }
+
   .titleSkeleton {
     width: 100%;
   }
@@ -292,23 +376,23 @@
   }
 
   .title {
-    font-size: 1.25rem;
+    font-size: 1.3125rem;
   }
 
   .description {
     font-size: 0.875rem;
   }
 
-  /* Title line box: 1.25rem x 1.22 = 1.525rem. */
+  /* Title line box: 1.3125rem x 1.2 = 1.575rem. */
   .skeletonLine {
-    height: 1.05rem;
+    height: 1.1rem;
     margin: 0.2375rem 0;
   }
 
   /* Description line box: 0.875rem x 1.55 = 1.356rem. */
   .skeletonDescription {
     height: 0.8125rem;
-    margin: calc(0.4375rem + 0.2719rem) 0 0.2719rem;
+    margin: calc(0.5rem + 0.2719rem) 0 0.2719rem;
   }
 }
 

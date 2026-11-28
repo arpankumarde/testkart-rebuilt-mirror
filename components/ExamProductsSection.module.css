@@ -1,81 +1,52 @@
+/* "<Exam> Study Material" on the exam hub: a section heading, then one shelf
+   per product type. A shelf is a plain heading row (pastel icon, title,
+   "View all") over its card grid, straight on the page with no panel of its
+   own; space between shelves does the separating. */
 .section {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-8);
+  gap: 2.25rem;
   min-width: 0;
 }
 
-.sectionTitle {
-  font-family: var(--font-family-heading);
-  font-size: 1.25rem;
-  font-weight: 700;
-  margin: 0;
-  color: var(--foreground);
-}
-
-.block {
+.sectionHead {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
+  gap: 0.3125rem;
+  margin-bottom: -0.75rem;
 }
 
-.blockHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-  padding-bottom: var(--spacing-3);
-  border-bottom: 1px solid var(--border);
-}
-
-.blockTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
-  font-size: 1.125rem;
-  font-weight: 700;
+.sectionTitle {
   margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   color: var(--foreground);
 }
 
-/* Duotone icon next to each block title, the same as the product tabs: an
-   off-centre wobbly blob in the block's own pastel (--va-accent, set on
-   .block below) with the outlined glyph over it in a deep shade of it. The
-   pastel is artwork, so it stays the same in both themes, as the tabs do. */
-.blockIcon {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2.375rem;
-  height: 2.375rem;
-  color: color-mix(in srgb, var(--va-accent), var(--va-ink) 72%);
+.sectionSubtitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
 }
 
-.blockBlob {
-  position: absolute;
-  inset: 0.125rem 0.0625rem 0 0.1875rem;
-  border-radius: var(--va-blob);
-  background-color: var(--va-accent);
-  transform: rotate(var(--va-tilt));
-}
-
-.blockIcon svg {
-  position: relative;
-  stroke-width: 1.9;
-}
-
-/* "View all": a pastel pill like the header's Share / Print buttons, in each
-   block's own product colour. Colour, blob shape and tilt match each
-   product's tab in ExamPageNav.module.css. */
 .block {
   --va-accent: #aed3f2; /* sky */
   --va-blob: 62% 38% 52% 48% / 52% 44% 56% 48%;
   --va-tilt: 10deg;
   --va-ink: hsl(220 30% 12%);
+
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
 }
 
+/* Colour, blob shape and tilt match each product's card in the resource strip
+   (ExamPageNav.module.css). */
 .block[data-block="mock-tests"] {
   --va-accent: #f9b99a; /* peach */
   --va-blob: 64% 36% 58% 42% / 44% 62% 38% 56%;
@@ -100,26 +71,67 @@
   --va-tilt: -13deg;
 }
 
+.blockHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.blockTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 1.1875rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+
+.blockTitleText {
+  min-width: 0;
+}
+
+/* Duotone icon, the same as the resource strip: an off-centre wobbly blob in
+   the shelf's pastel with the outlined glyph over it in a deep shade of it. */
+.blockIcon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: color-mix(in srgb, var(--va-accent), var(--va-ink) 72%);
+}
+
+.blockBlob {
+  position: absolute;
+  inset: 0.125rem 0.0625rem 0 0.1875rem;
+  border-radius: var(--va-blob);
+  background-color: var(--va-accent);
+  transform: rotate(var(--va-tilt));
+}
+
+.blockIcon svg {
+  position: relative;
+  stroke-width: 1.9;
+}
+
 .viewAllLink {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-2);
-  height: 1.5rem;
-  padding: 0 0.875rem;
-  border: 1.5px solid color-mix(in srgb, var(--va-accent) 75%, var(--exam-ivory-border));
-  border-radius: var(--radius-full);
-  background-color: var(--surface);
-  color: color-mix(in srgb, var(--va-accent), var(--va-ink) 76%);
+  flex-shrink: 0;
+  gap: 0.3125rem;
+  padding: 0.375rem 0.125rem;
+  color: var(--tk-brand-text);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
-  box-shadow: 0 1px 2px hsl(220 10% 15% / 0.05);
-  transition:
-    background-color 200ms ease,
-    border-color 200ms ease,
-    box-shadow 200ms ease,
-    transform 200ms ease;
 }
 
 .viewAllLink svg {
@@ -128,62 +140,36 @@
 }
 
 .viewAllLink:hover {
-  background-color: color-mix(in srgb, var(--va-accent) 34%, var(--surface));
-  border-color: color-mix(in srgb, var(--va-accent), var(--va-ink) 18%);
-  color: color-mix(in srgb, var(--va-accent), var(--va-ink) 80%);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px -6px hsl(220 10% 15% / 0.22);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .viewAllLink:hover svg {
-  transform: translateX(2px);
-}
-
-.viewAllLink:active {
-  transform: translateY(0);
-  background-color: color-mix(in srgb, var(--va-accent) 48%, var(--surface));
-  box-shadow: 0 1px 2px hsl(220 10% 15% / 0.05);
+  transform: translateX(3px);
 }
 
 .viewAllLink:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--background),
-    0 0 0 4px color-mix(in srgb, var(--va-accent), var(--va-ink) 45%);
-}
-
-:global(.dark) .viewAllLink {
-  border-color: color-mix(in srgb, var(--va-accent) 45%, var(--exam-ivory));
-  color: var(--va-accent);
-}
-
-:global(.dark) .viewAllLink:hover {
-  background-color: color-mix(in srgb, var(--va-accent) 16%, var(--surface));
-  border-color: color-mix(in srgb, var(--va-accent) 70%, var(--exam-ivory));
-  color: var(--va-accent);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .viewAllLink,
-  .viewAllLink svg {
-    transition: none;
-  }
-
-  .viewAllLink:hover,
-  .viewAllLink:hover svg {
-    transform: none;
-  }
+  outline: 2px solid var(--tk-brand-text);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .cardsGrid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--spacing-4);
+  gap: 1.25rem;
 }
 
-/* Lift the shared product cards slightly off the page background. */
 .cardsGrid > * {
-  box-shadow: var(--shadow);
+  box-shadow: 0 1px 2px hsl(220 10% 15% / 0.04);
+  transition:
+    box-shadow 220ms ease,
+    transform 220ms ease;
+}
+
+.cardsGrid > *:hover {
+  box-shadow: 0 14px 28px -18px hsl(220 10% 15% / 0.35);
+  transform: translateY(-3px);
 }
 
 @media (min-width: 480px) {
@@ -198,10 +184,37 @@
   }
 }
 
+/* Study notes use the /study-notes store card, which brings its own shadow
+   and hover. The grid is a size container so the cards turn sideways when it
+   is phone-narrow, as on that page. Four per row on desktop, two below, so
+   the eight cards always fill whole rows. */
+.notesGrid {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+.notesGrid > * {
+  min-width: 0;
+}
+
+@media (min-width: 600px) {
+  .notesGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .notesGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .skeletonGrid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--spacing-4);
+  gap: 1.25rem;
 }
 
 @media (min-width: 480px) {
@@ -219,31 +232,54 @@
 .skeletonBlock {
   height: 220px;
   border-radius: var(--radius-md);
-  background: linear-gradient(
-    90deg,
-    var(--muted) 25%,
-    color-mix(in srgb, var(--muted) 60%, var(--surface)) 37%,
-    var(--muted) 63%
-  );
-  background-size: 400% 100%;
-  animation: examProductsShimmer 1.4s ease infinite;
+  background-color: var(--muted);
+  animation: examProductsPulse 1.4s ease-in-out infinite;
 }
 
-@keyframes examProductsShimmer {
-  0% {
-    background-position: 100% 50%;
-  }
+@keyframes examProductsPulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.6;
   }
 }
 
 @media (max-width: 768px) {
   .section {
-    gap: var(--spacing-6);
+    gap: 1.75rem;
   }
 
   .sectionTitle {
-    font-size: 1.25rem;
+    font-size: 1.375rem;
+  }
+
+  .sectionSubtitle {
+    font-size: 0.875rem;
+  }
+
+  .blockTitle {
+    font-size: 1.0625rem;
+  }
+
+  .cardsGrid,
+  .notesGrid {
+    gap: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewAllLink svg,
+  .cardsGrid > *,
+  .skeletonBlock {
+    transition: none;
+    animation: none;
+  }
+
+  .viewAllLink:hover svg,
+  .cardsGrid > *:hover {
+    transform: none;
   }
 }

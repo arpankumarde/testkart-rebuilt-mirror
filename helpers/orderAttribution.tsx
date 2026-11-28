@@ -116,11 +116,14 @@ export const ORDER_GATEWAY_LABELS: Record<OrderGateway, string> = {
   none: "No gateway",
 };
 
-/** Live classes and live courses are paid through Cashfree: one-off orders and autopay package cycles. */
+/** Cashfree's order methods: live class one-off orders, package autopay cycles, and catalogue checkout when set to Cashfree. */
 export const CASHFREE_PAYMENT_METHODS = ["cashfree", "cashfree_mandate"] as const;
 
+/** Orders settled by the live class sweep, never by PayU's pending-order reconciliation. */
+export const LIVE_AUTOPAY_METHODS = ["cashfree_mandate", "payu_mandate"] as const;
+
 export function orderGateway(method: string | null | undefined): OrderGateway {
-  if (method === "payu") return "payu";
+  if (method === "payu" || method === "payu_mandate") return "payu";
   if (method && (CASHFREE_PAYMENT_METHODS as readonly string[]).includes(method)) return "cashfree";
   return "none";
 }
@@ -129,6 +132,7 @@ export const ORDER_PAYMENT_METHOD_LABELS: Record<string, string> = {
   payu: "PayU",
   cashfree: "Cashfree",
   cashfree_mandate: "Cashfree autopay",
+  payu_mandate: "PayU autopay",
   live_balance: "Live class balance",
   wallet: "Testkart wallet",
   free: "Free",

@@ -5,7 +5,6 @@ import { schema, OutputType } from "./create_POST.schema";
 import superjson from "superjson";
 import { DEFAULT_CONTENT_VISIBILITY } from "../../../helpers/contentVisibility";
 import { sanitizeOptionalHtml } from "../../../helpers/sanitizeHtml";
-import { DigitalProductFileItem } from "../../../helpers/digitalProductFileTypes";
 import { languagesSummary, normalizeLanguages } from "../../../helpers/itemLanguages";
 import {
   applyLegacyPreviewPages,
@@ -13,8 +12,10 @@ import {
   isRealFileUrl,
   PLACEHOLDER_PDF_URL,
   ProductRuleError,
+  toFileItem,
   type IncomingFile,
 } from "../../../helpers/digitalProductRules";
+import { noteContentsError, syncNoteContents, type IncomingKeyedFile, type NoteContents } from "../../../helpers/digitalProductContents";
 import { assertStudyNoteFilesArePdfs } from "../../../helpers/studyNoteFileCheck";
 import { productDiscountError } from "../../../helpers/digitalProductPricing";
 import {
@@ -80,7 +81,7 @@ export async function handle(request: Request): Promise<Response> {
     // Only real uploads become file rows. A product created before its PDF
     // exists gets no row at all, so nothing can mistake it for a finished one.
     const realFiles = (input.files ?? []).filter((f) => isRealFileUrl(f.fileUrl));
-    const incomingFiles: IncomingFile[] = realFiles.length > 0
+    const incomingFiles: IncomingKeyedFile[] = realFiles.length > 0
       ? realFiles
       : input.pdfUrl && isRealFileUrl(input.pdfUrl)
         ? [{
@@ -91,7 +92,8 @@ export async function handle(request: Request): Promise<Response> {
             pageCount: input.pageCount ?? null,
           }]
         : [];
-    const filesToInsert = applyLegacyPreviewPages(incomingFiles, input.previewPages).map((file) => ({
+    const preparedFiles = applyLegacyPreviewPages(incomingFiles, input.previewPages) as IncomingKeyedFile[];
+    const filesToInsert = preparedFiles.map((file) => ({
       title: file.title,
       fileUrl: file.fileUrl,
       fileId: file.fileId ?? null,
@@ -104,6 +106,10 @@ export async function handle(request: Request): Promise<Response> {
       const error = filePreviewError(file.title, file.previewEnabled, file.previewPages, file.pageCount);
       if (error) throw new ProductRuleError(error);
     }
+    if (input.sections !== undefined) {
+      const problem = noteContentsError(input.sections, preparedFiles, input.texts ?? []);
+      if (problem) throw new ProductRuleError(problem);
+    }
 
     await assertStudyNoteFilesArePdfs(filesToInsert);
 
@@ -115,7 +121,7 @@ export async function handle(request: Request): Promise<Response> {
       ? filesToInsert.reduce((max, f) => (f.previewEnabled ? Math.max(max, f.previewPages ?? 0) : max), 0)
       : input.previewPages ?? null;
 
-    const { newProduct, insertedFiles } = await db.transaction().execute(async (trx) => {
+    const { newProduct, contents } = await db.transaction().execute(async (trx) => {
       const product = await trx
         .insertInto("digitalProducts")
         .values({
@@ -149,6 +155,15 @@ export async function handle(request: Request): Promise<Response> {
 
       if (exams.length > 0) await saveContentExams(trx, "digital_product", product.id, exams);
 
+      if (input.sections !== undefined) {
+        const saved = await syncNoteContents(trx, product.id, {
+          sections: input.sections,
+          files: preparedFiles.map((f) => ({ ...f, previewEnabled: f.previewEnabled ?? false })),
+          texts: input.texts ?? [],
+        });
+        return { newProduct: product, contents: saved };
+      }
+
       const rows = filesToInsert.length > 0
         ? await trx
             .insertInto("digitalProductFiles")
@@ -169,20 +184,9 @@ export async function handle(request: Request): Promise<Response> {
             .execute()
         : [];
 
-      return { newProduct: product, insertedFiles: rows };
+      const legacy: NoteContents = { files: rows.map(toFileItem), sections: [], texts: [] };
+      return { newProduct: product, contents: legacy };
     });
-
-    const files: DigitalProductFileItem[] = insertedFiles.map((f) => ({
-      id: f.id,
-      title: f.title,
-      fileUrl: f.fileUrl,
-      fileId: f.fileId,
-      fileSizeBytes: f.fileSizeBytes ? Number(f.fileSizeBytes) : null,
-      pageCount: f.pageCount,
-      orderIndex: f.orderIndex,
-      previewEnabled: f.previewEnabled,
-      previewPages: f.previewEnabled ? f.previewPages : null,
-    }));
 
     const output: OutputType = {
       ...newProduct,
@@ -190,7 +194,7 @@ export async function handle(request: Request): Promise<Response> {
       discountPrice: newProduct.discountPrice === null ? null : Number(newProduct.discountPrice),
       rating: newProduct.rating ? Number(newProduct.rating) : null,
       fileSizeBytes: newProduct.fileSizeBytes ? Number(newProduct.fileSizeBytes) : null,
-      files,
+      ...contents,
     };
 
     return new Response(superjson.stringify(output), { status: 201 });

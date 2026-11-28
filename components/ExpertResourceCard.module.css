@@ -1,20 +1,30 @@
-/* Warm white card with a hairline and a soft shadow that deepens on hover.
-   Courses, test series, live tests and bundles lead with a 16:9 thumbnail;
-   study notes have none, so they get a lavender document tile beside the
-   title and a dashed rule above the price instead. The footer is pushed to
-   the bottom, so cards in one grid row line up whatever their content. */
+/* The homepage UGC NET resource card language (--sp-* and --fc-* tokens in
+   base.css, themed there): a white card with a hairline in its own accent,
+   the accent cycling lavender, mint, peach, sage and blue card by card, as on
+   the homepage, so a row of one kind is not all one colour. The top is the
+   thumbnail with the title under
+   it, or a tinted panel with the title inside it; the title row grows, so
+   cards in one grid row line up. A dashed rule sets off the price and the
+   arrow circle. On a narrow catalogue (a phone) the card turns sideways. */
 .card {
-  display: flex;
-  flex-direction: column;
+  --a-tint: var(--sp-lavender-tint);
+  --a-line: var(--sp-lavender-line);
+  --a-edge: var(--sp-lavender-edge);
+  --a-ink: var(--sp-lavender-ink);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto auto;
+  row-gap: 0.625rem;
   height: 100%;
   min-width: 0;
-  padding: 1rem;
   box-sizing: border-box;
+  padding: 0.5rem;
   background-color: var(--sp-card);
-  border: 1px solid var(--sp-line);
-  border-radius: var(--radius-md);
-  box-shadow: 0 1px 2px hsl(30 20% 20% / 0.05);
-  color: var(--sp-ink);
+  border: 1px solid var(--a-line);
+  border-radius: 1.25rem;
+  box-shadow: var(--sp-shadow);
+  color: var(--sp-text);
   text-decoration: none;
   transition:
     transform var(--animation-duration-normal) ease,
@@ -22,127 +32,107 @@
     border-color var(--animation-duration-normal) ease;
 }
 
+.card:nth-child(5n + 2) {
+  --a-tint: var(--fc-mint-tint);
+  --a-line: var(--sp-mint-line);
+  --a-edge: var(--fc-mint-edge);
+  --a-ink: var(--fc-mint-ink);
+}
+
+.card:nth-child(5n + 3) {
+  --a-tint: var(--fc-peach-tint);
+  --a-line: var(--fc-peach-line);
+  --a-edge: var(--fc-peach-edge);
+  --a-ink: var(--fc-peach-ink);
+}
+
+.card:nth-child(5n + 4) {
+  --a-tint: var(--fc-sage-tint);
+  --a-line: var(--fc-sage-line);
+  --a-edge: var(--fc-sage-edge);
+  --a-ink: var(--fc-sage-ink);
+}
+
+.card:nth-child(5n) {
+  --a-tint: var(--fc-blue-tint);
+  --a-line: var(--fc-blue-line);
+  --a-edge: var(--fc-blue-edge);
+  --a-ink: var(--fc-blue-ink);
+}
+
 .card:hover {
-  transform: translateY(-2px);
-  border-color: var(--sp-line-strong);
+  transform: translateY(-4px);
+  border-color: var(--a-edge);
   box-shadow: var(--sp-shadow-hover);
 }
 
 .card:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--background),
-    0 0 0 4px var(--tk-brand-text);
+  outline: 3px solid var(--a-edge);
+  outline-offset: 2px;
+}
+
+/* Every part names its column, so the title can share the panel's cell
+   instead of being auto-placed into a new column beside it. */
+.media,
+.cover,
+.title,
+.educator,
+.meta,
+.footer {
+  grid-column: 1;
+}
+
+/* With an educator row the body gains a row: title, educator, facts, price. */
+.withEducator {
+  grid-template-rows: auto 1fr auto auto auto;
 }
 
 .educator {
+  grid-row: 3;
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: 0.5rem;
   min-width: 0;
+  padding: 0 0.375rem;
 }
 
-.avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background-color: var(--pastel-lavender);
-  box-shadow: 0 0 0 1px var(--sp-line);
-  color: var(--pastel-lavender-ink);
-  font-size: 0.75rem;
+.educatorAvatar {
+  flex: 0 0 auto;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 1px solid var(--a-line);
+  font-size: 0.625rem;
   font-weight: 700;
 }
 
-.avatar img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.educatorText {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
 .educatorName {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
   min-width: 0;
-}
-
-.educatorNameText,
-.exam {
   overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--sp-ink);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.educatorNameText {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--sp-ink);
+.withEducator .meta {
+  grid-row: 4;
 }
 
-.exam {
-  font-size: 0.75rem;
-  line-height: 1.35;
-  color: var(--sp-muted);
+.withEducator .footer {
+  grid-row: 5;
 }
 
-.title {
-  display: -webkit-box;
-  min-height: 2.8em;
-  margin: 0.875rem 0 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-family: var(--font-family-heading);
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: -0.01em;
-  color: var(--sp-ink);
-}
-
-.notesHead {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  margin: 0.875rem 0 1.125rem;
-}
-
-.notesHead .title {
-  margin-top: 0;
-}
-
-.docIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius);
-  background-color: var(--pastel-lavender);
-  color: var(--pastel-lavender-ink);
-}
+/* --------------------------------------------------------------- top --- */
 
 .media {
-  margin-top: 0.875rem;
+  position: relative;
+  grid-row: 1;
+  display: block;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: var(--radius);
-  background-color: var(--muted);
-  box-shadow: 0 0 0 1px var(--sp-line);
+  border-radius: 0.875rem;
+  background-color: var(--a-tint);
 }
 
 .media img {
@@ -150,48 +140,197 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform var(--animation-duration-slow, 300ms) ease;
+  transition: transform 0.45s ease;
 }
 
 .card:hover .media img {
-  transform: scale(1.02);
+  transform: scale(1.05);
 }
 
-.footer {
+.mediaChips {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  right: 0.5rem;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-top: auto;
-  padding-top: 0.875rem;
+  flex-wrap: wrap;
+  gap: 0.375rem;
 }
 
-.notes .footer {
-  border-top: 1.5px dashed var(--sp-line);
-  padding-top: 0.75rem;
-}
-
-.meta {
+.badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 0.8125rem;
-  color: var(--sp-muted);
+  gap: 0.25rem;
+  padding: 0.1875rem 0.5rem;
+  border: 1px solid var(--a-edge);
+  border-radius: var(--radius-full);
+  background-color: var(--sp-card);
+  color: var(--a-ink);
+  font-size: 0.625rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
-.dot {
+/* A deep red, fixed in both themes, so white text holds over 6:1. */
+.liveChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.1875rem 0.5rem;
+  border-radius: var(--radius-full);
+  background-color: hsl(0 68% 40%);
+  color: hsl(0 0% 100%);
+  font-size: 0.625rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.liveDot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: var(--radius-full);
+  background-color: currentColor;
+}
+
+/* No thumbnail: the accent tint with the kind icon on a tilted tile, the
+   badge and a small wave. It spans the title's row too, and the title sits
+   inside it, so the panel grows with its neighbours. */
+.cover {
+  position: relative;
+  grid-row: 1 / 3;
+  display: block;
+  min-height: 10.25rem;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--a-line);
+  border-radius: 0.875rem;
+  background-color: var(--a-tint);
+}
+
+.coverTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.coverChips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.coverIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1.5px solid var(--a-edge);
+  border-radius: 0.75rem;
+  background-color: var(--sp-card);
+  box-shadow: 0 2px 0 var(--a-edge);
+  color: var(--a-ink);
+  transform: rotate(-5deg);
+  transition: transform var(--animation-duration-normal) ease;
+}
+
+.card:hover .coverIcon {
+  transform: rotate(0deg);
+}
+
+.coverDoodle {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.5rem;
+  width: 2.5rem;
+  height: 1rem;
+  overflow: visible;
+}
+
+.coverDoodle path {
+  fill: none;
+  stroke: var(--a-edge);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* ------------------------------------------------------------- title --- */
+
+.title {
+  grid-row: 2;
+  display: -webkit-box;
+  align-self: start;
+  min-height: 2.7em;
+  margin: 0;
+  padding: 0 0.375rem;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: var(--font-family-heading);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--sp-ink);
+}
+
+/* Inside the tinted panel, larger and up to 3 lines, set as on the homepage:
+   the panel's border and 0.75rem padding, the 2.25rem icon row, then a
+   0.625rem gap. The card's 0.625rem row gap already sits above this row. */
+.titleOnCover {
+  position: relative;
+  min-height: 0;
+  margin-top: calc(3rem + 1px);
+  padding: 0 0.75rem 1.75rem;
+  -webkit-line-clamp: 3;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+/* -------------------------------------------------------------- body --- */
+
+.meta {
+  grid-row: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
+  padding: 0 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--sp-muted);
 }
 
-.rating {
+.metaItem {
   display: inline-flex;
   align-items: center;
-  gap: 0.1875rem;
-  font-weight: 600;
-  color: var(--sp-ink);
+  gap: 0.3125rem;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.metaText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.metaIcon {
+  flex-shrink: 0;
+  color: var(--a-edge);
 }
 
 .star {
@@ -200,72 +339,191 @@
   fill: currentColor;
 }
 
-.ratingCount {
-  font-weight: 400;
-  color: var(--sp-muted);
+.ratingValue {
+  font-weight: 700;
+  color: var(--sp-ink);
 }
 
-.save {
-  padding: 0.0625rem 0.4375rem;
-  border-radius: 0.375rem;
-  background-color: var(--pastel-sage);
-  color: var(--pastel-sage-ink);
-  font-size: 0.75rem;
-  font-weight: 700;
+.footer {
+  grid-row: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0.375rem 0.25rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--a-line);
+}
+
+.priceGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 0.375rem;
+  min-width: 0;
+}
+
+.price,
+.priceFree {
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .price {
-  display: inline-flex;
-  align-items: baseline;
-  flex-shrink: 0;
-  gap: 0.375rem;
-  margin-left: auto;
-  white-space: nowrap;
+  color: var(--fc-price);
+}
+
+.priceFree {
+  color: var(--fc-mint-ink);
 }
 
 .originalPrice {
   font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--sp-muted);
+  white-space: nowrap;
 }
 
-.offerBadge {
+.offer {
   align-self: center;
-}
-
-.priceValue,
-.priceFree {
-  font-family: var(--font-family-heading);
-  font-size: 1rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.3125rem;
+  background-color: var(--fc-sage-tint);
+  color: var(--fc-sage-ink);
+  font-size: 0.625rem;
   font-weight: 800;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
 }
 
-.priceValue {
-  color: var(--tk-brand-text);
+/* Accent circle that fills solid on card hover. */
+.arrow {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border: 1.5px solid var(--a-edge);
+  border-radius: 50%;
+  background-color: var(--a-tint);
+  color: var(--a-ink);
+  transition:
+    background-color var(--animation-duration-normal) ease,
+    color var(--animation-duration-normal) ease,
+    transform var(--animation-duration-normal) ease;
 }
 
-.priceFree {
-  color: var(--pastel-sage-ink);
+.card:hover .arrow {
+  background-color: var(--a-edge);
+  color: var(--sp-card);
+  transform: translateX(2px);
 }
 
-@media (max-width: 640px) {
+/* Sideways on a phone: the thumbnail or a tinted tile on the left, the
+   title, facts and price on the right. */
+@container (max-width: 33.99rem) {
+  /* All-auto rows: a flexible row here would be sized from the tinted
+     tile spanning it and leave a gap above the price. */
   .card {
-    padding: 0.875rem;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    column-gap: 0.875rem;
+    row-gap: 0.375rem;
   }
 
-  .title {
+  .media,
+  .cover {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .media {
+    align-self: start;
+    aspect-ratio: 4 / 3;
+    border-radius: 0.75rem;
+  }
+
+  .mediaChips {
+    top: 0.375rem;
+    left: 0.375rem;
+    right: 0.375rem;
+  }
+
+  .cover {
+    min-height: 6.375rem;
+    padding: 0.5rem;
+    border-radius: 0.75rem;
+  }
+
+  .coverTop {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .coverChips {
+    justify-content: flex-start;
+  }
+
+  .coverDoodle {
+    right: 0.5rem;
+    bottom: 0.375rem;
+    width: 2rem;
+  }
+
+  .title,
+  .titleOnCover {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0.25rem 0.25rem 0 0;
+    -webkit-line-clamp: 2;
     font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+
+  .meta {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 0;
+  }
+
+  .educator {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 0;
+  }
+
+  .withEducator .meta {
+    grid-row: 3;
+  }
+
+  .footer,
+  .withEducator .footer {
+    grid-column: 2;
+    grid-row: 4;
+    align-self: end;
+    margin: 0.25rem 0.25rem 0.125rem 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .card,
-  .media img {
+  .media img,
+  .coverIcon,
+  .arrow {
     transition: none;
   }
 
   .card:hover,
-  .card:hover .media img {
+  .card:hover .media img,
+  .card:hover .arrow {
     transform: none;
   }
 }

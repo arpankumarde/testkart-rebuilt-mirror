@@ -5,7 +5,7 @@ import { BundleEditor } from '../components/BundleEditor';
 import { TeacherRejectionBanner } from '../components/TeacherRejectionBanner';
 import { TeacherFoldedPanel } from '../components/TeacherFoldedPanel';
 import { ContentVisibilityPanel } from '../components/ContentVisibilityPanel';
-import { ContentExpiryPanel } from '../components/ContentExpiryPanel';
+import { AccessPlansPanel } from '../components/AccessPlansPanel';
 import styles from './teacher.bundles.$bundleId.edit.module.css';
 
 export default function EditBundlePage() {
@@ -28,11 +28,12 @@ export default function EditBundlePage() {
           intro={<TeacherRejectionBanner contentType="course_bundle" contentId={id} />}
         />
 
-        {/* Visibility and expiry are rarely changed, so they wait folded under the form. */}
+        {id !== undefined && <AccessPlansPanel contentType="course_bundle" contentId={id} />}
+
+        {/* Visibility is rarely changed, so it waits folded under the form. */}
         {id !== undefined && (
-          <TeacherFoldedPanel title="More settings" hint="Who can find the bundle, and when it stops selling.">
+          <TeacherFoldedPanel title="More settings" hint="Who can find the bundle.">
             <ContentVisibilityPanel contentType="course_bundle" contentId={id} variant="inline" />
-            <ContentExpiryPanel contentType="course_bundle" contentId={id} variant="inline" />
           </TeacherFoldedPanel>
         )}
       </div>

@@ -71,10 +71,17 @@ const TutorCard: React.FC<{ teacher: ExpertListItem; index: number }> = ({ teach
 
   const stats = [
     teacher.rating != null
-      ? { key: "rating", value: teacher.rating.toFixed(1), star: true, label: `${formatCount(teacher.reviewsCount)} reviews` }
+      ? { key: "rating", value: teacher.rating.toFixed(1), star: true, label: `${formatCount(teacher.reviewsCount)} ${teacher.reviewsCount === 1 ? "review" : "reviews"}` }
       : null,
-    teacher.studentsCount > 0 ? { key: "students", value: formatCount(teacher.studentsCount), star: false, label: "students" } : null,
-    teacher.lessonsCount > 0 ? { key: "lessons", value: formatCount(teacher.lessonsCount), star: false, label: "lessons" } : null,
+    teacher.followerCount > 0
+      ? {
+          key: "followers",
+          value: formatCount(teacher.followerCount),
+          star: false,
+          label: teacher.followerCount === 1 ? "follower" : "followers",
+        }
+      : null,
+    teacher.lessonsCount > 0 ? { key: "lessons", value: formatCount(teacher.lessonsCount), star: false, label: teacher.lessonsCount === 1 ? "lesson" : "lessons" } : null,
   ].filter((s): s is { key: string; value: string; star: boolean; label: string } => s !== null);
 
   return (

@@ -326,6 +326,141 @@ const CourseSections = ({
   );
 };
 
+type NoteData = Extract<OutputType, { type: "digital_product" }>;
+type NoteItem =
+  | { kind: "file"; orderIndex: number; file: NoteData["files"][number] }
+  | { kind: "text"; orderIndex: number; text: NoteData["texts"][number] };
+
+const NoteFileRow = ({
+  file,
+  number,
+  onOpenPdf,
+}: {
+  file: NoteData["files"][number];
+  number: number;
+  onOpenPdf: (pdf: PdfTarget) => void;
+}) => (
+  <li className={styles.row}>
+    <div className={styles.rowStatic}>
+      <span className={styles.rowIcon} aria-hidden="true">
+        <FileText size={18} />
+      </span>
+      <span className={styles.rowMain}>
+        <span className={styles.rowTitle}>
+          {number}. {file.title}
+        </span>
+        <span className={styles.rowMeta}>
+          {["PDF", file.pageCount ? `${file.pageCount} pages` : null, formatSize(file.fileSizeBytes)]
+            .filter(Boolean)
+            .join(" - ")}
+        </span>
+      </span>
+      <Button variant="outline" size="sm" onClick={() => onOpenPdf({ url: file.fileUrl, title: file.title })}>
+        <Eye size={14} />
+        Open
+      </Button>
+    </div>
+  </li>
+);
+
+/* Study note contents: one block per chapter with its PDFs and text notes in order, or a flat file list for notes without chapters. */
+const NoteContents = ({ data, onOpenPdf }: { data: NoteData; onOpenPdf: (pdf: PdfTarget) => void }) => {
+  const { open, toggle } = useToggleSet();
+  const sectionIds = new Set(data.sections.map((s) => s.id));
+  const isFree = data.facts.find((f) => f.label === "Price")?.value === "Free";
+  const itemsOf = (sectionId: number | null): NoteItem[] =>
+    [
+      ...data.files
+        .filter((file) => (sectionId === null ? file.sectionId == null || !sectionIds.has(file.sectionId) : file.sectionId === sectionId))
+        .map((file): NoteItem => ({ kind: "file", orderIndex: file.orderIndex, file })),
+      ...data.texts
+        .filter((text) => (sectionId === null ? text.sectionId == null || !sectionIds.has(text.sectionId) : text.sectionId === sectionId))
+        .map((text): NoteItem => ({ kind: "text", orderIndex: text.orderIndex, text })),
+    ].sort((a, b) => a.orderIndex - b.orderIndex);
+
+  const renderItems = (items: NoteItem[]) => (
+    <ul className={styles.rows}>
+      {items.map((item, index) =>
+        item.kind === "file" ? (
+          <NoteFileRow key={`file-${item.file.id}`} file={item.file} number={index + 1} onOpenPdf={onOpenPdf} />
+        ) : (
+          <Disclosure
+            key={`text-${item.text.id}`}
+            open={open.has(item.text.id)}
+            onToggle={() => toggle(item.text.id)}
+            icon={<Type size={18} />}
+            title={`${index + 1}. ${item.text.title}`}
+            meta="Text note"
+            badges={
+              !isFree &&
+              (item.text.isPreview ? (
+                <Badge variant="secondary">
+                  <Unlock size={12} aria-hidden="true" /> Free preview
+                </Badge>
+              ) : (
+                <Badge variant="outline">
+                  <Lock size={12} aria-hidden="true" /> Buyers only
+                </Badge>
+              ))
+            }
+          >
+            {item.text.content.trim() ? (
+              <RichText text={item.text.content} />
+            ) : (
+              <p className={styles.errorText}>This text note is empty.</p>
+            )}
+          </Disclosure>
+        ),
+      )}
+    </ul>
+  );
+
+  if (data.files.length === 0 && data.texts.length === 0) {
+    return (
+      <section className={styles.section}>
+        <SectionTitle>Contents</SectionTitle>
+        <p className={styles.errorText}>No files have been uploaded.</p>
+      </section>
+    );
+  }
+
+  const loose = itemsOf(null);
+  if (data.sections.length === 0) {
+    return (
+      <section className={styles.section}>
+        <SectionTitle>
+          Files <span className={styles.count}>{loose.length}</span>
+        </SectionTitle>
+        {renderItems(loose)}
+      </section>
+    );
+  }
+
+  return (
+    <>
+      {data.sections.map((section, sectionIndex) => {
+        const items = itemsOf(section.id);
+        return (
+          <section key={section.id} className={styles.section}>
+            <SectionTitle>
+              {sectionIndex + 1}. {section.title} <span className={styles.count}>{items.length}</span>
+            </SectionTitle>
+            {items.length === 0 ? <p className={styles.muted}>Nothing in this chapter.</p> : renderItems(items)}
+          </section>
+        );
+      })}
+      {loose.length > 0 && (
+        <section className={styles.section}>
+          <SectionTitle>
+            More files <span className={styles.count}>{loose.length}</span>
+          </SectionTitle>
+          {renderItems(loose)}
+        </section>
+      )}
+    </>
+  );
+};
+
 const BundleItems = ({ items }: { items: Extract<OutputType, { type: "course_bundle" }>["items"] }) => {
   const embedded = useContext(EmbeddedContext);
   return (
@@ -446,40 +581,7 @@ const TypeContent = ({ data, onOpenPdf }: { data: OutputType; onOpenPdf: (pdf: P
               <RichText text={data.shortDescription} />
             </section>
           )}
-          <section className={styles.section}>
-            <SectionTitle>
-              Files <span className={styles.count}>{data.files.length}</span>
-            </SectionTitle>
-            {data.files.length === 0 ? (
-              <p className={styles.errorText}>No files have been uploaded.</p>
-            ) : (
-              <ul className={styles.rows}>
-                {data.files.map((file, index) => (
-                  <li key={file.id} className={styles.row}>
-                    <div className={styles.rowStatic}>
-                      <span className={styles.rowIcon} aria-hidden="true">
-                        <FileText size={18} />
-                      </span>
-                      <span className={styles.rowMain}>
-                        <span className={styles.rowTitle}>
-                          {index + 1}. {file.title}
-                        </span>
-                        <span className={styles.rowMeta}>
-                          {[file.pageCount ? `${file.pageCount} pages` : null, formatSize(file.fileSizeBytes)]
-                            .filter(Boolean)
-                            .join(" - ") || "PDF"}
-                        </span>
-                      </span>
-                      <Button variant="outline" size="sm" onClick={() => onOpenPdf({ url: file.fileUrl, title: file.title })}>
-                        <Eye size={14} />
-                        Open
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <NoteContents data={data} onOpenPdf={onOpenPdf} />
         </>
       );
     case "course_bundle":

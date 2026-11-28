@@ -13,9 +13,10 @@ import { VideoPreview } from './VideoPreview';
 import { PurchaseCardTeacher } from './PurchaseCardTeacher';
 import type { PackageDetails } from '../endpoints/tests/details_GET.schema';
 import { formatLanguages } from '../helpers/itemLanguages';
-import { ExpiredProductNotice } from './ExpiredProductNotice';
 import { trackFunnelEvent } from '../helpers/trackFunnelEvent';
 import { keepForCheckout, guestCartLoginPath } from '../helpers/guestCart';
+import { AccessPlanPicker, AccessUntil } from './AccessPlanPicker';
+import { cartPlanDiffers, useCartPlanInput } from '../helpers/useItemAccessPlans';
 import styles from './TestPackageSidebar.module.css';
 
 interface TestPackageSidebarProps {
@@ -37,11 +38,13 @@ export const TestPackageSidebar: React.FC<TestPackageSidebarProps> = ({ classNam
   const freeEnrollmentMutation = useFreeEnrollmentMutation();
   const cartQuery = useCartItemsQuery();
   const isEnrolled = testPackage.isEnrolled;
-  const purchaseClosed = !!testPackage.isExpired && !isEnrolled;
-  
-  // Check if this test is already in the cart (only for paid tests)
+
   const isFree = Number(testPackage.price) === 0;
-  const isInCart = !isFree && cartQuery.data?.items.some(item => item.type === 'test' && item.mockTestId === testPackage.id);
+  const planInput = useCartPlanInput('mock_test', isFree ? null : testPackage.id);
+  const cartLine = isFree ? undefined : cartQuery.data?.items.find(item => item.type === 'test' && item.mockTestId === testPackage.id);
+  const planChanged = cartPlanDiffers(cartLine, planInput);
+  const isInCart = !!cartLine && !planChanged;
+  const cartInput = { mockTestId: testPackage.id, ...(planInput.multiple ? { accessPlanId: planInput.accessPlanId } : {}) };
 
   const handleAddToCart = async () => {
     trackFunnelEvent("add_to_cart_click", { entity: "mock_test", id: testPackage.id }, { signedIn: authState.type === "authenticated", action: isFree ? "enroll_free" : "add", from: "sidebar" });
@@ -65,7 +68,7 @@ export const TestPackageSidebar: React.FC<TestPackageSidebarProps> = ({ classNam
       navigate('/cart');
     } else {
       try {
-        await addToCartMutation.mutateAsync({ mockTestId: testPackage.id });
+        await addToCartMutation.mutateAsync(cartInput);
       } catch (error) {
         console.error('Failed to add item to cart:', error);
       }
@@ -94,7 +97,7 @@ export const TestPackageSidebar: React.FC<TestPackageSidebarProps> = ({ classNam
       navigate('/cart');
     } else {
       try {
-        await addToCartMutation.mutateAsync({ mockTestId: testPackage.id });
+        await addToCartMutation.mutateAsync(cartInput);
         navigate('/cart');
       } catch (error) {
         console.error('Failed to add item to cart:', error);
@@ -185,9 +188,7 @@ export const TestPackageSidebar: React.FC<TestPackageSidebarProps> = ({ classNam
           </div>
 
           <div className={styles.pricingContent}>
-            {purchaseClosed ? (
-              <ExpiredProductNotice className={styles.expiredNotice} />
-            ) : isTeacher ? (
+            {isTeacher ? (
               <>
                 <div className={styles.pricing}>{priceRow}</div>
                 <div className={styles.teacherInfo}>
@@ -209,6 +210,8 @@ export const TestPackageSidebar: React.FC<TestPackageSidebarProps> = ({ classNam
                   <span>You're enrolled in this test series</span>
                 </div>
 
+                <AccessUntil kind="mock_test" id={testPackage.id} />
+
                 <Button 
                   size="lg" 
                   className={styles.enrolledCta}
@@ -219,10 +222,13 @@ export const TestPackageSidebar: React.FC<TestPackageSidebarProps> = ({ classNam
               </>
             ) : (
               <>
-                <div className={styles.pricing}>
-                  {priceRow}
-                  {isFree && <p className={styles.priceNote}>Every test in this series is free to attempt.</p>}
-                </div>
+                {!planInput.multiple && (
+                  <div className={styles.pricing}>
+                    {priceRow}
+                    {isFree && <p className={styles.priceNote}>Every test in this series is free to attempt.</p>}
+                  </div>
+                )}
+                {!isFree && <AccessPlanPicker kind="mock_test" id={testPackage.id} />}
 
                 <div className={styles.ctaButtons}>
                   {isFree ? (
@@ -242,7 +248,7 @@ export const TestPackageSidebar: React.FC<TestPackageSidebarProps> = ({ classNam
                         onClick={handleAddToCart}
                         disabled={isInCart ? false : addToCartMutation.isPending}
                       >
-                        {isInCart ? 'Go to Cart' : (addToCartMutation.isPending ? 'Adding...' : 'Add to cart')}
+                        {isInCart ? 'Go to Cart' : addToCartMutation.isPending ? 'Adding...' : planChanged ? 'Update cart' : 'Add to cart'}
                       </Button>
                       <Button
                         size="lg"

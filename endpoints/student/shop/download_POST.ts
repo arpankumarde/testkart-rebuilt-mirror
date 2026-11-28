@@ -1,4 +1,5 @@
 import { db } from "../../../helpers/db";
+import { activeAccessSql } from "../../../helpers/accessPlansServer";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { schema, OutputType } from "./download_POST.schema";
 import { getSignedDownloadUrl } from "../../../helpers/r2Client";
@@ -36,6 +37,7 @@ export async function handle(request: Request): Promise<Response> {
       ])
       .where("digitalProductPurchases.productId", "=", input.productId)
       .where("digitalProductPurchases.studentId", "=", user.id)
+      .where(activeAccessSql("digitalProductPurchases.accessExpiresAt"))
       .executeTakeFirst();
 
     if (!purchase) {

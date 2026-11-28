@@ -1,6 +1,7 @@
 import React from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet";
+import { ArrowRight, ClipboardCheck, HelpCircle } from "lucide-react";
 import { serializeForInlineScript } from "../helpers/serializeForInlineScript";
 import { useQuery } from "@tanstack/react-query";
 import { SEOHead } from "./SEOHead";
@@ -59,8 +60,8 @@ const SectionContentSkeleton: React.FC = () => (
 
 export const ExamContentSiloPage: React.FC<ExamContentSiloPageProps> = ({ pageType }) => {
   const { examSlug } = useParams<{ examSlug: string }>();
-  // Inside ExamSectionLayout the breadcrumb, header, product tabs and
-  // Important Links sidebar are already on screen; this renders the section.
+  // Inside ExamSectionLayout the breadcrumb, hero, Important Links chip row
+  // and resource strip are already on screen; this renders the section.
   const inShell = useInExamSectionShell();
 
   const { data, isFetching } = useQuery({
@@ -149,8 +150,8 @@ export const ExamContentSiloPage: React.FC<ExamContentSiloPageProps> = ({ pageTy
     "@graph": structuredDataGraph,
   };
 
-  // The breadcrumb, header (title, Share/Print), product tabs and sidebar are
-  // rendered around this by ExamSectionLayout.
+  // The breadcrumb, hero (title, Share/Print), chip row and resource strip
+  // are rendered around this by ExamSectionLayout.
   return (
     <>
       <SEOHead
@@ -162,14 +163,24 @@ export const ExamContentSiloPage: React.FC<ExamContentSiloPageProps> = ({ pageTy
         <script type="application/ld+json">{serializeForInlineScript(pageStructuredData)}</script>
       </Helmet>
 
-      <div ref={setContentEl} className={styles.content} dangerouslySetInnerHTML={{ __html: contentHtml }} />
+      <div
+        ref={setContentEl}
+        className={`${styles.content} tk-exam-prose`}
+        dangerouslySetInnerHTML={{ __html: contentHtml }}
+      />
 
       {faqItems.length > 0 && (
         <div className={styles.faqSection}>
-          <h2 className={styles.faqSectionTitle}>Frequently Asked Questions</h2>
+          <h2 className={styles.faqSectionTitle}>
+            <span className={styles.faqIcon} aria-hidden="true">
+              <span className={styles.faqBlob} />
+              <HelpCircle size={17} />
+            </span>
+            Frequently Asked Questions
+          </h2>
           <Accordion type="single" collapsible>
             {faqItems.map((item, index) => (
-              <AccordionItem key={index} value={`faq-${index}`}>
+              <AccordionItem key={index} value={`faq-${index}`} className={styles.faqItem}>
                 <AccordionTrigger className={styles.faqTrigger}>{item.question}</AccordionTrigger>
                 <AccordionContent>{item.answer}</AccordionContent>
               </AccordionItem>
@@ -182,9 +193,16 @@ export const ExamContentSiloPage: React.FC<ExamContentSiloPageProps> = ({ pageTy
           page heading ("NEET UG 2027 Mock Tests, Courses & ...") and makes
           this sentence and button run long. */}
       <div className={styles.ctaBox}>
-        <p>Ready to practice? Explore {data.exam.examName} mock tests from top educators.</p>
+        <span className={styles.ctaIcon} aria-hidden="true">
+          <span className={styles.ctaBlob} />
+          <ClipboardCheck size={18} />
+        </span>
+        <p className={styles.ctaText}>Ready to practice? Explore {data.exam.examName} mock tests from top educators.</p>
         <Button asChild className={styles.ctaButton}>
-          <Link to={hubUrl}>Browse {data.exam.examName} Mock Tests</Link>
+          <Link to={hubUrl}>
+            Browse {data.exam.examName} Mock Tests
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         </Button>
       </div>
     </>

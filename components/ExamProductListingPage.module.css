@@ -5,14 +5,13 @@
   width: 100%;
 }
 
-/* The breadcrumb, page header, product tabs and sidebar live in
+/* The breadcrumb, hero, Important Links chip row and resource strip live in
    components/ExamSectionLayout. */
 .breadcrumbSkeleton {
   margin-bottom: var(--spacing-6);
 }
 
-/* The page header itself lives in components/ExamPageHeader. */
-
+/* Full-page skeleton for a direct visit, before the shell takes over. */
 .heroSkeleton {
   background-color: var(--surface);
   border-radius: var(--radius-lg);
@@ -77,11 +76,46 @@
   }
 }
 
-/* Capped at 3 — the main column shares the row with the Important Links
-   sidebar on desktop. */
 @media (min-width: 768px) {
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Study notes use the /study-notes store card and grid: a size container so
+   the cards turn sideways when it is phone-narrow. */
+.notesGrid {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+.notesGrid > * {
+  min-width: 0;
+}
+
+@media (min-width: 600px) {
+  .notesGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .notesGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .notesGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

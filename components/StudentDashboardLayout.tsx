@@ -5,7 +5,6 @@ import { StudentSidebar } from './StudentSidebar';
 import { MobileBottomNav } from './MobileBottomNav';
 import { Button } from './Button';
 import { MissingContactInfoDialog } from './MissingContactInfoDialog';
-import { RequiredNameDialog } from './RequiredNameDialog';
 import { RequiredBillingStateDialog } from './RequiredBillingStateDialog';
 import { useStudentNameRequired } from '../helpers/useStudentNameRequired';
 import { useBillingStateRequired } from '../helpers/useBillingStateRequired';
@@ -33,10 +32,8 @@ export const StudentDashboardLayout: React.FC<{ children: React.ReactNode; class
   // every Button inside the peach CTA and neutral outline styles.
   return (
     <div className={`${styles.shell} tk-student tk-flow`}>
-      {/* Required gates first (name, then billing state); the optional contact steps wait until both are done. */}
-      {nameRequired ? (
-        <RequiredNameDialog />
-      ) : billingStateRequired ? (
+      {/* The name popup comes from the site-wide StudentNameGate; billing state follows it, and the optional contact steps wait until both are done. */}
+      {nameRequired ? null : billingStateRequired ? (
         <RequiredBillingStateDialog />
       ) : (
         <MissingContactInfoDialog />

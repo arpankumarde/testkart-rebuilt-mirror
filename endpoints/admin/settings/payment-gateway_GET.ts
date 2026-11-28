@@ -2,6 +2,7 @@ import superjson from "superjson";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { getConfiguredCheckoutGateways } from "../../../helpers/checkoutGateway";
 import { getCashfreeConfig } from "../../../helpers/cashfree";
+import { getConfiguredLiveGateway } from "../../../helpers/liveGateway";
 import type { OutputType } from "./payment-gateway_GET.schema";
 
 export async function handle(request: Request) {
@@ -15,6 +16,7 @@ export async function handle(request: Request) {
     }
     const output: OutputType = {
       gateways: await getConfiguredCheckoutGateways(),
+      liveGateway: await getConfiguredLiveGateway(),
       cashfreeMode,
       payuConfigured: !!process.env.PAYU_MERCHANT_KEY && !!process.env.PAYU_MERCHANT_SALT,
     };

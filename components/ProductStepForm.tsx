@@ -28,14 +28,15 @@ import { useUnsavedChangesGuard } from '../helpers/useUnsavedChangesGuard';
 import { uploadFileToR2, type UploadStatus } from '../helpers/useR2Upload';
 import { parseErrorMessage } from '../helpers/parseErrorMessage';
 import { DIGITAL_PRODUCT_CATEGORIES, filePreviewError, isRealFileUrl, PDF_UNREADABLE_MESSAGE, STUDY_NOTES_PDF_MAX_MB } from '../helpers/digitalProductRules';
+import { NOTE_TEXT_MAX_CHARS, textHasContent } from '../helpers/digitalProductFileTypes';
 import { checkStudyNotesPdf } from '../helpers/studyNotesPdfCheck';
 import { schema as createSchema } from '../endpoints/teacher/products/create_POST.schema';
 import { postTeacherProductsPdfPageCount, PdfRejectedError } from '../endpoints/teacher/products/pdf-page-count_POST.schema';
-import { Plus, GripVertical, ArrowUp, ArrowDown, X, Eye, Sparkles, AlertTriangle, AlertCircle, CheckCircle, FileText, RefreshCw, ChevronDown, Upload, Pencil } from 'lucide-react';
+import { Plus, ArrowUp, ArrowDown, X, Eye, Sparkles, AlertTriangle, AlertCircle, CheckCircle, FileText, RefreshCw, ChevronDown, ChevronUp, Upload, Pencil, AlignLeft, FolderPlus } from 'lucide-react';
 import { AIRewriteButton } from './AIRewriteButton';
 import { WithdrawReviewButton } from './WithdrawReviewButton';
 import { ContentVisibilityPanel } from './ContentVisibilityPanel';
-import { ContentExpiryPanel } from './ContentExpiryPanel';
+import { AccessPlansPanel } from './AccessPlansPanel';
 import type { ContentVisibility } from '../helpers/schema';
 import { useAdminContentEdit } from '../helpers/useAdminContentEdit';
 import { noEmoji } from '../helpers/emojiText';
@@ -77,6 +78,8 @@ const fileRowSchema = z.object({
   // Off for every new file until the teacher turns it on.
   previewEnabled: z.boolean().optional().default(false),
   previewPages: z.number().int().optional().nullable(),
+  // Client key of the chapter the file sits in.
+  sectionKey: z.string().optional().nullable(),
 }).superRefine((file, ctx) => {
   if (isRealFileUrl(file.fileUrl) && !file.title.trim()) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['title'], message: 'File title is required.' });
@@ -91,15 +94,78 @@ const fileRowSchema = z.object({
 
 const DEFAULT_PREVIEW_PAGES = 3;
 
+// Chapters group PDFs and text notes, like course sections. `key` is a client
+// id; saved chapters and texts also carry their row id.
+const sectionRowSchema = z.object({
+  key: z.string(),
+  id: z.number().int().positive().optional().nullable(),
+  title: noEmoji(z.string().max(255, 'Chapter names must be 255 characters or fewer.')),
+}).superRefine((section, ctx) => {
+  if (!section.title.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['title'], message: 'Give this chapter a name.' });
+  }
+});
+
+const textRowSchema = z.object({
+  key: z.string(),
+  id: z.number().int().positive().optional().nullable(),
+  sectionKey: z.string(),
+  title: noEmoji(z.string().max(255, 'Text titles must be 255 characters or fewer.')),
+  content: z.string(),
+  isPreview: z.boolean().optional().default(false),
+}).superRefine((text, ctx) => {
+  if (!text.title.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['title'], message: 'Give this text a title.' });
+  }
+  if (!textHasContent(text.content)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['content'], message: 'Write the text, or remove it.' });
+  } else if (text.content.length > NOTE_TEXT_MAX_CHARS) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['content'], message: 'This text is too long. Split it into smaller texts.' });
+  }
+});
+
 const formSchema = createSchema.extend({
   tagsString: z.string().optional(),
   pdfUrl: z.string().optional(),
   examNames: z.array(z.string()).max(MAX_ITEM_EXAMS, `Pick up to ${MAX_ITEM_EXAMS} exams.`).optional().default([]),
   // Files are required to publish, not to save, so an empty list is valid.
   files: z.array(fileRowSchema).optional().default([]),
+  sections: z.array(sectionRowSchema).optional().default([]),
+  texts: z.array(textRowSchema).optional().default([]),
+  // Keys of files and texts in display order; a chapter shows its own in this order.
+  itemOrder: z.array(z.string()).optional().default([]),
 }).omit({ tags: true, thumbnailUrl: true, thumbnailFileId: true });
 
 type FormValues = z.infer<typeof formSchema>;
+type FileRow = FormValues['files'][number];
+type TextRow = FormValues['texts'][number];
+type ChapterItem =
+  | { kind: 'pdf'; key: string; sectionKey: string; file: FileRow; index: number }
+  | { kind: 'text'; key: string; sectionKey: string; text: TextRow; index: number };
+
+const FIRST_CHAPTER_KEY = 'chapter-1';
+
+// Files and texts in display order. Keys missing from itemOrder (none in
+// practice) go last so nothing can disappear from the builder.
+const orderedItems = (v: Pick<FormValues, 'files' | 'texts' | 'itemOrder'>): ChapterItem[] => {
+  const byKey = new Map<string, ChapterItem>();
+  (v.files || []).forEach((file, index) => {
+    if (file.clientKey) byKey.set(file.clientKey, { kind: 'pdf', key: file.clientKey, sectionKey: file.sectionKey || '', file, index });
+  });
+  (v.texts || []).forEach((text, index) => {
+    byKey.set(text.key, { kind: 'text', key: text.key, sectionKey: text.sectionKey, text, index });
+  });
+  const seen = new Set<string>();
+  const items: ChapterItem[] = [];
+  for (const key of [...(v.itemOrder || []), ...byKey.keys()]) {
+    const item = byKey.get(key);
+    if (item && !seen.has(key)) {
+      seen.add(key);
+      items.push(item);
+    }
+  }
+  return items;
+};
 
 const FIELD_LABELS: Record<string, string> = {
   title: 'Title',
@@ -115,7 +181,7 @@ const FIELD_LABELS: Record<string, string> = {
   tagsString: 'Tags',
 };
 
-const FILES_TAB_FIELDS = new Set(['files', 'pageCount', 'allowDownload']);
+const FILES_TAB_FIELDS = new Set(['files', 'sections', 'texts', 'pageCount', 'allowDownload']);
 // Optional fields the teacher form folds under "More details".
 const MORE_DETAILS_FIELDS = new Set(['shortDescription', 'tagsString']);
 
@@ -135,7 +201,10 @@ const snapshotValues = (v: FormValues, isFree: boolean) =>
     !!v.allowDownload,
     (v.files || [])
       .filter((f) => isRealFileUrl(f.fileUrl))
-      .map((f) => [f.title, f.fileUrl, !!f.previewEnabled, f.previewEnabled ? f.previewPages ?? null : null]),
+      .map((f) => [f.title, f.fileUrl, !!f.previewEnabled, f.previewEnabled ? f.previewPages ?? null : null, f.sectionKey ?? null]),
+    (v.sections || []).map((s) => [s.key, s.title]),
+    (v.texts || []).map((t) => [t.key, t.sectionKey, t.title, t.content, !!t.isPreview]),
+    orderedItems(v).filter((item) => item.kind === 'text' || isRealFileUrl(item.file.fileUrl)).map((item) => item.key),
   ]);
 
 // Uploads finish out of order, so results are matched to rows by this key
@@ -159,7 +228,15 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
   const [previewPdfTitle, setPreviewPdfTitle] = useState('');
   const [isFormInitialized, setIsFormInitialized] = useState(false);
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  // Text notes whose editor is open. New ones open straight away.
+  const [openTextKeys, setOpenTextKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleTextOpen = (key: string, open?: boolean) =>
+    setOpenTextKeys((prev) => {
+      const next = new Set(prev);
+      if (open ?? !next.has(key)) next.add(key);
+      else next.delete(key);
+      return next;
+    });
   const [extractedPdfText, setExtractedPdfText] = useState<string | null>(null);
   // PDFs come first: creating opens on Files, and editing opens there too
   // for a product with nothing uploaded yet.
@@ -225,6 +302,9 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
       tagsString: '',
       // Create mode starts empty; edit mode fills this once details load.
       files: [],
+      sections: [{ key: FIRST_CHAPTER_KEY, id: null, title: 'Chapter 1' }],
+      texts: [],
+      itemOrder: [],
     },
   });
 
@@ -247,8 +327,47 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
           previewPages: legacyPreview > 0
             ? Math.min(legacyPreview, productDetails.pageCount || legacyPreview)
             : null,
+          sectionId: null,
         }];
       }
+
+      // Notes saved before chapters get one chapter holding every PDF; it is
+      // created on the next save. A file added since by an older client
+      // (the app, MCP) has no chapter and joins the last one.
+      const sectionRows: { key: string; id: number | null; title: string }[] = (productDetails.sections ?? []).map((s) => ({
+        key: `section-${s.id}`,
+        id: s.id,
+        title: s.title,
+      }));
+      if (sectionRows.length === 0) sectionRows.push({ key: FIRST_CHAPTER_KEY, id: null, title: 'Chapter 1' });
+      const lastSectionKey = sectionRows[sectionRows.length - 1].key;
+      const sectionKeyFor = (id: number | null) => sectionRows.find((s) => id !== null && s.id === id)?.key ?? lastSectionKey;
+      const fileRows = files.map(f => ({
+        clientKey: generateClientKey(),
+        id: f.id > 0 ? f.id : null,
+        title: f.title,
+        fileUrl: f.fileUrl,
+        fileId: f.fileId,
+        fileSizeBytes: f.fileSizeBytes,
+        pageCount: f.pageCount,
+        previewEnabled: !!f.previewEnabled,
+        previewPages: f.previewEnabled ? f.previewPages : null,
+        sectionKey: sectionKeyFor(f.sectionId),
+      }));
+      const textRows = (productDetails.texts ?? []).map((t) => ({
+        key: `text-${t.id}`,
+        id: t.id,
+        sectionKey: sectionKeyFor(t.sectionId),
+        title: t.title,
+        content: t.content,
+        isPreview: t.isPreview,
+      }));
+      const itemOrder = [
+        ...fileRows.map((row, i) => ({ key: row.clientKey, orderIndex: files[i].orderIndex })),
+        ...textRows.map((row, i) => ({ key: row.key, orderIndex: productDetails.texts[i].orderIndex })),
+      ]
+        .sort((a, b) => a.orderIndex - b.orderIndex)
+        .map((entry) => entry.key);
 
       const hasRealFiles = files.some((f: any) => isRealFileUrl(f.fileUrl));
       setActiveStepTab(hasRealFiles ? 'details' : 'files');
@@ -269,17 +388,10 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
         pageCount: files.reduce((sum: number, f: any) => sum + (f.pageCount || 0), 0),
         allowDownload: !!productDetails.allowDownload,
         tagsString: productDetails.tags ? productDetails.tags.join(', ') : '',
-        files: files.map(f => ({
-          clientKey: generateClientKey(),
-          id: f.id > 0 ? f.id : null,
-          title: f.title,
-          fileUrl: f.fileUrl,
-          fileId: f.fileId,
-          fileSizeBytes: f.fileSizeBytes,
-          pageCount: f.pageCount,
-          previewEnabled: !!f.previewEnabled,
-          previewPages: f.previewEnabled ? f.previewPages : null,
-        })),
+        files: fileRows,
+        sections: sectionRows,
+        texts: textRows,
+        itemOrder,
       });
       setIsFormInitialized(true);
     } else if (!isEditMode && !isFormInitialized) {
@@ -351,8 +463,6 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
     });
   }, [isFormInitialized, form.values.files]);
 
-  type FileRow = FormValues['files'][number];
-
   // Always pass an updater when the change comes from an async upload, so two
   // uploads finishing close together cannot overwrite each other's result.
   // Titles are only defaulted when a row is created, never re-derived here.
@@ -363,20 +473,6 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
       const total = nextFiles.reduce((acc, f) => acc + (f.pageCount || 0), 0);
       return { ...prev, files: nextFiles, pageCount: total };
     });
-  };
-
-  const handleReorderDrop = (targetIndex: number) => {
-    if (draggedIndex === null || draggedIndex === targetIndex) {
-      setDraggedIndex(null);
-      return;
-    }
-    handleFilesChange(prevFiles => {
-      const newFiles = [...prevFiles];
-      const [moved] = newFiles.splice(draggedIndex, 1);
-      newFiles.splice(targetIndex, 0, moved);
-      return newFiles;
-    });
-    setDraggedIndex(null);
   };
 
   const startReplace = (clientKey: string) => {
@@ -497,6 +593,19 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
     const realFiles = (form.values.files || []).filter(f => isRealFileUrl(f.fileUrl));
     const fileIssue = realFiles.length === 0 ? "Upload at least one PDF file before publishing." : null;
 
+    const texts = form.values.texts || [];
+    if (texts.length > 0 && realFiles.length === 0) {
+      required.push("Upload at least one PDF before adding text notes.");
+    }
+    (form.values.sections || []).forEach((section, i) => {
+      if (!section.title.trim()) required.push(`Name chapter ${i + 1}.`);
+    });
+    texts.forEach((text, i) => {
+      const name = text.title.trim() || `Text ${i + 1}`;
+      if (!text.title.trim()) required.push(`Give text ${i + 1} a title.`);
+      if (!textHasContent(text.content)) required.push(`Write the text for "${name}", or remove it.`);
+    });
+
     if (!form.values.shortDescription || form.values.shortDescription.trim().length === 0) {
       recommended.push("Add a short description - it's what students see on the card.");
     }
@@ -537,6 +646,16 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
     const tags = form.values.tagsString
       ? form.values.tagsString.split(',').map(t => t.trim()).filter(Boolean)
       : [];
+    // Chapters with nothing saved in them are left out, so the server drops
+    // them. Files and texts share one position count, chapter by chapter.
+    const items = orderedItems({ files: rows, texts: form.values.texts, itemOrder: form.values.itemOrder })
+      .filter((item) => item.kind === 'text' || isRealFileUrl(item.file.fileUrl));
+    const sections = (form.values.sections || []).filter((s) => items.some((item) => item.sectionKey === s.key));
+    const position = new Map<string, number>();
+    sections.forEach((s) => {
+      items.filter((item) => item.sectionKey === s.key).forEach((item) => position.set(item.key, position.size));
+    });
+
     // The server derives pdfUrl, size and page totals from this list, and
     // matches rows by id so saved files keep their ids.
     const files = rows
@@ -550,6 +669,8 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
         pageCount: f.pageCount ?? null,
         previewEnabled: !!f.previewEnabled,
         previewPages: f.previewEnabled ? f.previewPages ?? null : null,
+        sectionKey: f.sectionKey || null,
+        orderIndex: f.clientKey ? position.get(f.clientKey) : undefined,
       }));
 
     return {
@@ -564,6 +685,15 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
       examNames: form.values.examNames ?? [],
       tags,
       files,
+      sections: sections.map((s) => ({ id: s.id ?? null, key: s.key, title: s.title.trim() })),
+      texts: (form.values.texts || []).map((t) => ({
+        id: t.id ?? null,
+        sectionKey: t.sectionKey,
+        title: t.title.trim(),
+        content: t.content,
+        isPreview: isFreeChecked ? false : !!t.isPreview,
+        orderIndex: position.get(t.key) ?? 0,
+      })),
       pageCount: files.reduce((sum, f) => sum + (f.pageCount || 0), 0) || null,
       allowDownload: !!form.values.allowDownload,
     };
@@ -596,9 +726,15 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
     const [field, index] = issue.path;
     setActiveStepTab(FILES_TAB_FIELDS.has(String(field)) ? 'files' : 'details');
     if (MORE_DETAILS_FIELDS.has(String(field))) setMoreDetailsOpen(true);
+    const text = field === 'texts' && typeof index === 'number' ? form.values.texts?.[index] : undefined;
+    if (text) toggleTextOpen(text.key, true);
     const label = field === 'files' && typeof index === 'number'
       ? `File ${index + 1}`
-      : FIELD_LABELS[String(field)] ?? 'Form';
+      : field === 'sections' && typeof index === 'number'
+        ? `Chapter ${index + 1}`
+        : text
+          ? `"${text.title.trim() || `Text ${(index as number) + 1}`}"`
+          : FIELD_LABELS[String(field)] ?? 'Form';
     toast.error(`${label}: ${issue.message}`);
     setErrorFocusTick((n) => n + 1);
   };
@@ -692,6 +828,18 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
               return match ? { ...f, id: match.id } : f;
             })
           );
+          // New chapters and texts take their ids, so the next save updates them in place.
+          const sectionIds = new Map(payload.sections.map((s, i) => [s.key, saved.sections[i]?.id]));
+          const textIdsByPosition = new Map(saved.texts.map((t) => [t.orderIndex, t.id]));
+          const textPositions = new Map(payload.texts.map((t, i) => [form.values.texts?.[i]?.key, t.orderIndex]));
+          form.setValues((prev) => ({
+            ...prev,
+            sections: (prev.sections || []).map((s) => ({ ...s, id: sectionIds.get(s.key) ?? s.id ?? null })),
+            texts: (prev.texts || []).map((t) => {
+              const at = textPositions.get(t.key);
+              return { ...t, id: (at !== undefined ? textIdsByPosition.get(at) : undefined) ?? t.id ?? null };
+            }),
+          }));
           // A published product is already live and one in review is already
           // queued, so for those saving is the whole job.
           if (action === 'publish' && !isPublished && !isInReview && !adminEdit) {
@@ -832,11 +980,289 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
     }
   };
 
-  const addFileRow = () =>
-    handleFilesChange(prevFiles => [
-      ...prevFiles,
-      { clientKey: generateClientKey(), id: null, title: `File ${prevFiles.length + 1}`, fileUrl: '', fileId: null, fileSizeBytes: null, pageCount: null, previewEnabled: false, previewPages: null },
-    ]);
+  const sections = form.values.sections || [];
+  const items = orderedItems(form.values);
+  const hasRealPdf = (form.values.files || []).some((f) => isRealFileUrl(f.fileUrl));
+
+  const addFileRow = (sectionKey: string) => {
+    const clientKey = generateClientKey();
+    form.setValues((prev) => ({
+      ...prev,
+      files: [
+        ...(prev.files || []),
+        { clientKey, id: null, title: `File ${(prev.files || []).length + 1}`, fileUrl: '', fileId: null, fileSizeBytes: null, pageCount: null, previewEnabled: false, previewPages: null, sectionKey },
+      ],
+      itemOrder: [...(prev.itemOrder || []), clientKey],
+    }));
+  };
+
+  const addText = (sectionKey: string) => {
+    const key = generateClientKey();
+    form.setValues((prev) => ({
+      ...prev,
+      texts: [
+        ...(prev.texts || []),
+        { key, id: null, sectionKey, title: `Text ${(prev.texts || []).length + 1}`, content: '', isPreview: false },
+      ],
+      itemOrder: [...(prev.itemOrder || []), key],
+    }));
+    toggleTextOpen(key, true);
+  };
+
+  const updateText = (key: string, patch: Partial<TextRow>) =>
+    form.setValues((prev) => ({ ...prev, texts: (prev.texts || []).map((t) => (t.key === key ? { ...t, ...patch } : t)) }));
+
+  const removeText = (key: string) =>
+    form.setValues((prev) => ({ ...prev, texts: (prev.texts || []).filter((t) => t.key !== key) }));
+
+  const addChapter = () =>
+    form.setValues((prev) => ({
+      ...prev,
+      sections: [...(prev.sections || []), { key: generateClientKey(), id: null, title: `Chapter ${(prev.sections || []).length + 1}` }],
+    }));
+
+  const updateChapter = (key: string, title: string) =>
+    form.setValues((prev) => ({ ...prev, sections: (prev.sections || []).map((s) => (s.key === key ? { ...s, title } : s)) }));
+
+  const moveChapter = (key: string, delta: -1 | 1) =>
+    form.setValues((prev) => {
+      const list = [...(prev.sections || [])];
+      const from = list.findIndex((s) => s.key === key);
+      const to = from + delta;
+      if (from < 0 || to < 0 || to >= list.length) return prev;
+      [list[from], list[to]] = [list[to], list[from]];
+      return { ...prev, sections: list };
+    });
+
+  const removeChapter = (key: string) =>
+    form.setValues((prev) => ({ ...prev, sections: (prev.sections || []).filter((s) => s.key !== key) }));
+
+  // Up and down move an item within its chapter; past the chapter's first or
+  // last item it moves to the end of the chapter above or the start of the one below.
+  const moveItem = (key: string, delta: -1 | 1) =>
+    form.setValues((prev) => {
+      const all = orderedItems(prev);
+      const item = all.find((it) => it.key === key);
+      if (!item) return prev;
+      const order = all.map((it) => it.key);
+      const siblings = all.filter((it) => it.sectionKey === item.sectionKey);
+      const at = siblings.findIndex((it) => it.key === key);
+      const neighbour = siblings[at + delta];
+      if (neighbour) {
+        const a = order.indexOf(key);
+        const b = order.indexOf(neighbour.key);
+        [order[a], order[b]] = [order[b], order[a]];
+        return { ...prev, itemOrder: order };
+      }
+      const chapterList = prev.sections || [];
+      const target = chapterList[chapterList.findIndex((s) => s.key === item.sectionKey) + delta];
+      if (!target) return prev;
+      const rest = order.filter((k) => k !== key);
+      const targetKeys = all.filter((it) => it.sectionKey === target.key).map((it) => it.key);
+      const insertAt = delta === 1 && targetKeys.length > 0 ? rest.indexOf(targetKeys[0]) : rest.length;
+      rest.splice(insertAt, 0, key);
+      return {
+        ...prev,
+        itemOrder: rest,
+        files: item.kind === 'pdf'
+          ? (prev.files || []).map((f) => (f.clientKey === key ? { ...f, sectionKey: target.key } : f))
+          : prev.files,
+        texts: item.kind === 'text'
+          ? (prev.texts || []).map((t) => (t.key === key ? { ...t, sectionKey: target.key } : t))
+          : prev.texts,
+      };
+    });
+
+  // A move is possible unless the item is first or last in the whole note.
+  const placeOf = (sectionKey: string, key: string) => {
+    const firstChapter = sections[0]?.key;
+    const lastChapter = sections[sections.length - 1]?.key;
+    const siblings = items.filter((it) => it.sectionKey === sectionKey);
+    const at = siblings.findIndex((it) => it.key === key);
+    return {
+      first: at === 0 && sectionKey === firstChapter,
+      last: at === siblings.length - 1 && sectionKey === lastChapter,
+    };
+  };
+
+  const renderTextEntry = (text: TextRow, index: number) => {
+    const open = openTextKeys.has(text.key);
+    const place = placeOf(text.sectionKey, text.key);
+    const plain = text.content.replace(/<[^>]*>?/gm, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    const words = plain ? plain.split(' ').length : 0;
+    return (
+      <div key={text.key} className={`${styles.fileEntry} ${styles.fileEntryCompact}`}>
+        <div className={styles.fileRow}>
+          <div className={styles.fileRowTop}>
+            <div className={`${styles.fileRowIcon} ${styles.textRowIcon}`}>
+              <AlignLeft size={16} />
+            </div>
+            <span className={styles.fileRowIndex}>Text</span>
+            <span className={styles.fileRowMeta}>{words > 0 ? `${words} ${words === 1 ? 'word' : 'words'}` : 'Empty'}</span>
+            <div className={styles.fileRowActions}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                title={open ? 'Close the editor' : 'Edit text'}
+                aria-label={open ? 'Close the editor' : `Edit ${text.title || 'text'}`}
+                aria-expanded={open}
+                onClick={() => toggleTextOpen(text.key)}
+              >
+                {open ? <ChevronUp size={14} /> : <Pencil size={14} />}
+              </Button>
+              <Button type="button" variant="ghost" size="icon-sm" title="Move up" aria-label="Move up" disabled={place.first} onClick={() => moveItem(text.key, -1)}>
+                <ArrowUp size={14} />
+              </Button>
+              <Button type="button" variant="ghost" size="icon-sm" title="Move down" aria-label="Move down" disabled={place.last} onClick={() => moveItem(text.key, 1)}>
+                <ArrowDown size={14} />
+              </Button>
+              <Button type="button" variant="ghost" size="icon-sm" title="Remove" aria-label="Remove text" onClick={() => removeText(text.key)}>
+                <X size={14} />
+              </Button>
+            </div>
+          </div>
+          <FormItem name={`texts.${index}.title`} className={styles.fileRowInfo}>
+            <FormLabel className={styles.fileRowNameLabel}>Title</FormLabel>
+            <div className={styles.fileRowNameField}>
+              <Pencil size={14} className={styles.fileRowNameIcon} aria-hidden="true" />
+              <FormControl>
+                <input
+                  className={styles.fileRowNameInput}
+                  aria-label="Text title"
+                  value={text.title}
+                  placeholder={`Text ${index + 1}`}
+                  onChange={(e) => updateText(text.key, { title: e.target.value })}
+                />
+              </FormControl>
+            </div>
+            <FormMessage />
+          </FormItem>
+          <FormItem name={`texts.${index}.content`}>
+            {open ? (
+              <FormControl>
+                <RichTextEditor
+                  placeholder="Write the note here. Headings, lists, tables and images all work."
+                  value={text.content}
+                  onChange={(html) => updateText(text.key, { content: html })}
+                />
+              </FormControl>
+            ) : plain ? (
+              <p className={styles.textExcerpt}>{plain.length > 180 ? `${plain.slice(0, 180)}...` : plain}</p>
+            ) : null}
+            <FormMessage />
+          </FormItem>
+        </div>
+        {!isFreeChecked && (
+          <div className={styles.filePreview}>
+            <label className={styles.filePreviewToggle}>
+              <Switch
+                checked={!!text.isPreview}
+                onCheckedChange={(on) => updateText(text.key, { isPreview: on })}
+                aria-label={`Free preview for ${text.title || 'this text'}`}
+              />
+              <span>Free preview</span>
+            </label>
+            <span className={styles.filePreviewPagesOf}>
+              {text.isPreview ? 'Anyone can read this text before buying.' : 'Only buyers can read it.'}
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderChapters = (
+    renderFileEntry: (file: FileRow, index: number, place: { first: boolean; last: boolean; number: number }) => React.ReactNode
+  ) => (
+    <div className={styles.chapterList}>
+      {sections.map((section, sIndex) => {
+        const chapterItems = items.filter((item) => item.sectionKey === section.key);
+        const pdfCount = chapterItems.filter((item) => item.kind === 'pdf').length;
+        const textCount = chapterItems.length - pdfCount;
+        let pdfNumber = 0;
+        return (
+          <div key={section.key} className={styles.chapter}>
+            <div className={styles.chapterHeader}>
+              <span className={styles.chapterBadge} aria-hidden="true">{sIndex + 1}</span>
+              <FormItem name={`sections.${sIndex}.title`} className={styles.chapterTitleItem}>
+                <FormControl>
+                  <input
+                    className={styles.chapterTitleInput}
+                    aria-label={`Name of chapter ${sIndex + 1}`}
+                    value={section.title}
+                    placeholder={`Chapter ${sIndex + 1}`}
+                    onChange={(e) => updateChapter(section.key, e.target.value)}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+              <span className={styles.chapterCount}>
+                {pdfCount} PDF{pdfCount === 1 ? '' : 's'}
+                {textCount > 0 ? `, ${textCount} text${textCount === 1 ? '' : 's'}` : ''}
+              </span>
+              <div className={styles.fileRowActions}>
+                <Button type="button" variant="ghost" size="icon-sm" title="Move chapter up" aria-label="Move chapter up" disabled={sIndex === 0} onClick={() => moveChapter(section.key, -1)}>
+                  <ArrowUp size={14} />
+                </Button>
+                <Button type="button" variant="ghost" size="icon-sm" title="Move chapter down" aria-label="Move chapter down" disabled={sIndex === sections.length - 1} onClick={() => moveChapter(section.key, 1)}>
+                  <ArrowDown size={14} />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  title={chapterItems.length > 0 ? 'Move or remove what is in this chapter first' : sections.length <= 1 ? 'A note needs at least one chapter' : 'Remove chapter'}
+                  aria-label="Remove chapter"
+                  disabled={chapterItems.length > 0 || sections.length <= 1}
+                  onClick={() => removeChapter(section.key)}
+                >
+                  <X size={14} />
+                </Button>
+              </div>
+            </div>
+
+            {chapterItems.length === 0 ? (
+              <div className={styles.filesEmptyState}>
+                <FileText size={24} className={styles.filesEmptyStateIcon} />
+                <p>{hasRealPdf ? 'This chapter is empty' : 'No PDFs yet'}</p>
+                <span>
+                  {hasRealPdf
+                    ? 'Add a PDF or a text note. Empty chapters are not saved.'
+                    : 'Upload the PDF students get when they buy this note. You can add more than one, and text notes once a PDF is in.'}
+                </span>
+              </div>
+            ) : (
+              <div className={styles.chapterItems}>
+                {chapterItems.map((item) => {
+                  if (item.kind === 'text') return renderTextEntry(item.text, item.index);
+                  pdfNumber += 1;
+                  return renderFileEntry(item.file, item.index, { ...placeOf(section.key, item.key), number: pdfNumber });
+                })}
+              </div>
+            )}
+
+            <div className={styles.chapterFooter}>
+              <Button type="button" variant={chapterItems.length === 0 && !hasRealPdf ? 'primary' : 'outline'} size="sm" onClick={() => addFileRow(section.key)}>
+                <Upload size={14} /> {pdfCount > 0 ? 'Add another PDF' : 'Upload a PDF'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!hasRealPdf}
+                title={hasRealPdf ? undefined : 'Upload at least one PDF first'}
+                onClick={() => addText(section.key)}
+              >
+                <AlignLeft size={14} /> Add text
+              </Button>
+              {!hasRealPdf && <span className={styles.chapterHint}>Text notes unlock once one PDF is uploaded.</span>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 
   const shortDescriptionItem = (
     <FormItem name="shortDescription">
@@ -895,7 +1321,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
 
   const flowSteps: TeacherFlowStep[] = [
     {
-      key: 'files', label: 'PDFs', hint: 'Upload your files',
+      key: 'files', label: 'Content', hint: 'Chapters, PDFs and text',
       state: activeStepTab === 'files' ? 'current' : readiness.fileIssue ? 'todo' : 'done',
       onSelect: () => goToStep('files'),
     },
@@ -1163,7 +1589,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
             <div className={styles.section}>
               <div className={styles.fileList}>
                 <div className={styles.fileListHeader}>
-                  <span className={styles.fileListLabel}>PDF files</span>
+                  <span className={styles.fileListLabel}>Chapters</span>
                   <div className={styles.fileListHeaderActions}>
                     {extractedPdfText && !adminEdit && (
                       <Button
@@ -1177,27 +1603,17 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                         Suggest details from PDF
                       </Button>
                     )}
-                    {(form.values.files || []).length > 0 && (
-                      <Button type="button" variant="outline" size="sm" onClick={addFileRow}>
-                        <Plus size={16} /> Add another PDF
-                      </Button>
-                    )}
-                  </div>
-                </div>
-
-                {(form.values.files || []).length === 0 && (
-                  <div className={styles.filesEmptyState}>
-                    <FileText size={28} className={styles.filesEmptyStateIcon} />
-                    <p>No PDFs yet</p>
-                    <span>Upload the PDF students get when they buy this note. You can add more than one.</span>
-                    <Button type="button" onClick={addFileRow}>
-                      <Upload size={16} /> Upload a PDF
+                    <Button type="button" variant="outline" size="sm" onClick={addChapter}>
+                      <FolderPlus size={16} /> Add chapter
                     </Button>
                   </div>
-                )}
+                </div>
+                <p className={styles.chapterIntro}>
+                  Split your note into chapters, like a course. Each chapter holds PDFs and text notes. Students see them as collapsible sections.
+                </p>
 
-                <div className={styles.fileGrid}>
-                  {(form.values.files || []).map((file, index) => {
+                {(() => {
+                  const renderFileEntry = (file: FileRow, index: number, place: { first: boolean; last: boolean; number: number }) => {
                     const allFiles = form.values.files || [];
                     const uploaded = isRealFileUrl(file.fileUrl);
                     const uploadedCount = allFiles.filter((f) => isRealFileUrl(f.fileUrl)).length;
@@ -1207,15 +1623,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                       handleFilesChange(prevFiles => prevFiles.map(f => (f.clientKey === clientKey ? { ...f, title } : f)));
                     const removeRow = () =>
                       handleFilesChange(prevFiles => prevFiles.filter(f => f.clientKey !== clientKey));
-                    const moveRow = (delta: -1 | 1) =>
-                      handleFilesChange(prevFiles => {
-                        const from = prevFiles.findIndex(f => f.clientKey === clientKey);
-                        const to = from + delta;
-                        if (from < 0 || to < 0 || to >= prevFiles.length) return prevFiles;
-                        const next = [...prevFiles];
-                        [next[from], next[to]] = [next[to], next[from]];
-                        return next;
-                      });
+                    const moveRow = (delta: -1 | 1) => clientKey && moveItem(clientKey, delta);
                     const setPreviewEnabled = (on: boolean) =>
                       handleFilesChange(prevFiles => prevFiles.map(f => {
                         if (f.clientKey !== clientKey) return f;
@@ -1236,22 +1644,16 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                     return (
                       <div
                         key={clientKey ?? `row-${index}`}
-                        className={`${styles.fileEntry} ${draggedIndex === index ? styles.dragging : ''} ${uploaded ? styles.fileEntryCompact : ''}`}
-                        draggable={uploaded && !isReplacing}
-                        onDragStart={() => setDraggedIndex(index)}
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={() => handleReorderDrop(index)}
-                        onDragEnd={() => setDraggedIndex(null)}
+                        className={`${styles.fileEntry} ${uploaded ? styles.fileEntryCompact : ''}`}
                       >
                         {uploaded ? (
                           <>
                           <div className={styles.fileRow}>
                             <div className={styles.fileRowTop}>
-                              <GripVertical size={16} className={styles.dragHandle} aria-hidden="true" />
                               <div className={styles.fileRowIcon}>
                                 <FileText size={16} />
                               </div>
-                              <span className={styles.fileRowIndex}>PDF {index + 1}</span>
+                              <span className={styles.fileRowIndex}>PDF {place.number}</span>
                               <div className={styles.fileRowActions}>
                                 <Button type="button" variant="ghost" size="icon-sm" title="Preview PDF" aria-label="Preview PDF" onClick={() => { setPreviewPdfTitle(file.title || `File ${index + 1}`); setPreviewPdfUrl(file.fileUrl); }}>
                                   <Eye size={14} />
@@ -1267,10 +1669,10 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                                 >
                                   {isReplacing ? <Spinner size="sm" /> : <RefreshCw size={14} />}
                                 </Button>
-                                <Button type="button" variant="ghost" size="icon-sm" title="Move up" aria-label="Move up" disabled={index === 0} onClick={() => moveRow(-1)}>
+                                <Button type="button" variant="ghost" size="icon-sm" title="Move up" aria-label="Move up" disabled={place.first} onClick={() => moveRow(-1)}>
                                   <ArrowUp size={14} />
                                 </Button>
-                                <Button type="button" variant="ghost" size="icon-sm" title="Move down" aria-label="Move down" disabled={index === allFiles.length - 1} onClick={() => moveRow(1)}>
+                                <Button type="button" variant="ghost" size="icon-sm" title="Move down" aria-label="Move down" disabled={place.last} onClick={() => moveRow(1)}>
                                   <ArrowDown size={14} />
                                 </Button>
                                 <Button
@@ -1293,7 +1695,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                                 <FormControl>
                                   <input
                                     className={styles.fileRowNameInput}
-                                    aria-label={`File name, PDF ${index + 1}`}
+                                    aria-label={`File name, PDF ${place.number}`}
                                     value={file.title || ''}
                                     placeholder={`File ${index + 1}`}
                                     onChange={(e) => setTitle(e.target.value)}
@@ -1366,11 +1768,9 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                                 placeholder={`File ${index + 1}`}
                                 onChange={(e) => setTitle(e.target.value)}
                               />
-                              {allFiles.length > 1 && (
-                                <Button type="button" variant="ghost" size="icon-sm" title="Remove" aria-label="Remove file" onClick={removeRow}>
-                                  <X size={14} />
-                                </Button>
-                              )}
+                              <Button type="button" variant="ghost" size="icon-sm" title="Remove" aria-label="Remove file" onClick={removeRow}>
+                                <X size={14} />
+                              </Button>
                             </div>
                             <FileUploader
                               className={styles.compactUploader}
@@ -1420,8 +1820,9 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                         )}
                       </div>
                     );
-                  })}
-                </div>
+                  };
+                  return renderChapters(renderFileEntry);
+                })()}
                 {form.errors.files && typeof form.errors.files === 'string' && (
                   <p className={styles.errorMessage}>{form.errors.files}</p>
                 )}
@@ -1516,7 +1917,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
             </div>
 
             {isEditMode && <ContentVisibilityPanel contentType="digital_product" contentId={productId} />}
-            {isEditMode && <ContentExpiryPanel contentType="digital_product" contentId={productId} />}
+            {isEditMode && <AccessPlansPanel contentType="digital_product" contentId={productId} />}
 
             <div className={styles.actionsCard} ref={actionsRef}>
               {isPublished && (

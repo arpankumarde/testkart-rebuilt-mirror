@@ -22,6 +22,25 @@ export function safeRedirectPath(path: string | null | undefined): string | null
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
+/**
+ * Adds UTM tags to a click link's same-site target so the landing page records
+ * the message as the visit's source (helpers/installVisitorTracking).
+ * utm_source=testkart, utm_medium = the channel (email, whatsapp, push).
+ * A target that already carries utm_source is returned as it is.
+ */
+export function withMessageUtm(
+  path: string,
+  tags: { medium: string | null; campaign: string; content: string }
+): string {
+  const url = new URL(path, SITE_ORIGIN);
+  if (url.searchParams.has("utm_source")) return path;
+  url.searchParams.set("utm_source", "testkart");
+  url.searchParams.set("utm_medium", tags.medium || "email");
+  url.searchParams.set("utm_campaign", tags.campaign);
+  url.searchParams.set("utm_content", tags.content);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 const PREVIEW_AGENTS =
   /(whatsapp|facebookexternalhit|facebot|slackbot|twitterbot|telegrambot|linkedinbot|discordbot|skypeuripreview|googlebot|bingbot|bingpreview|googleimageproxy|applebot|yahoo! slurp|embedly|pinterest|redditbot|headlesschrome|python-requests|curl\/|wget\/|go-http-client|okhttp\/|axios\/|node-fetch|preview|scanner|crawler|spider)/i;
 

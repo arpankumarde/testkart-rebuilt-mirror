@@ -133,8 +133,6 @@ export const BundleCard: React.FC<BundleCardProps> = ({
           live={isPublished}
           inReview={bundle.inReview}
           rejected={!!bundle.rejection}
-          expiresAt={bundle.expiresAt}
-          expiredAt={bundle.expiredAt}
         />
 
         {rejection && <TeacherRejectionNote rejection={rejection} />}

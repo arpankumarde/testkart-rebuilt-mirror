@@ -169,6 +169,18 @@ export type WalletTransactionType = "prize_credit" | "prize_lock_refund" | "purc
 
 export type WithdrawalStatus = "cancelled" | "completed" | "failed" | "pending";
 
+export interface AccessPlans {
+  contentId: number;
+  contentType: ContentType;
+  createdAt: Generated<Timestamp>;
+  discountPrice: Numeric | null;
+  id: Generated<number>;
+  months: number | null;
+  price: Numeric;
+  sortOrder: Generated<number>;
+  updatedAt: Generated<Timestamp>;
+}
+
 export interface Accounts {
   avatarFileId: string | null;
   avatarUrl: string | null;
@@ -377,6 +389,7 @@ export interface BlogTags {
 }
 
 export interface BundleEnrollments {
+  accessExpiresAt: Timestamp | null;
   bundleId: number;
   createdAt: Generated<Timestamp>;
   enrolledAt: Generated<Timestamp>;
@@ -416,6 +429,7 @@ export interface CareerPostings {
 }
 
 export interface CartItems {
+  accessPlanId: number | null;
   addedAt: Generated<Timestamp | null>;
   courseId: number | null;
   digitalProductId: number | null;
@@ -585,6 +599,7 @@ export interface CourseBundleItems {
 }
 
 export interface CourseBundles {
+  accessMonths: number | null;
   createdAt: Generated<Timestamp>;
   description: string | null;
   discountPercentage: Generated<Numeric | null>;
@@ -609,6 +624,7 @@ export interface CourseBundles {
 }
 
 export interface CourseEnrollments {
+  accessExpiresAt: Timestamp | null;
   completedAt: Timestamp | null;
   completionPercentage: Generated<number>;
   courseId: number;
@@ -665,6 +681,7 @@ export interface CourseProgress {
 }
 
 export interface Courses {
+  accessMonths: number | null;
   createdAt: Generated<Timestamp>;
   description: string;
   discountPrice: Numeric | null;
@@ -869,10 +886,12 @@ export interface DigitalProductFiles {
   previewEnabled: Generated<boolean>;
   previewPages: number | null;
   productId: number;
+  sectionId: number | null;
   title: string;
 }
 
 export interface DigitalProductPurchases {
+  accessExpiresAt: Timestamp | null;
   downloadCount: Generated<number | null>;
   id: Generated<number>;
   lastDownloadedAt: Timestamp | null;
@@ -883,6 +902,7 @@ export interface DigitalProductPurchases {
 }
 
 export interface DigitalProducts {
+  accessMonths: number | null;
   allowDownload: Generated<boolean>;
   category: string | null;
   createdAt: Generated<Timestamp | null>;
@@ -919,6 +939,27 @@ export interface DigitalProducts {
   views: Generated<number>;
   visibility: Generated<ContentVisibility>;
   wasEverPublished: Generated<boolean>;
+}
+
+export interface DigitalProductSections {
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  orderIndex: Generated<number>;
+  productId: number;
+  title: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface DigitalProductTexts {
+  content: Generated<string>;
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  isPreview: Generated<boolean>;
+  orderIndex: Generated<number>;
+  productId: number;
+  sectionId: number | null;
+  title: string;
+  updatedAt: Generated<Timestamp>;
 }
 
 export interface DocumentPageViews {
@@ -1021,6 +1062,13 @@ export interface ExamCustomPages {
   label: string;
   slug: string;
   sortOrder: Generated<number>;
+}
+
+export interface ExamFeaturedEducators {
+  createdAt: Generated<Timestamp>;
+  examId: number;
+  position: number;
+  teacherId: number;
 }
 
 export interface ExamNewsCorrections {
@@ -1511,11 +1559,13 @@ export interface LiveMandates {
   cancelledAt: Timestamp | null;
   cfSubscriptionId: string | null;
   createdAt: Generated<Timestamp>;
+  gateway: Generated<string>;
   gatewayStatus: string | null;
   id: Generated<string>;
   maxAmount: Numeric;
   packageId: string;
   paymentMethod: string | null;
+  payuAuthId: string | null;
   status: Generated<string>;
   studentId: number;
   subscriptionId: string;
@@ -1529,6 +1579,7 @@ export interface LivePackageCycles {
   classesPerWeek: number;
   createdAt: Generated<Timestamp>;
   cycleNumber: number;
+  debitDate: string | null;
   endsAt: Timestamp;
   failureReason: string | null;
   graceUntil: Timestamp | null;
@@ -1538,6 +1589,7 @@ export interface LivePackageCycles {
   paidAt: Timestamp | null;
   paymentId: string | null;
   platformFeePercentage: Numeric;
+  preDebitSentAt: Timestamp | null;
   pricePerClass: Numeric;
   startsAt: Timestamp;
   status: Generated<string>;
@@ -1547,6 +1599,7 @@ export interface LivePackageCycles {
 export interface LivePackages {
   activatedAt: Timestamp | null;
   autoRenew: Generated<boolean>;
+  billing: Generated<string>;
   cancelledAt: Timestamp | null;
   cancelledBy: string | null;
   cancelReason: string | null;
@@ -1858,6 +1911,7 @@ export interface MobileOtps {
 }
 
 export interface MockTestEnrollments {
+  accessExpiresAt: Timestamp | null;
   createdAt: Generated<Timestamp>;
   enrolledAt: Generated<Timestamp>;
   id: Generated<number>;
@@ -1894,6 +1948,7 @@ export interface MockTestItems {
 }
 
 export interface MockTests {
+  accessMonths: number | null;
   createdAt: Generated<Timestamp | null>;
   creatorName: string | null;
   deletedAt: Timestamp | null;
@@ -1976,6 +2031,8 @@ export interface OauthStates {
 }
 
 export interface OrderItems {
+  accessMonths: number | null;
+  accessPlanId: number | null;
   autoDiscountAmount: Numeric | null;
   courseId: number | null;
   createdAt: Generated<Timestamp | null>;
@@ -2005,8 +2062,11 @@ export interface OrderPaymentAttempts {
 }
 
 export interface Orders {
+  accessAppliedAt: Timestamp | null;
   attributedIntentId: Int8 | null;
   attributedMessageId: Int8 | null;
+  bundleAccessMonths: number | null;
+  bundleAccessPlanId: number | null;
   bundleId: number | null;
   clientAppVersion: string | null;
   clientBrowser: string | null;
@@ -2677,7 +2737,6 @@ export interface Students {
   avatarFileId: string | null;
   avatarUrl: string | null;
   billingDetails: Json | null;
-  bio: string | null;
   createdAt: Generated<Timestamp | null>;
   displayName: string;
   email: string | null;
@@ -2687,9 +2746,7 @@ export interface Students {
   isActive: Generated<boolean>;
   mobileNumber: string | null;
   mobileVerified: Generated<boolean>;
-  onboardingCompleted: Generated<boolean>;
   signupSource: string | null;
-  slug: string | null;
   suspendedAt: Timestamp | null;
   suspendedBy: string | null;
   suspendedUntil: Timestamp | null;
@@ -3281,6 +3338,7 @@ export interface WithdrawalStatusHistory {
 }
 
 export interface DB {
+  accessPlans: AccessPlans;
   accounts: Accounts;
   adminLoginFailures: AdminLoginFailures;
   adminLoginLinks: AdminLoginLinks;
@@ -3334,6 +3392,8 @@ export interface DB {
   digitalProductFiles: DigitalProductFiles;
   digitalProductPurchases: DigitalProductPurchases;
   digitalProducts: DigitalProducts;
+  digitalProductSections: DigitalProductSections;
+  digitalProductTexts: DigitalProductTexts;
   documentPageViews: DocumentPageViews;
   emailOtps: EmailOtps;
   emailTemplates: EmailTemplates;
@@ -3342,6 +3402,7 @@ export interface DB {
   examCategories: ExamCategories;
   examContentPages: ExamContentPages;
   examCustomPages: ExamCustomPages;
+  examFeaturedEducators: ExamFeaturedEducators;
   examNewsCorrections: ExamNewsCorrections;
   examNewsKeyDates: ExamNewsKeyDates;
   examNewsPosts: ExamNewsPosts;

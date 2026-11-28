@@ -1,0 +1,52 @@
+import superjson from "superjson";
+import { ZodError } from "zod";
+import { db } from "../../../helpers/db";
+import { getServerUserSession } from "../../../helpers/getServerUserSession";
+import { loadContentState } from "../../../helpers/contentReviewQueue";
+import { AccessPlanError, loadPlansForEditor, saveAccessPlans } from "../../../helpers/accessPlansServer";
+import { schema, OutputType } from "./save_POST.schema";
+
+/*
+ * Saves an item's access plans: the main plan's length (its price stays in the
+ * item's own price fields) and up to two more plans. Plans apply to new
+ * purchases only; students who already bought keep their end dates.
+ */
+export async function handle(request: Request): Promise<Response> {
+  try {
+    const { user, effectiveTeacherId } = await getServerUserSession(request);
+    if (user.role !== "teacher" && user.role !== "admin") {
+      return new Response(superjson.stringify({ error: "Unauthorized" }), { status: 403 });
+    }
+    const input = schema.parse(superjson.parse(await request.text()));
+
+    const state = await loadContentState(db, input.contentType, input.contentId);
+    if (!state || (user.role !== "admin" && state.teacherId !== effectiveTeacherId)) {
+      return new Response(superjson.stringify({ error: "This item was not found in your account." }), { status: 404 });
+    }
+
+    const current = await loadPlansForEditor(db, input.contentType, input.contentId);
+    if (current.mainPrice <= 0 && (input.extras.length > 0 || input.mainMonths !== null)) {
+      return new Response(
+        superjson.stringify({ error: "Free items are free for good. Set a price first to sell access for a period." }),
+        { status: 400 }
+      );
+    }
+
+    await db.transaction().execute((trx) => saveAccessPlans(trx, input.contentType, input.contentId, input.mainMonths, input.extras));
+    console.log(`${input.contentType} ${input.contentId} access plans saved by ${user.role} ${user.id}: main ${input.mainMonths ?? "no expiry"}, ${input.extras.length} extra`);
+
+    const output: OutputType = await loadPlansForEditor(db, input.contentType, input.contentId);
+    return new Response(superjson.stringify(output));
+  } catch (error) {
+    if (error instanceof AccessPlanError) {
+      return new Response(superjson.stringify({ error: error.message }), { status: error.status });
+    }
+    if (error instanceof ZodError) {
+      return new Response(superjson.stringify({ error: error.issues[0]?.message ?? "Invalid input" }), { status: 400 });
+    }
+    console.error("Error saving access plans:", error);
+    const message = error instanceof Error ? error.message : "An unknown error occurred";
+    const status = error instanceof Error && error.name === "NotAuthenticatedError" ? 401 : 500;
+    return new Response(superjson.stringify({ error: message }), { status });
+  }
+}

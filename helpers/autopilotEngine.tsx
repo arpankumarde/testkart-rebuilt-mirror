@@ -19,6 +19,7 @@ import {
 } from "./autopilotChannels";
 import {
   approvedTemplates,
+  emailImageFor,
   headerImageFor,
   resolveTemplate,
   templateCategory,
@@ -194,16 +195,22 @@ async function tcoinsLimits(): Promise<{ redeemPercent: number; maxRedeem: numbe
   }
 }
 
-function emailHtml(copy: { heading: string; body: string; cta: string }, url: string, userId: number): string {
-  const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function emailHtml(copy: { heading: string; body: string; cta: string }, url: string, userId: number, imageUrl: string | null): string {
+  const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const imageHtml = imageUrl
+    ? `<a href="${escape(url)}" style="display:block;text-decoration:none;margin:0 0 20px;"><img src="${escape(imageUrl)}" alt="${escape(copy.heading)}" width="496" style="display:block;width:100%;max-width:496px;height:auto;border:0;border-radius:12px;"></a>`
+    : "";
   return getBrandedEmailHtml({
     title: copy.heading,
     preheaderText: copy.body.slice(0, 120),
     tone: "blue",
+    layout: "clean",
     heading: copy.heading,
-    bodyHtml: `<p style="margin:0;font-size:15px;line-height:1.6;">${escape(copy.body)}</p>`,
+    bodyHtml: `${imageHtml}<p style="margin:0;font-size:15px;line-height:1.6;">${escape(copy.body)}</p>`,
     ctaLabel: copy.cta,
     ctaUrl: url,
+    // The CTA is a /_api/go link, tagged per playbook on redirect; this covers the header and logo.
+    campaign: "autopilot",
     afterCtaHtml: `<p style="margin:16px 0 0;font-size:12px;color:#6B7280;">Don't want these reminders? <a href="${unsubscribePageUrl(userId, "student_marketing")}" style="color:#6B7280;">Unsubscribe</a>. Emails about your account and orders still arrive.</p>`,
     studentAppPromo: true,
   });
@@ -221,13 +228,14 @@ async function sendStepEmail(params: {
   email: string;
   copy: { subject: string; heading: string; body: string; cta: string };
   url: string;
+  imageUrl: string | null;
 }): Promise<SendOutcome> {
-  const { messageId, userId, email, copy, url } = params;
+  const { messageId, userId, email, copy, url, imageUrl } = params;
   for (let attempt = 0; ; attempt++) {
     const result = await sendEmail({
       to: email,
       subject: copy.subject,
-      html: emailHtml(copy, url, userId),
+      html: emailHtml(copy, url, userId, imageUrl),
       text: `${copy.heading}\n\n${copy.body}\n\n${copy.cta}: ${url}\n\nUnsubscribe: ${unsubscribePageUrl(userId, "student_marketing")}`,
       tags: [{ name: "mid", value: String(messageId) }],
       headers: unsubscribeHeaders(userId, "student_marketing"),
@@ -454,7 +462,14 @@ export async function dispatchDue(settings: AutopilotSettings, counts: EngineCou
         const path = playbook.link(enrolment.context);
         const url = await createMessageLink(message.id, path);
         const sendByEmail = (email: string) =>
-          sendStepEmail({ messageId: message.id, userId: enrolment.userId, email, copy, url });
+          sendStepEmail({
+            messageId: message.id,
+            userId: enrolment.userId,
+            email,
+            copy,
+            url,
+            imageUrl: emailImageFor(playbook.key, slot, enrolment.context.imageUrl),
+          });
         let outcome: SendOutcome;
         if (choice.channel === "push") {
           outcome = await sendPush({ tokens: choice.tokens, title: copy.subject, body: copy.body, path, messageId: message.id });
@@ -577,7 +592,16 @@ export async function rescueFailedWhatsApp(settings: AutopilotSettings, counts: 
         })
         .where("id", "=", messageId)
         .execute();
-      const outcome = await sendStepEmail({ messageId, userId, email: fallback.email, copy, url });
+      const stepNumber = num(row, "step");
+      const slot: TemplateSlot = coins > 0 ? "offer" : stepNumber === 1 ? "first" : "followup";
+      const outcome = await sendStepEmail({
+        messageId,
+        userId,
+        email: fallback.email,
+        copy,
+        url,
+        imageUrl: emailImageFor(playbook.key, slot, ctx.imageUrl),
+      });
       if (outcome.ok) {
         await db
           .updateTable("revMessages")

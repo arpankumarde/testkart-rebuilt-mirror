@@ -58,6 +58,8 @@ async function send(args: {
   ctaLabel: string;
   ctaUrl: string;
   eyebrow?: string;
+  /** utm_campaign for the student version. */
+  campaign?: string;
 }) {
   if (!args.to) return;
   try {
@@ -72,7 +74,7 @@ async function send(args: {
       table: args.table,
       ctaLabel: args.ctaLabel,
       ctaUrl: args.ctaUrl,
-      ...(args.student ? { studentAppPromo: true, tone: "lavender" as const, eyebrow: args.eyebrow } : { accent: "brand" as const }),
+      ...(args.student ? { studentAppPromo: true, campaign: args.campaign, tone: "lavender" as const, eyebrow: args.eyebrow } : { accent: "brand" as const }),
     });
     const text = [`Hi ${args.greeting || "there"},`, ...args.lines, `${args.ctaLabel}: ${args.ctaUrl}`].join("\n\n");
     await sendEmail({ to: args.to, subject: args.subject, html, text });
@@ -95,6 +97,7 @@ export async function sendPackageStartedEmails(s: CycleSummary): Promise<void> {
   await send({
     to: student?.email,
     student: true,
+    campaign: "student_live_package_started",
     eyebrow: "Package active",
     subject:
       s.booked > 0
@@ -137,6 +140,7 @@ export async function sendRenewalPaidEmail(s: CycleSummary): Promise<void> {
   await send({
     to: student?.email,
     student: true,
+    campaign: "student_live_renewal_paid",
     eyebrow: "Package renewed",
     subject: `Your classes with ${teacher?.displayName ?? "your teacher"} are renewed`,
     heading: "Next 4 weeks are booked",
@@ -160,6 +164,7 @@ export async function sendRenewalFailedEmail(packageId: string, reason: string):
   await send({
     to: student?.email,
     student: true,
+    campaign: "student_live_renewal_failed",
     eyebrow: "Payment needed",
     subject: `Autopay for your classes with ${teacher?.displayName ?? "your teacher"} did not go through`,
     heading: "Your renewal payment failed",
@@ -173,6 +178,28 @@ export async function sendRenewalFailedEmail(packageId: string, reason: string):
   });
 }
 
+/** A package paid one cycle at a time (no autopay): its next 4 weeks are ready to pay. */
+export async function sendRenewalDueEmail(packageId: string, amount: number): Promise<void> {
+  const pkg = await db.selectFrom("livePackages").select(["studentId", "teacherId"]).where("id", "=", packageId).executeTakeFirst();
+  if (!pkg) return;
+  const { student, teacher } = await people(pkg.studentId, pkg.teacherId);
+  await send({
+    to: student?.email,
+    student: true,
+    campaign: "student_live_renewal_due",
+    eyebrow: "Payment due",
+    subject: `Your next 4 weeks with ${teacher?.displayName ?? "your teacher"} are ready to pay`,
+    heading: "Pay for your next 4 weeks",
+    greeting: student?.displayName ?? "",
+    lines: [
+      `Your next 4 weeks of classes cost ${formatRupees(amount)}.`,
+      "Pay now to keep your class times. If it is not paid within 3 days of the new weeks starting, the package ends.",
+    ],
+    ctaLabel: "Pay now",
+    ctaUrl: STUDENT_URL,
+  });
+}
+
 export async function sendPackageCancelledEmails(packageId: string, released: number): Promise<void> {
   const pkg = await db.selectFrom("livePackages").select(["studentId", "teacherId"]).where("id", "=", packageId).executeTakeFirst();
   if (!pkg) return;
@@ -180,6 +207,7 @@ export async function sendPackageCancelledEmails(packageId: string, released: nu
   await send({
     to: student?.email,
     student: true,
+    campaign: "student_live_package_cancelled",
     eyebrow: "Package cancelled",
     subject: `Your package with ${teacher?.displayName ?? "your teacher"} is cancelled`,
     heading: "Package cancelled",
@@ -219,6 +247,7 @@ export async function sendClassReminderEmails(bookingId: string, window: "24h" |
   await send({
     to: student?.email,
     student: true,
+    campaign: "student_live_class_reminder",
     eyebrow: "Class reminder",
     subject: `Your ${label} with ${teacher?.displayName ?? "your teacher"} ${soon}`,
     heading: window === "1h" ? "Your class starts soon" : "Your class is tomorrow",
@@ -250,6 +279,7 @@ export async function sendTrialFollowUpEmail(bookingId: string): Promise<void> {
   await send({
     to: student?.email,
     student: true,
+    campaign: "student_live_trial_follow_up",
     eyebrow: "After your trial",
     subject: `Keep learning with ${teacher?.displayName ?? "your teacher"}`,
     heading: "How was your trial?",
@@ -275,6 +305,7 @@ export async function sendClassRefundedEmail(bookingId: string, outcome: "unsche
   await send({
     to: student?.email,
     student: true,
+    campaign: "student_live_class_refunded",
     eyebrow: "Class refunded",
     subject: `Your class on ${formatIst(new Date(b.scheduledAt))} did not happen`,
     heading: "You have not lost this class",

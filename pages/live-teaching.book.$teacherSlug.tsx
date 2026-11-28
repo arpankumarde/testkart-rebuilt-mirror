@@ -6,7 +6,7 @@ import { ArrowLeft, Clock, CheckCircle, Video, Sparkles, Loader2 } from "lucide-
 import { useAuth } from "../helpers/useAuth";
 import { useMentorshipTeacherOfferingsBySlugQuery, useMentorshipPurchaseMutation } from "../helpers/useMentorship";
 import { useInvalidateLiveClasses, useLivePackagesQuery, usePackageVerifyMutation } from "../helpers/useLivePackages";
-import { startCashfreeCheckout } from "../helpers/cashfreeCheckout";
+import { isLiveOrderReturn, startLivePayment } from "../helpers/liveCheckout";
 import { postPaymentCashfreeVerify } from "../endpoints/payment/cashfree/verify_POST.schema";
 import { classLengthName, formatRupees, LiveClassMinutes, LivePrices, trialPriceFor } from "../helpers/livePricing";
 import { MENTORSHIP_SESSION_DURATIONS } from "../helpers/liveLessonConfig";
@@ -24,8 +24,8 @@ const STUDENT_CLASSES = "/student/live-teaching";
 /**
  * One page per tutor at /live-teaching/book/<teacher slug>, in the order a student meets them: a
  * trial first (short session of 25 minutes or full session of 50), then a package of 1 to 6
- * classes a week paid by autopay, then picking times for the paid classes. Returns from Cashfree
- * land here too, so a paid package goes straight on to picking its times.
+ * classes a week renewed by autopay (Cashfree or PayU), then picking times for the paid classes. Returns from Cashfree and PayU land here too, so a paid package goes straight on to
+ * picking its times.
  */
 const BookMentorshipPage: React.FC = () => {
   const { teacherSlug = null } = useParams<{ teacherSlug: string }>();
@@ -44,7 +44,7 @@ const BookMentorshipPage: React.FC = () => {
     const gateway = params.get("gateway");
     const orderId = Number(params.get("order_id"));
     const packageId = params.get("package");
-    if (gateway === "cashfree" && orderId) {
+    if (isLiveOrderReturn(gateway) && orderId) {
       started.current = true;
       window.history.replaceState({}, "", window.location.pathname);
       setConfirming("Confirming your payment...");
@@ -64,10 +64,12 @@ const BookMentorshipPage: React.FC = () => {
         })
         .catch((err) => toast.error(err instanceof Error ? err.message : "Could not check the payment."))
         .finally(() => setConfirming(null));
-    } else if (gateway === "cashfree_mandate" && packageId) {
+    } else if ((gateway === "cashfree_mandate" || gateway === "payu_package") && packageId) {
+      // payu_package: the first 4 weeks paid on PayU's page, which also sets up PayU autopay; the payment is what gets confirmed here.
+      const autopay = gateway === "cashfree_mandate";
       started.current = true;
       window.history.replaceState({}, "", window.location.pathname);
-      setConfirming("Confirming your autopay...");
+      setConfirming(autopay ? "Confirming your autopay..." : "Confirming your payment...");
       const attempt = (left: number) => {
         verifyPackage
           .mutateAsync({ packageId })
@@ -81,9 +83,13 @@ const BookMentorshipPage: React.FC = () => {
             if (result.status === "active") {
               toast.success("Payment done. Now pick your class times.");
             } else if (result.status === "pending") {
-              toast.warning("Your bank is still confirming autopay. We will email you once it is done.");
+              toast.warning(
+                autopay
+                  ? "Your bank is still confirming autopay. We will email you once it is done."
+                  : "Your payment is still being confirmed. We will email you once it is done."
+              );
             } else {
-              toast.error(result.message || "Autopay was not set up. Nothing was charged.");
+              toast.error(result.message || (autopay ? "Autopay was not set up. Nothing was charged." : "The payment did not go through."));
             }
           })
           .catch((err) => {
@@ -201,6 +207,7 @@ const BookMentorshipPage: React.FC = () => {
             prices={data.prices}
             balance={data.balance ?? 0}
             maxClassesPerWeek={data.maxClassesPerWeek}
+            gateway={data.packageGateway ?? "cashfree"}
           />
         )}
 
@@ -280,7 +287,7 @@ const TrialBooking: React.FC<{
     try {
       const result = await purchase.mutateAsync({ teacherId, durationMinutes: minutes, startTime: new Date(picked[0]) });
       if (result.kind === "completed") return onBooked();
-      await startCashfreeCheckout(result.session);
+      await startLivePayment(result.kind === "payu" ? { payu: result.payu } : { session: result.session });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not book the trial.");
     }

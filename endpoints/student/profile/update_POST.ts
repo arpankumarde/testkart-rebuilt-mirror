@@ -53,14 +53,11 @@ export async function handle(request: Request): Promise<Response> {
     if (validatedInput.avatarFileId !== undefined) {
       updateData.avatarFileId = validatedInput.avatarFileId;
     }
-    if (validatedInput.bio !== undefined) {
-      updateData.bio = validatedInput.bio;
-    }
 
     await db.updateTable("students").set(updateData).where("id", "=", user.id).execute();
     const updatedUser = await db
       .selectFrom("students")
-      .select(["id", "displayName", "email", "avatarUrl", "bio", "mobileNumber", "mobileVerified"])
+      .select(["id", "displayName", "email", "avatarUrl", "mobileNumber", "mobileVerified"])
       .where("id", "=", user.id)
       .executeTakeFirst();
 
@@ -85,14 +82,14 @@ export async function handle(request: Request): Promise<Response> {
       await syncWaplifyContact(updatedUser.id);
     }
     
-    // Students have no website, social links or awards: these are the values every student row held in users.
+    // Students have no bio, website, social links or awards: these are the values every student row held in users.
     const mapUser = (dbUser: NonNullable<typeof updatedUser>): User => ({
       id: dbUser.id,
       displayName: dbUser.displayName,
       email: dbUser.email,
       avatarUrl: dbUser.avatarUrl,
       role: "student",
-      bio: dbUser.bio,
+      bio: null,
       websiteUrl: null,
       socialLinks: {} as User['socialLinks'],
       awardsCertificates: [] as User['awardsCertificates'],

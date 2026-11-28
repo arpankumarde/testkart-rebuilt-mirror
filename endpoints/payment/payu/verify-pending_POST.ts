@@ -37,8 +37,8 @@ export async function handle(request: Request) {
       .select(["orders.id", "orders.paymentTransactionId", attemptStartedAt.as("createdAt")])
       .where("orders.userId", "=", user.id)
       .where("orders.status", "=", "pending")
-      // Cashfree orders (live classes) are settled by their webhook and sweep, never by PayU.
-      .where(sql<boolean>`coalesce(orders.payment_method, '') not in ('cashfree', 'cashfree_mandate')`)
+      // Cashfree orders (live classes) and PayU autopay renewals of live packages are settled by their own sweep, never here.
+      .where(sql<boolean>`coalesce(orders.payment_method, '') not in ('cashfree', 'cashfree_mandate', 'payu_mandate')`)
       .where(attemptStartedAt, "<", fiveMinutesAgo)
       .where("orders.paymentTransactionId", "is not", null)
       .execute();
@@ -122,16 +122,6 @@ export async function handle(request: Request) {
                 .where("userId", "=", user.id)
                 .execute();
 
-              await trx
-                .updateTable("mockTests")
-                .set({ studentsEnrolled: sql`students_enrolled + 1` })
-                .where("id", "in", 
-                  trx.selectFrom("orderItems")
-                    .select("mockTestId")
-                    .where("orderId", "=", order.id)
-                )
-                .execute();
-              
               updatedOrders.push({
                 orderId: order.id,
                 previousStatus: "pending",
@@ -140,7 +130,7 @@ export async function handle(request: Request) {
             }
           });
 
-                    // After the transaction completes, ensure all enrollment records exist
+          // After the transaction completes, create missing enrollments; this also bumps studentsEnrolled for new test enrollments
           await ensureOrderCompletionSideEffects(order.id).catch((error) => {
             console.error(`[VerifyPending] Failed to ensure side effects for order ${order.id}:`, error);
           });

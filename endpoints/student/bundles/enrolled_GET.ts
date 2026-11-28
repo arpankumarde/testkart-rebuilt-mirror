@@ -22,7 +22,8 @@ export async function handle(request: Request): Promise<Response> {
     "courseBundles.slug",
     "courseBundles.thumbnailUrl",
     "teachers.displayName as teacherName",
-    "bundleEnrollments.enrolledAt"]
+    "bundleEnrollments.enrolledAt",
+    "bundleEnrollments.accessExpiresAt"]
     ).
     where("bundleEnrollments.studentId", "=", user.id).
     orderBy("bundleEnrollments.enrolledAt", "desc").
@@ -129,6 +130,7 @@ export async function handle(request: Request): Promise<Response> {
           thumbnailUrl: bundle.thumbnailUrl,
           teacherName: bundle.teacherName,
           enrolledAt: bundle.enrolledAt,
+          accessExpiresAt: bundle.accessExpiresAt,
           courses,
           mockTests,
           digitalProducts

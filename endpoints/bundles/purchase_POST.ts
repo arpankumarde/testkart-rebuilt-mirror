@@ -13,7 +13,6 @@ import { planTcoinsForOrder } from "../../helpers/tcoins";
 import { getOrderClientInfo } from "../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
-import { expiredPurchaseError } from "../../helpers/contentExpiryServer";
 import { checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../helpers/checkoutGateway";
 
 export async function handle(request: Request): Promise<Response> {
@@ -49,11 +48,6 @@ export async function handle(request: Request): Promise<Response> {
         }),
         { status: 404 }
       );
-    }
-
-    const expired = await expiredPurchaseError(db, "course_bundle", bundle.id);
-    if (expired) {
-      return new Response(superjson.stringify({ error: expired }), { status: 400 });
     }
 
     const existingEnrollment = await db

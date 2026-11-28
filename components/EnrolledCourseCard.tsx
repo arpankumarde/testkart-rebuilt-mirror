@@ -8,6 +8,7 @@ import { VideoPreview } from './VideoPreview';
 import { Placeholder } from '../helpers/placeholderImages';
 import { courseReturnState } from '../helpers/courseReturnTarget';
 import type { EnrolledCourse } from '../endpoints/student/enrolled-courses_GET.schema';
+import { AccessEndsNote } from './AccessEndsNote';
 import styles from './EnrolledCourseCard.module.css';
 
 interface EnrolledCourseCardProps {
@@ -82,6 +83,7 @@ export const EnrolledCourseCard: React.FC<EnrolledCourseCardProps> = ({ course, 
           )}
         </div>
         <p className={styles.creator}>by {course.teacherName}</p>
+        <AccessEndsNote expiresAt={course.accessExpiresAt} renewTo={`/course/${course.slug}`} />
 
         <div className={styles.progressContainer}>
           <Progress value={course.completionPercentage} className={styles.progressBar} />

@@ -27,8 +27,9 @@ const nameSchema = z.object({
 
 /**
  * Blocking popup for students whose name is still the generated `User_<id>`.
- * It cannot be closed or skipped; saving a real name refreshes the session,
- * which unlocks the dashboard on its own. The only way out is to log out.
+ * Rendered site-wide by StudentNameGate. It cannot be closed or skipped; saving
+ * a real name refreshes the session, which closes it on its own. The only way
+ * out is to log out.
  */
 export const RequiredNameDialog: React.FC = () => {
   const { logout } = useAuth();
@@ -60,8 +61,8 @@ export const RequiredNameDialog: React.FC = () => {
         <DialogHeader>
           <DialogTitle>Add your name to continue</DialogTitle>
           <DialogDescription>
-            Your account is still using an auto-generated name. Enter your full name to open your
-            dashboard. It appears on your certificates, leaderboards and receipts.
+            Your account is still using an auto-generated name. Enter your full name to
+            continue. It appears on your certificates, leaderboards and receipts.
           </DialogDescription>
         </DialogHeader>
 

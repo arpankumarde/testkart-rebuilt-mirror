@@ -12,9 +12,10 @@ import { ShareAssetDialog } from './ShareAssetDialog';
 import { PUBLIC_PAGE_SHARE_CAMPAIGN } from '../helpers/shareLinks';
 import { coursePriceView, formatOfferInr, type CourseCouponOffer } from '../helpers/courseCouponOffer';
 import { courseReturnState } from '../helpers/courseReturnTarget';
-import { ExpiredProductNotice } from './ExpiredProductNotice';
 import { trackFunnelEvent } from '../helpers/trackFunnelEvent';
 import { keepForCheckout } from '../helpers/guestCart';
+import { AccessPlanPicker, AccessUntil } from './AccessPlanPicker';
+import { cartPlanDiffers, useCartPlanInput } from '../helpers/useItemAccessPlans';
 import styles from './CourseSidebar.module.css';
 
 export type PublicCourseDetails = {
@@ -40,8 +41,6 @@ export type PublicCourseDetails = {
     academyName?: string | null;
   };
   isEnrolled: boolean;
-  /** Past its expiry date: no longer on sale, though enrolled students keep access. */
-  isExpired?: boolean;
   studentsEnrolled?: number;
   sections?: Array<{ lessons: Array<any> }>;
 };
@@ -71,9 +70,11 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
   const cartQuery = useCartItemsQuery();
 
   const isFree = course.price === 0;
-  
-  // Check if this course is already in the cart
-  const isInCart = !isFree && cartQuery.data?.items.some(item => item.type === 'course' && item.courseId === course.id);
+  const planInput = useCartPlanInput('course', isFree ? null : course.id);
+
+  const cartLine = isFree ? undefined : cartQuery.data?.items.find(item => item.type === 'course' && item.courseId === course.id);
+  const planChanged = cartPlanDiffers(cartLine, planInput);
+  const isInCart = !!cartLine && !planChanged;
 
   const handleAction = async () => {
     if (!course.isEnrolled) {
@@ -114,9 +115,7 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
     } else {
       // Add to cart
       try {
-        await addToCartMutation.mutateAsync({ courseId: course.id });
-        // Optionally navigate to cart or let user stay on page. 
-        // Based on instructions "If not in cart, show "Add to Cart" and add to cart, then navigate to /cart"
+        await addToCartMutation.mutateAsync({ courseId: course.id, ...(planInput.multiple ? { accessPlanId: planInput.accessPlanId } : {}) });
         navigate('/cart'); 
       } catch (error) {
         console.error('Failed to add item to cart:', error);
@@ -135,11 +134,13 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
     }
 
     if (isInCart) return 'Go to Cart';
+    if (planChanged) return addToCartMutation.isPending ? 'Updating...' : 'Update Cart';
 
     return addToCartMutation.isPending ? 'Adding...' : 'Add to Cart';
   };
 
-  const priceView = coursePriceView(course.price, course.discountPrice, course.couponOffer);
+  const onMainPlan = !planInput.multiple || planInput.accessPlanId === null;
+  const priceView = coursePriceView(course.price, course.discountPrice, onMainPlan ? course.couponOffer : null);
   const formattedPrice = isFree ? "Free" : formatOfferInr(priceView.finalPrice);
   const formattedOriginalPrice = priceView.originalPrice !== null ? formatOfferInr(priceView.originalPrice) : null;
   const discountPercentage = priceView.percentOff;
@@ -177,6 +178,8 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
                 <span>You're enrolled in this course</span>
               </div>
 
+              <AccessUntil kind="course" id={course.id} />
+
               <Button 
                 size="lg" 
                 className={styles.enrolledCta}
@@ -185,8 +188,6 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
                 Go to My Courses
               </Button>
             </>
-          ) : course.isExpired ? (
-            <ExpiredProductNotice />
           ) : isTeacher ? (
             <>
               <div className={styles.pricing}>{priceRow}</div>
@@ -204,7 +205,7 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
             </>
           ) : (
             <>
-              {!isFree && (
+              {!isFree && !planInput.multiple && (
                 <div className={styles.pricing}>
                   {priceRow}
                   {priceView.offer && (
@@ -217,6 +218,16 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
                     </p>
                   )}
                 </div>
+              )}
+              {!isFree && <AccessPlanPicker kind="course" id={course.id} />}
+              {!isFree && planInput.multiple && priceView.offer && (
+                <p className={styles.offerNote}>
+                  <Tag size={14} aria-hidden="true" />
+                  <span>
+                    Special offer automatically applied: <strong>{priceView.offer.code}</strong> saves{' '}
+                    {formatOfferInr(priceView.offer.discountAmount)}
+                  </span>
+                </p>
               )}
 
               <div className={styles.ctaButtons}>

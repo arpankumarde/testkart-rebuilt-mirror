@@ -13,6 +13,8 @@ export type InputType = z.infer<typeof schema>;
 export type StudentPurchaseItem = {
   purchaseId: number;
   purchasedAt: Date | null;
+  /** When the student's access ends; null = no expiry. */
+  accessExpiresAt: Date | null;
   downloadCount: number;
   lastDownloadedAt: Date | null;
   productId: number;

@@ -10,8 +10,11 @@ import { publishesWithoutReview } from "../../helpers/contentReviewQueue";
 import superjson from "superjson";
 import { OutputType } from "./session_GET.schema";
 
-/* Students have no teacher profile columns: these are the values every student row held in users. */
+/* Students have no teacher profile columns (bio, slug and onboarding included): these are the values every student row held in users. */
 const STUDENT_PROFILE_DEFAULTS = {
+  bio: null,
+  slug: null,
+  onboardingCompleted: false,
   websiteUrl: null,
   publicEmail: null,
   publicPhone: null,
@@ -38,7 +41,7 @@ const STUDENT_PROFILE_DEFAULTS = {
 async function loadStudentProfile(id: number) {
   const row = await db
     .selectFrom("students")
-    .select(["avatarFileId", "bio", "emailVerified", "slug", "onboardingCompleted", "signupSource"])
+    .select(["avatarFileId", "emailVerified", "signupSource"])
     .where("id", "=", id)
     .executeTakeFirst();
   return row && { ...row, ...STUDENT_PROFILE_DEFAULTS };

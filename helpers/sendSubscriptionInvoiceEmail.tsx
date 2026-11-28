@@ -40,7 +40,6 @@ export async function sendSubscriptionInvoiceEmail(transactionId: number): Promi
 
     const html = getBrandedEmailHtml({
       title: `Your Subscription Invoice - ${invoiceNumber}`,
-      icon: "🧾",
       accent: "success",
       heading: "Your Tax Invoice",
       subheading: `Invoice ${invoiceNumber}`,

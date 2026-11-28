@@ -22,6 +22,7 @@ import {
   useVerifyMobileOtpMutation,
 } from "../helpers/useMobileLogin";
 import { AccountChoiceDialog } from "./AccountChoiceDialog";
+import { LoginNameStep, needsLoginNameStep } from "./LoginNameStep";
 import type { AccountChoiceOutput } from "../helpers/loginAccount";
 import type { User } from "../helpers/User";
 import styles from "./MobileOTPLoginForm.module.css";
@@ -46,12 +47,15 @@ interface MobileOTPLoginFormProps {
   className?: string;
   redirectPath?: string;
   role?: "user" | "teacher";
+  /** Told when the post-sign-in name step opens or closes, so the page can hide its other sign-in options. */
+  onNameStepChange?: (active: boolean) => void;
 }
 
 export const MobileOTPLoginForm: React.FC<MobileOTPLoginFormProps> = ({
   className,
   redirectPath = "/",
   role = "user",
+  onNameStepChange,
 }) => {
   const [step, setStep] = useState<"mobile" | "otp">("mobile");
   const [mobileInput, setMobileInput] = useState("");
@@ -59,6 +63,7 @@ export const MobileOTPLoginForm: React.FC<MobileOTPLoginFormProps> = ({
   const [sentTo, setSentTo] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [accountChoice, setAccountChoice] = useState<AccountChoiceOutput | null>(null);
+  const [namePendingUser, setNamePendingUser] = useState<User | null>(null);
   const side = role === "teacher" ? "teacher" : "student";
 
   const { onLogin } = useAuth();
@@ -80,6 +85,10 @@ export const MobileOTPLoginForm: React.FC<MobileOTPLoginFormProps> = ({
   useEffect(() => {
     if (step === "otp") otpInputRef.current?.focus();
   }, [step]);
+
+  useEffect(() => {
+    onNameStepChange?.(namePendingUser !== null);
+  }, [namePendingUser, onNameStepChange]);
 
   const validationError = mobileValidationError(mobileInput);
   const isMobileValid = validationError === null;
@@ -129,8 +138,11 @@ export const MobileOTPLoginForm: React.FC<MobileOTPLoginFormProps> = ({
             setAccountChoice(result);
             return;
           }
-          onLogin(result.user);
-          setTimeout(() => navigate(redirectPath), 200);
+          if (needsLoginNameStep(result.user)) {
+            setNamePendingUser(result.user);
+            return;
+          }
+          completeLogin(result.user, redirectPath);
         },
         onError: (err) => {
           sender.setError(authErrorMessage(err));
@@ -144,12 +156,22 @@ export const MobileOTPLoginForm: React.FC<MobileOTPLoginFormProps> = ({
     );
   };
 
+  const completeLogin = (user: User, destination: string) => {
+    setNamePendingUser(null);
+    onLogin(user);
+    setTimeout(() => navigate(destination), 200);
+  };
+
+  const destinationFor = (user: User) =>
+    user.role === side ? redirectPath : user.role === "teacher" ? "/teacher/dashboard" : "/student/dashboard";
+
   const finishAccountChoice = (user: User) => {
     setAccountChoice(null);
-    onLogin(user);
-    const destination =
-      user.role === side ? redirectPath : user.role === "teacher" ? "/teacher/dashboard" : "/student/dashboard";
-    setTimeout(() => navigate(destination), 200);
+    if (needsLoginNameStep(user)) {
+      setNamePendingUser(user);
+      return;
+    }
+    completeLogin(user, destinationFor(user));
   };
 
   const errorBox = sender.error ? (
@@ -168,7 +190,14 @@ export const MobileOTPLoginForm: React.FC<MobileOTPLoginFormProps> = ({
 
   return (
     <div className={`${styles.container} ${className || ""}`}>
-      {step === "mobile" && (
+      {namePendingUser && (
+        <LoginNameStep
+          user={namePendingUser}
+          onDone={(user) => completeLogin(user, destinationFor(user))}
+        />
+      )}
+
+      {!namePendingUser && step === "mobile" && (
         <form onSubmit={handleSendOtp} className={styles.form} noValidate>
           <div className={styles.field}>
             <label htmlFor={fieldId} className={styles.label}>
@@ -213,7 +242,7 @@ export const MobileOTPLoginForm: React.FC<MobileOTPLoginFormProps> = ({
         </form>
       )}
 
-      {step === "otp" && (
+      {!namePendingUser && step === "otp" && (
         <Form {...otpForm}>
           <form
             onSubmit={otpForm.handleSubmit(handleVerifyOtp)}

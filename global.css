@@ -759,6 +759,175 @@
 }
 
 /*
+ * Exam information content (the hub's Overview and the Syllabus, Exam Pattern,
+ * Eligibility, Cutoff and custom pages): pages/exams.$examSlug and
+ * components/ExamContentSiloPage add this class to the content card. Section
+ * headings get a pastel blob marker and a dashed divider above them, and
+ * tables, quotes and list markers take the exam palette in place of the site's
+ * coral table band, so long pages scan as a run of tidy blocks.
+ */
+.tk-exam-prose {
+  --xp-ink: hsl(220 30% 12%);
+  --xp-mint: #a9dcc8;
+  --xp-peach: #f9b99a;
+  --xp-lavender: #c8b6f2;
+}
+
+.dark .tk-exam-prose {
+  --xp-ink: hsl(0 0% 100%);
+}
+
+.tk-exam-prose h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 2rem 0 0.875rem;
+  padding-top: 1.5rem;
+  border-top: 1.5px dashed var(--exam-ivory-border);
+  font-family: var(--font-family-heading);
+  font-size: 1.3125rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--surface-foreground);
+}
+
+.tk-exam-prose h2::before {
+  content: "";
+  flex-shrink: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 58% 42% 55% 45% / 48% 58% 42% 52%;
+  background-color: var(--xp-peach);
+  transform: rotate(-12deg);
+}
+
+.tk-exam-prose h2:nth-of-type(3n + 2)::before {
+  background-color: var(--xp-mint);
+}
+
+.tk-exam-prose h2:nth-of-type(3n + 3)::before {
+  background-color: var(--xp-lavender);
+}
+
+.tk-exam-prose > h2:first-child,
+.tk-exam-prose > :first-child h2:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.tk-exam-prose h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-family: var(--font-family-heading);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--surface-foreground);
+}
+
+.tk-exam-prose > h3:first-child {
+  margin-top: 0;
+}
+
+/* Content written with h3 sections only gets the h2 treatment on its h3s. */
+.tk-exam-prose:not(:has(h2)) h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5625rem;
+  margin: 1.75rem 0 0.75rem;
+  padding-top: 1.375rem;
+  border-top: 1.5px dashed var(--exam-ivory-border);
+  font-size: 1.1875rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.tk-exam-prose:not(:has(h2)) h3::before {
+  content: "";
+  flex-shrink: 0;
+  width: 0.6875rem;
+  height: 0.6875rem;
+  border-radius: 58% 42% 55% 45% / 48% 58% 42% 52%;
+  background-color: var(--xp-peach);
+  transform: rotate(-12deg);
+}
+
+.tk-exam-prose:not(:has(h2)) h3:nth-of-type(3n + 2)::before {
+  background-color: var(--xp-mint);
+}
+
+.tk-exam-prose:not(:has(h2)) h3:nth-of-type(3n + 3)::before {
+  background-color: var(--xp-lavender);
+}
+
+.tk-exam-prose:not(:has(h2)) > h3:first-child,
+.tk-exam-prose:not(:has(h2)) > :first-child h3:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.tk-exam-prose :is(ul, ol) > li::marker {
+  color: color-mix(in srgb, var(--exam-sage), var(--xp-ink) 25%);
+  font-weight: 700;
+}
+
+.tk-exam-prose blockquote {
+  margin: 1.25rem 0;
+  padding: 0.875rem 1.125rem;
+  border: 1px solid var(--exam-lavender-border);
+  border-radius: 1rem;
+  background-color: var(--exam-lavender-tint);
+  color: var(--exam-lavender-ink);
+  font-style: normal;
+}
+
+.tk-exam-prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.tk-exam-prose hr {
+  margin: 1.75rem 0;
+  border: 0;
+  border-top: 1.5px dashed var(--exam-ivory-border);
+}
+
+.tk-exam-prose .tk-content-table {
+  border-color: var(--exam-sage-border);
+  border-radius: 1rem;
+}
+
+.tk-exam-prose .tk-content-table > table > * > tr > :is(td, th) {
+  border-color: var(--exam-sage-border);
+}
+
+.tk-exam-prose .tk-content-table > table > tbody > tr:nth-child(even) > td {
+  background-color: color-mix(in srgb, var(--exam-sage-tint) 45%, var(--surface));
+}
+
+.tk-exam-prose .tk-content-table > table > thead > tr > th,
+.tk-exam-prose .tk-content-table > table > tbody > tr:first-child > th,
+.tk-exam-prose .tk-content-table > table:not(:has(th)) > tbody > tr:first-child:has(> td + td):has(> td:first-child strong):has(> td:last-child strong) > td {
+  background-color: var(--exam-sage-tint);
+  color: var(--exam-sage-ink);
+  border-bottom: 1px solid var(--exam-sage-border);
+  border-right-color: var(--exam-sage-border);
+}
+
+@media (max-width: 640px) {
+  .tk-exam-prose h2 {
+    font-size: 1.1875rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+  }
+
+  .tk-exam-prose h3 {
+    font-size: 1rem;
+  }
+}
+
+/*
  * Language video blocks in rendered rich text (components/RichTextEditor LanguageVideoBlock):
  * one video per language, Hindi first. Tab labels come from data-label, so the saved markup
  * holds no language names as text. helpers/languageVideo switches tabs; until it runs, the

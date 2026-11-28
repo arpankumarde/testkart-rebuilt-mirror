@@ -16,13 +16,15 @@ import { Button } from './Button';
 import { coursePriceView, formatOfferInr, type CourseCouponOffer } from '../helpers/courseCouponOffer';
 import { trackFunnelEvent } from '../helpers/trackFunnelEvent';
 import { keepForCheckout, guestCartLoginPath } from '../helpers/guestCart';
+import { cartPlanDiffers, selectedPlan, useChosenAccessPlan, useItemAccessPlans } from '../helpers/useItemAccessPlans';
+import { accessPlanDiscount } from '../helpers/accessPlans';
 import styles from './MobileStickyPurchaseBar.module.css';
 
 export type ProductData = 
   | { type: 'test'; id: number; price: number; discountPrice: number | null; isEnrolled: boolean }
   | { type: 'course'; id: number; price: number; discountPrice?: number | null; couponOffer?: CourseCouponOffer | null; isEnrolled: boolean }
   | { type: 'digitalProduct'; id: number; price: number; discountPrice?: number | null; couponOffer?: CourseCouponOffer | null; isEnrolled: boolean }
-  | { type: 'bundle'; id: number; price: number; originalPrice?: number; isEnrolled: boolean; slug?: string; promoCodeId?: number | null; useTcoins?: boolean }
+  | { type: 'bundle'; id: number; price: number; originalPrice?: number; isEnrolled: boolean; slug?: string; promoCodeId?: number | null; useTcoins?: boolean; planId?: number | null }
   | { type: 'liveTest'; id: number; price: number; isEnrolled: boolean; canEnroll?: boolean };
 
 interface MobileStickyPurchaseBarProps {
@@ -38,6 +40,8 @@ const FUNNEL_ENTITY = {
   liveTest: "live_test",
 } as const;
 
+const PLAN_KIND = { test: 'mock_test', course: 'course', digitalProduct: 'digital_product' } as const;
+
 export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = ({
   product,
   isVisible,
@@ -50,6 +54,15 @@ export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = (
   // Cart mutation
   const addToCartMutation = useAddToCartMutation();
   const cartQuery = useCartItemsQuery();
+
+  // Bundles price their plan in the parent; cart items pick it up here.
+  const planKind = product.type === 'test' || product.type === 'course' || product.type === 'digitalProduct' ? PLAN_KIND[product.type] : null;
+  const { data: planData } = useItemAccessPlans(planKind ?? 'mock_test', planKind && Number(product.price) > 0 ? product.id : null);
+  const [chosenPlanId] = useChosenAccessPlan(planKind ?? 'mock_test', planKind ? product.id : null);
+  const plans = planKind ? planData?.plans ?? [] : [];
+  const plan = plans.length > 1 ? selectedPlan(plans, chosenPlanId) : null;
+  const planInput = plan ? { accessPlanId: plan.id, multiple: true } : { multiple: false };
+  const planField = plan ? { accessPlanId: plan.id } : {};
 
   // Test enrollment
   const freeTestEnrollmentMutation = useFreeEnrollmentMutation();
@@ -83,8 +96,7 @@ export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = (
   const isEnrolled = product.isEnrolled;
   const isFree = Number(product.price) === 0;
   
-  // Check if item is already in cart (only for paid items)
-  const isInCart = !isFree && cartQuery.data?.items.some(item => {
+  const cartLine = isFree ? undefined : cartQuery.data?.items.find(item => {
     if (product.type === 'test') {
       return item.type === 'test' && item.mockTestId === product.id;
     } else if (product.type === 'course') {
@@ -94,6 +106,7 @@ export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = (
     }
     return false;
   });
+  const isInCart = !!cartLine && !cartPlanDiffers(cartLine, planInput);
 
   const handleBuyNow = async () => {
     if (!product.isEnrolled) {
@@ -141,17 +154,17 @@ export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = (
       // Otherwise, add to cart then navigate
       try {
         if (product.type === 'test') {
-          await addToCartMutation.mutateAsync({ mockTestId: product.id });
+          await addToCartMutation.mutateAsync({ mockTestId: product.id, ...planField });
           navigate('/cart');
         } else if (product.type === 'course') {
-          await addToCartMutation.mutateAsync({ courseId: product.id });
+          await addToCartMutation.mutateAsync({ courseId: product.id, ...planField });
           navigate('/cart');
         } else if (product.type === 'digitalProduct') {
-          await addToCartMutation.mutateAsync({ digitalProductId: product.id });
+          await addToCartMutation.mutateAsync({ digitalProductId: product.id, ...planField });
           navigate('/cart');
         } else if (product.type === 'bundle') {
           if (!(await ensurePurchaseDetails())) return;
-          startServerCheckout(getBundleRedirectUrl(product.id, product.promoCodeId, product.useTcoins)).catch((err) => {
+          startServerCheckout(getBundleRedirectUrl(product.id, product.promoCodeId, product.useTcoins, product.planId)).catch((err) => {
             toast.error(err instanceof Error ? err.message : 'The payment was not completed.');
           });
         } else if (product.type === 'liveTest') {
@@ -168,7 +181,14 @@ export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = (
   let discountPercentage = 0;
 
   const takesAutoOffer = product.type === 'course' || product.type === 'digitalProduct';
-  if (takesAutoOffer && !isFree) {
+  if (plan && plan.id !== null && !isFree) {
+    const discounted = accessPlanDiscount(plan);
+    displayPrice = discounted ?? plan.price;
+    if (discounted !== null) {
+      formattedOriginalPrice = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0 }).format(plan.price);
+      discountPercentage = Math.round(((plan.price - discounted) / plan.price) * 100);
+    }
+  } else if (takesAutoOffer && !isFree) {
     const view = coursePriceView(product.price, product.discountPrice, product.couponOffer);
     displayPrice = view.finalPrice;
     formattedOriginalPrice = view.originalPrice !== null ? formatOfferInr(view.originalPrice) : null;

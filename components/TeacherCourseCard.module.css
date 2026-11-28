@@ -52,8 +52,7 @@
 
 /* Small opaque pastel pills over the cover, ink at 7:1 or more on each fill.
    z-index clears VideoPreview's media layers, but stays under its play button. */
-.status,
-.expiry {
+.status {
   position: absolute;
   top: 0.625rem;
   z-index: 5;
@@ -72,10 +71,6 @@
 
 .status {
   left: 0.625rem;
-}
-
-.expiry {
-  right: 0.625rem;
 }
 
 .statusDot {
@@ -107,14 +102,6 @@
   color: var(--fc-butter-ink);
 }
 
-/* Expired: the warm neutral of the console surface. */
-.expired {
-  --dot: var(--tc-muted, var(--muted-foreground));
-  background-color: var(--tc-bg, var(--surface));
-  border-color: var(--tc-line-strong, var(--border));
-  color: var(--tc-text, var(--foreground));
-}
-
 .inReview {
   --dot: var(--fc-blue-edge);
   background-color: var(--fc-blue-tint);
@@ -127,12 +114,6 @@
   background-color: var(--fc-peach-tint);
   border-color: var(--fc-peach-line);
   color: var(--fc-peach-ink);
-}
-
-.expiringSoon {
-  background-color: var(--fc-butter-tint);
-  border-color: var(--fc-butter-line);
-  color: var(--fc-butter-ink);
 }
 
 .body {

@@ -25,6 +25,11 @@ export const PACKAGE_CYCLE_DAYS = 28;
 export const PACKAGE_MAX_CLASSES_PER_WEEK = 6;
 /** The next cycle is set up (slots held, renewal debit raised) this many days before the current one ends. */
 export const PACKAGE_RENEW_LEAD_DAYS = 2;
+/**
+ * PayU autopay renewals start earlier: PayU must get a pre-debit notice at least 48 hours before
+ * the debit, which is then made the day before the new cycle starts.
+ */
+export const PAYU_RENEW_LEAD_DAYS = 4;
 /** After a failed renewal debit the student has this long to pay before the package ends. */
 export const PACKAGE_GRACE_DAYS = 3;
 /** Picked slots and live class balance stay held this long while a checkout runs. */

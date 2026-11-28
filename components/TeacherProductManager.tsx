@@ -178,8 +178,6 @@ const ProductRow: React.FC<ProductRowProps> = ({
             live={state === 'published'}
             inReview={product.inReview}
             rejected={!!product.rejection}
-            expiresAt={product.expiresAt}
-            expiredAt={product.expiredAt}
           />
           <span
             className={styles.productMeta}

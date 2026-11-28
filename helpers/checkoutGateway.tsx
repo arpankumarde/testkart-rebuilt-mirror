@@ -8,8 +8,8 @@ import type { CashfreeCheckoutSession } from "./cashfreeCheckout";
  * Which gateway takes student one-time payments (cart, bundles, live tests, retries, pay links),
  * set separately for the website and the mobile app in admin Settings (platform_settings
  * "checkout_gateway_web" and "checkout_gateway_app"). A missing or unknown value means PayU, so
- * switching back is one setting. Live classes are always Cashfree and teacher plan subscriptions
- * always PayU; neither reads this.
+ * switching back is one setting. Live classes have their own setting (helpers/liveGateway) and
+ * teacher plan subscriptions are always PayU; neither reads this.
  *
  * The app is recognised by its X-Client-Platform header (helpers/orderClientInfo), which it also
  * sends from the WebViews that load server checkout pages. App builds that predate Cashfree

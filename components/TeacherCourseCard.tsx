@@ -14,8 +14,6 @@ import {
   TrendingUp,
   Wrench,
   Gift,
-  CalendarClock,
-  CalendarX,
   Archive,
 } from 'lucide-react';
 import { TeacherRejectionNote } from './TeacherRejectionNote';
@@ -39,7 +37,6 @@ import { useBundleUnpublishGuard } from '../helpers/useBundleUnpublishGuard';
 import { courseDiscountPrice } from '../helpers/coursePricing';
 import { formatRupees } from '../helpers/teacherCampaignRules';
 import { getItemExamNames, summarizeExamNames } from '../helpers/itemExams';
-import { expiryLastDay, formatExpiryDay, isExpired, isExpiringSoon } from '../helpers/contentExpiry';
 import { Placeholder } from '../helpers/placeholderImages';
 import { cardTapProps } from '../helpers/cardTap';
 import styles from './TeacherCourseCard.module.css';
@@ -114,11 +111,6 @@ export const TeacherCourseCard: React.FC<TeacherCourseCardProps> = ({
           : 'draft';
   const statusLabel = STATUS_LABEL[cardStatus];
 
-  const expiry = { expiresAt: course.expiresAt ?? null, expiredAt: course.expiredAt ?? null };
-  const expired = isExpired(expiry);
-  const expiringSoon = !expired && isExpiringSoon(expiry);
-  const expiryDay = expiry.expiresAt ? formatExpiryDay(expiryLastDay(expiry.expiresAt)) : null;
-
   const discountPrice = courseDiscountPrice(course.price, course.discountPrice);
   const effectivePrice = discountPrice ?? course.price;
   const exams = summarizeExamNames(getItemExamNames(course));
@@ -147,15 +139,6 @@ export const TeacherCourseCard: React.FC<TeacherCourseCardProps> = ({
           <span className={styles.statusDot} />
           {statusLabel}
         </span>
-        {(expired || expiringSoon) && (
-          <span
-            className={`${styles.expiry} ${expired ? styles.expired : styles.expiringSoon}`}
-            title={expired ? 'Expired: no longer on sale.' : `On sale until the end of ${expiryDay} (IST).`}
-          >
-            {expired ? <CalendarX size={12} aria-hidden="true" /> : <CalendarClock size={12} aria-hidden="true" />}
-            {expired ? 'Expired' : 'Expiring soon'}
-          </span>
-        )}
       </div>
 
       <div className={styles.body}>
@@ -168,22 +151,15 @@ export const TeacherCourseCard: React.FC<TeacherCourseCardProps> = ({
           <Link to={editPath} className={styles.titleLink} data-card-primary>
             {course.title}
           </Link>
-          <span className={styles.srOnly}>
-            , {statusLabel}
-            {expired ? ', expired' : expiringSoon ? ', expiring soon' : ''}
-          </span>
+          <span className={styles.srOnly}>, {statusLabel}</span>
         </h3>
         {plainDescription ? <p className={styles.description}>{plainDescription}</p> : null}
-        {!expired && (
-          <TeacherListingBadges
-            visibility={course.visibility}
-            live={status === 'published'}
-            inReview={course.inReview}
-            rejected={!!course.rejection}
-            expiresAt={null}
-            expiredAt={null}
-          />
-        )}
+        <TeacherListingBadges
+          visibility={course.visibility}
+          live={status === 'published'}
+          inReview={course.inReview}
+          rejected={!!course.rejection}
+        />
         {rejection && <TeacherRejectionNote rejection={rejection} />}
         {bonusText && (
           <Link to="/teacher/creator-bonus" className={styles.bonus}>
@@ -210,12 +186,6 @@ export const TeacherCourseCard: React.FC<TeacherCourseCardProps> = ({
           <li>
             <Globe size={13} aria-hidden="true" />
             {languages}
-          </li>
-        )}
-        {expiryDay && !expired && (
-          <li>
-            <CalendarClock size={13} aria-hidden="true" />
-            Until {expiryDay}
           </li>
         )}
       </ul>

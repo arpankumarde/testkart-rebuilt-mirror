@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { sendEmail } from "./sendEmail";
 import { withStudentAppPromo } from "./emailBaseTemplate";
+import { studentEmailCampaign, tagEmailLinks } from "./emailTracking";
 import { renderStudentTemplateEmail } from "./studentTemplateEmails";
 import { renderConsoleTemplateEmail } from "./consoleTemplateEmails";
 
@@ -79,7 +80,7 @@ export async function sendTemplateEmail(
     }
 
     if (forStudent) {
-      htmlContent = withStudentAppPromo(htmlContent);
+      htmlContent = tagEmailLinks(withStudentAppPromo(htmlContent), studentEmailCampaign(templateKey));
     }
 
     const result = await sendEmail({

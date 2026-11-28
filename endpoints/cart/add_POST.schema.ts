@@ -5,6 +5,8 @@ export const schema = z.object({
   mockTestId: z.number().int().positive().optional(),
   courseId: z.number().int().positive().optional(),
   digitalProductId: z.number().int().positive().optional(),
+  /** The access plan to buy; null or left out = the item's main plan. On an item already in the cart, switches its plan. */
+  accessPlanId: z.number().int().positive().nullable().optional(),
 }).refine(
   (data) => {
     const providedFields = [

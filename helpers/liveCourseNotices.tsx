@@ -209,6 +209,7 @@ export async function sendEnrolledNotices(courseId: string, studentId: number, a
         ],
         ctaLabel: "View timetable",
         ctaUrl: studentCourseUrl(course.id),
+        campaign: "student_live_course_enrolled",
         studentAppPromo: true,
       }),
       `Hi ${student.name}, you are enrolled in "${course.title}". First class: ${firstWhen}. ${studentCourseUrl(course.id)}`
@@ -266,6 +267,7 @@ export async function sendClassReminder(classId: string, lead: "24h" | "1h"): Pr
           ],
           ctaLabel: "Open classroom",
           ctaUrl: classroomUrl(cls.id),
+          campaign: "student_live_course_class_reminder",
           studentAppPromo: true,
         }),
         `Hi ${s.name}, your class "${cls.title}" (${course.title}) starts ${when}. ${classroomUrl(cls.id)}`
@@ -331,6 +333,7 @@ export async function sendClassChangeNotices(courseId: string, changes: ClassCha
             .join("")}</ul>${reason ? `<p style="margin:12px 0 0;">Reason: ${esc(reason)}</p>` : ""}`,
           ctaLabel: "View timetable",
           ctaUrl: studentCourseUrl(course.id),
+          campaign: "student_live_course_timetable",
           studentAppPromo: true,
         }),
         `Hi ${s.name}, ${course.title} changed: ${lines.join("; ")}. ${studentCourseUrl(course.id)}`
@@ -367,6 +370,7 @@ export async function sendRefundNotices(
         bodyHtml: `<p style="margin:0;">Hi ${esc(student.name)}, we have refunded <strong>${rupees(amount)}</strong> for <strong>${esc(course.title)}</strong>. It reaches your original payment method in 5 to 7 working days.</p>${reason ? `<p style="margin:12px 0 0;">${esc(reason)}</p>` : ""}`,
         ctaLabel: "View my courses",
         ctaUrl: `${SITE}/student/live-courses`,
+        campaign: "student_live_course_refund",
         studentAppPromo: true,
       }),
       `Hi ${student.name}, your refund of ${rupees(amount)} for "${course.title}" has started. It reaches your original payment method in 5 to 7 working days.`

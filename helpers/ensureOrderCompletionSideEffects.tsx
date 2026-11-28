@@ -7,9 +7,10 @@ import { isTeacherSlotBookable } from "./mentorshipSlots";
 import { sendEmail } from "./sendEmail";
 import { emailTemplatesExtra } from "./emailTemplatesExtra";
 import { completeLiveCycle, cycleForOrder } from "./livePackages";
-import { sendRenewalPaidEmail, type CycleSummary } from "./livePackageEmails";
+import { sendPackageStartedEmails, sendRenewalPaidEmail, type CycleSummary } from "./livePackageEmails";
 import { sendEnrolledNotices } from "./liveCourseNotices";
-import { refundUnfulfilledCashfreeOrder } from "./liveCourseServer";
+import { refundUnfulfilledLiveOrder } from "./liveCourseServer";
+import { applyOrderAccessPeriods } from "./accessPlansServer";
 
 /**
  * Ensures all completion side effects (digital product purchases, course enrollments, live test enrollments) 
@@ -695,7 +696,7 @@ export async function ensureOrderCompletionSideEffects(orderId: number): Promise
 
     // Live course enrolment. A seat race (two students paying for the last seat at once) is let
     // through rather than refunded; a course that closed while the student paid, or a second payment
-    // for a course they already have, is refunded through Cashfree after this transaction.
+    // for a course they already have, is refunded through its gateway after this transaction.
     const liveCourseItem = await trx
       .selectFrom("orderItems")
       .select(["id", "liveCourseId"])
@@ -750,12 +751,16 @@ export async function ensureOrderCompletionSideEffects(orderId: number): Promise
       }
     }
 
-    // A one-time "Pay now" order for a live package cycle whose autopay debit failed. A cycle
-    // already paid another way turns this payment into live class balance.
+    // A live package cycle paid as a one-time order: "Pay now" for a due renewal, or the first cycle
+    // of a package paid one cycle at a time. A cycle already paid another way turns this payment
+    // into live class balance.
     const liveCycle = await cycleForOrder(trx, orderId);
     if (liveCycle) {
       pendingLiveCycleSummary = await completeLiveCycle(trx, liveCycle.id, null, orderId);
     }
+
+    // Access end dates for test series, courses, notes and bundles bought on a plan.
+    await applyOrderAccessPeriods(trx, orderId);
 
     // Buying anything from a teacher is treated as following them - this
     // covers every order completion path (PayU callback/redirect, wallet
@@ -766,7 +771,7 @@ export async function ensureOrderCompletionSideEffects(orderId: number): Promise
   });
 
   if (liveCourseRefundReason) {
-    await refundUnfulfilledCashfreeOrder({ orderId, reason: liveCourseRefundReason });
+    await refundUnfulfilledLiveOrder({ orderId, reason: liveCourseRefundReason });
   }
 
   if (orderUserId !== null && !liveCourseRefundReason) {
@@ -816,8 +821,11 @@ export async function ensureOrderCompletionSideEffects(orderId: number): Promise
     }
   }
 
-  if (pendingLiveCycleSummary) {
-    await sendRenewalPaidEmail(pendingLiveCycleSummary);
+  const liveCycleSummary = pendingLiveCycleSummary as CycleSummary | null;
+  if (liveCycleSummary) {
+    // Cycle 1 completes here only for packages paid one cycle at a time (PayU); autopay packages start in settleLivePackageCheckout.
+    if (liveCycleSummary.cycleNumber === 1) await sendPackageStartedEmails(liveCycleSummary);
+    else await sendRenewalPaidEmail(liveCycleSummary);
   }
 
   if (pendingLiveCourseEnrollment) {

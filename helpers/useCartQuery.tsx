@@ -42,6 +42,8 @@ export const useAddToCartMutation = () => {
       mockTestId?: number;
       courseId?: number;
       digitalProductId?: number;
+      /** null = the main plan; left out, an item already in the cart keeps its plan. */
+      accessPlanId?: number | null;
     }) => postCartAdd(input),
     onSuccess: (data, variables) => {
       toast.success(data.message || "Item added to cart!");

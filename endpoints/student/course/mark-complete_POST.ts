@@ -1,4 +1,5 @@
 import { db } from "../../../helpers/db";
+import { activeAccessSql } from "../../../helpers/accessPlansServer";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { schema, OutputType } from "./mark-complete_POST.schema";
 import superjson from "superjson";
@@ -25,6 +26,7 @@ export async function handle(request: Request): Promise<Response> {
       .select("id")
       .where("courseId", "=", lesson.courseId)
       .where("studentId", "=", user.id)
+      .where(activeAccessSql("courseEnrollments.accessExpiresAt"))
       .executeTakeFirst();
 
     if (!enrollment) {

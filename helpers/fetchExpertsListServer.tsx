@@ -51,7 +51,7 @@ export async function fetchExpertsListServer(rawInput: Record<string, unknown>):
     baseQuery = baseQuery.where(priceExpr, "<=", input.maxPrice);
   }
 
-  const ratingAndStudentsSelect = [
+  const cardStatsSelect = [
     sql<string>`(
       SELECT COALESCE(SUM(rating * reviews_count), 0)
       FROM courses WHERE courses.teacher_id = teachers.id AND courses.status = 'published'
@@ -77,6 +77,9 @@ export async function fetchExpertsListServer(rawInput: Record<string, unknown>):
       SELECT COUNT(*) FROM group_lessons
       WHERE group_lessons.teacher_id = teachers.id AND group_lessons.status = 'completed'
     )`.as("totalLessons"),
+    sql<string>`(
+      SELECT COUNT(*) FROM teacher_follows WHERE teacher_follows.teacher_id = teachers.id
+    )`.as("totalFollowers"),
   ] as const;
 
   let listQuery = baseQuery
@@ -98,7 +101,7 @@ export async function fetchExpertsListServer(rawInput: Record<string, unknown>):
       "mentorshipRatePerUnit",
       "mentorshipClassPrice60",
       "mentorshipTrialDiscount",
-      ...ratingAndStudentsSelect,
+      ...cardStatsSelect,
     ])
     .limit(limit)
     .offset(offset);
@@ -159,6 +162,7 @@ export async function fetchExpertsListServer(rawInput: Record<string, unknown>):
         rating: totalReviews > 0 ? Math.round((ratingWeightedSum / totalReviews) * 10) / 10 : null,
         reviewsCount: totalReviews,
         studentsCount: parseInt(r.totalStudents as any, 10),
+        followerCount: parseInt(r.totalFollowers as any, 10) || 0,
         lessonsCount: parseInt(r.totalLessons as any, 10) || 0,
       };
     });

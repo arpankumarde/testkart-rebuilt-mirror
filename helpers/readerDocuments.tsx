@@ -1,5 +1,6 @@
 import superjson from "superjson";
 import { db } from "./db";
+import { activeAccessSql } from "./accessPlansServer";
 import { getServerUserSession } from "./getServerUserSession";
 import { PdfPreviewUnavailableError } from "./pdfPreviewRender";
 import { isRealFileUrl } from "./digitalProductRules";
@@ -134,9 +135,10 @@ export async function resolveReaderDocument(request: Request, ref: ReaderDocumen
         .select(["digitalProducts.pdfUrl", "digitalProducts.title"])
         .where("digitalProductPurchases.productId", "=", ref.productId)
         .where("digitalProductPurchases.studentId", "=", viewer.id)
+        .where(activeAccessSql("digitalProductPurchases.accessExpiresAt"))
         .executeTakeFirst();
       if (!purchase) {
-        throw new ReaderAccessError(403, "These study notes are not in your purchases.");
+        throw new ReaderAccessError(403, "These study notes are not in your purchases, or your access has ended.");
       }
       const file = ref.fileId ? await productFile(ref.productId, ref.fileId) : null;
       return {
@@ -162,9 +164,10 @@ export async function resolveReaderDocument(request: Request, ref: ReaderDocumen
           .select("id")
           .where("courseId", "=", ref.courseId)
           .where("studentId", "=", viewer.id)
+          .where(activeAccessSql("courseEnrollments.accessExpiresAt"))
           .executeTakeFirst();
         if (!enrollment) {
-          throw new ReaderAccessError(403, "You are not enrolled in this course.");
+          throw new ReaderAccessError(403, "You are not enrolled in this course, or your access has ended.");
         }
       }
       return { sourceUrl: lesson.contentUrl, title: lesson.title, lastPage: null, viewer };

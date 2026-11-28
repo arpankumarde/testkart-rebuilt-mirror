@@ -21,17 +21,23 @@ type Guide = {
   note: string;
   action?: { label: string; href: string };
   extra?: { label: string; href: string };
+  /** The app installs a published plugin, so there is no connector URL to copy. */
+  hideUrl?: boolean;
 };
 
-const CLIENT_OPTIONS = [
-  { value: "claude", label: <><SiClaude aria-hidden="true" />Claude</> },
-  { value: "chatgpt", label: <><RiOpenaiFill aria-hidden="true" />ChatGPT</> },
-  { value: "perplexity", label: <><SiPerplexity aria-hidden="true" />Perplexity</> },
-  { value: "other", label: <><Plug aria-hidden="true" />Other apps</> },
-] as const;
+const CLAUDE_OPTION = { value: "claude", label: <><SiClaude aria-hidden="true" />Claude</> } as const;
+const CHATGPT_OPTION = { value: "chatgpt", label: <><RiOpenaiFill aria-hidden="true" />ChatGPT</> } as const;
+const PERPLEXITY_OPTION = { value: "perplexity", label: <><SiPerplexity aria-hidden="true" />Perplexity</> } as const;
+const OTHER_OPTION = { value: "other", label: <><Plug aria-hidden="true" />Other apps</> } as const;
+
+/** Teachers have a published ChatGPT plugin, so ChatGPT leads and opens first for them. */
+const CLIENT_OPTIONS = {
+  teacher: [CHATGPT_OPTION, CLAUDE_OPTION, PERPLEXITY_OPTION, OTHER_OPTION],
+  admin: [CLAUDE_OPTION, CHATGPT_OPTION, PERPLEXITY_OPTION, OTHER_OPTION],
+} as const;
 
 const PITCH: Record<AiConnectorAudience, string> = {
-  teacher: "Ask Claude, ChatGPT or Perplexity to check your sales, write questions and update your test series.",
+  teacher: "Ask ChatGPT, Claude or Perplexity to check your sales, write questions and update your test series.",
   admin:
     "Ask Claude, ChatGPT or Perplexity to look up orders and teachers, or to write blog posts, help articles and exam pages.",
 };
@@ -71,6 +77,18 @@ const guideFor = (client: ClientKey, links: AiConnectorLinks): Guide => {
         extra: { label: "Team or Enterprise owner? Add it for your organisation", href: links.claudeOrganisation },
       };
     case "chatgpt":
+      if (links.chatgptPlugin) {
+        return {
+          steps: [
+            <>Select <strong>Open in ChatGPT</strong> to see the Testkart plugin.</>,
+            <>Add the plugin to your ChatGPT account.</>,
+            <>Sign in to Testkart when it asks, then select <strong>Allow</strong>.</>,
+          ],
+          note: "No connector URL or developer mode needed. ChatGPT asks you to confirm each change before it makes it.",
+          action: { label: "Open in ChatGPT", href: links.chatgptPlugin },
+          hideUrl: true,
+        };
+      }
       return {
         steps: [
           <>In ChatGPT on the web, open <strong>Settings</strong>, then <strong>Security and login</strong>, and turn on <strong>Developer mode</strong>.</>,
@@ -147,8 +165,8 @@ type Props = {
 
 /**
  * Gets an admin or teacher from their dashboard into Claude, ChatGPT, Perplexity or another app
- * with the fewest steps each one allows: Claude opens its add dialog already filled in, and the
- * others get the URL to copy and three steps. Written for non-technical users, so there are no
+ * with the fewest steps each one allows: Claude opens its add dialog already filled in, teachers
+ * add the published ChatGPT plugin, and the others get the URL to copy and three steps. Written for non-technical users, so there are no
  * terminal commands or developer tools here.
  *
  * Opens by itself only for someone with nothing connected who has not hidden it. Once an app is
@@ -168,7 +186,8 @@ export const AiConnectorCard = ({ audience, className }: Props) => {
   const connections = data?.connections ?? [];
   const connected = connections.length > 0;
 
-  const [client, setClient] = useState<ClientKey>("claude");
+  const clientOptions = CLIENT_OPTIONS[audience];
+  const [client, setClient] = useState<ClientKey>(clientOptions[0].value);
   const [hidden, setHidden] = useState(false);
   const [preferenceRead, setPreferenceRead] = useState(false);
   const [opened, setOpened] = useState(false);
@@ -221,9 +240,15 @@ export const AiConnectorCard = ({ audience, className }: Props) => {
     >
       <div className={styles.head}>
         <span className={styles.marks} aria-hidden="true">
-          <SiClaude />
-          <RiOpenaiFill />
-          <SiPerplexity />
+          {clientOptions.map((option) =>
+            option.value === "claude" ? (
+              <SiClaude key={option.value} />
+            ) : option.value === "chatgpt" ? (
+              <RiOpenaiFill key={option.value} />
+            ) : option.value === "perplexity" ? (
+              <SiPerplexity key={option.value} />
+            ) : null,
+          )}
         </span>
 
         <div className={styles.headText}>
@@ -269,25 +294,27 @@ export const AiConnectorCard = ({ audience, className }: Props) => {
             <SegmentedControl
               value={client}
               onValueChange={setClient}
-              options={CLIENT_OPTIONS}
+              options={clientOptions}
               aria-label="AI app"
               className={styles.clients}
             />
 
             <div className={styles.connect}>
-              <div className={styles.socket}>
-                <span id={urlLabelId} className={styles.socketLabel}>
-                  Connector URL
-                </span>
-                <div className={styles.socketRow}>
-                  <code className={styles.url} aria-labelledby={urlLabelId}>
-                    {links.url.slice(0, urlBreak)}
-                    <wbr />
-                    {links.url.slice(urlBreak)}
-                  </code>
-                  <CopyButton text={links.url} label="connector URL" />
+              {!guide.hideUrl && (
+                <div className={styles.socket}>
+                  <span id={urlLabelId} className={styles.socketLabel}>
+                    Connector URL
+                  </span>
+                  <div className={styles.socketRow}>
+                    <code className={styles.url} aria-labelledby={urlLabelId}>
+                      {links.url.slice(0, urlBreak)}
+                      <wbr />
+                      {links.url.slice(urlBreak)}
+                    </code>
+                    <CopyButton text={links.url} label="connector URL" />
+                  </div>
                 </div>
-              </div>
+              )}
 
               {guide.action && (
                 <Button asChild className={styles.cta}>

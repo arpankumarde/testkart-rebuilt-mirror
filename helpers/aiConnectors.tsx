@@ -30,7 +30,14 @@ export type AiConnectorLinks = {
   /** The same dialog on the organisation settings path, for Team and Enterprise owners. */
   claudeOrganisation: string;
   chatgpt: string;
+  /** The published Testkart plugin in ChatGPT's directory, which replaces the developer-mode setup. */
+  chatgptPlugin: string | null;
   perplexity: string;
+};
+
+const CHATGPT_PLUGINS: Record<AiConnectorAudience, string | null> = {
+  admin: null,
+  teacher: "https://chatgpt.com/plugins/plugin_asdk_app_6af6a8511eb481919b9683c8fc3c675f",
 };
 
 export const aiConnectorLinks = (audience: AiConnectorAudience): AiConnectorLinks => {
@@ -44,6 +51,7 @@ export const aiConnectorLinks = (audience: AiConnectorAudience): AiConnectorLink
     claude: `https://claude.ai/customize/connectors?${prefill}`,
     claudeOrganisation: `https://claude.ai/admin-settings/connectors?${prefill}`,
     chatgpt: "https://chatgpt.com/plugins",
+    chatgptPlugin: CHATGPT_PLUGINS[audience],
     perplexity: "https://www.perplexity.ai/account/connectors",
   };
 };

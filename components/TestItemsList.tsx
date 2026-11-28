@@ -6,22 +6,22 @@ import { Badge } from './Badge';
 import { Button } from './Button';
 import type { TestItem } from '../endpoints/tests/details_GET.schema';
 import { useAddToCartMutation } from '../helpers/useCartQuery';
+import { useCartPlanInput } from '../helpers/useItemAccessPlans';
 import styles from './TestItemsList.module.css';
 
 interface TestItemsListProps {
   className?: string;
   items: TestItem[];
   isEnrolled: boolean;
-  /** The series has expired, so locked tests can no longer be bought. */
-  isExpired?: boolean;
   packageId: number;
 }
 
-export const TestItemsList: React.FC<TestItemsListProps> = ({ className, items, isEnrolled, isExpired = false, packageId }) => {
+export const TestItemsList: React.FC<TestItemsListProps> = ({ className, items, isEnrolled, packageId }) => {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const { mutate: addToCart, isPending } = useAddToCartMutation();
+  const planInput = useCartPlanInput('mock_test', packageId);
   const { authState } = useAuth();
   
   const isTeacher = authState.type === 'authenticated' && authState.user.role === 'teacher';
@@ -42,7 +42,7 @@ export const TestItemsList: React.FC<TestItemsListProps> = ({ className, items, 
 
     // User is authenticated, proceed with adding to cart
     addToCart(
-      { mockTestId: packageId },
+      { mockTestId: packageId, ...(planInput.multiple ? { accessPlanId: planInput.accessPlanId } : {}) },
       {
         onSuccess: () => {
           navigate('/cart');
@@ -169,10 +169,6 @@ export const TestItemsList: React.FC<TestItemsListProps> = ({ className, items, 
                           </Link>
                         </Button>
                       )
-                    ) : isExpired ? (
-                      <Button size="lg" disabled>
-                        No longer available
-                      </Button>
                     ) : (
                       <Button 
                         size="lg" 

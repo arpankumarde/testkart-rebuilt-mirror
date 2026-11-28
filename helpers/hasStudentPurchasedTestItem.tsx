@@ -1,12 +1,13 @@
 import { db } from "./db";
+import { activeAccessSql } from "./accessPlansServer";
 
 /**
  * Checks if a student has access to a specific test item.
  * - A live test paper is open only to students enrolled in that live test,
  *   whatever its isFree flag says. When the paper can be used is checked
  *   separately, in helpers/liveTestAttemptWindow.
- * - Any other item is open if it is marked free or the student is enrolled in
- *   the mock test package containing it.
+ * - Any other item is open if it is marked free or the student's access to
+ *   the mock test package containing it is still running (helpers/accessPlans).
  *
  * @param studentId The ID of the student.
  * @param testItemId The ID of the test item.
@@ -48,6 +49,7 @@ export async function hasStudentAccessToTestItem(
     .select("mockTestEnrollments.id")
     .where("mockTestItems.id", "=", testItemId)
     .where("mockTestEnrollments.studentId", "=", studentId)
+    .where(activeAccessSql("mockTestEnrollments.accessExpiresAt"))
     .executeTakeFirst();
 
   return !!enrollmentRecord;

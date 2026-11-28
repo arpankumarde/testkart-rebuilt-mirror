@@ -6,10 +6,12 @@ import { fetchCoursesListServer } from "../helpers/fetchCoursesListServer";
 import { fetchBundlesListServer } from "../helpers/fetchBundlesListServer";
 import { fetchExamProductCountsServer } from "../helpers/fetchExamProductCountsServer";
 import { fetchExamContentServer } from "../helpers/fetchExamContentServer";
+import { fetchExamEducatorsServer } from "../helpers/fetchExamEducatorsServer";
 import { prefetchExamPageNews } from "../helpers/examNewsLatestPrefetch";
 
-// Must match PREVIEW_LIMIT in components/ExamProductsSection.tsx.
+// Must match PREVIEW_LIMIT and NOTES_PREVIEW_LIMIT in components/ExamProductsSection.tsx.
 const PREVIEW_LIMIT = 6;
+const NOTES_PREVIEW_LIMIT = 8;
 
 export const prefetch: PagePrefetchFn = async (ctx) => {
   const { qc, url } = ctx;
@@ -38,7 +40,7 @@ export const prefetch: PagePrefetchFn = async (ctx) => {
       // loading-skeleton HTML with zero text, on every exam hub page.
       // Filters below must match ExamProductsSection.tsx exactly.
       const testsFilters = { examId: String(exam.id), limit: String(PREVIEW_LIMIT), sortBy: "popular" as const };
-      const shopFilters = { examId: exam.id, limit: PREVIEW_LIMIT, page: 1, sort: "popular" as const };
+      const shopFilters = { examId: exam.id, limit: NOTES_PREVIEW_LIMIT, page: 1, sort: "popular" as const };
       const coursesFilters = { examId: String(exam.id), limit: String(PREVIEW_LIMIT), sortBy: "popular" as const };
       const bundlesFilters = { examId: exam.id, limit: PREVIEW_LIMIT, sort: "popular" as const };
 
@@ -72,6 +74,11 @@ export const prefetch: PagePrefetchFn = async (ctx) => {
         }),
         // "Latest news" block under the content (ExamNewsLatest in ExamSectionLayout).
         prefetchExamPageNews(qc, examSlug),
+        // Discover Educators (ExamEducatorsSection); key matches useExamEducatorsQuery.
+        qc.prefetchQuery({
+          queryKey: ["exam-educators", examSlug],
+          queryFn: () => fetchExamEducatorsServer(examSlug),
+        }),
       ]);
     }
   } catch (error) {

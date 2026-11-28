@@ -93,6 +93,10 @@ export type IncomingFile = {
   /** Omitted keeps a saved file's setting; a new file starts with the preview off. */
   previewEnabled?: boolean;
   previewPages?: number | null;
+  /** The chapter the file goes in. Omitted keeps a saved file's chapter; a new file has none. */
+  sectionId?: number | null;
+  /** Position shared with text notes. Omitted uses the file's place in the list. */
+  orderIndex?: number;
 };
 
 /** Why a file's preview setting is invalid, or null when it is fine. */
@@ -133,6 +137,8 @@ const previewColumns = (file: IncomingFile) =>
   file.previewEnabled === undefined
     ? {}
     : { previewEnabled: file.previewEnabled, previewPages: file.previewEnabled ? file.previewPages ?? null : null };
+
+const sectionColumn = (file: IncomingFile) => (file.sectionId === undefined ? {} : { sectionId: file.sectionId });
 
 export type FileSyncPlan = {
   updates: { id: number; file: IncomingFile; orderIndex: number }[];
@@ -184,7 +190,7 @@ export function planProductFileSync(existing: ExistingFileRow[], incoming: Incom
   };
 }
 
-const toFileItem = (f: {
+export const toFileItem = (f: {
   id: number;
   title: string;
   fileUrl: string;
@@ -194,6 +200,7 @@ const toFileItem = (f: {
   orderIndex: number;
   previewEnabled: boolean;
   previewPages: number | null;
+  sectionId: number | null;
 }): DigitalProductFileItem => ({
   id: f.id,
   title: f.title,
@@ -204,6 +211,7 @@ const toFileItem = (f: {
   orderIndex: f.orderIndex,
   previewEnabled: f.previewEnabled,
   previewPages: f.previewEnabled ? f.previewPages : null,
+  sectionId: f.sectionId,
 });
 
 export async function listProductFiles(trx: Kysely<DB>, productId: number): Promise<DigitalProductFileItem[]> {
@@ -258,8 +266,9 @@ export async function syncProductFiles(
         fileId: file.fileId ?? null,
         fileSizeBytes: file.fileSizeBytes?.toString() ?? null,
         pageCount: file.pageCount ?? null,
-        orderIndex,
+        orderIndex: file.orderIndex ?? orderIndex,
         ...previewColumns(file),
+        ...sectionColumn(file),
       })
       .where("id", "=", id)
       .where("productId", "=", productId)
@@ -277,8 +286,9 @@ export async function syncProductFiles(
           fileId: file.fileId ?? null,
           fileSizeBytes: file.fileSizeBytes?.toString() ?? null,
           pageCount: file.pageCount ?? null,
-          orderIndex,
+          orderIndex: file.orderIndex ?? orderIndex,
           ...previewColumns(file),
+          ...sectionColumn(file),
         }))
       )
       .execute();

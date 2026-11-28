@@ -16,6 +16,7 @@ import {
   ProductRuleError,
 } from "../../../helpers/digitalProductRules";
 import { assertStudyNoteFilesArePdfs } from "../../../helpers/studyNoteFileCheck";
+import { listProductSections, listProductTexts, syncNoteContents } from "../../../helpers/digitalProductContents";
 import { productDiscountError } from "../../../helpers/digitalProductPricing";
 import {
   ContentExamError,
@@ -162,11 +163,20 @@ export async function handle(request: Request): Promise<Response> {
       await assertStudyNoteFilesArePdfs(incomingFiles.filter((f) => !savedUrls.has(f.fileUrl)));
     }
 
-    const { updatedProduct, files } = await db.transaction().execute(async (trx) => {
+    const { updatedProduct, files, sections, texts } = await db.transaction().execute(async (trx) => {
       await setPriceChangeActor(trx, priceChangeActor({ user, teacherRole, impersonatorAdminId, session }));
       let syncedFiles: DigitalProductFileItem[] | null = null;
 
-      if (Array.isArray(input.files)) {
+      // Chapter-aware clients send the whole layout; older ones (the app, MCP) send files only
+      // and leave chapters and texts as they are.
+      if (Array.isArray(input.files) && input.sections !== undefined) {
+        const contents = await syncNoteContents(trx, input.id, {
+          sections: input.sections,
+          files: applyLegacyPreviewPages(input.files, input.previewPages),
+          texts: input.texts ?? [],
+        });
+        syncedFiles = contents.files;
+      } else if (Array.isArray(input.files)) {
         syncedFiles = await syncProductFiles(trx, input.id, applyLegacyPreviewPages(input.files, input.previewPages));
       } else if (input.pdfUrl !== undefined && isRealFileUrl(input.pdfUrl)) {
         // Older clients send a single file as pdfUrl. A placeholder URL is
@@ -248,6 +258,8 @@ export async function handle(request: Request): Promise<Response> {
       return {
         updatedProduct: product,
         files: syncedFiles ?? (await listProductFiles(trx, input.id)),
+        sections: await listProductSections(trx, input.id),
+        texts: await listProductTexts(trx, input.id),
       };
     });
 
@@ -258,6 +270,8 @@ export async function handle(request: Request): Promise<Response> {
       rating: updatedProduct.rating ? Number(updatedProduct.rating) : null,
       fileSizeBytes: updatedProduct.fileSizeBytes ? Number(updatedProduct.fileSizeBytes) : null,
       files,
+      sections,
+      texts,
     };
 
     return new Response(superjson.stringify(output));

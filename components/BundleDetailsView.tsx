@@ -42,7 +42,9 @@ import type { OutputType as BundleDetails } from '../endpoints/bundles/details_G
 import { MobileStickyPurchaseBar } from './MobileStickyPurchaseBar';
 import { AssetTopRow } from './AssetTopRow';
 import { PublicCouponsCard } from './PublicCouponsCard';
-import { ExpiredProductNotice } from './ExpiredProductNotice';
+import { AccessPlanPicker, AccessUntil } from './AccessPlanPicker';
+import { selectedPlan, useChosenAccessPlan, useItemAccessPlans } from '../helpers/useItemAccessPlans';
+import { accessPlanPrice } from '../helpers/accessPlans';
 import { TcoinsCheckoutOption, tcoinsToSpend } from './TcoinsCheckoutOption';
 import { ONE_OFFER_MESSAGE, tcoinsRupeeValue } from '../helpers/tcoinsMath';
 import { useStudentTcoins } from '../helpers/useTcoins';
@@ -355,6 +357,20 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
   const pricingRef = useRef<HTMLDivElement>(null);
   const asideRef = useRef<HTMLElement>(null);
 
+  const { data: planData } = useItemAccessPlans('course_bundle', bundle && bundle.price > 0 ? bundle.id : null);
+  const [chosenPlanId] = useChosenAccessPlan('course_bundle', bundle?.id);
+  const plans = planData?.plans ?? [];
+  const activePlan = selectedPlan(plans, chosenPlanId);
+  const planId = plans.length > 1 ? activePlan?.id ?? null : null;
+  const salePrice = bundle ? (plans.length > 1 && activePlan ? accessPlanPrice(activePlan) : bundle.price) : 0;
+
+  // A promo was priced against the previous plan.
+  useEffect(() => {
+    setPromoCodeId(null);
+    setPromoCodeText(null);
+    setDiscountAmount(0);
+  }, [planId]);
+
   // The sticky card's offset is clamped against its own height in CSS, so a card
   // taller than a short laptop screen sticks by its bottom edge (Buy Now in view)
   // instead of being cut off.
@@ -411,11 +427,21 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
     } else {
       void ensurePurchaseDetails().then((ok) => {
         if (!ok) return;
-        startServerCheckout(getBundleRedirectUrl(bundle.id, promoCodeId, tcoinsUsed > 0)).catch((err) => {
+        startServerCheckout(getBundleRedirectUrl(bundle.id, promoCodeId, tcoinsUsed > 0, planId)).catch((err) => {
           toast.error(err instanceof Error ? err.message : 'The payment was not completed.');
         });
       });
     }
+  };
+
+  const handleRenew = (renewPlanId: number | null) => {
+    if (!bundle) return;
+    void ensurePurchaseDetails().then((ok) => {
+      if (!ok) return;
+      startServerCheckout(getBundleRedirectUrl(bundle.id, null, false, renewPlanId)).catch((err) => {
+        toast.error(err instanceof Error ? err.message : 'The payment was not completed.');
+      });
+    });
   };
 
   // Only before the first load; the refetch after a free enrollment keeps the page in place.
@@ -440,9 +466,8 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
     return <NotFoundState kind="bundle" />;
   }
 
-  const tcoinsUsed = tcoinsToSpend(tcoins, bundle.price, wantsTcoins, promoCodeId !== null);
-  const purchaseClosed = !!bundle.isExpired && !bundle.isEnrolled;
-  const finalPrice = Math.max(0, Math.round((bundle.price - discountAmount - tcoinsRupeeValue(tcoinsUsed)) * 100) / 100);
+  const tcoinsUsed = tcoinsToSpend(tcoins, salePrice, wantsTcoins, promoCodeId !== null);
+  const finalPrice = Math.max(0, Math.round((salePrice - discountAmount - tcoinsRupeeValue(tcoinsUsed)) * 100) / 100);
 
   const clearPromo = () => {
     setPromoCodeId(null);
@@ -598,6 +623,9 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
               </ul>
 
               <div className={styles.purchaseBlock} ref={pricingRef}>
+                {!isTeacher && !bundle.isEnrolled && bundle.price > 0 && (
+                  <AccessPlanPicker kind="course_bundle" id={bundle.id} />
+                )}
                 <div className={styles.priceRow}>
                   <span className={styles.finalPrice}>
                     {bundle.price === 0 ? 'Free' : formatInr(finalPrice)}
@@ -618,9 +646,7 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
                   </div>
                 )}
 
-                {purchaseClosed ? (
-                  <ExpiredProductNotice />
-                ) : isTeacher ? (
+                {isTeacher ? (
                   <div className={styles.notice}>
                     <Info size={20} className={styles.noticeIcon} aria-hidden="true" />
                     <div>
@@ -631,10 +657,13 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
                     </div>
                   </div>
                 ) : bundle.isEnrolled ? (
-                  <div className={styles.enrolledBanner} role="status">
-                    <CheckCircle size={20} aria-hidden="true" />
-                    <span>You're enrolled in this bundle</span>
-                  </div>
+                  <>
+                    <div className={styles.enrolledBanner} role="status">
+                      <CheckCircle size={20} aria-hidden="true" />
+                      <span>You're enrolled in this bundle</span>
+                    </div>
+                    <AccessUntil kind="course_bundle" id={bundle.id} onRenew={handleRenew} />
+                  </>
                 ) : (
                   <Button
                     size="lg"
@@ -654,10 +683,11 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
                 )}
               </div>
 
-              {!isTeacher && !bundle.isEnrolled && !purchaseClosed && bundle.price > 0 && (
+              {!isTeacher && !bundle.isEnrolled && bundle.price > 0 && (
                 <PromoCodeInput
-                  items={[{ id: bundle.id, type: 'bundle' as const, price: bundle.price }]}
-                  totalAmount={bundle.price}
+                  key={planId ?? 'main'}
+                  items={[{ id: bundle.id, type: 'bundle' as const, price: salePrice }]}
+                  totalAmount={salePrice}
                   appliedDiscount={promoCodeId !== null && promoCodeText ? { code: promoCodeText, amount: discountAmount } : undefined}
                   onApply={(id, amount, code) => {
                     const replacedTcoins = tcoinsUsed > 0;
@@ -674,10 +704,10 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
                 />
               )}
 
-              {!isTeacher && !bundle.isEnrolled && !purchaseClosed && bundle.price > 0 && tcoins?.enabled && (
+              {!isTeacher && !bundle.isEnrolled && bundle.price > 0 && tcoins?.enabled && (
                 <TcoinsCheckoutOption
                   summary={tcoins}
-                  orderValue={bundle.price}
+                  orderValue={salePrice}
                   amountToPay={finalPrice}
                   checked={wantsTcoins}
                   onCheckedChange={(checked) => {
@@ -695,7 +725,7 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
         </aside>
 
         <div className={styles.main}>
-          {!bundle.isEnrolled && !purchaseClosed && bundle.price > 0 && (
+          {!bundle.isEnrolled && bundle.price > 0 && (
             <PublicCouponsCard itemType="bundle" itemId={bundle.id} spaced={false} />
           )}
 
@@ -737,20 +767,19 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
           )}
         </div>
       </div>
-      {!purchaseClosed && (
-        <MobileStickyPurchaseBar
-          product={{
-            type: 'bundle',
-            id: bundle.id,
-            price: bundle.price,
-            originalPrice: bundle.originalPrice,
-            isEnrolled: bundle.isEnrolled,
-            promoCodeId,
-            useTcoins: tcoinsUsed > 0,
-          }}
-          isVisible={isStickyBarVisible}
-        />
-      )}
+      <MobileStickyPurchaseBar
+        product={{
+          type: 'bundle',
+          id: bundle.id,
+          price: salePrice,
+          originalPrice: plans.length > 1 ? undefined : bundle.originalPrice,
+          isEnrolled: bundle.isEnrolled,
+          promoCodeId,
+          useTcoins: tcoinsUsed > 0,
+          planId,
+        }}
+        isVisible={isStickyBarVisible}
+      />
     </>
   );
 };

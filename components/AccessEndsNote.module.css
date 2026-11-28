@@ -1,0 +1,32 @@
+.note {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid #c9dccf;
+  border-radius: 999px;
+  background-color: #eef7f1;
+  color: #1f5a35;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.note svg {
+  flex-shrink: 0;
+}
+
+.ended {
+  border-color: #e6c9a8;
+  background-color: #fbf1e6;
+  color: #6b3d12;
+}
+
+.renew {
+  color: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

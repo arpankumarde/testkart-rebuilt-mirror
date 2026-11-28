@@ -10,6 +10,8 @@ import { Skeleton } from "./Skeleton";
 import { Button } from "./Button";
 import { TeacherProductCard } from "./HomepageContentSection";
 import { PublicBundleCard } from "./PublicBundleCard";
+import { ExpertResourceCard } from "./ExpertResourceCard";
+import { studyNoteFacts } from "../helpers/studyNoteFacts";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "./Accordion";
 import { useInExamSectionShell } from "./ExamSectionLayout";
 import { NotFoundState } from "./NotFoundState";
@@ -292,27 +294,22 @@ const StudyNotesBody: React.FC<{ examId: number; examName: string }> = ({ examId
   return (
     <>
       <SortBar sortBy={sort} onSortChange={handleSortChange} />
-      <div className={styles.grid}>
+      <div className={styles.notesGrid}>
         {data.products.map((product) => (
-          <TeacherProductCard
+          <ExpertResourceCard
             key={product.id}
-            link={`/study-notes/${product.slug}`}
-            teacherName={product.teacherName}
-            teacherAvatarUrl={product.teacherAvatar}
-            teacherTagline={product.teacherTagline}
-            teacherYearsOfExperience={product.teacherYearsOfExperience}
-            teacherSlug={product.teacherSlug}
-            teacherIsVerified={product.teacherIsVerified}
-            productTitle={product.title}
-            examName={product.examName}
-            stats={[
-              product.pageCount ? `${product.pageCount} pages` : null,
-              product.fileCount > 1 ? `${product.fileCount} files` : null,
-            ].filter(Boolean).join(" · ")}
-            {...itemPriceProps(product.price, product.discountPrice)}
-            // Study note / digital product thumbnails are discontinued
-            // site-wide — never pass thumbnailUrl/placeholderUrl here.
-            // See the note on TeacherProductCard in HomepageContentSection.tsx.
+            to={`/study-notes/${product.slug}`}
+            kind="notes"
+            title={product.title.trim()}
+            rating={product.rating}
+            ratingsCount={product.ratingsCount}
+            facts={studyNoteFacts(product)}
+            educator={{
+              name: product.teacherName,
+              avatarUrl: product.teacherAvatar,
+              isVerified: product.teacherIsVerified,
+            }}
+            price={itemPriceProps(product.price, product.discountPrice)}
           />
         ))}
       </div>
@@ -449,9 +446,9 @@ export const ExamProductListingPage: React.FC<ExamProductListingPageProps> = ({ 
 
   const isLoading = isExamFetching || isCountsFetching;
 
-  // Inside ExamSectionLayout the breadcrumb, header, product tabs and
-  // Important Links sidebar are already on screen (and stay there when a
-  // product tab is clicked); this renders the listing itself.
+  // Inside ExamSectionLayout the breadcrumb, hero, Important Links chip row
+  // and resource strip are already on screen (and stay there when a
+  // resource card is clicked); this renders the listing itself.
   const inShell = useInExamSectionShell();
   if (inShell && isLoading && !(examDetail && countsData)) {
     return <CardSkeletonGrid />;
@@ -529,7 +526,7 @@ export const ExamProductListingPage: React.FC<ExamProductListingPageProps> = ({ 
     ],
   };
 
-  // The breadcrumb, header (title, Share), product tabs and sidebar are
+  // The breadcrumb, hero (title, Share), chip row and resource strip are
   // rendered around this by ExamSectionLayout.
   return (
     <>

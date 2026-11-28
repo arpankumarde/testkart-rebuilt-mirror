@@ -5,6 +5,7 @@ import { Progress } from './Progress';
 import { Button } from './Button';
 import { Placeholder } from '../helpers/placeholderImages';
 import type { EnrolledBundle } from '../endpoints/student/bundles/enrolled_GET.schema';
+import { AccessEndsNote } from './AccessEndsNote';
 import styles from './EnrolledBundleCard.module.css';
 
 interface EnrolledBundleCardProps {
@@ -70,6 +71,7 @@ export const EnrolledBundleCard: React.FC<EnrolledBundleCardProps> = ({ bundle, 
         <div className={styles.headerContent}>
           <h3 className={styles.title}>{bundle.title}</h3>
           <p className={styles.creator}>By: {bundle.teacherName}</p>
+          <AccessEndsNote expiresAt={bundle.accessExpiresAt} renewTo={`/bundles/${bundle.slug}`} />
           <div className={styles.headerMeta}>
             <div className={styles.itemCount}>
               <Package size={14} />

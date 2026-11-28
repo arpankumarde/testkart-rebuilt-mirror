@@ -12,6 +12,8 @@ import styles from "./login.module.css";
 
 const LoginPage: React.FC = () => {
   const [otpMethod, setOtpMethod] = React.useState<"mobile" | "email">("mobile");
+  // A new OTP account names itself before sign-in completes; the other options are hidden meanwhile.
+  const [nameStepActive, setNameStepActive] = React.useState(false);
   const { authState } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -42,21 +44,25 @@ const LoginPage: React.FC = () => {
       <div className={styles.pageContainer}>
         <div className={styles.loginCard}>
           <div className={styles.cardHeader}>
-            <h1 className={styles.title}>Student Login</h1>
-            <p className={styles.subtitle}>
-              Log in with Google, mobile OTP, or email OTP
-            </p>
+            <h1 className={styles.title}>{nameStepActive ? "Almost done" : "Student Login"}</h1>
+            {!nameStepActive && (
+              <p className={styles.subtitle}>
+                Log in with Google, mobile OTP, or email OTP
+              </p>
+            )}
           </div>
 
-          <OAuthButtonGroup disabled={authState.type === "loading"} role="student" redirectTo={redirectTo ?? undefined} />
+          {!nameStepActive && (
+            <>
+              <OAuthButtonGroup disabled={authState.type === "loading"} role="student" redirectTo={redirectTo ?? undefined} />
 
-          <div className={styles.separator}>
-            <div className={styles.separatorLine}></div>
-            <span className={styles.separatorText}>OR</span>
-            <div className={styles.separatorLine}></div>
-          </div>
+              <div className={styles.separator}>
+                <div className={styles.separatorLine}></div>
+                <span className={styles.separatorText}>OR</span>
+                <div className={styles.separatorLine}></div>
+              </div>
 
-          <div className={styles.otpToggle}>
+              <div className={styles.otpToggle}>
             <button
               className={`${styles.otpToggleButton} ${otpMethod === "mobile" ? styles.otpToggleButtonActive : ""}`}
               onClick={() => setOtpMethod("mobile")}
@@ -71,14 +77,17 @@ const LoginPage: React.FC = () => {
             >
               Email OTP
             </button>
-          </div>
-
-          {otpMethod === "mobile" ? (
-            <MobileOTPLoginForm redirectPath={redirectTo || "/student/dashboard"} />
-          ) : (
-            <EmailOTPLoginForm redirectPath={redirectTo || "/student/dashboard"} />
+              </div>
+            </>
           )}
 
+          {otpMethod === "mobile" ? (
+            <MobileOTPLoginForm redirectPath={redirectTo || "/student/dashboard"} onNameStepChange={setNameStepActive} />
+          ) : (
+            <EmailOTPLoginForm redirectPath={redirectTo || "/student/dashboard"} onNameStepChange={setNameStepActive} />
+          )}
+
+          {!nameStepActive && (
           <div className={styles.cardFooter}>
             <p>
               Don't have an account?{" "}
@@ -93,6 +102,7 @@ const LoginPage: React.FC = () => {
               </Link>
             </p>
           </div>
+          )}
         </div>
       </div>
     </>

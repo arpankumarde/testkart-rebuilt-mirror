@@ -22,8 +22,9 @@ import {
 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useShopProductDetails, useRelatedProductsQuery, SHOP_PRODUCT_DETAILS_QUERY_KEY } from "../helpers/useShopQuery";
-import type { StudyNoteFileSummary } from "../endpoints/shop/details_GET.schema";
+import type { StudyNoteFileSummary, StudyNoteTextSummary } from "../endpoints/shop/details_GET.schema";
 import { StudyNotesFileList } from "../components/StudyNotesFileList";
+import { NoteTextDialog } from "../components/NoteTextDialog";
 import { useCartItemsQuery, useAddToCartMutation, CART_QUERY_KEY } from "../helpers/useCartQuery";
 import { postShopEnrollFree } from "../endpoints/shop/enroll-free_POST.schema";
 import { useAuth } from "../helpers/useAuth";
@@ -52,7 +53,8 @@ import { toast } from "sonner";
 import { AssetTopRow } from "../components/AssetTopRow";
 import { useTrackStorefrontView } from "../helpers/trackStorefrontEvent";
 import { PublicCouponsCard } from "../components/PublicCouponsCard";
-import { ExpiredProductNotice } from "../components/ExpiredProductNotice";
+import { AccessPlanPicker, AccessUntil } from "../components/AccessPlanPicker";
+import { cartPlanDiffers, useCartPlanInput } from "../helpers/useItemAccessPlans";
 import { NotFoundState } from "../components/NotFoundState";
 import { isNotFoundError } from "../helpers/isNotFoundError";
 import styles from "./study-notes.$noteSlug.module.css";
@@ -63,6 +65,8 @@ const ProductDetailsPage: React.FC = () => {
   // The file being previewed. Each file has its own free preview: a row's
   // Preview button opens that file, the sidebar button the only file with one.
   const [previewFile, setPreviewFile] = useState<StudyNoteFileSummary | null>(null);
+  // The text note open in the reader dialog.
+  const [readingText, setReadingText] = useState<StudyNoteTextSummary | null>(null);
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
   const [isStickyBarVisible, setIsStickyBarVisible] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -236,9 +240,12 @@ const ProductDetailsPage: React.FC = () => {
   const canReview = authState.type === "authenticated" && hasPurchased && !hasReviewed;
   const hasReviews = reviews.length > 0;
 
-  const isInCart = cartData?.items.some(item => 
+  const planInput = useCartPlanInput("digital_product", product && product.price !== 0 ? product.id : null);
+  const cartLine = cartData?.items.find(item =>
     item.type === 'digitalProduct' && item.digitalProductId === product?.id
   );
+  const planChanged = cartPlanDiffers(cartLine, planInput);
+  const isInCart = !!cartLine && !planChanged;
 
   const handleAddToCart = () => {
     if (product) {
@@ -254,7 +261,7 @@ const ProductDetailsPage: React.FC = () => {
       if (product.price === 0) {
         enrollFreeMutation.mutate({ digitalProductId: product.id });
       } else {
-        addToCartMutation.mutate({ digitalProductId: product.id });
+        addToCartMutation.mutate({ digitalProductId: product.id, ...(planInput.multiple ? { accessPlanId: planInput.accessPlanId } : {}) });
       }
     }
   };
@@ -323,14 +330,14 @@ const ProductDetailsPage: React.FC = () => {
 
   // 8. Variables that depend on product being defined (after early returns)
   const isFree = product.price === 0;
-  const purchaseClosed = !!product.isExpired && !hasPurchased;
+  const onMainPlan = !planInput.multiple || planInput.accessPlanId === null;
   // Sale price and the teacher's automatic offer, both priced by the server; checkout charges the same.
-  const priceView = coursePriceView(product.price, product.discountPrice, product.couponOffer);
+  const priceView = coursePriceView(product.price, product.discountPrice, onMainPlan ? product.couponOffer : null);
   const formattedPrice = formatOfferInr(priceView.finalPrice);
   const formattedOriginalPrice = priceView.originalPrice !== null ? formatOfferInr(priceView.originalPrice) : null;
   const discountPercentage = priceView.percentOff > 0 ? priceView.percentOff : null;
   const savings = priceView.originalPrice !== null ? Math.round((priceView.originalPrice - priceView.finalPrice) * 100) / 100 : 0;
-  const showOffer = priceView.offer !== null && !hasPurchased && !purchaseClosed && !isTeacher;
+  const showOffer = priceView.offer !== null && !hasPurchased && !isTeacher;
 
   // Falls back to a content-derived description instead of an empty
   // <meta name="description"> when the teacher never wrote a short/long
@@ -450,7 +457,7 @@ const ProductDetailsPage: React.FC = () => {
 
           <div className={styles.mainContent}>
             <div className={styles.contentSections}>
-              {!hasPurchased && !purchaseClosed && !isFree && (
+              {!hasPurchased && !isFree && (
                 <PublicCouponsCard
                   itemType="digital_product"
                   itemId={product.id}
@@ -459,13 +466,15 @@ const ProductDetailsPage: React.FC = () => {
                 />
               )}
               {product.files && product.files.length > 0 && (
-                <div className={styles.section}>
-                  <h2>{product.files.length > 1 ? `Files (${product.files.length})` : 'File'}</h2>
-                  <StudyNotesFileList
-                    files={product.files}
-                    onPreview={handlePreviewFile}
-                  />
-                </div>
+                <StudyNotesFileList
+                  productId={product.id}
+                  files={product.files}
+                  sections={product.sections}
+                  texts={product.texts}
+                  isPurchased={hasPurchased}
+                  onPreview={handlePreviewFile}
+                  onReadText={setReadingText}
+                />
               )}
 
               <div className={styles.section}>
@@ -658,10 +667,12 @@ const ProductDetailsPage: React.FC = () => {
 
                 <div className={styles.priceRow}>
                   <span className={styles.priceGroup}>
-                    <span className={`${styles.price} ${isFree ? styles.freePrice : ''}`}>
-                      {isFree ? 'Free' : formattedPrice}
-                    </span>
-                    {formattedOriginalPrice && (
+                    {!planInput.multiple && (
+                      <span className={`${styles.price} ${isFree ? styles.freePrice : ''}`}>
+                        {isFree ? 'Free' : formattedPrice}
+                      </span>
+                    )}
+                    {!planInput.multiple && formattedOriginalPrice && (
                       <>
                         <s className={styles.originalPrice}>{formattedOriginalPrice}</s>
                         {discountPercentage !== null && (
@@ -700,9 +711,9 @@ const ProductDetailsPage: React.FC = () => {
                   </div>
                 )}
 
-                {purchaseClosed ? (
-                  <ExpiredProductNotice />
-                ) : isTeacher ? (
+                {!isFree && !hasPurchased && !isTeacher && <AccessPlanPicker kind="digital_product" id={product.id} />}
+
+                {isTeacher ? (
                   <div className={styles.studentsNotice} role="note">
                     <span className={styles.studentsNoticeIcon} aria-hidden="true">
                       <Info size={16} />
@@ -723,7 +734,9 @@ const ProductDetailsPage: React.FC = () => {
                   </div>
                 ) : null}
 
-                {!isTeacher && !purchaseClosed && (
+                {hasPurchased && !isTeacher && <AccessUntil kind="digital_product" id={product.id} />}
+
+                {!isTeacher && (
                   hasPurchased ? (
                     <Button asChild size="lg" className={`${styles.primaryCta} ${styles.ownedCta}`}>
                       <Link to="/student/shop">
@@ -762,7 +775,7 @@ const ProductDetailsPage: React.FC = () => {
                         "Adding..."
                       ) : (
                         <>
-                          <ShoppingCart size={18} /> Add to Cart
+                          <ShoppingCart size={18} /> {planChanged ? "Update Cart" : "Add to Cart"}
                         </>
                       )}
                     </Button>
@@ -855,6 +868,13 @@ const ProductDetailsPage: React.FC = () => {
                 file={previewFile}
               />
             </React.Suspense>
+
+            <NoteTextDialog
+              productId={product.id}
+              text={readingText}
+              note={readingText && !hasPurchased ? "Free preview" : undefined}
+              onClose={() => setReadingText(null)}
+            />
             
             {canReview && (
               <ReviewDialog
@@ -868,7 +888,7 @@ const ProductDetailsPage: React.FC = () => {
           </>
         )}
 
-        {product && !purchaseClosed && (
+        {product && (
           <MobileStickyPurchaseBar
             product={{
               type: 'digitalProduct',

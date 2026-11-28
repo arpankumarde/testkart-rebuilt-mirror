@@ -9,11 +9,11 @@ export type InputType = z.infer<typeof schema>;
 
 export type EnrolledCourse = Pick<
   Selectable<Courses>,
-  "id" | "title" | "thumbnailUrl" | "thumbnailImageUrl" | "introVideoUrl"
+  "id" | "title" | "slug" | "thumbnailUrl" | "thumbnailImageUrl" | "introVideoUrl"
 > &
   Pick<
     Selectable<CourseEnrollments>,
-    "enrolledAt" | "completionPercentage" | "lastAccessedAt"
+    "enrolledAt" | "completionPercentage" | "lastAccessedAt" | "accessExpiresAt"
    > & {
      teacherName: Selectable<Teachers>["displayName"];
      totalLessons: number;

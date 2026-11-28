@@ -13,24 +13,32 @@ import { CHECKOUT_HOLD_MINUTES } from "../../../helpers/liveLessonConfig";
 import {
   completeLiveCycle,
   getLiveBalance,
+  isPayuRenewalRef,
+  PAY_NOW_METHODS,
   payNowOrderRef,
   payNowRefPrefix,
+  payuPayNowRefPrefix,
   roundMoney,
   settleLiveRenewal,
   studentBalanceLock,
 } from "../../../helpers/livePackages";
 import { sendRenewalPaidEmail } from "../../../helpers/livePackageEmails";
 import { getOrderClientInfo } from "../../../helpers/orderClientInfo";
+import { assertPayuConfigured, buildPayuLiveFields, liveGatewayFor } from "../../../helpers/liveGateway";
+import { verifyPayUPayment } from "../../../helpers/verifyPayUPayment";
 import { schema, OutputType } from "./pay-now_POST.schema";
 
 const fail = (error: string, status = 400) => new Response(superjson.stringify({ error }), { status });
 const completed = () => new Response(superjson.stringify({ kind: "completed" } satisfies OutputType));
 
 /**
- * One-time payment for a renewal whose autopay debit failed. The failed debit is cancelled at
- * Cashfree first; an unpaid earlier "Pay now" order for the cycle is reused while its checkout is
- * open, otherwise terminated, so the cycle never has two payable orders. The cycle stays "failed"
- * until an order is paid; completeLiveCycle then makes the paying order the cycle's order.
+ * One-time payment for a due renewal: autopay failed, or the package has no autopay. A failed
+ * debit is cancelled at Cashfree first (a PayU debit is checked instead, as PayU cannot cancel
+ * one); an unpaid earlier Cashfree "Pay now" order for the cycle is
+ * reused while its checkout is open (and the live class gateway is Cashfree), otherwise
+ * terminated; an earlier PayU one is cancelled, and refunded by the PayU callback if paid anyway.
+ * The cycle stays "failed" until an order is paid; completeLiveCycle then makes the paying order
+ * the cycle's order. The gateway follows admin Settings (helpers/liveGateway).
  */
 export async function handle(request: Request) {
   try {
@@ -43,14 +51,23 @@ export async function handle(request: Request) {
 
     const cycle = await db
       .selectFrom("livePackageCycles")
-      .select(["id", "amount", "graceUntil", "cycleNumber", "paymentId"])
+      .select(["id", "amount", "graceUntil", "cycleNumber", "paymentId", "chargeRequestedAt"])
       .where("packageId", "=", packageId)
       .where("status", "=", "failed")
       .orderBy("cycleNumber", "desc")
       .executeTakeFirst();
     if (!cycle || !cycle.graceUntil || new Date(cycle.graceUntil) < new Date()) return fail("The time to pay for this renewal has passed.");
 
-    if (cycle.paymentId) {
+    if (isPayuRenewalRef(cycle.paymentId)) {
+      // A PayU debit cannot be cancelled: one made is settled first, and one PayU still processes blocks a second payment.
+      if (cycle.chargeRequestedAt && cycle.paymentId) {
+        if ((await settleLiveRenewal(cycle.id)) === "paid") return completed();
+        const debit = await verifyPayUPayment(cycle.paymentId).catch(() => null);
+        if (debit?.success && debit.status !== "failure") {
+          return fail("Your autopay debit is still being processed. Please check again in a few minutes.");
+        }
+      }
+    } else if (cycle.paymentId) {
       const mandate = await db
         .selectFrom("liveMandates")
         .select("subscriptionId")
@@ -73,19 +90,35 @@ export async function handle(request: Request) {
       }
     }
 
+    const gateway = await liveGatewayFor(request);
+    if (gateway === "payu") assertPayuConfigured();
     const prefix = payNowRefPrefix(cycle.id);
+    const payuPrefix = payuPayNowRefPrefix(cycle.id);
     const earlier = await db
       .selectFrom("orders")
-      .select(["id", "paymentTransactionId"])
+      .select(["id", "paymentTransactionId", "paymentMethod"])
       .where("userId", "=", user.id)
       .where("status", "=", "pending")
-      .where("paymentMethod", "=", "cashfree")
-      .where("paymentTransactionId", "like", `${prefix}%`)
+      .where((eb) =>
+        eb.or([
+          eb.and([eb("paymentMethod", "=", "cashfree"), eb("paymentTransactionId", "like", `${prefix}%`)]),
+          eb.and([eb("paymentMethod", "=", "payu"), eb("paymentTransactionId", "like", `${payuPrefix}%`)]),
+        ])
+      )
       .execute();
     for (const o of earlier) {
       const ref = o.paymentTransactionId as string;
+      if (o.paymentMethod === "payu") {
+        await db
+          .updateTable("orders")
+          .set({ status: "cancelled", updatedAt: new Date() })
+          .where("id", "=", o.id)
+          .where("status", "=", "pending")
+          .execute();
+        continue;
+      }
       const cf = await fetchCashfreeOrder(ref).catch(() => null);
-      if (cf?.order_status === "ACTIVE" && cf.payment_session_id) {
+      if (gateway === "cashfree" && cf?.order_status === "ACTIVE" && cf.payment_session_id) {
         const session = { orderId: o.id, cashfreeOrderId: ref, paymentSessionId: cf.payment_session_id, mode: getCashfreeConfig().mode };
         return new Response(superjson.stringify({ kind: "checkout", session } satisfies OutputType));
       }
@@ -102,7 +135,7 @@ export async function handle(request: Request) {
         .execute();
     }
 
-    const cashfreeOrderId = payNowOrderRef(cycle.id);
+    const cashfreeOrderId = payNowOrderRef(cycle.id, gateway);
     const prep = await db.transaction().execute(async (trx) => {
       await studentBalanceLock(user.id).execute(trx);
       const fresh = await trx.selectFrom("livePackageCycles").select("status").where("id", "=", cycle.id).forUpdate().executeTakeFirst();
@@ -111,8 +144,8 @@ export async function handle(request: Request) {
         .selectFrom("orders")
         .select("id")
         .where("status", "=", "pending")
-        .where("paymentMethod", "=", "cashfree")
-        .where("paymentTransactionId", "like", `${prefix}%`)
+        .where("paymentMethod", "in", PAY_NOW_METHODS)
+        .where((eb) => eb.or([eb("paymentTransactionId", "like", `${prefix}%`), eb("paymentTransactionId", "like", `${payuPrefix}%`)]))
         .executeTakeFirst();
       if (open) throw new Error("A payment for this renewal was just started. Please try again.");
 
@@ -129,12 +162,12 @@ export async function handle(request: Request) {
           ...getOrderClientInfo(request),
           totalAmount: toPay.toFixed(2),
           status: toPay > 0 ? "pending" : "completed",
-          paymentMethod: toPay > 0 ? "cashfree" : "live_balance",
+          paymentMethod: toPay > 0 ? gateway : "live_balance",
           paymentTransactionId: cashfreeOrderId,
           liveBalanceUsed: balanceUsed.toFixed(2),
           liveHoldUntil: holdUntil,
           emailsSentAt: new Date(),
-          ...(toPay > 0 ? { gatewayEnv: cashfreeGatewayEnv() } : { paidAt: new Date() }),
+          ...(toPay > 0 ? (gateway === "cashfree" ? { gatewayEnv: cashfreeGatewayEnv() } : {}) : { paidAt: new Date() }),
         })
         .returning("id")
         .executeTakeFirstOrThrow();
@@ -145,6 +178,11 @@ export async function handle(request: Request) {
     if (prep.toPay <= 0) {
       if (prep.summary) await sendRenewalPaidEmail(prep.summary);
       return completed();
+    }
+
+    if (gateway === "payu") {
+      const payu = buildPayuLiveFields({ txnid: cashfreeOrderId, amount: prep.toPay, productInfo: `Live classes, cycle ${cycle.cycleNumber}`, user });
+      return new Response(superjson.stringify({ kind: "payu", orderId: prep.orderId, payu } satisfies OutputType));
     }
 
     const session = await openCashfreeSession({

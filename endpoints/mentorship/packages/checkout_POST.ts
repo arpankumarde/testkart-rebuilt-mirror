@@ -12,6 +12,7 @@ import { classPriceFor, packageMandateMax, pricesMeetFloors, resolveLivePrices }
 import {
   abandonPendingPackage,
   cancelAbandonedMandates,
+  completeLiveCycle,
   getLiveBalance,
   getLivePackageFor,
   getTrialState,
@@ -25,6 +26,10 @@ import { recordFunnelEvent } from "../../../helpers/recordFunnelEvent";
 import { SITE_ORIGIN } from "../../../helpers/shareLinks";
 import { liveBookingPath } from "../../../helpers/liveBookingRoutes";
 import { liveBookingContactProblem } from "../../../helpers/liveBookingContact";
+import { assertPayuConfigured, buildPayuLiveFields, liveGatewayFor } from "../../../helpers/liveGateway";
+import { compactUuid } from "../../../helpers/liveOrderRefs";
+import { sendPackageStartedEmails } from "../../../helpers/livePackageEmails";
+import { nanoid } from "nanoid";
 
 const fail = (error: string, status = 400) => new Response(superjson.stringify({ error }), { status });
 
@@ -39,7 +44,10 @@ export async function handle(request: Request) {
     const { teacherId, classesPerWeek, classMinutes } = input;
     const classCount = classesPerWeek * PACKAGE_WEEKS;
 
-    getCashfreeConfig();
+    const gateway = await liveGatewayFor(request);
+    const cashfree = gateway === "cashfree";
+    if (cashfree) getCashfreeConfig();
+    else assertPayuConfigured();
 
     const teacher = await db
       .selectFrom("teachers")
@@ -99,6 +107,10 @@ export async function handle(request: Request) {
       const balance = await getLiveBalance(user.id, trx);
       const balanceUsed = roundMoney(Math.max(0, Math.min(balance, amount)));
       const toPay = roundMoney(amount - balanceUsed);
+      // On PayU the first cycle is a one-time order that also registers the autopay mandate. A mandate needs a
+      // real payment, so when the balance covers the cycle the package is paid cycle by cycle instead.
+      const payuMandate = !cashfree && toPay >= 1;
+      const autopay = cashfree || payuMandate;
 
       const pkg = await trx
         .insertInto("livePackages")
@@ -109,10 +121,13 @@ export async function handle(request: Request) {
           classMinutes,
           pricePerClass: price.toFixed(2),
           status: "pending",
+          billing: autopay ? "mandate" : "pay_each_cycle",
         })
         .returning("id")
         .executeTakeFirstOrThrow();
       const subscriptionId = `lp_${pkg.id.replace(/-/g, "")}`;
+      const coveredHere = !cashfree && toPay <= 0;
+      const orderRef = cashfree ? subscriptionId : `lpk-${compactUuid(pkg.id)}-${nanoid(6)}`;
 
       // The balance stays held until the checkout is settled or abandoned, not just while the slots are held.
       const order = await trx
@@ -122,19 +137,20 @@ export async function handle(request: Request) {
           ...getOrderClientInfo(request),
           ...getOrderAttribution(request),
           totalAmount: toPay.toFixed(2),
-          status: "pending",
-          paymentMethod: "cashfree_mandate",
-          paymentTransactionId: subscriptionId,
+          status: coveredHere ? "completed" : "pending",
+          paymentMethod: cashfree ? "cashfree_mandate" : coveredHere ? "live_balance" : "payu",
+          paymentTransactionId: orderRef,
           liveBalanceUsed: balanceUsed.toFixed(2),
           liveHoldUntil: new Date(now + PACKAGE_CHECKOUT_HOLD_MS),
-          gatewayEnv: cashfreeGatewayEnv(),
+          ...(cashfree ? { gatewayEnv: cashfreeGatewayEnv() } : {}),
+          ...(coveredHere ? { paidAt: new Date() } : {}),
           emailsSentAt: new Date(),
         })
         .returning("id")
         .executeTakeFirstOrThrow();
 
       // Pay first, schedule after: the paid cycle's classes start as credits waiting for a time.
-      await trx
+      const cycle = await trx
         .insertInto("livePackageCycles")
         .values({
           packageId: pkg.id,
@@ -149,7 +165,28 @@ export async function handle(request: Request) {
           status: "pending",
           orderId: order.id,
         })
-        .execute();
+        .returning("id")
+        .executeTakeFirstOrThrow();
+
+      if (!cashfree) {
+        if (payuMandate) {
+          // Registered against the first payment's PayU id once the callback confirms the mandate.
+          await trx
+            .insertInto("liveMandates")
+            .values({
+              packageId: pkg.id,
+              studentId: user.id,
+              subscriptionId,
+              gateway: "payu",
+              maxAmount: maxAmount.toFixed(2),
+              authAmount: toPay.toFixed(2),
+              status: "initialized",
+            })
+            .execute();
+        }
+        const summary = coveredHere ? await completeLiveCycle(trx, cycle.id, null, order.id) : null;
+        return { kind: "one_time" as const, packageId: pkg.id, orderId: order.id, orderRef, toPay, payuMandate, summary, staleSubscriptionIds };
+      }
 
       // UPI and card mandates charge at least ₹1 at setup; when the balance covers the cycle that rupee is refunded.
       const authAmount = Math.max(toPay, 1);
@@ -165,10 +202,35 @@ export async function handle(request: Request) {
         })
         .execute();
 
-      return { packageId: pkg.id, subscriptionId, orderId: order.id, toPay, authAmount, staleSubscriptionIds };
+      return { kind: "mandate" as const, packageId: pkg.id, subscriptionId, orderId: order.id, toPay, authAmount, staleSubscriptionIds };
     });
 
     await cancelAbandonedMandates(created.staleSubscriptionIds);
+
+    if (created.kind === "one_time") {
+      await recordFunnelEvent({
+        event: "checkout_started",
+        request,
+        userId: user.id,
+        orderId: created.orderId,
+        entityType: "mentorship_booking",
+        entityId: teacherId,
+        amount: created.toPay.toFixed(2),
+        props: { path: "mentorship_package", gateway: created.payuMandate ? "payu_mandate" : "payu", classesPerWeek, classMinutes },
+      });
+      if (created.summary) {
+        await sendPackageStartedEmails(created.summary);
+        return new Response(superjson.stringify({ kind: "completed", packageId: created.packageId } satisfies OutputType));
+      }
+      const payu = buildPayuLiveFields({
+        txnid: created.orderRef,
+        amount: created.toPay,
+        productInfo: `Live classes with ${teacher.displayName}, ${classesPerWeek} a week`,
+        user,
+        ...(created.payuMandate ? { mandate: { maxAmount } } : {}),
+      });
+      return new Response(superjson.stringify({ kind: "payu", packageId: created.packageId, orderId: created.orderId, payu } satisfies OutputType));
+    }
 
     const phone = (user.mobileNumber ?? "").replace(/\D/g, "").slice(-10);
     const customerPhone = phone.length === 10 ? phone : "9999999999";

@@ -175,6 +175,62 @@
   color: var(--fc-butter-ink);
 }
 
+.textItemIcon {
+  background-color: color-mix(in srgb, #c8b6f2 35%, var(--surface));
+  color: hsl(258 40% 32%);
+}
+
+:global(.dark) .textItemIcon {
+  background-color: color-mix(in srgb, #c8b6f2 16%, var(--surface));
+  color: #c8b6f2;
+}
+
+/* One block per chapter; the first heading needs no gap above it. */
+.chapterGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.chapterGroup + .chapterGroup {
+  margin-top: var(--spacing-3);
+  padding-top: var(--spacing-4);
+  border-top: 1.5px dashed var(--exam-ivory-border);
+}
+
+.chapterHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin: 0 0 var(--spacing-1);
+  font-family: var(--font-family-heading);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.chapterNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid color-mix(in srgb, #a9dcc8 80%, var(--exam-ivory-border));
+  border-radius: var(--radius-full);
+  background-color: color-mix(in srgb, #a9dcc8 40%, var(--surface));
+  color: hsl(160 45% 18%);
+  font-family: var(--font-family-base);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+:global(.dark) .chapterNumber {
+  background-color: color-mix(in srgb, #a9dcc8 14%, var(--surface));
+  border-color: color-mix(in srgb, #a9dcc8 40%, var(--border));
+  color: #a9dcc8;
+}
+
 .fileItemInfo {
   flex: 1;
   display: flex;

@@ -3,6 +3,7 @@
 // from the database or editable in the admin panel.
 // {{placeholders}} are filled from the values the caller passes.
 import { getBrandedEmailHtml, type BrandedEmailOptions } from "./emailBaseTemplate";
+import { studentEmailCampaign } from "./emailTracking";
 
 export type StudentTemplateEmail = {
   key: string;
@@ -169,6 +170,26 @@ export const STUDENT_TEMPLATE_EMAILS: StudentTemplateEmail[] = [
 const fillPlaceholders = (value: string, placeholders: Record<string, string>): string =>
   value.replace(/{{(\w+)}}/g, (whole, name: string) => placeholders[name] ?? whole);
 
+// Placeholders are filled before rendering so a URL such as
+// /mock-test/live/{{liveTestId}} is complete when its UTM tags are added.
+const fillOptions = (
+  options: StudentTemplateEmail["options"],
+  placeholders: Record<string, string>
+): StudentTemplateEmail["options"] => {
+  const filled: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(options)) {
+    filled[name] = typeof value === "string" ? fillPlaceholders(value, placeholders) : value;
+  }
+  return {
+    ...(filled as StudentTemplateEmail["options"]),
+    table: options.table?.map((row) => ({
+      ...row,
+      label: fillPlaceholders(row.label, placeholders),
+      value: fillPlaceholders(row.value, placeholders),
+    })),
+  };
+};
+
 /** Returns null when the key has no student version, so the caller can fall back. */
 export const renderStudentTemplateEmail = (
   key: string,
@@ -176,10 +197,16 @@ export const renderStudentTemplateEmail = (
 ): { subject: string; html: string; text: string } | null => {
   const template = STUDENT_TEMPLATE_EMAILS.find((entry) => entry.key === key);
   if (!template) return null;
-  const html = getBrandedEmailHtml({ ...template.options, title: template.subject, studentAppPromo: true });
+  const subject = fillPlaceholders(template.subject, placeholders);
+  const html = getBrandedEmailHtml({
+    ...fillOptions(template.options, placeholders),
+    title: subject,
+    campaign: studentEmailCampaign(key),
+    studentAppPromo: true,
+  });
   return {
-    subject: fillPlaceholders(template.subject, placeholders),
-    html: fillPlaceholders(html, placeholders),
+    subject,
+    html,
     text: fillPlaceholders(template.text, placeholders),
   };
 };

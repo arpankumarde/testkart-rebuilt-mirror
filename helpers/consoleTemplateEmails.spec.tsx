@@ -1,6 +1,7 @@
 import { renderConsoleTemplateEmail } from "./consoleTemplateEmails";
 import { getBrandedEmailHtml } from "./emailBaseTemplate";
-import { trackedEmailUrl } from "./emailTracking";
+import { tagEmailLinks, trackedEmailUrl } from "./emailTracking";
+import { renderStudentTemplateEmail } from "./studentTemplateEmails";
 
 describe("trackedEmailUrl", () => {
   it("tags a Testkart link", () => {
@@ -28,6 +29,43 @@ describe("trackedEmailUrl", () => {
     );
     // Braces would be percent-encoded, which breaks the substitution.
     expect(trackedEmailUrl("{{fixUrl}}", "x")).toBe("{{fixUrl}}");
+    expect(trackedEmailUrl("https://testkart.in/_api/go?c=ABCDEFGH", "x")).toBe(
+      "https://testkart.in/_api/go?c=ABCDEFGH"
+    );
+    expect(trackedEmailUrl("https://testkart.in/pay/tok123", "x")).toBe("https://testkart.in/pay/tok123");
+  });
+});
+
+describe("renderStudentTemplateEmail", () => {
+  it("tags a CTA whose URL was a placeholder, with the template key as campaign", () => {
+    const rendered = renderStudentTemplateEmail("live_test_reminder", {
+      studentName: "Ananya",
+      testName: "SSC CGL Live 4",
+      scheduledDate: "5 Dec 2026, 6:00 pm IST",
+      liveTestId: "124",
+    });
+    if (!rendered) throw new Error("expected a rendered email");
+    expect(rendered.html).toContain(
+      "https://testkart.in/mock-test/live/124?utm_source=testkart&amp;utm_medium=email&amp;utm_campaign=student_live_test_reminder&amp;utm_content=cta"
+    );
+    expect(rendered.html).not.toContain("{{");
+    expect(rendered.subject).toBe("Starting soon: SSC CGL Live 4");
+  });
+
+  it("does not double the student prefix", () => {
+    const rendered = renderStudentTemplateEmail("student_bank_details_verified", { displayName: "Ananya" });
+    if (!rendered) throw new Error("expected a rendered email");
+    expect(rendered.html).toContain("utm_campaign=student_bank_details_verified&amp;");
+  });
+});
+
+describe("tagEmailLinks", () => {
+  it("tags our links once and leaves the rest byte-for-byte", () => {
+    const html = `<a href="https://testkart.in/a?x=1&amp;y=2">A</a><a href="https://example.com/b">B</a>`;
+    const once = tagEmailLinks(html, "c");
+    expect(once).toContain(`href="https://testkart.in/a?x=1&amp;y=2&amp;utm_source=testkart&amp;utm_medium=email&amp;utm_campaign=c&amp;utm_content=link"`);
+    expect(once).toContain(`href="https://example.com/b"`);
+    expect(tagEmailLinks(once, "other")).toBe(once);
   });
 });
 
@@ -107,10 +145,32 @@ describe("getBrandedEmailHtml audiences", () => {
     ctaUrl: "https://testkart.in/student/dashboard",
   };
 
-  it("keeps student links untagged and the app block in place", () => {
-    const html = getBrandedEmailHtml({ ...options, audience: "student" });
+  it("tags student links with the default campaign and keeps the app block", () => {
+    const html = getBrandedEmailHtml({
+      ...options,
+      audience: "student",
+      bodyHtml: `<p><a href="https://testkart.in/account-suspension">Policy</a> <a href="https://testkart.in/email/unsubscribe?list=x&amp;t=1">Unsubscribe</a></p>`,
+    });
     expect(html).toContain("tk-app-promo");
     expect(html).toContain("My dashboard");
+    expect(html).toContain(
+      "https://testkart.in/student/dashboard?utm_source=testkart&amp;utm_medium=email&amp;utm_campaign=student_email&amp;utm_content=cta"
+    );
+    expect(html).toContain("utm_campaign=student_email&amp;utm_content=header");
+    expect(html).toContain("utm_campaign=student_email&amp;utm_content=logo");
+    expect(html).toContain("account-suspension?utm_source=testkart&amp;utm_medium=email&amp;utm_campaign=student_email&amp;utm_content=link");
+    expect(html).toContain(`href="https://testkart.in/email/unsubscribe?list=x&amp;t=1"`);
+    expect(html).toContain(`href="https://play.google.com/store/apps/details?id=com.testkart.mocktest.courses.studynotes"`);
+  });
+
+  it("uses the campaign a student email names", () => {
+    const html = getBrandedEmailHtml({ ...options, audience: "student", campaign: "student_order_confirmation" });
+    expect(html).toContain("utm_campaign=student_order_confirmation&amp;utm_content=cta");
+    expect(html).not.toContain("student_email");
+  });
+
+  it("leaves neutral mail without a campaign untagged", () => {
+    const html = getBrandedEmailHtml({ ...options, ctaUrl: "https://testkart.in/reset-password?token=abc" });
     expect(html).not.toContain("utm_source");
   });
 

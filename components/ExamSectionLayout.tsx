@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { ExamPageShell } from "./ExamPageShell";
-import { ExamPageHeader } from "./ExamPageHeader";
+import { ExamHubHero } from "./ExamHubHero";
 import { ExamProductTabs } from "./ExamPageNav";
 import { ShareButton } from "./ShareButton";
 import { ExamContentExportButton } from "./ExamContentExportButton";
@@ -35,7 +35,7 @@ type ExamSection = {
   pageType: ExamContentPageType | CustomExamPageType | null;
   // Set on a product listing page.
   productType: ExamProductType | null;
-  // URL segment; null on the hub. Passed to the sidebar as the current
+  // URL segment; null on the hub. Passed to the chip row as the current
   // page, which matches only the informational links (as before).
   slug: string | null;
 };
@@ -124,17 +124,17 @@ const ProductBreadcrumb: React.FC<{ examSlug: string; examName: string; label: s
  * Persistent layout for the exam hub, its Important Links pages and its
  * product listings (see their .pageLayout.tsx files). Floot keeps a layout
  * mounted while navigating between pages that share it, so the breadcrumb,
- * header, product tabs and Important Links sidebar live here and stay on
- * screen when an Important Links item or a product tab is clicked; only what
- * changes is redrawn.
+ * hero, Important Links chip row and resource strip live here and stay on
+ * screen when a chip or a resource card is clicked; only what changes is
+ * redrawn. Every page uses the same hero (ExamHubHero); its title and
+ * description are the page's own, as its h1 always was.
  *
- * While the next page loads, the sidebar stays as it is (an Important Links
- * click already highlights the clicked link), the breadcrumb already names
- * the page, the header keeps its card, category badge and product tabs with
- * skeletons for the title, description and actions, and the page shows a
- * content skeleton. The queries share their keys with the pages, so nothing
- * is fetched twice. Before anything has loaded (a direct visit) the page
- * renders on its own, as it used to.
+ * While the next page loads, the chip row and strip stay as they are, the
+ * breadcrumb already names the page, the hero keeps its card, category badge
+ * and illustration with skeletons for the title, description and
+ * actions, and the page shows a content skeleton. The queries share their
+ * keys with the pages, so nothing is fetched twice. Before anything has
+ * loaded (a direct visit) the page renders on its own, as it used to.
  */
 export const ExamSectionLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pathname } = useLocation();
@@ -185,10 +185,11 @@ export const ExamSectionLayout: React.FC<{ children: React.ReactNode }> = ({ chi
     chrome = {
       breadcrumb: <HubBreadcrumb examName={examDetail.examName} />,
       header: (
-        <ExamPageHeader
-          badge={examDetail.categoryName}
+        <ExamHubHero
+          categoryName={examDetail.categoryName}
           title={examTitle}
           description={examDetail.description}
+          updatedAt={overviewData?.page?.publishedAt ?? null}
           actions={
             <>
               <ShareButton
@@ -213,7 +214,6 @@ export const ExamSectionLayout: React.FC<{ children: React.ReactNode }> = ({ chi
               )}
             </>
           }
-          tabs={<ExamProductTabs examSlug={examDetail.examSlug} currentSlug={null} />}
         />
       ),
     };
@@ -251,10 +251,11 @@ export const ExamSectionLayout: React.FC<{ children: React.ReactNode }> = ({ chi
     chrome = {
       breadcrumb: <SectionBreadcrumb examSlug={exam.examSlug} examName={exam.examName} label={meta.label} />,
       header: (
-        <ExamPageHeader
-          badge={exam.categoryName}
+        <ExamHubHero
+          categoryName={exam.categoryName}
           title={page.title}
           description={page.description}
+          updatedAt={page.publishedAt}
           actions={
             <>
               <ShareButton
@@ -277,7 +278,6 @@ export const ExamSectionLayout: React.FC<{ children: React.ReactNode }> = ({ chi
               />
             </>
           }
-          tabs={<ExamProductTabs examSlug={exam.examSlug} currentSlug={null} />}
         />
       ),
     };
@@ -296,10 +296,11 @@ export const ExamSectionLayout: React.FC<{ children: React.ReactNode }> = ({ chi
         <ProductBreadcrumb examSlug={examDetail.examSlug} examName={examDetail.examName} label={productMeta.label} />
       ),
       header: (
-        <ExamPageHeader
-          badge={examDetail.categoryName}
+        <ExamHubHero
+          categoryName={examDetail.categoryName}
           title={pageTitle}
           description={pageDescription}
+          updatedAt={pageContent?.publishedAt ?? null}
           actions={
             <ShareButton
               kind="exam-page"
@@ -309,7 +310,6 @@ export const ExamSectionLayout: React.FC<{ children: React.ReactNode }> = ({ chi
               size="sm"
             />
           }
-          tabs={<ExamProductTabs examSlug={examDetail.examSlug} currentSlug={productType} />}
         />
       ),
     };
@@ -334,7 +334,7 @@ export const ExamSectionLayout: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // The page is still loading: everything the shell already knows stays,
   // the parts that change are skeletons. The breadcrumb names the page
-  // straight away (an Important Links label is in the sidebar's list).
+  // straight away (an Important Links label is in the chip row's list).
   if (!chrome && section && shownExam) {
     let breadcrumb: React.ReactNode;
     if (productMeta) {
@@ -352,14 +352,14 @@ export const ExamSectionLayout: React.FC<{ children: React.ReactNode }> = ({ chi
     chrome = {
       breadcrumb,
       header: (
-        <ExamPageHeader
-          badge={shownExam.categoryName}
+        <ExamHubHero
+          categoryName={shownExam.categoryName}
           title=""
+          description={null}
           loading
           // The hub and the product listings always have a description under
           // their title; an informational page usually has none.
           loadingDescription={pageType === null}
-          tabs={<ExamProductTabs examSlug={shownExam.examSlug} currentSlug={productType} />}
         />
       ),
     };
@@ -373,12 +373,14 @@ export const ExamSectionLayout: React.FC<{ children: React.ReactNode }> = ({ chi
     <ExamSectionShellContext.Provider value={true}>
       <ExamPageShell
         examSlug={section.examSlug}
+        examName={shownExam?.examName}
         currentSlug={section.slug}
         publishedPageTypes={shownLinks?.publishedPageTypes ?? []}
         customPages={shownLinks?.customPages ?? []}
         linksLoading={!shownLinks}
         breadcrumb={chrome.breadcrumb}
         header={chrome.header}
+        strip={<ExamProductTabs examSlug={section.examSlug} currentSlug={productType} variant="strip" />}
       >
         {children}
         <ExamNewsLatest exam={section.examSlug} variant="exam" />

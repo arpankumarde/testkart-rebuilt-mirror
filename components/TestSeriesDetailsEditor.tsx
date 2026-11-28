@@ -25,6 +25,7 @@ import { TestSeriesCardPreview } from "./TestSeriesCardPreview";
 import { AIRewriteButton } from "./AIRewriteButton";
 import { AIListGenerateButton } from "./AIListGenerateButton";
 import { RichTextEditor } from "./RichTextEditor";
+import { AccessPlansPanel } from "./AccessPlansPanel";
 import { useTeacherTestItemsQuery, useTeacherTestsQuery } from "../helpers/useTeacherTestsQuery";
 import { useTeacherTestMutations } from "../helpers/useTeacherTestMutations";
 import { useAdminContentEdit } from "../helpers/useAdminContentEdit";
@@ -621,6 +622,7 @@ export const TestSeriesDetailsEditor = ({ testId }: { testId: number }) => {
                         </div>
                       )}
                     </div>
+                    {!values.isFree && <AccessPlansPanel contentType="mock_test" contentId={testId} />}
                   </section>
 
                   <section className={styles.block} aria-labelledby="series-storefront-title">

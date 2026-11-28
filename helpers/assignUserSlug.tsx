@@ -2,47 +2,41 @@ import { db } from "./db";
 import { Kysely, Transaction } from "kysely";
 import { DB } from "./schema";
 import { slugify } from "./slugify";
-import { updateAccountById } from "./accountRows";
+import { updateAccount } from "./accountRows";
 
 const MAX_ATTEMPTS = 5;
 
 type Executor = Transaction<DB> | Kysely<DB>;
 
-/** True when another student or teacher already holds this slug. Slugs stay unique across both sides. */
+/** True when another teacher already holds this slug. Only teachers have slugs. */
 export async function isSlugTaken(executor: Executor, slug: string, exceptId?: number): Promise<boolean> {
   const taken = await executor
-    .selectFrom("students")
+    .selectFrom("teachers")
     .select("id")
     .where("slug", "=", slug)
     .$if(exceptId !== undefined, (qb) => qb.where("id", "!=", exceptId!))
-    .unionAll(
-      executor
-        .selectFrom("teachers")
-        .select("id")
-        .where("slug", "=", slug)
-        .$if(exceptId !== undefined, (qb) => qb.where("id", "!=", exceptId!))
-    )
     .executeTakeFirst();
   return Boolean(taken);
 }
 
 /**
- * Generates AND persists a unique slug for an account in one step, retrying on
+ * Generates AND persists a unique slug for a teacher in one step, retrying on
  * a unique-constraint race: two concurrent signups can both pass the
  * "is this slug taken" check (neither candidate is committed yet), then both
  * try to claim the same slug - the loser's UPDATE throws a unique violation
- * (students_slug_key / teachers_slug_key, or users_slug_key through the sync
- * while users still carries slugs).
+ * (teachers_slug_key).
  *
- * Writes to students or teachers (whichever holds the id) since the users
- * split; the sync trigger copies it to users.
+ * Students have no slug, so for a student id this does nothing and returns null.
  *
  * Falls back to `${base}-${userId}` (deterministically unique, since ids
  * are unique and immutable) if it still collides after a few attempts, so
- * this function can never leave an account without a slug.
+ * this function can never leave a teacher without a slug.
  */
-export async function assignUserSlug(userId: number, displayName: string, trx?: Executor): Promise<string> {
+export async function assignUserSlug(userId: number, displayName: string, trx?: Executor): Promise<string | null> {
   const queryBuilder = trx ?? db;
+  const teacher = await queryBuilder.selectFrom("teachers").select("id").where("id", "=", userId).executeTakeFirst();
+  if (!teacher) return null;
+
   const baseSlug = slugify(displayName) || "user";
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -51,7 +45,7 @@ export async function assignUserSlug(userId: number, displayName: string, trx?: 
     if (await isSlugTaken(queryBuilder, candidate, userId)) continue;
 
     try {
-      await updateAccountById(queryBuilder, userId, { slug: candidate });
+      await updateAccount(queryBuilder, "teacher", userId, { slug: candidate });
       return candidate;
     } catch (error) {
       // Someone else claimed this exact slug between our check and our
@@ -62,6 +56,6 @@ export async function assignUserSlug(userId: number, displayName: string, trx?: 
 
   // Deterministic, guaranteed-unique fallback - never blocks account creation.
   const fallback = `${baseSlug}-${userId}`;
-  await updateAccountById(queryBuilder, userId, { slug: fallback });
+  await updateAccount(queryBuilder, "teacher", userId, { slug: fallback });
   return fallback;
 }

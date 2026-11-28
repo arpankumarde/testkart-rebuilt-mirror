@@ -7,8 +7,9 @@ import { PRODUCT_DISCLAIMER } from "../../helpers/productDisclaimer";
 import { getServerSessionOrThrow } from "../../helpers/getSetServerSession";
 import { computeStudyNoteSeo } from "../../helpers/seoIndexability";
 import { productDiscountPrice } from "../../helpers/digitalProductPricing";
-import { isExpired } from "../../helpers/contentExpiry";
+import { activeAccessSql } from "../../helpers/accessPlansServer";
 import { loadDigitalProductCouponOffers } from "../../helpers/courseCouponOffersServer";
+import { loadNoteOutline } from "../../helpers/digitalProductContents";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -56,8 +57,6 @@ export async function handle(request: Request): Promise<Response> {
         "digitalProducts.publishedAt",
         "digitalProducts.allowDownload",
         "digitalProducts.visibility",
-        "digitalProducts.expiresAt",
-        "digitalProducts.expiredAt",
         "teachers.displayName as teacherName",
         "teachers.avatarUrl as teacherAvatar",
         "teachers.bio as teacherBio",
@@ -93,6 +92,7 @@ export async function handle(request: Request): Promise<Response> {
           .select("id")
           .where("studentId", "=", userId)
           .where("productId", "=", product.id)
+          .where(activeAccessSql("digitalProductPurchases.accessExpiresAt"))
           .executeTakeFirst();
         isPurchased = !!purchase;
       }
@@ -113,7 +113,7 @@ export async function handle(request: Request): Promise<Response> {
     // mirrors the "test items" list on the mock test detail page.
     const fileRows = await db
       .selectFrom("digitalProductFiles")
-      .select(["id", "title", "pageCount", "fileSizeBytes", "orderIndex", "previewEnabled", "previewPages"])
+      .select(["id", "title", "pageCount", "fileSizeBytes", "orderIndex", "previewEnabled", "previewPages", "sectionId"])
       .where("productId", "=", product.id)
       .orderBy("orderIndex", "asc")
       .orderBy("id", "asc")
@@ -126,7 +126,9 @@ export async function handle(request: Request): Promise<Response> {
       fileSizeBytes: f.fileSizeBytes ? Number(f.fileSizeBytes) : null,
       orderIndex: f.orderIndex,
       previewPages: fileSummaryPreviewPages(f.previewEnabled, f.previewPages, f.pageCount),
+      sectionId: f.sectionId,
     }));
+    const outline = await loadNoteOutline(db, product.id);
 
     // Legacy single-file products predate the multi-file feature and store
     // their one file on digitalProducts.pdfUrl instead of a
@@ -211,9 +213,10 @@ export async function handle(request: Request): Promise<Response> {
         views: Number(product.views ?? 0),
         fileCount,
         files,
+        sections: outline.sections,
+        texts: outline.texts,
         allowDownload: product.allowDownload === true,
         isPurchased,
-        isExpired: isExpired(product),
         publishedAt: product.publishedAt,
         visibility: product.visibility,
        teacherId: product.teacherId,

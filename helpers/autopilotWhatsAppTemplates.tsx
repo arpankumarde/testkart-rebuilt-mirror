@@ -261,6 +261,13 @@ const V3_TEMPLATES: AutopilotWhatsAppTemplate[] = [
   },
 ];
 
+/** The email banner: the same image the step's WhatsApp message carries (item thumbnail, else the playbook image). */
+export function emailImageFor(playbookKey: string, slot: TemplateSlot, itemImageUrl: string | null | undefined): string | null {
+  const forSlot = (s: TemplateSlot) => V3_TEMPLATES.find((t) => t.playbookKey === playbookKey && t.slots.includes(s) && t.headerImage);
+  const template = forSlot(slot) ?? forSlot("first");
+  return template ? headerImageFor(template.name, itemImageUrl) : null;
+}
+
 export const AUTOPILOT_WHATSAPP_TEMPLATES: AutopilotWhatsAppTemplate[] = [
   ...UTILITY_TEMPLATES,
   ...V3_TEMPLATES,

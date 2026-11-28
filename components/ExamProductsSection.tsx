@@ -7,13 +7,17 @@ import { usePublicCoursesQuery } from "../helpers/useStudentCoursesQuery";
 import { useBundlesQuery } from "../helpers/useBundlesQuery";
 import { TeacherProductCard } from "./HomepageContentSection";
 import { PublicBundleCard } from "./PublicBundleCard";
+import { ExpertResourceCard } from "./ExpertResourceCard";
 import { Placeholder } from "../helpers/placeholderImages";
 import { formatItemPrice, itemPriceProps } from "../helpers/homepageItemUtils";
+import { studyNoteFacts } from "../helpers/studyNoteFacts";
 import styles from "./ExamProductsSection.module.css";
 
-// Two full rows of the 3-column preview grid. Keep in sync with
-// pages/exams.$examSlug.prefetch.ts so the SSR query keys match.
+// Two full rows of each preview grid: 3 columns for most blocks, 4 for study
+// notes. Keep in sync with pages/exams.$examSlug.prefetch.ts so the SSR query
+// keys match.
 const PREVIEW_LIMIT = 6;
+const NOTES_PREVIEW_LIMIT = 8;
 
 // The section's loading state, also shown by the exam hub while the exam
 // itself loads inside the exam shell, so the two read as one skeleton.
@@ -52,7 +56,7 @@ export const ExamProductsSection: React.FC<ExamProductsSectionProps> = ({
   });
   const shopQuery = useShopProductsQuery({
     examId,
-    limit: PREVIEW_LIMIT,
+    limit: NOTES_PREVIEW_LIMIT,
     page: 1,
     sort: "popular",
   });
@@ -142,27 +146,22 @@ export const ExamProductsSection: React.FC<ExamProductsSectionProps> = ({
       count: products.length,
       viewAllUrl: `/exams/${examSlug}/study-notes`,
       content: (
-        <div className={styles.cardsGrid}>
+        <div className={styles.notesGrid}>
           {products.map((product) => (
-            <TeacherProductCard
+            <ExpertResourceCard
               key={product.id}
-              link={`/study-notes/${product.slug}`}
-              teacherName={product.teacherName}
-              teacherAvatarUrl={product.teacherAvatar}
-              teacherTagline={product.teacherTagline}
-              teacherYearsOfExperience={product.teacherYearsOfExperience}
-              teacherSlug={product.teacherSlug}
-              teacherIsVerified={product.teacherIsVerified}
-              productTitle={product.title}
-              examName={product.examName}
-              stats={[
-                product.pageCount ? `${product.pageCount} pages` : null,
-                product.fileCount > 1 ? `${product.fileCount} files` : null,
-              ].filter(Boolean).join(" · ")}
-              {...itemPriceProps(product.price, product.discountPrice)}
-              // Study note / digital product thumbnails are discontinued
-              // site-wide — never pass thumbnailUrl/placeholderUrl here.
-              // See the note on TeacherProductCard in HomepageContentSection.tsx.
+              to={`/study-notes/${product.slug}`}
+              kind="notes"
+              title={product.title.trim()}
+              rating={product.rating}
+              ratingsCount={product.ratingsCount}
+              facts={studyNoteFacts(product)}
+              educator={{
+                name: product.teacherName,
+                avatarUrl: product.teacherAvatar,
+                isVerified: product.teacherIsVerified,
+              }}
+              price={itemPriceProps(product.price, product.discountPrice)}
             />
           ))}
         </div>
@@ -191,8 +190,15 @@ export const ExamProductsSection: React.FC<ExamProductsSectionProps> = ({
   }
 
   return (
-    <section className={styles.section}>
-      <h2 className={styles.sectionTitle}>{examName} Study Material</h2>
+    <section className={styles.section} aria-labelledby="exam-study-material">
+      <div className={styles.sectionHead}>
+        <h2 id="exam-study-material" className={styles.sectionTitle}>
+          {examName} Study Material
+        </h2>
+        <p className={styles.sectionSubtitle}>
+          Popular courses, mock tests, notes and bundles for {examName}, from Testkart educators.
+        </p>
+      </div>
       {visibleBlocks.map((block) => (
         <div key={block.key} className={styles.block} data-block={block.key}>
           <div className={styles.blockHeader}>
@@ -201,9 +207,9 @@ export const ExamProductsSection: React.FC<ExamProductsSectionProps> = ({
                 <span className={styles.blockBlob} />
                 {block.icon}
               </span>
-              {block.title}
+              <span className={styles.blockTitleText}>{block.title}</span>
             </h3>
-            <Link to={block.viewAllUrl} className={styles.viewAllLink}>
+            <Link to={block.viewAllUrl} className={styles.viewAllLink} aria-label={`View all ${examName} ${block.title.toLowerCase()}`}>
               View all
               <ArrowRight size={14} />
             </Link>

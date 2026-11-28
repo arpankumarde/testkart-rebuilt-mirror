@@ -7,7 +7,6 @@ import { neverReachedPayU, PAYU_NOT_FOUND_COLUMNS, unpaidOrderStatus } from "../
 import { settleCashfreeOrder } from "../../../helpers/cashfreeOrders";
 import { schema, OutputType } from "./reconcile_POST.schema";
 import superjson from "superjson";
-import { sql } from "kysely";
 import { type OrderStatus } from "../../../helpers/schema";
 
 export async function handle(request: Request) {
@@ -143,22 +142,8 @@ export async function handle(request: Request) {
           .where("userId", "=", lockedOrder.userId)
           .execute();
 
-        // Increment studentsEnrolled for purchased mock tests
-        // Note: We use a subquery to find relevant mock tests from orderItems
-        await trx
-          .updateTable("mockTests")
-          .set({ studentsEnrolled: sql`students_enrolled + 1` })
-          .where(
-            "id",
-            "in",
-            trx
-              .selectFrom("orderItems")
-              .select("mockTestId")
-              .where("orderId", "=", orderId)
-              .where("mockTestId", "is not", null)
-          )
-          .execute();
-
+        // ensureOrderCompletionSideEffects (step 6) creates the test enrollments and bumps
+        // studentsEnrolled only for the ones it creates.
         finalStatus = "completed";
         updated = true;
       } else if (verificationResult.status === "failure") {

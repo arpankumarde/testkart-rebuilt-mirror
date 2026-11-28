@@ -23,6 +23,25 @@ export type StudyNoteFileSummary = {
   orderIndex: number;
   /** Free preview pages for this file, capped at its length; null when it has no preview. */
   previewPages: number | null;
+  /** Its chapter in `sections`; null when the note has no chapters. */
+  sectionId?: number | null;
+};
+
+/** A chapter of the note, in order. Empty for notes saved before chapters existed. */
+export type StudyNoteSectionSummary = {
+  id: number;
+  title: string;
+};
+
+/** A text note as listed on the detail page. Its content comes from shop/note-text_GET. */
+export type StudyNoteTextSummary = {
+  id: number;
+  sectionId: number | null;
+  title: string;
+  orderIndex: number;
+  wordCount: number;
+  /** Anyone can read it before buying. */
+  isPreview: boolean;
 };
 
 /** A file's free preview pages as students see them, or null when it has none. */
@@ -54,12 +73,14 @@ export type ShopProductDetails = Omit<
   | "updatedAt"
   | "createdAt"
   | "isPublished"
+  | "wasEverPublished"
   | "status"
   | "thumbnailFileId"
   | "allowDownload"
   | "expiresAt"
   | "expiredAt"
   | "preExpiryVisibility"
+  | "accessMonths"
 > & {
   /** The teacher lets buyers download this note's PDFs. A flag only, never a link. */
   allowDownload: boolean;
@@ -77,9 +98,9 @@ export type ShopProductDetails = Omit<
   fileSizeBytes: number | null;
   fileCount: number;
   files: StudyNoteFileSummary[];
+  sections?: StudyNoteSectionSummary[];
+  texts?: StudyNoteTextSummary[];
   isPurchased: boolean;
-  /** Past its expiry date (helpers/contentExpiry): no longer on sale, though buyers keep access. */
-  isExpired: boolean;
   teacherName: string;
   teacherSlug: string;
   teacherAvatar: string | null;

@@ -11,7 +11,8 @@ export const schema = z
       .optional(),
     avatarUrl: z.string().url("Invalid URL for avatar.").or(z.literal("")).optional().nullable(),
     avatarFileId: z.string().optional().nullable(),
-    bio: z.string().max(500, "Bio must be 500 characters or less.").optional(),
+    // Students have no bio. Older app builds still send one with every save; it is accepted and dropped.
+    bio: z.string().optional(),
   })
   .strict();
 

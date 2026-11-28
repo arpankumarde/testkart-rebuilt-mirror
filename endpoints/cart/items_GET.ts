@@ -1,13 +1,25 @@
 import { db } from "../../helpers/db";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
-import { OutputType, CartItem } from "./items_GET.schema";
+import { OutputType, CartItem, CartItemAccess } from "./items_GET.schema";
 import superjson from "superjson";
 import { courseDiscountPrice, courseEffectivePrice } from "../../helpers/coursePricing";
 import { productDiscountPrice, productEffectivePrice } from "../../helpers/digitalProductPricing";
 import { loadCartAutoCandidates } from "../../helpers/courseCouponOffersServer";
 import { pickAutoOffers, type StackLine } from "../../helpers/cartCouponStack";
 import { autoOfferLines } from "../../helpers/cartCouponStackServer";
-import { isExpired } from "../../helpers/contentExpiry";
+import {
+  cartAccessMonthsSql,
+  cartCourseDiscountPriceSql,
+  cartCourseListPriceSql,
+  cartProductDiscountPriceSql,
+  cartProductListPriceSql,
+  cartTestDiscountPriceSql,
+  cartTestPriceSql,
+  loadAccessStates,
+  loadExtraPlans,
+  mainPlanFromItem,
+} from "../../helpers/accessPlansServer";
+import { sortAccessPlans, type AccessPlanKind } from "../../helpers/accessPlans";
 
 export async function handle(request: Request) {
   try {
@@ -18,6 +30,7 @@ export async function handle(request: Request) {
       .leftJoin("mockTests", "cartItems.mockTestId", "mockTests.id")
       .leftJoin("courses", "cartItems.courseId", "courses.id")
       .leftJoin("digitalProducts", "cartItems.digitalProductId", "digitalProducts.id")
+      .leftJoin("accessPlans as cartPlan", "cartPlan.id", "cartItems.accessPlanId")
       .leftJoin("teachers", "courses.teacherId", "teachers.id")
       .leftJoin("teachers as productTeacher", "digitalProducts.teacherId", "productTeacher.id")
       .where("cartItems.userId", "=", user.id)
@@ -25,39 +38,73 @@ export async function handle(request: Request) {
         "cartItems.id as cartItemId",
         "cartItems.mockTestId",
         "cartItems.courseId",
+        "cartPlan.id as accessPlanId",
+        cartAccessMonthsSql.as("accessMonths"),
         "mockTests.title as testTitle",
         "mockTests.slug as testSlug",
-        "mockTests.price as testPrice",
-        "mockTests.discountPrice as testDiscountPrice",
+        cartTestPriceSql.as("testPrice"),
+        cartTestDiscountPriceSql.as("testDiscountPrice"),
+        "mockTests.price as testMainPrice",
+        "mockTests.discountPrice as testMainDiscountPrice",
+        "mockTests.accessMonths as testMainMonths",
         "mockTests.thumbnailUrl as testThumbnailUrl",
         "mockTests.creatorName as testCreatorName",
-        "mockTests.expiresAt as testExpiresAt",
-        "mockTests.expiredAt as testExpiredAt",
         "courses.title as courseTitle",
         "courses.slug as courseSlug",
-        "courses.price as coursePrice",
-        "courses.discountPrice as courseDiscountPrice",
+        cartCourseListPriceSql.as("coursePrice"),
+        cartCourseDiscountPriceSql.as("courseDiscountPrice"),
+        "courses.price as courseMainPrice",
+        "courses.discountPrice as courseMainDiscountPrice",
+        "courses.accessMonths as courseMainMonths",
         "courses.thumbnailUrl as courseThumbnailUrl",
         "courses.thumbnailImageUrl as courseThumbnailImageUrl",
         "courses.teacherId as courseTeacherId",
-        "courses.expiresAt as courseExpiresAt",
-        "courses.expiredAt as courseExpiredAt",
         "teachers.displayName as courseTeacherName",
         "cartItems.digitalProductId",
         "digitalProducts.title as digitalProductTitle",
         "digitalProducts.slug as digitalProductSlug",
-        "digitalProducts.price as digitalProductPrice",
-        "digitalProducts.discountPrice as digitalProductDiscountPrice",
+        cartProductListPriceSql.as("digitalProductPrice"),
+        cartProductDiscountPriceSql.as("digitalProductDiscountPrice"),
+        "digitalProducts.price as digitalProductMainPrice",
+        "digitalProducts.discountPrice as digitalProductMainDiscountPrice",
+        "digitalProducts.accessMonths as digitalProductMainMonths",
         "digitalProducts.teacherId as digitalProductTeacherId",
         "digitalProducts.thumbnailUrl as digitalProductThumbnailUrl",
-        "digitalProducts.expiresAt as digitalProductExpiresAt",
-        "digitalProducts.expiredAt as digitalProductExpiredAt",
         "productTeacher.displayName as digitalProductTeacherName",
       ])
       .orderBy("cartItems.addedAt", "desc")
       .execute();
 
-    const now = new Date();
+    const idsOf = (pick: (row: (typeof cartItems)[number]) => number | null) =>
+      cartItems.map(pick).filter((id): id is number => id !== null);
+    const testIds = idsOf((r) => r.mockTestId);
+    const courseIds = idsOf((r) => r.courseId);
+    const productIds = idsOf((r) => r.digitalProductId);
+    const [testPlans, coursePlans, productPlans, testAccess, courseAccess, productAccess] = await Promise.all([
+      loadExtraPlans(db, "mock_test", testIds),
+      loadExtraPlans(db, "course", courseIds),
+      loadExtraPlans(db, "digital_product", productIds),
+      loadAccessStates(db, "mock_test", user.id, testIds),
+      loadAccessStates(db, "course", user.id, courseIds),
+      loadAccessStates(db, "digital_product", user.id, productIds),
+    ]);
+
+    const accessFor = (
+      kind: AccessPlanKind,
+      id: number,
+      main: { price: string | null; discountPrice: string | null; months: number | null },
+      row: (typeof cartItems)[number]
+    ): CartItemAccess => {
+      const extras = (kind === "mock_test" ? testPlans : kind === "course" ? coursePlans : productPlans).get(id) ?? [];
+      const state = (kind === "mock_test" ? testAccess : kind === "course" ? courseAccess : productAccess).get(id);
+      return {
+        accessPlanId: row.accessPlanId,
+        accessMonths: row.accessMonths,
+        plans: extras.length ? sortAccessPlans([mainPlanFromItem(kind, { price: main.price, discountPrice: main.discountPrice, accessMonths: main.months }), ...extras]) : [],
+        renewsUntil: state?.owned && !state.lifetime ? state.expiresAt : null,
+      };
+    };
+
     const items: CartItem[] = cartItems.map((item) => {
       if (item.mockTestId) {
         return {
@@ -70,7 +117,7 @@ export async function handle(request: Request) {
           discountPrice: item.testDiscountPrice ? parseFloat(item.testDiscountPrice) : null,
           thumbnailUrl: item.testThumbnailUrl,
           creatorName: item.testCreatorName,
-          expired: isExpired({ expiresAt: item.testExpiresAt, expiredAt: item.testExpiredAt }, now),
+          ...accessFor("mock_test", item.mockTestId, { price: item.testMainPrice, discountPrice: item.testMainDiscountPrice, months: item.testMainMonths }, item),
         };
       } else if (item.courseId) {
         return {
@@ -84,7 +131,7 @@ export async function handle(request: Request) {
           thumbnailUrl: item.courseThumbnailUrl,
           thumbnailImageUrl: item.courseThumbnailImageUrl,
           teacherName: item.courseTeacherName,
-          expired: isExpired({ expiresAt: item.courseExpiresAt, expiredAt: item.courseExpiredAt }, now),
+          ...accessFor("course", item.courseId, { price: item.courseMainPrice, discountPrice: item.courseMainDiscountPrice, months: item.courseMainMonths }, item),
         };
       } else {
         return {
@@ -97,7 +144,7 @@ export async function handle(request: Request) {
           discountPrice: productDiscountPrice(item.digitalProductPrice, item.digitalProductDiscountPrice),
           thumbnailUrl: item.digitalProductThumbnailUrl,
           teacherName: item.digitalProductTeacherName,
-          expired: isExpired({ expiresAt: item.digitalProductExpiresAt, expiredAt: item.digitalProductExpiredAt }, now),
+          ...accessFor("digital_product", item.digitalProductId!, { price: item.digitalProductMainPrice, discountPrice: item.digitalProductMainDiscountPrice, months: item.digitalProductMainMonths }, item),
         };
       }
     });

@@ -178,13 +178,6 @@ const groups: AdminNavGroup[] = [
       { href: "/admin/live-tests", label: "Live tests", icon: Radio, modules: ["live_tests"], countKeys: ["prizesUndistributed"], keywords: "competitions prizes" },
       { href: "/admin/bundles", label: "Bundles", icon: Package, modules: ["bundles"] },
       {
-        href: "/admin/product-expiry",
-        label: "Product expiry",
-        icon: CalendarClock,
-        modules: ["courses", "notes", "test_series", "live_tests", "bundles"],
-        keywords: "expiry expired expiring unlisted relist auto unlist end date",
-      },
-      {
         href: "/admin/price-history",
         label: "Price history",
         icon: History,

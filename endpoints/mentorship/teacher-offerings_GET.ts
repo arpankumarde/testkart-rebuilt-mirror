@@ -5,6 +5,7 @@ import { classPriceFor, pricesMeetFloors, resolveLivePrices } from "../../helper
 import { getLiveBalance, getLivePackageFor, getTrialState } from "../../helpers/livePackages";
 import { teacherMaxClassesPerWeek } from "../../helpers/mentorshipSlots";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
+import { liveGatewayFor } from "../../helpers/liveGateway";
 import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
 import superjson from "superjson";
 
@@ -90,6 +91,7 @@ export async function handle(request: Request) {
         : [],
       prices,
       maxClassesPerWeek,
+      packageGateway: await liveGatewayFor(request),
       isTrialEligible: trialState === "eligible",
       trialState,
       activePackageId,

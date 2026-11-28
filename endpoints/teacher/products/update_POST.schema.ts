@@ -2,8 +2,13 @@ import { z } from "zod";
 import superjson from "superjson";
 import { Selectable } from "kysely";
 import { DigitalProducts } from "../../../helpers/schema";
-import { DigitalProductFileItem } from "../../../helpers/digitalProductFileTypes";
-import { fileEntrySchemaRef } from "./create_POST.schema";
+import type {
+  DigitalProductFileItem,
+  DigitalProductSectionItem,
+  DigitalProductTextItem,
+} from "../../../helpers/digitalProductFileTypes";
+import { NOTE_MAX_SECTIONS, NOTE_MAX_TEXTS } from "../../../helpers/digitalProductFileTypes";
+import { fileEntrySchemaRef, sectionEntrySchema, textEntrySchema } from "./create_POST.schema";
 import { MAX_ITEM_LANGUAGES, MAX_LANGUAGE_LENGTH } from "../../../helpers/itemLanguages";
 import { noEmoji } from "../../../helpers/emojiText";
 
@@ -46,6 +51,10 @@ export const schema = z.object({
     .optional()
     .describe("Official exam names, up to 5, first is the primary"),
   files: z.array(updateFileEntrySchema).optional().nullable(),
+  /** Chapters in order. When sent with files and texts, the note's contents are replaced by this layout. */
+  sections: z.array(sectionEntrySchema).max(NOTE_MAX_SECTIONS, `Use ${NOTE_MAX_SECTIONS} chapters or fewer.`).optional(),
+  /** Text notes. Only read together with `sections`; omitted with sections, every text is removed. */
+  texts: z.array(textEntrySchema).max(NOTE_MAX_TEXTS, `Use ${NOTE_MAX_TEXTS} text notes or fewer.`).optional(),
 });
 
 export type InputType = z.infer<typeof schema>;
@@ -56,6 +65,8 @@ export type OutputType = Omit<Selectable<DigitalProducts>, "price" | "discountPr
   rating: number | null;
   fileSizeBytes: number | null;
   files: DigitalProductFileItem[];
+  sections: DigitalProductSectionItem[];
+  texts: DigitalProductTextItem[];
 };
 
 export const postTeacherProductsUpdate = async (

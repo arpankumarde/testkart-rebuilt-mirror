@@ -1,4 +1,19 @@
-import { isLinkPrefetch, safeRedirectPath } from "./messageLinkRules";
+import { isLinkPrefetch, safeRedirectPath, withMessageUtm } from "./messageLinkRules";
+
+describe("withMessageUtm", () => {
+  const tags = { medium: "whatsapp", campaign: "autopilot_cart_abandoned", content: "step2" };
+
+  it("tags the target and keeps its query and hash", () => {
+    expect(withMessageUtm("/order/12?retry=1#pay", tags)).toBe(
+      "/order/12?retry=1&utm_source=testkart&utm_medium=whatsapp&utm_campaign=autopilot_cart_abandoned&utm_content=step2#pay"
+    );
+  });
+
+  it("defaults the medium to email and leaves a tagged target alone", () => {
+    expect(withMessageUtm("/cart", { ...tags, medium: null })).toContain("utm_medium=email");
+    expect(withMessageUtm("/cart?utm_source=x", tags)).toBe("/cart?utm_source=x");
+  });
+});
 
 const CHROME =
   "Mozilla/5.0 (Linux; Android 13; SM-A146B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36";

@@ -12,6 +12,14 @@ import type { InputType } from "../endpoints/teacher/onboarding/complete_POST.sc
 import type { ExamFocusItem } from "../helpers/examFocusShared";
 import { teacherContentKind, type TeacherContentKind } from "../helpers/teacherContentKinds";
 import { ExamFocusPicker } from "./ExamFocusPicker";
+import {
+  OCCUPATION_HINT,
+  OCCUPATION_OPTIONS,
+  OTHER_OCCUPATION,
+  OTHER_OCCUPATION_MAX,
+  occupationError,
+  occupationValue,
+} from "../helpers/teacherOccupation";
 import { Check, ChevronLeft, X } from "lucide-react";
 import styles from "./TeacherOnboardingQuiz.module.css";
 
@@ -164,13 +172,15 @@ const Chips = ({
   selected,
   onToggle,
   label,
+  single = false,
 }: {
   options: string[];
   selected: string[];
   onToggle: (value: string) => void;
   label: string;
+  single?: boolean;
 }) => (
-  <div className={styles.chips} role="group" aria-label={label}>
+  <div className={styles.chips} role={single ? "radiogroup" : "group"} aria-label={label}>
     {options.map((option) => {
       const on = selected.includes(option);
       return (
@@ -178,7 +188,9 @@ const Chips = ({
           key={option}
           type="button"
           className={`${styles.chip} ${on ? styles.chipOn : ""}`}
-          aria-pressed={on}
+          role={single ? "radio" : undefined}
+          aria-checked={single ? on : undefined}
+          aria-pressed={single ? undefined : on}
           onClick={() => onToggle(option)}
         >
           {on && <Check size={14} strokeWidth={3} aria-hidden="true" />}
@@ -189,10 +201,21 @@ const Chips = ({
   </div>
 );
 
+type StepKey = "contact" | "occupation" | "teach" | "exams" | "first" | "language";
+
+const STEP_LABELS: Record<StepKey, string> = {
+  contact: "Contact",
+  occupation: "About you",
+  teach: "What you teach",
+  exams: "Exams",
+  first: "First listing",
+  language: "Language",
+};
+
 /**
- * Four questions between signup and the dashboard: what you teach, which
- * exams, what you will publish first and which language. Experience,
- * occupation and social links are asked later from the profile checklist.
+ * Five questions between signup and the dashboard: what you do now, what you
+ * teach, which exams, what you will publish first and which language.
+ * Experience, goals and social links are not asked here.
  */
 export function TeacherOnboardingQuiz() {
   const { authState } = useAuth();
@@ -204,17 +227,18 @@ export function TeacherOnboardingQuiz() {
     email: !authUser?.email,
   }));
   const hasContactStep = contactNeeds.mobile || contactNeeds.email;
-  const stepLabels = [...(hasContactStep ? ["Contact"] : []), "What you teach", "Exams", "First listing", "Language"];
-  const contactOffset = hasContactStep ? 1 : 0;
+  const steps: StepKey[] = [...(hasContactStep ? (["contact"] as const) : []), "occupation", "teach", "exams", "first", "language"];
 
   const [currentStep, setCurrentStep] = useState(0);
-  const totalSteps = stepLabels.length;
-  const quizStep = currentStep - contactOffset;
+  const totalSteps = steps.length;
+  const step = steps[currentStep];
   const navigate = useNavigate();
   const completeMutation = useCompleteOnboardingMutation();
 
   const [mobileNumber, setMobileNumber] = useState("");
   const [email, setEmail] = useState("");
+  const [occupation, setOccupation] = useState("");
+  const [otherOccupation, setOtherOccupation] = useState("");
   const [teachingCategories, setTeachingCategories] = useState<string[]>([]);
   const [subjects, setSubjects] = useState<string[]>([]);
   const [examFocus, setExamFocus] = useState<ExamFocusItem[]>([]);
@@ -235,24 +259,30 @@ export function TeacherOnboardingQuiz() {
   };
 
   const stepError = (): string | null => {
-    if (hasContactStep && currentStep === 0) {
-      if (contactNeeds.mobile && !MOBILE_PATTERN.test(mobileNumber)) return "Enter a valid 10-digit mobile number";
-      if (contactNeeds.email && !EMAIL_PATTERN.test(email.trim())) return "Enter a valid email address";
-      return null;
+    switch (step) {
+      case "contact":
+        if (contactNeeds.mobile && !MOBILE_PATTERN.test(mobileNumber)) return "Enter a valid 10-digit mobile number";
+        if (contactNeeds.email && !EMAIL_PATTERN.test(email.trim())) return "Enter a valid email address";
+        return null;
+      case "occupation":
+        return occupationError(occupation, otherOccupation);
+      case "teach":
+        if (teachingCategories.filter((c) => c !== "Other").length === 0) return "Pick at least one thing you teach";
+        if (subjects.length === 0) return "Pick or type at least one subject";
+        return null;
+      case "exams":
+        return examFocus.length === 0 ? "Pick at least one exam" : null;
+      case "first":
+        return firstListing ? null : "Pick what you will publish first";
+      case "language":
+        return languages.filter((l) => l !== "Other").length === 0 ? "Pick at least one language" : null;
     }
-    if (quizStep === 0) {
-      if (teachingCategories.filter((c) => c !== "Other").length === 0) return "Pick at least one thing you teach";
-      if (subjects.length === 0) return "Pick or type at least one subject";
-    }
-    if (quizStep === 1 && examFocus.length === 0) return "Pick at least one exam";
-    if (quizStep === 2 && !firstListing) return "Pick what you will publish first";
-    if (quizStep === 3 && languages.filter((l) => l !== "Other").length === 0) return "Pick at least one language";
-    return null;
   };
 
   const onSubmit = async () => {
     const signupSource = localStorage.getItem("testkart_signup_source") || undefined;
     const payload: InputType = {
+      currentOccupation: occupationValue(occupation, otherOccupation),
       teachingCategories: teachingCategories.filter((c) => c !== "Other"),
       subjects,
       examIds: examFocus.map((exam) => exam.id),
@@ -291,20 +321,20 @@ export function TeacherOnboardingQuiz() {
   return (
     <div className={styles.quizContainer}>
       <ol className={styles.track} aria-label={`Step ${currentStep + 1} of ${totalSteps}`}>
-        {stepLabels.map((label, index) => (
+        {steps.map((key, index) => (
           <li
-            key={label}
+            key={key}
             className={`${styles.trackStep} ${index < currentStep ? styles.trackDone : ""} ${index === currentStep ? styles.trackCurrent : ""}`}
             aria-current={index === currentStep ? "step" : undefined}
           >
             <span className={styles.trackBar} aria-hidden="true" />
-            <span className={styles.trackLabel}>{label}</span>
+            <span className={styles.trackLabel}>{STEP_LABELS[key]}</span>
           </li>
         ))}
       </ol>
 
       <div className={styles.card}>
-        {hasContactStep && currentStep === 0 && (
+        {step === "contact" && (
           <div className={styles.question} key="contact">
             <h2 className={styles.questionTitle}>How can we reach you?</h2>
             <p className={styles.questionHint}>We need this to set up your teacher account.</p>
@@ -337,7 +367,39 @@ export function TeacherOnboardingQuiz() {
           </div>
         )}
 
-        {quizStep === 0 && (
+        {step === "occupation" && (
+          <div className={styles.question} key="occupation">
+            <h2 className={styles.questionTitle}>What best describes you right now?</h2>
+            <p className={styles.questionHint}>{OCCUPATION_HINT}</p>
+            <Chips
+              label="What you do now"
+              options={[...OCCUPATION_OPTIONS]}
+              selected={occupation ? [occupation] : []}
+              onToggle={setOccupation}
+              single
+            />
+            {occupation === OTHER_OCCUPATION && (
+              <div className={styles.otherInputContainer}>
+                <Input
+                  value={otherOccupation}
+                  onChange={(e) => setOtherOccupation(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleContinue();
+                    }
+                  }}
+                  maxLength={OTHER_OCCUPATION_MAX}
+                  aria-label="What you do"
+                  placeholder="For example, home tutor"
+                  autoFocus
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        {step === "teach" && (
           <div className={styles.question} key="teach">
             <h2 className={styles.questionTitle}>What do you teach?</h2>
             <p className={styles.questionHint}>Pick all that fit. Students use these to find you.</p>
@@ -366,7 +428,7 @@ export function TeacherOnboardingQuiz() {
           </div>
         )}
 
-        {quizStep === 1 && (
+        {step === "exams" && (
           <div className={styles.question} key="exams">
             <h2 className={styles.questionTitle}>Which exams do you prepare students for?</h2>
             <p className={styles.questionHint}>Your listings show up on these exams' pages.</p>
@@ -374,7 +436,7 @@ export function TeacherOnboardingQuiz() {
           </div>
         )}
 
-        {quizStep === 2 && (
+        {step === "first" && (
           <div className={styles.question} key="first">
             <h2 className={styles.questionTitle}>What will you publish first?</h2>
             <p className={styles.questionHint}>Your dashboard starts you on this. You can make any of them later.</p>
@@ -408,7 +470,7 @@ export function TeacherOnboardingQuiz() {
           </div>
         )}
 
-        {quizStep === 3 && (
+        {step === "language" && (
           <div className={styles.question} key="language">
             <h2 className={styles.questionTitle}>Which language do you teach in?</h2>
             <p className={styles.questionHint}>Pick all you use.</p>

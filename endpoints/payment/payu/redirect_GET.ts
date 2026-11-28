@@ -7,8 +7,13 @@ import { nanoid } from "nanoid";
 import { sql } from "kysely";
 import { getTeacherPlatformFee, DEFAULT_TEACHER_PLATFORM_FEE } from "../../../helpers/getTeacherPlatformFee";
 import { ensureOrderCompletionSideEffects } from "../../../helpers/ensureOrderCompletionSideEffects";
-import { courseEffectivePriceSql } from "../../../helpers/coursePricing";
-import { productEffectivePriceSql } from "../../../helpers/digitalProductPricing";
+import {
+  cartAccessMonthsSql,
+  cartCourseEffectivePriceSql,
+  cartProductEffectivePriceSql,
+  cartTestDiscountPriceSql,
+  cartTestPriceSql,
+} from "../../../helpers/accessPlansServer";
 import { planTcoinsForOrder } from "../../../helpers/tcoins";
 import { ONE_OFFER_MESSAGE } from "../../../helpers/tcoinsMath";
 import { getOrderClientInfo } from "../../../helpers/orderClientInfo";
@@ -24,7 +29,6 @@ import {
   recordCouponUsages,
 } from "../../../helpers/cartCouponStackServer";
 import { recordSpinRedemption } from "../../../helpers/spinWinServer";
-import { assertCartNotExpired } from "../../../helpers/contentExpiryServer";
 import { CASHFREE_RETURN_PATH, checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../../helpers/checkoutGateway";
 import { cashfreeFullPageCheckout, htmlResponse } from "../../../helpers/cashfreeRedirectPage";
 
@@ -197,23 +201,25 @@ export async function handle(request: Request) {
         .leftJoin("mockTests", "cartItems.mockTestId", "mockTests.id")
         .leftJoin("courses", "cartItems.courseId", "courses.id")
         .leftJoin("digitalProducts", "cartItems.digitalProductId", "digitalProducts.id")
+        .leftJoin("accessPlans as cartPlan", "cartPlan.id", "cartItems.accessPlanId")
         .where("cartItems.userId", "=", user.id)
         .select([
           "cartItems.id as cartItemId",
           "cartItems.mockTestId",
           "cartItems.courseId",
           "cartItems.digitalProductId",
+          "cartPlan.id as accessPlanId",
+          cartAccessMonthsSql.as("accessMonths"),
           "mockTests.title as testTitle",
-          "mockTests.price as testPrice",
-          "mockTests.discountPrice as testDiscountPrice",
+          cartTestPriceSql.as("testPrice"),
+          cartTestDiscountPriceSql.as("testDiscountPrice"),
           "mockTests.teacherId as testTeacherId",
           "courses.title as courseTitle",
-          // Effective price: the discounted price when valid, else the list price.
-          courseEffectivePriceSql.as("coursePrice"),
+          // Effective price of the chosen access plan: the discounted price when valid, else the list price.
+          cartCourseEffectivePriceSql.as("coursePrice"),
           "courses.teacherId as courseTeacherId",
           "digitalProducts.title as digitalProductTitle",
-          // Effective price: the discounted price when valid, else the list price.
-          productEffectivePriceSql.as("digitalProductPrice"),
+          cartProductEffectivePriceSql.as("digitalProductPrice"),
           "digitalProducts.teacherId as digitalProductTeacherId",
         ])
         .execute();
@@ -221,8 +227,6 @@ export async function handle(request: Request) {
       if (cartItems.length === 0) {
         throw new Error("Your cart is empty.");
       }
-      await assertCartNotExpired(trx, user.id);
-
       // Calculate total amount for all item types
       const totalAmount = cartItems.reduce((sum, item) => {
         if (item.mockTestId) {
@@ -320,6 +324,8 @@ export async function handle(request: Request) {
             courseId: item.courseId || null,
             digitalProductId: item.digitalProductId || null,
             priceAtPurchase: itemPrice.toFixed(2),
+            accessPlanId: item.accessPlanId,
+            accessMonths: item.accessMonths,
             ...discount,
             platformFeePercentage: platformFeePercentage.toFixed(2),
           };
@@ -472,6 +478,8 @@ export async function handle(request: Request) {
           courseId: item.courseId || null,
           digitalProductId: item.digitalProductId || null,
           priceAtPurchase: itemPrice.toFixed(2),
+          accessPlanId: item.accessPlanId,
+          accessMonths: item.accessMonths,
           ...discount,
           platformFeePercentage: platformFeePercentage.toFixed(2),
         };

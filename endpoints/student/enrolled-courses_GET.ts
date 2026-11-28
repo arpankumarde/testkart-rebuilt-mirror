@@ -15,6 +15,7 @@ export async function handle(request: Request): Promise<Response> {
       .select([
         "courses.id",
         "courses.title",
+        "courses.slug",
         "courses.thumbnailUrl",
         "courses.thumbnailImageUrl",
         "courses.introVideoUrl",
@@ -22,6 +23,7 @@ export async function handle(request: Request): Promise<Response> {
         "courseEnrollments.enrolledAt",
         "courseEnrollments.completionPercentage",
         "courseEnrollments.lastAccessedAt",
+        "courseEnrollments.accessExpiresAt",
       ])
       .select((eb) => [
         sql<number>`(

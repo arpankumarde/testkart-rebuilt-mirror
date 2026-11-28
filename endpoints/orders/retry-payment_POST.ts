@@ -8,8 +8,6 @@ import type { Selectable, Transaction, Updateable } from "kysely";
 import type { DB, Orders } from "../../helpers/schema";
 import { PAYU_MODE } from "../../helpers/_publicConfigs";
 import { verifyPayUPayment } from "../../helpers/verifyPayUPayment";
-import { courseEffectivePriceSql } from "../../helpers/coursePricing";
-import { productEffectivePriceSql } from "../../helpers/digitalProductPricing";
 import { liveTestEffectivePrice } from "../../helpers/liveTestPricing";
 import { getTeacherPlatformFee, DEFAULT_TEACHER_PLATFORM_FEE } from "../../helpers/getTeacherPlatformFee";
 import {
@@ -23,7 +21,15 @@ import {
 } from "../../helpers/cartCouponStackServer";
 import { recordSpinRedemption } from "../../helpers/spinWinServer";
 import { planTcoinsForOrder } from "../../helpers/tcoins";
-import { expiredPurchaseError } from "../../helpers/contentExpiryServer";
+import {
+  alreadyOwnedMessage,
+  cartCourseEffectivePriceSql,
+  cartProductEffectivePriceSql,
+  cartTestDiscountPriceSql,
+  cartTestPriceSql,
+  loadAccessState,
+  resolveBundlePlan,
+} from "../../helpers/accessPlansServer";
 import { validateBundlePromo, recordBundlePromoUsage, type BundlePromoResult } from "../../helpers/bundlePromoServer";
 import { sanitizePayuText } from "../../helpers/sanitizePayuText";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
@@ -84,6 +90,7 @@ async function priceCartOrder(trx: Transaction<DB>, order: OrderRow, userId: num
     .leftJoin("mockTests", "orderItems.mockTestId", "mockTests.id")
     .leftJoin("courses", "orderItems.courseId", "courses.id")
     .leftJoin("digitalProducts", "orderItems.digitalProductId", "digitalProducts.id")
+    .leftJoin("accessPlans as cartPlan", "cartPlan.id", "orderItems.accessPlanId")
     .where("orderItems.orderId", "=", order.id)
     .select([
       "orderItems.id as orderItemId",
@@ -92,17 +99,17 @@ async function priceCartOrder(trx: Transaction<DB>, order: OrderRow, userId: num
       "orderItems.courseId",
       "orderItems.digitalProductId",
       "mockTests.title as testTitle",
-      "mockTests.price as testPrice",
-      "mockTests.discountPrice as testDiscountPrice",
+      cartTestPriceSql.as("testPrice"),
+      cartTestDiscountPriceSql.as("testDiscountPrice"),
       "mockTests.teacherId as testTeacherId",
       "mockTests.isPublished as testPublished",
       "mockTests.deletedAt as testDeletedAt",
       "courses.title as courseTitle",
-      courseEffectivePriceSql.as("coursePrice"),
+      cartCourseEffectivePriceSql.as("coursePrice"),
       "courses.teacherId as courseTeacherId",
       "courses.status as courseStatus",
       "digitalProducts.title as digitalProductTitle",
-      productEffectivePriceSql.as("digitalProductPrice"),
+      cartProductEffectivePriceSql.as("digitalProductPrice"),
       "digitalProducts.teacherId as digitalProductTeacherId",
       "digitalProducts.status as digitalProductStatus",
     ])
@@ -114,41 +121,21 @@ async function priceCartOrder(trx: Transaction<DB>, order: OrderRow, userId: num
     if (row.mockTestId) {
       const title = row.testTitle ?? "A test in this order";
       if (!row.testPublished || row.testDeletedAt) throw new RetryRefusal(`"${title}" is no longer available, so this order cannot be paid.`);
-      const expired = await expiredPurchaseError(trx, "mock_test", row.mockTestId);
-      if (expired) throw new RetryRefusal(expired);
-      const owned = await trx
-        .selectFrom("mockTestEnrollments")
-        .select("id")
-        .where("studentId", "=", userId)
-        .where("mockTestId", "=", row.mockTestId)
-        .executeTakeFirst();
-      if (owned) throw new RetryRefusal(`You already own "${title}". Add the other items to your cart instead.`);
+      if (alreadyOwnedMessage(await loadAccessState(trx, "mock_test", userId, row.mockTestId), "test series")) {
+        throw new RetryRefusal(`You already own "${title}". Add the other items to your cart instead.`);
+      }
     } else if (row.courseId) {
       const title = row.courseTitle ?? "A course in this order";
       if (row.courseStatus !== "published") throw new RetryRefusal(`"${title}" is no longer available, so this order cannot be paid.`);
-      const expired = await expiredPurchaseError(trx, "course", row.courseId);
-      if (expired) throw new RetryRefusal(expired);
-      const owned = await trx
-        .selectFrom("courseEnrollments")
-        .select("id")
-        .where("studentId", "=", userId)
-        .where("courseId", "=", row.courseId)
-        .executeTakeFirst();
-      if (owned) throw new RetryRefusal(`You are already enrolled in "${title}". Add the other items to your cart instead.`);
+      if (alreadyOwnedMessage(await loadAccessState(trx, "course", userId, row.courseId), "course")) {
+        throw new RetryRefusal(`You are already enrolled in "${title}". Add the other items to your cart instead.`);
+      }
     } else if (row.digitalProductId) {
       const title = row.digitalProductTitle ?? "A study note in this order";
       if (row.digitalProductStatus !== "published") throw new RetryRefusal(`"${title}" is no longer available, so this order cannot be paid.`);
-      const expired = await expiredPurchaseError(trx, "digital_product", row.digitalProductId);
-      if (expired) throw new RetryRefusal(expired);
-      const owned = await trx
-        .selectFrom("digitalProductPurchases")
-        .innerJoin("orders", "orders.id", "digitalProductPurchases.orderId")
-        .select("digitalProductPurchases.id")
-        .where("digitalProductPurchases.studentId", "=", userId)
-        .where("digitalProductPurchases.productId", "=", row.digitalProductId)
-        .where("orders.status", "=", "completed")
-        .executeTakeFirst();
-      if (owned) throw new RetryRefusal(`You already own "${title}". Add the other items to your cart instead.`);
+      if (alreadyOwnedMessage(await loadAccessState(trx, "digital_product", userId, row.digitalProductId), "study note")) {
+        throw new RetryRefusal(`You already own "${title}". Add the other items to your cart instead.`);
+      }
     }
   }
 
@@ -241,18 +228,17 @@ async function priceCartOrder(trx: Transaction<DB>, order: OrderRow, userId: num
 async function priceBundleOrder(trx: Transaction<DB>, order: OrderRow, userId: number): Promise<Priced> {
   const bundle = await trx.selectFrom("courseBundles").selectAll().where("id", "=", order.bundleId!).executeTakeFirst();
   if (!bundle || !bundle.isPublished) throw new RetryRefusal("This bundle is no longer available, so this order cannot be paid.");
-  const expired = await expiredPurchaseError(trx, "course_bundle", bundle.id);
-  if (expired) throw new RetryRefusal(expired);
-  const enrolled = await trx
-    .selectFrom("bundleEnrollments")
-    .select("id")
-    .where("studentId", "=", userId)
-    .where("bundleId", "=", bundle.id)
-    .executeTakeFirst();
-  if (enrolled) throw new RetryRefusal("You are already enrolled in this bundle.");
+  if (alreadyOwnedMessage(await loadAccessState(trx, "course_bundle", userId, bundle.id), "bundle")) {
+    throw new RetryRefusal("You are already enrolled in this bundle.");
+  }
 
   const notes: string[] = [];
-  const bundlePrice = Number(bundle.price);
+  let bundlePrice: number;
+  try {
+    bundlePrice = (await resolveBundlePlan(trx, bundle, order.bundleAccessPlanId)).price;
+  } catch (error) {
+    throw new RetryRefusal(errorText(error));
+  }
   let promo: BundlePromoResult | null = null;
   if (order.promoCodeId) {
     try {
@@ -299,8 +285,6 @@ async function priceBundleOrder(trx: Transaction<DB>, order: OrderRow, userId: n
 async function priceLiveTestOrder(trx: Transaction<DB>, order: OrderRow, userId: number, liveTestId: number): Promise<Priced> {
   const liveTest = await trx.selectFrom("liveTests").selectAll().where("id", "=", liveTestId).executeTakeFirst();
   if (!liveTest || !liveTest.isActive) throw new RetryRefusal("This live test is no longer active.");
-  const expired = await expiredPurchaseError(trx, "live_test", liveTestId);
-  if (expired) throw new RetryRefusal(expired);
   const now = new Date();
   if (liveTest.endTime && new Date(liveTest.endTime) < now) throw new RetryRefusal("This live test has already ended.");
   if (liveTest.registrationDeadline && new Date(liveTest.registrationDeadline) < now) {

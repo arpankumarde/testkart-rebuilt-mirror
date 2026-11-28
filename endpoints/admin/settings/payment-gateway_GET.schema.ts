@@ -8,6 +8,8 @@ export type InputType = z.infer<typeof schema>;
 
 export type OutputType = {
   gateways: Record<CheckoutPlatform, CheckoutGateway>;
+  /** Live classes on the website; the app always pays for them through Cashfree. */
+  liveGateway: CheckoutGateway;
   cashfreeMode: "sandbox" | "production" | "not_configured";
   payuConfigured: boolean;
 };

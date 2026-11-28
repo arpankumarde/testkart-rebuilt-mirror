@@ -23,6 +23,7 @@ export async function handle(request: Request): Promise<Response> {
         "digitalProductPurchases.purchasedAt",
         "digitalProductPurchases.downloadCount",
         "digitalProductPurchases.lastDownloadedAt",
+        "digitalProductPurchases.accessExpiresAt",
         "digitalProducts.id as productId",
         "digitalProducts.title",
         "digitalProducts.slug",

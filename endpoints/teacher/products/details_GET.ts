@@ -2,7 +2,8 @@ import { db } from "../../../helpers/db";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { schema, OutputType } from "./details_GET.schema";
 import superjson from "superjson";
-import { DigitalProductFileItem } from "../../../helpers/digitalProductFileTypes";
+import { listProductFiles } from "../../../helpers/digitalProductRules";
+import { listProductSections, listProductTexts } from "../../../helpers/digitalProductContents";
 import { hasPendingReview } from "../../../helpers/contentReviewQueue";
 import { loadContentExamList } from "../../../helpers/contentExams";
 
@@ -43,33 +44,15 @@ export async function handle(request: Request): Promise<Response> {
       );
     }
 
-    // Fetch associated files
-    const productFiles = await db
-      .selectFrom("digitalProductFiles")
-      .selectAll()
-      .where("productId", "=", input.id)
-      .orderBy("orderIndex", "asc")
-      .execute();
-
-    const files: DigitalProductFileItem[] = productFiles.map((f) => ({
-      id: f.id,
-      title: f.title,
-      fileUrl: f.fileUrl,
-      fileId: f.fileId,
-      fileSizeBytes: f.fileSizeBytes ? Number(f.fileSizeBytes) : null,
-      pageCount: f.pageCount,
-      orderIndex: f.orderIndex,
-      previewEnabled: f.previewEnabled,
-      previewPages: f.previewEnabled ? f.previewPages : null,
-    }));
-
     const output: OutputType = {
       ...product,
       price: Number(product.price),
       discountPrice: product.discountPrice === null ? null : Number(product.discountPrice),
       rating: product.rating ? Number(product.rating) : null,
       fileSizeBytes: product.fileSizeBytes ? Number(product.fileSizeBytes) : null,
-      files,
+      files: await listProductFiles(db, input.id),
+      sections: await listProductSections(db, input.id),
+      texts: await listProductTexts(db, input.id),
       exams: await loadContentExamList(db, "digital_product", product.id),
       inReview: await hasPendingReview(db, "digital_product", product.id),
     };

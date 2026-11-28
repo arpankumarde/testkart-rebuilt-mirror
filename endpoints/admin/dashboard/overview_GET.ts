@@ -164,7 +164,7 @@ export async function handle(request: Request): Promise<Response> {
         sql<Row>`
           SELECT
             (SELECT count(*) FROM orders WHERE status = 'pending' AND created_at < now() - interval '1 hour'
-               AND coalesce(payment_method, '') NOT IN ('cashfree', 'cashfree_mandate')) AS stale_orders,
+               AND coalesce(payment_method, '') NOT IN ('cashfree', 'cashfree_mandate', 'payu_mandate')) AS stale_orders,
             (SELECT count(*) FROM orders WHERE status = 'failed' AND created_at >= now() - interval '7 days') AS failed_orders_7d,
             (SELECT count(*) FROM teacher_withdrawals WHERE status = 'pending') AS teacher_withdrawals,
             (SELECT coalesce(sum(amount), 0) FROM teacher_withdrawals WHERE status = 'pending') AS teacher_withdrawals_amount,

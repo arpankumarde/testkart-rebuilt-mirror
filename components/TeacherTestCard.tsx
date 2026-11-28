@@ -187,8 +187,6 @@ export const TeacherTestCard: React.FC<TeacherTestCardProps> = ({
           live={isPublished}
           inReview={test.inReview}
           rejected={!!test.rejection}
-          expiresAt={test.expiresAt}
-          expiredAt={test.expiredAt}
         />
         {rejection && <TeacherRejectionNote rejection={rejection} />}
       </div>

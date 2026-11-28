@@ -2,8 +2,9 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 import { CalendarCheck, ShieldCheck } from "lucide-react";
 import { Button } from "./Button";
-import { usePackageCheckoutMutation } from "../helpers/useLivePackages";
+import { useInvalidateLiveClasses, usePackageCheckoutMutation } from "../helpers/useLivePackages";
 import { startCashfreeSubscriptionCheckout } from "../helpers/cashfreeCheckout";
+import { startLivePayment } from "../helpers/liveCheckout";
 import {
   classPriceFor,
   classLengthName,
@@ -18,8 +19,10 @@ import { MENTORSHIP_SESSION_DURATIONS } from "../helpers/liveLessonConfig";
 import styles from "./LivePackageBuilder.module.css";
 
 /**
- * Pick classes per week and length, then set up autopay and pay. Class times are picked after
- * payment (LivePackageScheduler). Classes a week stop at the teacher's teaching weekdays.
+ * Pick classes per week and length, then pay and set up autopay (a Cashfree mandate, or a PayU one
+ * set up by the first payment). On PayU a package the live class balance fully covers has no
+ * autopay: each later 4 weeks is paid with Pay now. Class times are picked after payment
+ * (LivePackageScheduler). Classes a week stop at the teacher's teaching weekdays.
  */
 export const LivePackageBuilder: React.FC<{
   teacherId: number;
@@ -28,11 +31,14 @@ export const LivePackageBuilder: React.FC<{
   balance: number;
   /** The teacher's teaching weekdays, at most 6 (teacher-offerings maxClassesPerWeek). */
   maxClassesPerWeek: number;
-}> = ({ teacherId, teacherName, prices, balance, maxClassesPerWeek }) => {
+  /** teacher-offerings packageGateway. */
+  gateway: "cashfree" | "payu";
+}> = ({ teacherId, teacherName, prices, balance, maxClassesPerWeek, gateway }) => {
   const options = packagePerWeekOptions(maxClassesPerWeek);
   const [perWeek, setPerWeek] = useState(Math.min(2, Math.max(1, options.length)));
   const [minutes, setMinutes] = useState<LiveClassMinutes>(MENTORSHIP_SESSION_DURATIONS[MENTORSHIP_SESSION_DURATIONS.length - 1]);
   const checkout = usePackageCheckoutMutation();
+  const invalidate = useInvalidateLiveClasses();
 
   if (options.length === 0) {
     return (
@@ -48,11 +54,18 @@ export const LivePackageBuilder: React.FC<{
   const total = price * count;
   const fromBalance = Math.min(Math.max(balance, 0), total);
   const toPay = total - fromBalance;
+  const autopay = gateway === "cashfree" || toPay >= 1;
 
   const pay = async () => {
     try {
-      const session = await checkout.mutateAsync({ teacherId, classesPerWeek: perWeek, classMinutes: minutes });
-      await startCashfreeSubscriptionCheckout(session);
+      const result = await checkout.mutateAsync({ teacherId, classesPerWeek: perWeek, classMinutes: minutes });
+      if (result.kind === "completed") {
+        toast.success("Paid from your balance. Now pick your class times.");
+        await invalidate();
+        return;
+      }
+      if (result.kind === "payu") return startLivePayment({ payu: result.payu });
+      await startCashfreeSubscriptionCheckout(result);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not start the payment.");
     }
@@ -120,13 +133,23 @@ export const LivePackageBuilder: React.FC<{
           <span>{formatRupees(toPay)}</span>
         </div>
         <p className={styles.small}>
-          Renews every 4 weeks for {formatRupees(total)} by autopay, at this price. Autopay limit {formatRupees(packageMandateMax(price))}.
+          {autopay
+            ? `Renews every 4 weeks for ${formatRupees(total)} by autopay, at this price. Autopay limit ${formatRupees(packageMandateMax(price))}.`
+            : `Every 4 weeks we email you to pay ${formatRupees(total)} for the next 4 weeks, at this price. No autopay.`}
         </p>
       </section>
 
       <div className={styles.cta}>
         <Button size="lg" disabled={checkout.isPending} onClick={pay}>
-          {checkout.isPending ? "Opening payment..." : toPay > 0 ? `Pay ${formatRupees(toPay)} and set up autopay` : "Set up autopay"}
+          {checkout.isPending
+            ? "Opening payment..."
+            : !autopay
+              ? toPay > 0
+                ? `Pay ${formatRupees(toPay)}`
+                : "Start my classes"
+              : toPay > 0
+                ? `Pay ${formatRupees(toPay)} and set up autopay`
+                : "Set up autopay"}
         </Button>
         <p className={styles.small}>
           <CalendarCheck size={14} aria-hidden="true" /> Right after paying, pick a day and time once and we book it for all 4 weeks.

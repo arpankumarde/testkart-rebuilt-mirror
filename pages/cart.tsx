@@ -22,7 +22,6 @@ import { describeOfferItems, formatOfferInr } from "../helpers/courseCouponOffer
 import { ONE_OFFER_MESSAGE, tcoinsRupeeValue } from "../helpers/tcoinsMath";
 import { postCartQuote } from "../endpoints/cart/quote_POST.schema";
 import { cartItemRef, priceCartItems } from "../helpers/cartItemPricing";
-import { expiredCartMessage } from "../helpers/contentExpiry";
 import styles from "./cart.module.css";
 
 type ChosenCoupon = { promoCodeId: number; code: string };
@@ -103,8 +102,6 @@ const CartPage: React.FC = () => {
 
   // Prices: list prices and sale prices come from the cart; every coupon figure comes from the quote.
   const items = data?.items ?? [];
-  const expiredTitles = items.filter((item) => item.expired).map((item) => item.title);
-  const blockedReason = expiredTitles.length > 0 ? expiredCartMessage(expiredTitles) : undefined;
   const totalBeforePromo = items.reduce((acc, item) => acc + (item.discountPrice ?? item.price), 0);
   const tcoinsUsed = tcoinsToSpend(tcoins, totalBeforePromo, wantsTcoins, chosen !== null);
 
@@ -313,7 +310,7 @@ const CartPage: React.FC = () => {
             ))}
           </div>
 
-          {isStudent && !blockedReason ? <PayLinkShare /> : null}
+          {isStudent ? <PayLinkShare /> : null}
         </div>
 
         <div className={styles.summaryColumn} id="cart-order-summary">
@@ -339,7 +336,6 @@ const CartPage: React.FC = () => {
               walletBalance={isStudent ? walletData?.availableBalance : undefined}
               onPayWithWallet={handleWalletPayment}
               isWalletProcessing={isWalletProcessing}
-              blockedReason={blockedReason}
               tcoinsOption={
                 tcoins?.enabled ? (
                   <TcoinsCheckoutOption
@@ -396,7 +392,7 @@ const CartPage: React.FC = () => {
           <Button
             className={styles.mobileBarButton}
             onClick={handlePayment}
-            disabled={isInitiatingPayment || isPricing || !!blockedReason}
+            disabled={isInitiatingPayment || isPricing}
           >
             {isInitiatingPayment ? "Processing..." : finalTotal === 0 && !isPricing ? "Complete Order" : "Proceed to Pay"}
           </Button>

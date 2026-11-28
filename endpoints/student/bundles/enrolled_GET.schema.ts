@@ -37,7 +37,7 @@ export type EnrolledBundle = Pick<
   Selectable<CourseBundles>,
   "id" | "title" | "slug" | "thumbnailUrl"> &
 
-Pick<Selectable<BundleEnrollments>, "enrolledAt"> & {
+Pick<Selectable<BundleEnrollments>, "enrolledAt" | "accessExpiresAt"> & {
   teacherName: Selectable<Teachers>["displayName"];
   courses: EnrolledCourseInBundle[];
   mockTests: EnrolledMockTestInBundle[];

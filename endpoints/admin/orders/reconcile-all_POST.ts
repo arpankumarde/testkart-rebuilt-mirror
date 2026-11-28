@@ -28,13 +28,14 @@ export async function handle(request: Request) {
     schema.parse(json ?? {});
 
     // 3. Fetch all pending orders with paymentTransactionId. Cashfree orders are settled by their webhook
-    // and sweep; asking PayU about them would mark paid live class orders failed.
+    // and sweep; asking PayU about them would mark paid live class orders failed. PayU autopay renewals of
+    // live packages wait for their debit date, so the live class sweep settles those.
     const pendingOrders = await db
       .selectFrom("orders")
       .select(["id", "status", "paymentTransactionId", "userId", "createdAt"])
       .where("status", "=", "pending")
       .where("paymentTransactionId", "is not", null)
-      .where(sql<boolean>`coalesce(payment_method, '') not in ('cashfree', 'cashfree_mandate')`)
+      .where(sql<boolean>`coalesce(payment_method, '') not in ('cashfree', 'cashfree_mandate', 'payu_mandate')`)
       .execute();
 
     const summary: OutputType = {
@@ -104,21 +105,8 @@ export async function handle(request: Request) {
               .where("userId", "=", lockedOrder.userId)
               .execute();
 
-            // Increment studentsEnrolled for purchased mock tests
-            await trx
-              .updateTable("mockTests")
-              .set({ studentsEnrolled: sql`students_enrolled + 1` })
-              .where(
-                "id",
-                "in",
-                trx
-                  .selectFrom("orderItems")
-                  .select("mockTestId")
-                  .where("orderId", "=", order.id)
-                  .where("mockTestId", "is not", null)
-              )
-              .execute();
-
+            // ensureOrderCompletionSideEffects creates the test enrollments and bumps
+            // studentsEnrolled only for the ones it creates.
             finalStatus = "completed";
             message = "Successfully reconciled to completed";
             requiresSideEffects = true;

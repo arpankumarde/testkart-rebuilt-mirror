@@ -14,11 +14,14 @@ interface MoreResourcesMenuProps {
   openOnHover?: boolean;
   side?: "top" | "bottom";
   align?: "start" | "center" | "end";
+  /** Hrefs to leave out because the surrounding nav already links to them directly. */
+  exclude?: readonly string[];
 }
 
-/** The MORE_RESOURCES sections (Exams, Bundles, 1:1 Tutors, Current Affairs, Exam News, Blogs, Masterclass, App), as a dropdown of ordinary links. */
-export const MoreResourcesMenu: React.FC<MoreResourcesMenuProps> = ({ trigger, openOnHover = false, side = "bottom", align = "start" }) => {
+/** The MORE_RESOURCES sections (Exams, Bundles, 1:1 Tutors, Current Affairs, Exam News, Blogs, Masterclass, App), minus any excluded hrefs, as a dropdown of ordinary links. */
+export const MoreResourcesMenu: React.FC<MoreResourcesMenuProps> = ({ trigger, openOnHover = false, side = "bottom", align = "start", exclude }) => {
   const { pathname } = useLocation();
+  const resources = exclude?.length ? MORE_RESOURCES.filter(({ href }) => !exclude.includes(href)) : MORE_RESOURCES;
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -72,7 +75,7 @@ export const MoreResourcesMenu: React.FC<MoreResourcesMenuProps> = ({ trigger, o
           closedByMouse.current = false;
         }}
       >
-        {MORE_RESOURCES.map(({ href, label, icon: Icon }) => (
+        {resources.map(({ href, label, icon: Icon }) => (
           <DropdownMenuItem key={href} asChild className={styles.item}>
             <Link to={href} aria-current={isMoreResourcePath(pathname, href) ? "page" : undefined}>
               <Icon size={16} strokeWidth={1.75} className={styles.icon} aria-hidden="true" />

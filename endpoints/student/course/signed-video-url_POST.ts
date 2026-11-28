@@ -1,4 +1,5 @@
 import { db } from "../../../helpers/db";
+import { activeAccessSql } from "../../../helpers/accessPlansServer";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { getSignedDownloadUrl } from "../../../helpers/r2Client";
 import { extractR2Key } from "../../../helpers/extractR2Key";
@@ -67,6 +68,7 @@ export async function handle(request: Request): Promise<Response> {
         .select("id")
         .where("courseId", "=", courseId)
         .where("studentId", "=", user.id)
+        .where(activeAccessSql("courseEnrollments.accessExpiresAt"))
         .executeTakeFirst();
 
       if (!enrollment) {

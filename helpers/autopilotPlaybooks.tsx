@@ -159,7 +159,9 @@ const failedPayment: Playbook = {
           (SELECT b.thumbnail_url FROM course_bundles b WHERE b.id = o.bundle_id)) AS image_url
       FROM orders o JOIN students u ON u.id = o.user_id
       WHERE o.status IN ('failed', 'cancelled') AND o.total_amount > 0
-        AND (o.payment_method = 'payu'
+        AND ((o.payment_method = 'payu' AND o.payment_transaction_id NOT LIKE 'mentorship-%'
+                AND o.payment_transaction_id NOT LIKE 'lc-%' AND o.payment_transaction_id NOT LIKE 'lpn-%'
+                AND o.payment_transaction_id NOT LIKE 'lpk-%')
           OR (o.payment_method = 'cashfree' AND (o.payment_transaction_id LIKE 'testkart-%' OR o.payment_transaction_id LIKE 'live-test-%')))
         AND o.updated_at > now() - interval '6 hours'
         AND NOT EXISTS (SELECT 1 FROM orders p WHERE p.user_id = o.user_id AND p.status IN ('completed', 'pending')

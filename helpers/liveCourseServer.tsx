@@ -4,6 +4,7 @@ import type { DB, LiveCourses, Users } from "./schema";
 import { createCashfreeRefund, fetchCashfreeRefund, type CashfreeRefund } from "./cashfree";
 import { LIVE_COURSE_REFUND_CLOSES_AT_CLASS, liveCourseSlugBase } from "./liveCourseRules";
 import { recordGatewayRefund, type RefundSource } from "./paymentRefunds";
+import { startPayuRefund } from "./payuRefunds";
 
 /*
  * Server-only live course logic. A live course owns its classes as group_lessons rows
@@ -154,13 +155,59 @@ export async function startCashfreeRefund(args: {
   return refund;
 }
 
+const gatewayName = (paymentMethod: string | null) => (paymentMethod === "payu" ? "PayU" : "Cashfree");
+
 /**
- * Refunds in full a paid Cashfree order that cannot be fulfilled (paid after it was cancelled or
- * failed, a second payment for a live course the student already has, or a course that closed while
- * they paid) and marks the order refunded. The refund id is fixed per order, so retries never refund
- * twice. Returns false when the refund could not be started; the order is left as it was.
+ * Starts a refund of a live class order on the gateway that took it (Cashfree or PayU) and records
+ * it in payment_refunds. Retrying with the same refund id never refunds twice.
  */
-export async function refundUnfulfilledCashfreeOrder(args: {
+export async function startLiveRefund(args: {
+  orderId: number;
+  paymentMethod: string | null;
+  paymentTransactionId: string | null;
+  refundId: string;
+  amount: number;
+  note: string;
+  source: RefundSource;
+  reason?: string | null;
+  createdBy?: string | null;
+}): Promise<{ refundStatus: string }> {
+  if (!args.paymentTransactionId) throw new Error("This order has no gateway reference, so it cannot be refunded here.");
+  if (args.paymentMethod === "cashfree") {
+    const refund = await startCashfreeRefund({
+      orderId: args.orderId,
+      cashfreeOrderId: args.paymentTransactionId,
+      refundId: args.refundId,
+      amount: args.amount,
+      note: args.note,
+      source: args.source,
+      reason: args.reason,
+      createdBy: args.createdBy,
+    });
+    return { refundStatus: refund.refund_status ?? "PENDING" };
+  }
+  if (args.paymentMethod === "payu") {
+    return startPayuRefund({
+      orderId: args.orderId,
+      txnid: args.paymentTransactionId,
+      refundId: args.refundId,
+      amount: args.amount,
+      source: args.source,
+      reason: args.reason ?? args.note,
+      createdBy: args.createdBy,
+    });
+  }
+  throw new Error("This order was not paid through Cashfree or PayU, so it cannot be refunded here.");
+}
+
+/**
+ * Refunds in full a paid live class order that cannot be fulfilled (paid after it was cancelled or
+ * failed, a second payment for a live course the student already has, or a course that closed while
+ * they paid) and marks the order refunded. Works for Cashfree and PayU orders. The refund id is
+ * fixed per order, so retries never refund twice. Returns false when the refund could not be
+ * started; the order is left as it was.
+ */
+export async function refundUnfulfilledLiveOrder(args: {
   orderId: number;
   reason: string;
   amount?: number;
@@ -172,17 +219,18 @@ export async function refundUnfulfilledCashfreeOrder(args: {
     .executeTakeFirst();
   if (!order) return false;
   if (order.status === "refunded") return true;
-  if (order.paymentMethod !== "cashfree" || !order.paymentTransactionId) {
-    console.error(`[refundUnfulfilledCashfreeOrder] Order ${order.id} was not paid through Cashfree; refund it by hand. ${args.reason}`);
+  if ((order.paymentMethod !== "cashfree" && order.paymentMethod !== "payu") || !order.paymentTransactionId) {
+    console.error(`[refundUnfulfilledLiveOrder] Order ${order.id} was not paid through Cashfree or PayU; refund it by hand. ${args.reason}`);
     return false;
   }
 
   const refundId = `dup-${order.id}`;
-  let refund: CashfreeRefund;
+  let refund: { refundStatus: string };
   try {
-    refund = await startCashfreeRefund({
+    refund = await startLiveRefund({
       orderId: order.id,
-      cashfreeOrderId: order.paymentTransactionId,
+      paymentMethod: order.paymentMethod,
+      paymentTransactionId: order.paymentTransactionId,
       refundId,
       amount: args.amount ?? Number(order.totalAmount),
       note: "Automatic refund",
@@ -191,7 +239,7 @@ export async function refundUnfulfilledCashfreeOrder(args: {
       createdBy: "system",
     });
   } catch (error) {
-    console.error(`[refundUnfulfilledCashfreeOrder] Refund for order ${order.id} could not be started:`, error);
+    console.error(`[refundUnfulfilledLiveOrder] Refund for order ${order.id} could not be started:`, error);
     return false;
   }
 
@@ -200,21 +248,22 @@ export async function refundUnfulfilledCashfreeOrder(args: {
     .set({
       status: "refunded",
       refundedAt: new Date(),
-      refundReason: `${args.reason} Cashfree refund ${refundId} (${refund.refund_status ?? "PENDING"}).`.slice(0, 500),
+      refundReason: `${args.reason} ${gatewayName(order.paymentMethod)} refund ${refundId} (${refund.refundStatus}).`.slice(0, 500),
       updatedAt: new Date(),
     })
     .where("id", "=", order.id)
     .where("status", "!=", "refunded")
     .execute();
-  console.log(`[refundUnfulfilledCashfreeOrder] Order ${order.id} refunded automatically (${refundId}): ${args.reason}`);
+  console.log(`[refundUnfulfilledLiveOrder] Order ${order.id} refunded automatically (${refundId}): ${args.reason}`);
   return true;
 }
 
 /**
  * Refunds what is left of one enrolment (the price less any shortfall refunds already made) through
- * Cashfree and frees the seat; the teacher's credits for that student drop out with it. `force`
- * skips the refund window (admins, and a course that can no longer hold any class). The Cashfree
- * call runs outside any transaction; the refund id is fixed per enrolment, so a retry never refunds twice.
+ * the gateway that took it (Cashfree or PayU) and frees the seat; the teacher's credits for that
+ * student drop out with it. `force` skips the refund window (admins, and a course that can no longer
+ * hold any class). The gateway call runs outside any transaction; the refund id is fixed per
+ * enrolment, so a retry never refunds twice.
  */
 export async function refundLiveCourseEnrollment(args: {
   enrollmentId: string;
@@ -240,8 +289,8 @@ export async function refundLiveCourseEnrollment(args: {
     .executeTakeFirst();
   if (!row) throw new LiveCourseError("Enrolment not found.", 404);
   if (row.status !== "enrolled") throw new LiveCourseError("This enrolment was already refunded or removed.");
-  if (row.paymentMethod !== "cashfree" || !row.paymentTransactionId) {
-    throw new LiveCourseError("This enrolment was not paid through Cashfree, so it cannot be refunded here.");
+  if ((row.paymentMethod !== "cashfree" && row.paymentMethod !== "payu") || !row.paymentTransactionId) {
+    throw new LiveCourseError("This enrolment was not paid through Cashfree or PayU, so it cannot be refunded here.");
   }
   if (!args.force) {
     const closesAt = await refundClosesAt(row.liveCourseId);
@@ -264,11 +313,12 @@ export async function refundLiveCourseEnrollment(args: {
     .executeTakeFirst();
   if (!claimed) throw new LiveCourseError("A refund for this enrolment is already being processed.");
 
-  let refund: CashfreeRefund;
+  let refund: { refundStatus: string };
   try {
-    refund = await startCashfreeRefund({
+    refund = await startLiveRefund({
       orderId: row.orderId,
-      cashfreeOrderId: row.paymentTransactionId,
+      paymentMethod: row.paymentMethod,
+      paymentTransactionId: row.paymentTransactionId,
       refundId: `lc-refund-${row.id}`,
       amount,
       note: "Live course refund",
@@ -285,7 +335,7 @@ export async function refundLiveCourseEnrollment(args: {
       .updateTable("liveCourseEnrollments")
       .set({
         status: "refunded",
-        refundStatus: refund.refund_status ?? "PENDING",
+        refundStatus: refund.refundStatus,
         refundAmount: amount.toFixed(2),
         refundedAt: new Date(),
         refundedBy: args.by,
@@ -306,7 +356,7 @@ export async function refundLiveCourseEnrollment(args: {
       .set({
         status: "refunded",
         refundedAt: new Date(),
-        refundReason: `Live course refund by ${args.by}. Cashfree refund lc-refund-${row.id} (${refund.refund_status ?? "PENDING"}).`.slice(0, 500),
+        refundReason: `Live course refund by ${args.by}. ${gatewayName(row.paymentMethod)} refund lc-refund-${row.id} (${refund.refundStatus}).`.slice(0, 500),
         updatedAt: new Date(),
       })
       .where("id", "=", row.orderId)
@@ -314,7 +364,7 @@ export async function refundLiveCourseEnrollment(args: {
       .execute();
   });
 
-  return { enrollmentId: row.id, amount, refundStatus: refund.refund_status ?? "PENDING" };
+  return { enrollmentId: row.id, amount, refundStatus: refund.refundStatus };
 }
 
 /**

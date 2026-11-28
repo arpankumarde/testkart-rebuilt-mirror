@@ -5,7 +5,6 @@ import type { SocialLinks, AwardCertificate } from "./teacherProfileTypes";
 import { slugify } from "./slugify";
 import { PRODUCT_DISCLAIMER } from "./productDisclaimer";
 import { computeMockTestSeo, isMeaningfulSubjectName } from "./seoIndexability";
-import { isExpired } from "./contentExpiry";
 import { isTestOfferedToStudents } from "./testSchedule";
 
 export async function fetchTestDetailsServer(slug: string): Promise<OutputType> {
@@ -228,7 +227,6 @@ export async function fetchTestDetailsServer(slug: string): Promise<OutputType> 
     createdAt: test.createdAt,
     updatedAt: test.updatedAt,
     isEnrolled: false,
-    isExpired: isExpired(test),
     canViewLeaderboard: false,
     language: test.language,
     languages: test.languages,

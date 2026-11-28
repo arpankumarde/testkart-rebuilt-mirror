@@ -13,7 +13,7 @@ export async function handle(request: Request) {
     const input = schema.parse(superjson.parse(await request.text()));
     const pkg = await db
       .selectFrom("livePackages")
-      .select(["studentId", "teacherId", "status", "classesPerWeek"])
+      .select(["studentId", "teacherId", "status", "classesPerWeek", "billing"])
       .where("id", "=", input.packageId)
       .executeTakeFirst();
     if (!pkg || pkg.studentId !== user.id) return fail("Package not found.", 404);
@@ -23,7 +23,8 @@ export async function handle(request: Request) {
       if (input.nextClassesPerWeek > max) return fail(`This teacher teaches on ${max} day${max === 1 ? "" : "s"} a week, so pick up to ${Math.max(max, pkg.classesPerWeek)} a week.`);
     }
 
-    if (input.autoRenew === true) {
+    // A package paid one cycle at a time has no mandate; renewing just means being asked to pay each cycle.
+    if (input.autoRenew === true && pkg.billing === "mandate") {
       const mandate = await db
         .selectFrom("liveMandates")
         .select("id")
@@ -33,7 +34,8 @@ export async function handle(request: Request) {
       if (!mandate) return fail("Autopay was turned off for this package. Start a new package to renew.");
     }
 
-    // Turning autopay off also calls off a renewal already set up for the next cycle, and its debit at Cashfree.
+    // Turning autopay off also calls off a renewal already set up for the next cycle: its Cashfree debit is
+    // cancelled, and a PayU debit is never made (one already made is settled).
     const charges = await db.transaction().execute(async (trx): Promise<RaisedCharge[]> => {
       await trx.selectFrom("livePackages").select("id").where("id", "=", input.packageId).forUpdate().executeTakeFirst();
       await trx

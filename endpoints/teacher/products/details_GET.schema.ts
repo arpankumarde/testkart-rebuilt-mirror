@@ -2,7 +2,11 @@ import { z } from "zod";
 import superjson from "superjson";
 import { Selectable } from "kysely";
 import { DigitalProducts } from "../../../helpers/schema";
-import { DigitalProductFileItem } from "../../../helpers/digitalProductFileTypes";
+import type {
+  DigitalProductFileItem,
+  DigitalProductSectionItem,
+  DigitalProductTextItem,
+} from "../../../helpers/digitalProductFileTypes";
 import type { ContentExam } from "../../../helpers/contentExams";
 
 export const schema = z.object({
@@ -18,6 +22,9 @@ export type OutputType = Omit<Selectable<DigitalProducts>, "price" | "discountPr
   rating: number | null;
   fileSizeBytes: number | null;
   files: DigitalProductFileItem[];
+  /** Chapters in order. Empty for notes saved before chapters existed. */
+  sections: DigitalProductSectionItem[];
+  texts: DigitalProductTextItem[];
   /** Every exam the product is listed under, primary first. */
   exams: ContentExam[];
   /** Submitted for publishing and waiting on admin approval. */

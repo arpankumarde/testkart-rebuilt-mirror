@@ -1,12 +1,15 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Trash2, Tag, FileText, CalendarX } from "lucide-react";
+import { Trash2, Tag, FileText, CalendarClock } from "lucide-react";
 import { Button } from "./Button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./Select";
 import { CartItem as CartItemType } from "../endpoints/cart/items_GET.schema";
 import { Skeleton } from "./Skeleton";
 import { Placeholder } from "../helpers/placeholderImages";
 import { formatOfferInr } from "../helpers/courseCouponOffer";
 import type { CartItemPricing } from "../helpers/cartItemPricing";
+import { useAddToCartMutation } from "../helpers/useCartQuery";
+import { accessLengthLabel, accessPlanPrice, formatAccessDate } from "../helpers/accessPlans";
 import styles from "./CartItem.module.css";
 
 interface CartItemProps {
@@ -24,6 +27,7 @@ const TYPE_LABEL: Record<CartItemType["type"], string> = {
 };
 
 export const CartItem: React.FC<CartItemProps> = ({ item, pricing, onRemove, isRemoving }) => {
+  const switchPlan = useAddToCartMutation();
   let itemLink: string;
   let teacherName: string | null;
   let thumbnail = item.thumbnailUrl;
@@ -46,6 +50,13 @@ export const CartItem: React.FC<CartItemProps> = ({ item, pricing, onRemove, isR
   }
 
   const hasSaving = pricing.savings > 0;
+  const planValue = item.accessPlanId === null ? "main" : String(item.accessPlanId);
+  const onPlanChange = (value: string) => {
+    const accessPlanId = value === "main" ? null : Number(value);
+    if (item.type === "test") switchPlan.mutate({ mockTestId: item.mockTestId, accessPlanId });
+    else if (item.type === "course") switchPlan.mutate({ courseId: item.courseId, accessPlanId });
+    else switchPlan.mutate({ digitalProductId: item.digitalProductId, accessPlanId });
+  };
 
   return (
     <article className={styles.card}>
@@ -66,10 +77,29 @@ export const CartItem: React.FC<CartItemProps> = ({ item, pricing, onRemove, isR
             <h3 className={styles.title}>{item.title}</h3>
           </Link>
           {teacherName ? <p className={styles.creator}>by {teacherName}</p> : null}
-          {item.expired ? (
-            <p className={styles.expired}>
-              <CalendarX size={13} aria-hidden="true" />
-              <span>Expired. No longer available for purchase. Remove it to check out.</span>
+          {item.plans.length > 1 ? (
+            <Select value={planValue} onValueChange={onPlanChange} disabled={switchPlan.isPending}>
+              <SelectTrigger className={styles.planTrigger} aria-label="Access period">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {item.plans.map((plan) => (
+                  <SelectItem key={plan.id ?? "main"} value={plan.id === null ? "main" : String(plan.id)}>
+                    {accessLengthLabel(plan.months)} - {formatOfferInr(accessPlanPrice(plan))}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : item.accessMonths !== null ? (
+            <p className={styles.access}>
+              <CalendarClock size={13} aria-hidden="true" />
+              <span>Access for {accessLengthLabel(item.accessMonths)}</span>
+            </p>
+          ) : null}
+          {item.renewsUntil ? (
+            <p className={styles.access}>
+              <CalendarClock size={13} aria-hidden="true" />
+              <span>Adds to your access, which runs until {formatAccessDate(item.renewsUntil)}</span>
             </p>
           ) : null}
           {pricing.teacherDiscount > 0 ? (

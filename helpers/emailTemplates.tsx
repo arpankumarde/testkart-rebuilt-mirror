@@ -52,6 +52,7 @@ export const welcomeStudent = (
     `,
     ctaLabel: "Go to my dashboard",
     ctaUrl: "https://testkart.in/student/dashboard",
+    campaign: "student_welcome",
     studentAppPromo: true,
   });
 
@@ -84,6 +85,7 @@ export const orderConfirmation = (
     ],
     ctaLabel: "Open my dashboard",
     ctaUrl: "https://testkart.in/student/dashboard",
+    campaign: "student_order_confirmation",
     studentAppPromo: true,
   });
 
@@ -112,6 +114,7 @@ export const testEnrollment = (
     `,
     ctaLabel: "Start practising",
     ctaUrl: "https://testkart.in/student/tests",
+    campaign: "student_test_enrollment",
     studentAppPromo: true,
   });
 
@@ -140,6 +143,7 @@ export const courseEnrollment = (
     `,
     ctaLabel: "Start learning",
     ctaUrl: "https://testkart.in/student/courses",
+    campaign: "student_course_enrollment",
     studentAppPromo: true,
   });
 
@@ -168,6 +172,7 @@ export const bundleEnrollment = (
     `,
     ctaLabel: "Open my dashboard",
     ctaUrl: "https://testkart.in/student/dashboard",
+    campaign: "student_bundle_enrollment",
     studentAppPromo: true,
   });
 
@@ -198,6 +203,7 @@ export const liveTestEnrollment = (
     table: [{ label: "Starts", value: formattedDate, emphasize: true }],
     ctaLabel: "View live tests",
     ctaUrl: "https://testkart.in/live-test",
+    campaign: "student_live_test_enrollment",
     studentAppPromo: true,
   });
 
@@ -219,6 +225,7 @@ export const paymentSuccessful = (
     heading: "We've received your payment",
     bodyHtml: `<p style="margin:0;">Thanks for your payment for order #${orderDetails.orderId}.</p>`,
     table: [{ label: "Amount paid", value: rupees(orderDetails.totalAmount), emphasize: true }],
+    campaign: "student_payment_successful",
     studentAppPromo: true,
   });
 
@@ -372,6 +379,7 @@ export const withdrawalProcessed = (
         `,
         ctaLabel: "View my wallet",
         ctaUrl: "https://testkart.in/student/wallet",
+        campaign: "student_withdrawal_processed",
         studentAppPromo: true,
       }),
       text: `Hi ${teacherName}, your withdrawal of ${rupees(amount)} is now ${status}. See your wallet: https://testkart.in/student/wallet`,
@@ -419,6 +427,7 @@ export const sponsoredEnrollment = (
     `,
     ctaLabel: "Open my dashboard",
     ctaUrl: "https://testkart.in/student/dashboard",
+    campaign: "student_sponsored_enrollment",
     studentAppPromo: true,
   });
 

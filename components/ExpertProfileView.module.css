@@ -1,14 +1,28 @@
+/* The page lays itself out by its own width (a named container), so the full
+   page and the narrower dashboard preview pick the same breakpoints from the
+   room they actually have. */
 .root {
-  --expert-max: 1200px;
+  --expert-max: 1240px;
   --expert-gutter: var(--spacing-6);
   --expert-scroll-offset: calc(var(--header-height) + var(--site-notice-offset) + var(--spacing-4));
+  --ep-control-edge: hsl(36 10% 60%);
+  --ep-cta-edge: hsl(20 68% 52%);
+  /* Solid orange for white text: about 5:1, fixed in both themes. */
+  --ep-orange-solid: hsl(18 85% 42%);
+  --ep-orange-solid-hover: hsl(18 85% 36%);
 
+  container: expert / inline-size;
   display: flex;
   flex-direction: column;
   width: 100%;
   padding-bottom: var(--spacing-16);
   background-color: var(--background);
   color: var(--foreground);
+}
+
+:global(.dark) .root {
+  --ep-control-edge: hsl(222 12% 42%);
+  --ep-cta-edge: hsl(20 60% 60%);
 }
 
 /* ---------------------------------------------------------------- hero --- */
@@ -21,232 +35,141 @@
   box-sizing: border-box;
 }
 
-/* One warm off-white card. Its colour comes from small solid pastel touches -
-   a dashed orbit with a butter dot around the photo, a few shapes in the open
-   right side and tinted stat icons - not from blocks behind the content.
-   --ep-avatar, --ep-pad and --ep-gap size the body and line the stats up under
-   the name at every breakpoint. */
 .profileCard {
-  --ep-avatar: 9rem;
-  --ep-pad: 2.25rem;
-  --ep-gap: 2.25rem;
-  --ep-dot: 0.875rem;
-  --ep-control-edge: hsl(36 10% 60%);
-  --ep-orbit: hsl(258 28% 72%);
-  --ep-butter-dot: hsl(44 88% 66%);
-  --ep-lavender-line: hsl(258 30% 74%);
-  --ep-butter-line: hsl(44 55% 64%);
-  --ep-powder-line: hsl(210 35% 70%);
-
-  position: relative;
   overflow: hidden;
-  background-color: var(--sp-surface);
+  background-color: var(--sp-card);
   border: 1px solid var(--sp-line);
   border-radius: var(--radius-lg);
   box-shadow: var(--sp-shadow);
 }
 
-:global(.dark) .profileCard {
-  --ep-control-edge: hsl(222 12% 42%);
-  --ep-orbit: hsl(258 22% 48%);
-  --ep-butter-dot: hsl(44 55% 55%);
-  --ep-lavender-line: hsl(258 16% 35%);
-  --ep-butter-line: hsl(42 22% 33%);
-  --ep-powder-line: hsl(212 20% 34%);
-}
+/* A warm cream artwork panel, fixed in both themes like a printed banner: the
+   one photo of the teacher stands on the bottom edge in an arch over a soft
+   sage backdrop, then the exam pill, name, subject and a row of fact pills, a
+   handwritten note of what the teacher offers, and the Testkart study-kit
+   artwork (mock test sheet, books, notes, video lesson, trophy) on the right.
+   The artwork's left part is the same flat cream as the panel, so the two
+   meet without a seam. Colour stays calm: ink, cream, sage and white, with
+   orange kept for the Follow action. */
+.banner {
+  --bn-photo: 12rem;
+  --bn-art-room: 17rem;
+  --bn-art-height: 19rem;
+  --bn-cream: #f8f1e0;
+  --bn-sage: hsl(95 24% 80%);
+  --bn-sage-ink: hsl(98 26% 32%);
+  --bn-pill-edge: hsl(38 28% 80%);
+  --bn-ink: hsl(224 30% 15%);
+  --bn-text: hsl(222 18% 28%);
 
-/* Share stands alone in the top-right corner, away from the main actions. */
-.shareButton {
-  position: absolute;
-  top: 1.25rem;
-  right: 1.25rem;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  height: 2.25rem;
-  padding: 0 0.75rem;
-  border: 1px solid var(--ep-control-edge);
-  border-radius: var(--radius);
-  background-color: var(--sp-card);
-  color: var(--sp-ink);
-  font-family: var(--font-family-base);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    border-color var(--animation-duration-fast) ease,
-    color var(--animation-duration-fast) ease,
-    background-color var(--animation-duration-fast) ease;
-}
-
-.shareButton svg {
-  color: var(--sp-muted);
-  transition: color var(--animation-duration-fast) ease;
-}
-
-.shareButton:hover {
-  border-color: var(--sp-lavender-edge);
-  background-color: var(--sp-lavender-tint);
-  color: var(--sp-lavender-ink);
-}
-
-.shareButton:hover svg {
-  color: var(--sp-lavender-ink);
-}
-
-.profileBody {
   position: relative;
   display: grid;
-  grid-template-columns: var(--ep-avatar) minmax(0, 1fr);
+  grid-template-columns: var(--bn-photo) minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--ep-gap);
-  padding: var(--ep-pad) var(--ep-pad) 2rem;
+  column-gap: 2.75rem;
+  min-height: 16rem;
+  padding: 0 var(--bn-art-room) 0 3rem;
+  overflow: hidden;
+  background: var(--bn-cream) url("/_cdn/static/7019e351-b92e-40b5-86e4-82cbf77a8942.png") right bottom /
+    auto var(--bn-art-height) no-repeat;
+  border-bottom: 1px solid hsl(38 34% 84%);
 }
 
-/* The blog header's shapes, in the empty right half on wide screens only. */
-.decor {
-  display: none;
-}
-
-@media (min-width: 1100px) {
-  .decor {
-    position: absolute;
-    top: 50%;
-    right: 4rem;
-    display: block;
-    width: 7.5rem;
-    height: 6.5rem;
-    margin-top: -2.25rem;
-    pointer-events: none;
-  }
-
-  .decor span {
-    position: absolute;
-    display: block;
-    box-sizing: border-box;
-  }
-
-  .decor span:nth-child(1) {
-    top: 0;
-    right: 0;
-    width: 3.5rem;
-    height: 3.5rem;
-    border: 1.5px solid var(--ep-lavender-line);
-    border-radius: 50%;
-    background-color: var(--pastel-lavender);
-  }
-
-  .decor span:nth-child(2) {
-    right: 3rem;
-    bottom: 0;
-    width: 1.75rem;
-    height: 1.75rem;
-    border: 1.5px solid var(--ep-butter-line);
-    border-radius: 0.5rem;
-    background-color: var(--pastel-butter);
-    transform: rotate(14deg);
-  }
-
-  .decor span:nth-child(3) {
-    top: 0.75rem;
-    left: 0;
-    width: 0.875rem;
-    height: 0.875rem;
-    border: 1.5px solid var(--ep-powder-line);
-    border-radius: 50%;
-    background-color: var(--pastel-powder);
-  }
-}
-
-/* The photo on a white disc with a hairline, inside a dashed lavender orbit
-   that carries one butter dot at its upper right. Both are pseudo-elements
-   (no negative z-index, which this build strips); the dot paints above. */
-.avatar {
+.bannerPhoto {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--ep-avatar);
-  height: var(--ep-avatar);
+  align-self: end;
+  width: var(--bn-photo);
+  height: 14.25rem;
+  margin-top: 1.75rem;
 }
 
-.avatar::before,
-.avatar::after {
+.bannerPhoto::before {
   content: "";
   position: absolute;
-  border-radius: var(--radius-full);
-  box-sizing: border-box;
-  pointer-events: none;
+  left: -1.25rem;
+  right: -1.25rem;
+  bottom: 0;
+  height: 62%;
+  border-radius: 6rem 6rem 0 0;
+  background-color: var(--bn-sage);
 }
 
-.avatar::before {
-  inset: 0;
-  border: 1.5px dashed var(--ep-orbit);
-}
-
-.avatar::after {
-  z-index: 2;
-  top: calc(var(--ep-avatar) * 0.1464 - var(--ep-dot) / 2);
-  right: calc(var(--ep-avatar) * 0.1464 - var(--ep-dot) / 2);
-  width: var(--ep-dot);
-  height: var(--ep-dot);
-  border: 2px solid var(--sp-surface);
-  background-color: var(--ep-butter-dot);
-}
-
-.avatar > * {
+.bannerPhoto img,
+.photoFallback {
   position: relative;
   z-index: 1;
-  width: calc(var(--ep-avatar) * 0.84);
-  height: calc(var(--ep-avatar) * 0.84);
-  overflow: hidden;
-  border: 4px solid var(--sp-card);
-  border-radius: var(--radius-full);
-  background-color: var(--sp-card);
-  box-shadow:
-    0 0 0 1px var(--sp-line),
-    0 8px 18px -10px hsl(30 25% 20% / 0.35);
-  box-sizing: border-box;
-}
-
-.avatarImage {
   display: block;
-  object-fit: cover;
-  background-color: var(--surface);
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 4px solid hsl(0 0% 100%);
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
 }
 
-.avatarFallback {
+.bannerPhoto img {
+  object-fit: cover;
+  object-position: center top;
+  background-color: var(--bn-cream);
+}
+
+.photoFallback {
   display: flex;
   align-items: center;
   justify-content: center;
   background-color: var(--pastel-lavender);
   color: var(--pastel-lavender-ink);
   font-family: var(--font-family-heading);
-  font-size: 2.25rem;
-  font-weight: 700;
+  font-size: 3rem;
+  font-weight: 800;
 }
 
-.identity {
+.bannerText {
   position: relative;
   z-index: 1;
   min-width: 0;
+  padding: 2rem 0;
 }
 
-/* Keeps a long name clear of the corner Share button. */
-.heading {
-  padding-right: 6.5rem;
+.examChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  max-width: 100%;
+  margin-bottom: 0.875rem;
+  padding: 0.3125rem 0.75rem;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--bn-pill-edge);
+  border-radius: var(--radius-full);
+  background-color: hsl(0 0% 100%);
+  color: var(--bn-ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* A small sage dot ahead of the exam name. */
+.examChip::before {
+  content: "";
+  flex-shrink: 0;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: var(--radius-full);
+  background-color: var(--bn-sage-ink);
 }
 
 .name {
   margin: 0;
   font-family: var(--font-family-heading);
-  font-size: clamp(1.75rem, 3.2vw, 2.25rem);
+  font-size: clamp(1.875rem, 3.4vw, 2.875rem);
   font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  color: var(--foreground);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--bn-ink);
 }
 
 /* Overrides the badge's own text-bottom, which hangs low against a heading. */
@@ -255,268 +178,172 @@
   vertical-align: middle;
 }
 
-.orgLine {
-  margin: 0.375rem 0 0;
-  font-size: 0.9375rem;
-  color: var(--sp-muted);
+.tagline {
+  max-width: 54ch;
+  margin: 0.75rem 0 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--bn-text);
 }
 
-.orgLine strong,
-.orgLink {
+/* Where they teach, a qualification and their years, as white pills. */
+.heroMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.125rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.heroMeta li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  max-width: 100%;
+  padding: 0.375rem 0.75rem;
+  box-sizing: border-box;
+  border: 1px solid var(--bn-pill-edge);
+  border-radius: var(--radius-full);
+  background-color: hsl(0 0% 100%);
+  color: var(--bn-ink);
+  font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--foreground);
+  line-height: 1.3;
+}
+
+.heroMeta li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heroMeta svg {
+  flex-shrink: 0;
+  color: var(--bn-sage-ink);
+}
+
+/* Handwritten, tilted, with a sage pen swoosh under it. */
+.bannerNote {
+  position: relative;
+  z-index: 1;
+  color: var(--bn-ink);
+  transform: rotate(-7deg);
+}
+
+.bannerNote ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: "Caveat", cursive;
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.bannerNote li:nth-child(even) {
+  padding-left: 0.625rem;
+}
+
+.swoosh {
+  display: block;
+  width: 6.5rem;
+  height: auto;
+  margin: 0.25rem 0 0 0.875rem;
+  color: var(--bn-sage-ink);
 }
 
 .orgLink {
+  font-weight: inherit;
+  color: inherit;
   text-decoration: none;
 }
 
 .orgLink:hover {
-  color: var(--tk-brand-text);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-.tagline {
-  max-width: 60ch;
-  margin: 0.875rem 0 0;
-  font-size: 1.0625rem;
-  line-height: 1.6;
-  color: var(--sp-text);
-}
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-2) 1.25rem;
-  margin: var(--spacing-4) 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.875rem;
-  color: var(--sp-muted);
-}
-
-.meta li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.meta svg {
-  flex-shrink: 0;
-}
-
-.links {
+/* The strip under the banner: the headline figures in an open row split by
+   hairlines on the left, Share and Follow on the right. The name lives in
+   the banner only, so nothing here repeats it. */
+.strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--spacing-2);
-  margin-top: 0.875rem;
-}
-
-.socialLink {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background-color: var(--surface);
-  color: var(--muted-foreground);
-  text-decoration: none;
-  transition:
-    border-color var(--animation-duration-fast) ease,
-    color var(--animation-duration-fast) ease;
-}
-
-.socialLink:hover {
-  border-color: var(--tk-table-line);
-  color: var(--foreground);
-}
-
-/* Explore is the one filled button, About an outline, and Follow a light text
-   action that only takes a fill once followed. Share lives in the corner. */
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-}
-
-/* The soft peach CTA from the pastel spotlight language instead of the
-   saturated brand coral, with navy ink. Both are fixed in both themes and hold
-   well over 7:1, so the button keeps its weight without shouting. */
-.actionPrimary {
-  padding: 0 1.125rem;
-  font-weight: 600;
-  background-color: var(--sp-cta);
-  border-color: var(--sp-cta);
-  color: var(--sp-cta-ink);
-}
-
-.actionPrimary:hover {
-  background-color: var(--sp-cta-hover);
-  border-color: var(--sp-cta-hover);
-  color: var(--sp-cta-ink);
-}
-
-.actionPrimary:active {
-  background-color: color-mix(in srgb, var(--sp-cta-hover), var(--sp-cta-ink) 8%);
-  border-color: color-mix(in srgb, var(--sp-cta-hover), var(--sp-cta-ink) 8%);
-  color: var(--sp-cta-ink);
-}
-
-.actionSecondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 2.5rem;
-  padding: 0 var(--spacing-4);
-  border: 1px solid var(--ep-control-edge);
-  border-radius: var(--radius);
-  background-color: var(--sp-card);
-  color: var(--sp-ink);
-  font-family: var(--font-family-base);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  white-space: nowrap;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    background-color var(--animation-duration-fast) ease,
-    border-color var(--animation-duration-fast) ease;
-}
-
-.actionSecondary:hover {
-  border-color: var(--sp-lavender-edge);
-  background-color: var(--sp-lavender-tint);
-  color: var(--sp-lavender-ink);
-}
-
-.actions .followButton:not([aria-pressed="true"]) {
-  padding: 0 0.75rem;
-  border-color: transparent;
-  background-color: transparent;
-  color: var(--sp-ink);
-}
-
-.actions .followButton:not([aria-pressed="true"]):hover:not(:disabled) {
-  border-color: transparent;
-  background-color: var(--sp-lavender-tint);
-  color: var(--sp-lavender-ink);
-}
-
-.actions .followButton:not([aria-pressed="true"]):hover:not(:disabled) svg {
-  color: var(--sp-lavender-ink);
-}
-
-.shareButton:focus-visible,
-.actionSecondary:focus-visible,
-.socialLink:focus-visible,
-.filter:focus-visible,
-.viewAll:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--background),
-    0 0 0 4px var(--tk-brand-text);
-}
-
-/* Card footer under a dashed hairline. Each metric is one short phrase with a
-   small tinted icon and only metrics with real data appear. The row is centred
-   and sized to its content, so two, three or four metrics sit balanced; a
-   hairline separates them once there is room for one line, and on narrower
-   screens they wrap into centred rows instead. */
-.statsBar {
-  padding: 1rem var(--ep-pad) 1.125rem;
-  border-top: 1.5px dashed var(--sp-line-strong);
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 1.125rem 2rem;
 }
 
 .stats {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 0.75rem 2rem;
   margin: 0;
 }
 
 .stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
+  display: flex;
+  padding: 0.125rem 2.25rem;
 }
 
-@media (min-width: 1024px) {
-  .stats {
-    column-gap: 0;
-  }
+.stat:first-child {
+  padding-left: 0;
+}
 
-  .stat {
-    padding: 0 2rem;
-  }
+.stat + .stat {
+  box-shadow: inset 1px 0 0 var(--sp-line);
+}
 
-  .stat + .stat {
-    box-shadow: inset 1px 0 0 var(--sp-line);
-  }
-
-  .preview .stat {
-    padding: 0 1.25rem;
-  }
+/* Each figure: a round grey icon, then the number over its label. */
+.statBody {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin: 0;
 }
 
 .statIcon {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: var(--radius-full);
-}
-
-.statLavender {
-  background-color: var(--pastel-lavender);
-  color: var(--pastel-lavender-ink);
-}
-
-.statButter {
-  background-color: var(--pastel-butter);
-  color: var(--pastel-butter-ink);
-}
-
-.statPowder {
-  background-color: var(--pastel-powder);
-  color: var(--pastel-powder-ink);
-}
-
-.statBody {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3125rem;
-  margin: 0;
-  white-space: nowrap;
-}
-
-.statValue {
-  font-family: var(--font-family-heading);
-  font-size: 0.9375rem;
-  font-weight: 700;
+  background-color: var(--muted);
   color: var(--sp-ink);
-  font-variant-numeric: tabular-nums;
 }
 
 .statStar {
-  flex-shrink: 0;
   color: var(--warning);
   fill: currentColor;
 }
 
+.statText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.statValue {
+  font-family: var(--font-family-heading);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--sp-ink);
+  font-variant-numeric: tabular-nums;
+}
+
 .statLabel {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--sp-muted);
+  white-space: nowrap;
 }
 
 .srOnly {
@@ -529,6 +356,442 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* A teacher with no figures yet gets this in their place, styled like one
+   figure, so the strip never starts with an empty gap. */
+.newTutor {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin: 0;
+}
+
+.newTutorTitle {
+  font-family: var(--font-family-heading);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--sp-ink);
+}
+
+/* Always on the right of the strip, whatever sits on the left. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.outlineButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 1.125rem;
+  box-sizing: border-box;
+  border: 1px solid var(--ep-control-edge);
+  border-radius: var(--radius);
+  background-color: var(--sp-card);
+  color: var(--sp-ink);
+  font-family: var(--font-family-base);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--animation-duration-fast) ease,
+    border-color var(--animation-duration-fast) ease;
+}
+
+.outlineButton:hover {
+  border-color: var(--sp-line-strong);
+  background-color: var(--muted);
+}
+
+.outlineButton svg {
+  flex-shrink: 0;
+  color: var(--sp-muted);
+}
+
+/* Follow is the one filled action, solid orange with white text. Once
+   followed it keeps the button's own sage. */
+.actions .followButton {
+  height: 2.75rem;
+  padding: 0 1.5rem;
+  font-weight: 700;
+}
+
+.actions .followButton:not([aria-pressed="true"]) {
+  border-color: var(--ep-orange-solid);
+  background-color: var(--ep-orange-solid);
+  color: hsl(0 0% 100%);
+}
+
+.actions .followButton:not([aria-pressed="true"]) svg {
+  color: hsl(0 0% 100%);
+}
+
+.actions .followButton:not([aria-pressed="true"]):hover:not(:disabled) {
+  border-color: var(--ep-orange-solid-hover);
+  background-color: var(--ep-orange-solid-hover);
+  color: hsl(0 0% 100%);
+}
+
+.actions .followButton:not([aria-pressed="true"]):hover:not(:disabled) svg {
+  color: hsl(0 0% 100%);
+}
+
+.outlineButton:focus-visible,
+.tab:focus-visible,
+.readMore:focus-visible,
+.moreButton:focus-visible,
+.socialLink:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--tk-brand-text);
+}
+
+/* ---------------------------------------------------------------- tabs --- */
+
+/* Underlined tabs that scroll sideways on a phone. The hairline is an inset
+   shadow, so the active tab's underline covers it without overflowing. */
+.tabsWrap {
+  width: 100%;
+  max-width: var(--expert-max);
+  margin: 0 auto;
+  padding: 1rem var(--expert-gutter) 0;
+  box-sizing: border-box;
+  scroll-margin-top: var(--expert-scroll-offset);
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  box-shadow: inset 0 -1px 0 var(--sp-line);
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1.125rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--sp-muted);
+  font-family: var(--font-family-base);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--animation-duration-fast) ease,
+    border-color var(--animation-duration-fast) ease;
+}
+
+.tab:hover {
+  color: var(--sp-ink);
+}
+
+.tabActive {
+  border-bottom-color: var(--ep-cta-edge);
+  color: var(--tk-brand-text);
+  font-weight: 700;
+}
+
+/* -------------------------------------------------------------- layout --- */
+
+.layout {
+  display: grid;
+  grid-template-columns: 17.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: 2rem;
+  width: 100%;
+  max-width: var(--expert-max);
+  margin: 0 auto;
+  padding: 2rem var(--expert-gutter) 0;
+  box-sizing: border-box;
+}
+
+.layoutSolo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sidebar {
+  position: sticky;
+  top: var(--expert-scroll-offset);
+  min-width: 0;
+}
+
+.aboutCard {
+  padding: 1.375rem;
+  background-color: var(--sp-card);
+  border: 1px solid var(--sp-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--sp-shadow);
+}
+
+.cardTitle {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--sp-ink);
+}
+
+.excerpt {
+  display: -webkit-box;
+  margin: 0.75rem 0 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  font-size: 0.9063rem;
+  line-height: 1.65;
+  color: var(--sp-text);
+}
+
+.readMore {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.625rem;
+  padding: 0.125rem 0;
+  border: 0;
+  background: none;
+  color: var(--tk-brand-text);
+  font-family: var(--font-family-base);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.readMore:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.factList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  margin: 1.125rem 0 0;
+  padding: 1.125rem 0 0;
+  list-style: none;
+  border-top: 1.5px dashed var(--sp-line);
+}
+
+.factRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.factIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  background-color: var(--pastel-peach);
+  color: var(--pastel-peach-ink);
+}
+
+.factBody {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 0.375rem;
+}
+
+.factValue {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--sp-ink);
+  overflow-wrap: anywhere;
+}
+
+.factNote {
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--sp-muted);
+}
+
+.detailLink {
+  color: var(--tk-brand-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.detailLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin-top: 1.125rem;
+  padding-top: 1.125rem;
+  border-top: 1.5px dashed var(--sp-line);
+}
+
+.socialLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--sp-line);
+  border-radius: var(--radius);
+  background-color: var(--sp-card);
+  color: var(--sp-text);
+  text-decoration: none;
+  transition:
+    border-color var(--animation-duration-fast) ease,
+    color var(--animation-duration-fast) ease;
+}
+
+.socialLink:hover {
+  border-color: var(--ep-cta-edge);
+  color: var(--tk-brand-text);
+}
+
+/* ----------------------------------------------------------- catalogue --- */
+
+.catalogueSection {
+  min-width: 0;
+  scroll-margin-top: var(--expert-scroll-offset);
+}
+
+.catalogueHead {
+  margin-bottom: 1.25rem;
+}
+
+.catalogueHead .sectionTitle {
+  margin: 0;
+}
+
+.sectionSub {
+  margin: 0.375rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--sp-muted);
+}
+
+/* The query container for the cards, so the grid (and each card's sideways
+   phone layout) follows the room the column really has. */
+.catalogue {
+  container-type: inline-size;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@container (min-width: 34rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 46rem) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 54rem) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.moreRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+
+.moreButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2.375rem;
+  padding: 0 1rem;
+  border: 1px solid var(--sp-line-strong);
+  border-radius: var(--radius-full);
+  background-color: var(--sp-card);
+  color: var(--sp-ink);
+  font-family: var(--font-family-base);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--animation-duration-fast) ease,
+    border-color var(--animation-duration-fast) ease;
+}
+
+.moreButton:hover {
+  border-color: var(--ep-cta-edge);
+  background-color: var(--sp-peach-tint);
+  color: var(--tk-brand-text);
+}
+
+.emptyPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: 2.5rem var(--spacing-4);
+  text-align: center;
+  background-color: var(--sp-card);
+  border: 1px solid var(--sp-line);
+  border-radius: var(--radius-md);
+}
+
+.emptyIcon {
+  color: var(--sp-muted);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--sp-ink);
+}
+
+.emptyText {
+  max-width: 34rem;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--sp-muted);
 }
 
 /* ------------------------------------------------------------ sections --- */
@@ -549,182 +812,11 @@
   font-weight: 800;
   line-height: 1.25;
   letter-spacing: -0.02em;
-  color: var(--foreground);
-}
-
-/* ----------------------------------------------------------- catalogue --- */
-
-/* Underlined category tabs that scroll sideways on a phone instead of
-   wrapping into a block of pills. The hairline is an inset shadow, so the
-   active tab's underline covers it without overflowing the scroll box. */
-.filters {
-  display: flex;
-  gap: var(--spacing-1);
-  margin-bottom: 1.75rem;
-  overflow-x: auto;
-  overflow-y: hidden;
-  box-shadow: inset 0 -1px 0 var(--border);
-  scrollbar-width: none;
-}
-
-.filters::-webkit-scrollbar {
-  display: none;
-}
-
-.filter {
-  flex: none;
-  padding: 0.625rem 0.875rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--muted-foreground);
-  font-family: var(--font-family-base);
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    color var(--animation-duration-fast) ease,
-    border-color var(--animation-duration-fast) ease;
-}
-
-.filter:hover {
-  color: var(--foreground);
-}
-
-.filterActive {
-  border-bottom-color: var(--tk-brand-text);
-  color: var(--foreground);
-}
-
-/* The query container for the card grid, so it is 3/2/1 columns by the room it
-   actually has - full page or the narrower dashboard preview alike. */
-.catalogue {
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: 2.5rem;
-}
-
-.group {
-  min-width: 0;
-}
-
-.groupHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--spacing-4);
-  margin-bottom: var(--spacing-4);
-}
-
-.groupTitle {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--foreground);
-}
-
-.viewAll {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-1);
-  padding: var(--spacing-1) 0;
-  border: 0;
-  background: none;
-  color: var(--tk-brand-text);
-  font-family: var(--font-family-base);
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.viewAll:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--spacing-4);
-}
-
-@container (min-width: 36rem) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 56rem) {
-  .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.25rem;
-  }
-}
-
-.emptyPanel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-2);
-  padding: 2.5rem var(--spacing-4);
-  text-align: center;
-  background-color: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-
-.emptyIcon {
-  color: var(--muted-foreground);
-}
-
-.emptyTitle {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: 1.0625rem;
-  font-weight: 700;
-  color: var(--foreground);
-}
-
-.emptyText {
-  max-width: 34rem;
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  color: var(--muted-foreground);
+  color: var(--sp-ink);
 }
 
 /* --------------------------------------------------------------- about --- */
 
-.aboutGrid {
-  --ab-lavender-edge: hsl(258 30% 74%);
-  --ab-mint-edge: hsl(157 28% 64%);
-  --ab-powder-edge: hsl(210 35% 70%);
-  --ab-butter-edge: hsl(44 55% 64%);
-  --ab-sage-edge: hsl(95 18% 66%);
-  --ab-peach-edge: hsl(22 55% 74%);
-  --ab-sage-bar: hsl(95 22% 42%);
-
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 20.5rem;
-  gap: 3.5rem;
-  align-items: start;
-}
-
-:global(.dark) .aboutGrid {
-  --ab-lavender-edge: hsl(258 16% 35%);
-  --ab-mint-edge: hsl(160 15% 31%);
-  --ab-powder-edge: hsl(212 20% 34%);
-  --ab-butter-edge: hsl(42 22% 33%);
-  --ab-sage-edge: hsl(95 10% 32%);
-  --ab-peach-edge: hsl(20 20% 34%);
-  --ab-sage-bar: hsl(95 20% 52%);
-}
-
-/* A short lavender bar under the heading, as on the blog article headings. */
 .aboutTitle::after {
   content: "";
   display: block;
@@ -732,13 +824,27 @@
   height: 4px;
   margin-top: 0.625rem;
   border-radius: var(--radius-full);
-  background-color: var(--sp-lavender-edge);
+  background-color: var(--ep-cta-edge);
 }
 
 /* Editorial column: blocks led by a small tinted icon and divided by dashed
    hairlines, not boxed. Only the teaching approach gets a soft sage panel. */
 .aboutMain {
-  min-width: 0;
+  --ab-lavender-edge: hsl(258 30% 74%);
+  --ab-mint-edge: hsl(157 28% 64%);
+  --ab-powder-edge: hsl(210 35% 70%);
+  --ab-butter-edge: hsl(44 55% 64%);
+  --ab-sage-bar: hsl(95 22% 42%);
+
+  max-width: 56rem;
+}
+
+:global(.dark) .aboutMain {
+  --ab-lavender-edge: hsl(258 16% 35%);
+  --ab-mint-edge: hsl(160 15% 31%);
+  --ab-powder-edge: hsl(212 20% 34%);
+  --ab-butter-edge: hsl(42 22% 33%);
+  --ab-sage-bar: hsl(95 20% 52%);
 }
 
 .aboutBlock + .aboutBlock {
@@ -760,12 +866,11 @@
 }
 
 .blockIcon,
-.rowIcon,
-.detailIcon {
+.rowIcon {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
 }
 
 .blockIcon {
@@ -819,7 +924,7 @@
 }
 
 .prose li::marker {
-  color: var(--muted-foreground);
+  color: var(--sp-muted);
 }
 
 .prose > :last-child {
@@ -850,22 +955,10 @@
   color: var(--pastel-lavender-ink);
 }
 
-.toneSage {
-  --tone-edge: var(--ab-sage-edge);
-  background-color: var(--pastel-sage);
-  color: var(--pastel-sage-ink);
-}
-
 .tonePowder {
   --tone-edge: var(--ab-powder-edge);
   background-color: var(--pastel-powder);
   color: var(--pastel-powder-ink);
-}
-
-.tonePeach {
-  --tone-edge: var(--ab-peach-edge);
-  background-color: var(--pastel-peach);
-  color: var(--pastel-peach-ink);
 }
 
 .toneMint {
@@ -933,7 +1026,7 @@
   color: var(--sp-muted);
 }
 
-@media (min-width: 768px) {
+@container expert (min-width: 48rem) {
   .rowListColumns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -944,75 +1037,6 @@
     padding-top: 0;
     border-top: 0;
   }
-}
-
-/* A warm white card that follows the reader down the About column. */
-.detailsPanel {
-  position: sticky;
-  top: var(--expert-scroll-offset);
-  padding: 1.25rem 1.25rem 0.5rem;
-  background-color: var(--sp-card);
-  border: 1px solid var(--sp-line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--sp-shadow);
-}
-
-.panelTitle {
-  margin: 0 0 0.5rem;
-  font-family: var(--font-family-heading);
-  font-size: 1.0625rem;
-  font-weight: 700;
-  color: var(--sp-ink);
-}
-
-.detailList {
-  margin: 0;
-}
-
-.detailRow {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
-  padding: 0.75rem 0;
-}
-
-.detailRow + .detailRow {
-  border-top: 1px dashed var(--sp-line);
-}
-
-.detailIcon {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius-full);
-}
-
-.detailBody {
-  min-width: 0;
-}
-
-.detailLabel {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--sp-muted);
-}
-
-.detailValue {
-  margin: 0.0625rem 0 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--sp-ink);
-  overflow-wrap: anywhere;
-}
-
-.detailLink {
-  color: var(--tk-brand-text);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.detailLink:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 /* ---------------------------------------------------------- experience --- */
@@ -1032,7 +1056,7 @@
   bottom: 0.5rem;
   left: 0.4375rem;
   width: 2px;
-  background-color: var(--border);
+  background-color: var(--sp-line);
 }
 
 .timelineItem {
@@ -1065,7 +1089,7 @@
   margin: 0;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--muted-foreground);
+  color: var(--sp-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1074,26 +1098,26 @@
   font-family: var(--font-family-heading);
   font-size: 1.0625rem;
   font-weight: 700;
-  color: var(--foreground);
+  color: var(--sp-ink);
 }
 
 .timelineOrg {
   margin: 0.125rem 0 0;
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--foreground);
+  color: var(--sp-ink);
 }
 
 .timelineLocation {
   font-weight: 400;
-  color: var(--muted-foreground);
+  color: var(--sp-muted);
 }
 
 .timelineDesc {
   margin: var(--spacing-2) 0 0;
   font-size: 0.875rem;
   line-height: 1.65;
-  color: var(--muted-foreground);
+  color: var(--sp-muted);
   white-space: pre-line;
 }
 
@@ -1109,69 +1133,60 @@
 
 /* ------------------------------------------------------------- preview --- */
 
-/* Inside the dashboard the page renders a size step down. */
+/* Inside the dashboard the page sits in a narrower column. */
 .preview {
-  --expert-max: 900px;
+  --expert-max: 960px;
   padding-bottom: var(--spacing-12);
-}
-
-.preview .profileCard {
-  --ep-avatar: 7.5rem;
-  --ep-pad: 1.5rem;
-  --ep-gap: 1.5rem;
-  --ep-dot: 0.75rem;
-}
-
-.preview .decor {
-  display: none;
-}
-
-.preview .name {
-  font-size: 1.75rem;
-}
-
-.preview .section,
-.preview .teacherCta {
-  padding-top: 2.5rem;
-}
-
-.preview .aboutGrid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--spacing-8);
-}
-
-.preview .detailsPanel {
-  position: static;
 }
 
 /* ---------------------------------------------------------- responsive --- */
 
-@media (max-width: 1024px) {
-  .aboutGrid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--spacing-8);
+@container expert (max-width: 74rem) {
+  .bannerNote {
+    display: none;
   }
 
-  .detailsPanel {
-    position: static;
+  .banner {
+    grid-template-columns: var(--bn-photo) minmax(0, 1fr);
   }
 }
 
-@media (max-width: 860px) {
-  .root {
+@container expert (max-width: 60rem) {
+  /* Set on the children: a container cannot query its own width. */
+  .hero,
+  .tabsWrap,
+  .layout,
+  .section,
+  .teacherCta {
     --expert-gutter: var(--spacing-4);
-    padding-bottom: var(--spacing-12);
   }
 
-  .profileCard {
-    --ep-avatar: 7.5rem;
-    --ep-pad: 1.5rem;
-    --ep-gap: 1.5rem;
-    --ep-dot: 0.75rem;
-  }
-
-  .stats {
+  .banner {
+    --bn-photo: 10rem;
+    --bn-art-room: 12.5rem;
+    --bn-art-height: 14rem;
     column-gap: 1.75rem;
+    min-height: 13rem;
+    padding: 0 var(--bn-art-room) 0 2rem;
+  }
+
+  .bannerPhoto {
+    height: 11.25rem;
+  }
+
+  .bannerPhoto::before {
+    left: -1.25rem;
+    right: -1.25rem;
+  }
+
+  /* The About card follows the resources once the columns stack. */
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: static;
+    order: 2;
   }
 
   .section,
@@ -1184,76 +1199,186 @@
   }
 }
 
-@media (max-width: 640px) {
+@container expert (max-width: 40rem) {
   .hero {
     padding-top: var(--spacing-4);
   }
 
-  /* Stacked: photo first with Share beside it, then the text. */
-  .profileCard {
-    --ep-avatar: 5.75rem;
-    --ep-pad: 1.125rem;
-    --ep-gap: 1rem;
-    --ep-dot: 0.625rem;
+  /* A compact phone banner: the photo stands on the bottom edge on the left
+     and the text sits beside it, cut to the chip, the name and up to three
+     lines of subject. No room for the artwork, so the panel is plain cream. */
+  .banner {
+    --bn-photo: 8.75rem;
+    align-items: center;
+    column-gap: 0.875rem;
+    min-height: 11.5rem;
+    padding: 0 1rem 0 1.25rem;
+    background-image: none;
   }
 
-  .profileBody {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    padding-bottom: 1.5rem;
+  .bannerPhoto {
+    height: 10.25rem;
+    margin-top: 1.25rem;
   }
 
-  .heading {
-    padding-right: 0;
+  .bannerPhoto::before {
+    left: -0.625rem;
+    right: -0.625rem;
+    height: 52%;
+    border-radius: 3.5rem 3.5rem 0 0;
   }
 
-  .shareButton {
-    top: var(--ep-pad);
-    right: var(--ep-pad);
-    width: 2.5rem;
-    height: 2.5rem;
-    padding: 0;
+  .bannerText {
+    padding: 1rem 0 1.125rem;
   }
 
-  .avatarFallback {
-    font-size: 1.75rem;
+  .bannerPhoto img,
+  .photoFallback {
+    border-width: 3px;
+  }
+
+  .photoFallback {
+    font-size: 2rem;
+  }
+
+  .examChip {
+    gap: 0.3125rem;
+    margin-bottom: 0.5rem;
+    padding: 0.1875rem 0.5rem;
+    font-size: 0.625rem;
+  }
+
+  .examChip::before {
+    width: 0.3125rem;
+    height: 0.3125rem;
+  }
+
+  .name {
+    font-size: 1.375rem;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+  }
+
+  .nameBadge {
+    margin-left: 0.25rem;
   }
 
   .tagline {
-    font-size: 1rem;
+    display: -webkit-box;
+    margin-top: 0.375rem;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    font-size: 0.8125rem;
+    line-height: 1.35;
   }
 
-  .actions > * {
-    flex: 1 1 auto;
-  }
-
-  .actions .actionPrimary {
-    flex-basis: 100%;
-  }
-
-  .shareLabel {
+  /* The fact pills repeat what the About card lists, so the phone banner
+     keeps to the chip, name and subject. */
+  .heroMeta {
     display: none;
   }
 
-  .statsBar {
-    padding: 1rem var(--ep-pad);
+  /* A compact row of equal columns split by hairlines, each figure a small
+     icon beside its number and label, with Share and Follow under it. */
+  .strip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.75rem 1rem 1rem;
   }
 
   .stats {
-    column-gap: 1.5rem;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  .stat,
+  .stat:first-child {
+    justify-content: center;
+    padding: 0 0.375rem;
   }
 
   .statBody {
-    flex-wrap: wrap;
-    white-space: normal;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .statIcon {
+    width: 1.875rem;
+    height: 1.875rem;
+  }
+
+  .statIcon svg {
+    width: 0.9375rem;
+    height: 0.9375rem;
+  }
+
+  .statText {
+    gap: 0;
+  }
+
+  .statValue {
+    font-size: 1rem;
+  }
+
+  .statLabel {
+    font-size: 0.6875rem;
+  }
+
+  .newTutor {
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .newTutorTitle {
+    font-size: 1rem;
+  }
+
+  /* Full width under the figures: an auto margin here would shrink the row. */
+  .actions {
+    gap: 0.625rem;
+    margin-left: 0;
+  }
+
+  .actions > * {
+    flex: 1 1 0;
+  }
+
+  .outlineButton,
+  .actions .followButton {
+    height: 2.625rem;
+  }
+
+  .tab {
+    padding: 0.75rem 0.875rem;
+    font-size: 0.875rem;
+  }
+
+  .layout {
+    padding-top: 1.5rem;
+  }
+
+  .sectionTitle {
+    font-size: 1.25rem;
+  }
+
+  .sectionSub {
+    font-size: 0.875rem;
+  }
+
+  .moreButton {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shareButton,
-  .actionSecondary,
+  .outlineButton,
   .socialLink,
-  .filter {
+  .tab,
+  .moreButton {
     transition: none;
   }
 }

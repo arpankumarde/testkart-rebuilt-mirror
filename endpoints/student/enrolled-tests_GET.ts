@@ -26,6 +26,7 @@ type EnrolledTestRow = {
   slug: string;
   isPublished: boolean;
   enrolledAt: Date | null;
+  accessExpiresAt: Date | null;
   examSlug: string | null;
   hasReviewed: boolean | null;
 };
@@ -66,6 +67,7 @@ export async function handle(request: Request) {
         "mockTests.slug",
         "mockTests.isPublished",
         "mockTestEnrollments.enrolledAt",
+        "mockTestEnrollments.accessExpiresAt",
         "exams.examSlug",
       ])
       .select((eb) => [
@@ -233,6 +235,7 @@ export async function handle(request: Request) {
         slug: test.slug,
         isPublished: test.isPublished,
         enrolledAt: test.enrolledAt,
+        accessExpiresAt: test.accessExpiresAt,
         testItems: processedTestItems,
         totalItems,
         completedItems,

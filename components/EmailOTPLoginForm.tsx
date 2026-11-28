@@ -21,6 +21,7 @@ import {
   useVerifyEmailLoginOtpMutation,
 } from "../helpers/useEmailLogin";
 import { AccountChoiceDialog } from "./AccountChoiceDialog";
+import { LoginNameStep, needsLoginNameStep } from "./LoginNameStep";
 import type { AccountChoiceOutput } from "../helpers/loginAccount";
 import type { User } from "../helpers/User";
 import styles from "./EmailOTPLoginForm.module.css";
@@ -47,12 +48,15 @@ interface EmailOTPLoginFormProps {
   className?: string;
   redirectPath?: string;
   role?: "user" | "teacher";
+  /** Told when the post-sign-in name step opens or closes, so the page can hide its other sign-in options. */
+  onNameStepChange?: (active: boolean) => void;
 }
 
 export const EmailOTPLoginForm: React.FC<EmailOTPLoginFormProps> = ({
   className,
   redirectPath = "/",
   role = "user",
+  onNameStepChange,
 }) => {
   const [step, setStep] = useState<"email" | "otp">("email");
   const [emailInput, setEmailInput] = useState("");
@@ -60,6 +64,7 @@ export const EmailOTPLoginForm: React.FC<EmailOTPLoginFormProps> = ({
   const [sentTo, setSentTo] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [accountChoice, setAccountChoice] = useState<AccountChoiceOutput | null>(null);
+  const [namePendingUser, setNamePendingUser] = useState<User | null>(null);
   const side = role === "teacher" ? "teacher" : "student";
 
   const { onLogin } = useAuth();
@@ -81,6 +86,10 @@ export const EmailOTPLoginForm: React.FC<EmailOTPLoginFormProps> = ({
   useEffect(() => {
     if (step === "otp") otpInputRef.current?.focus();
   }, [step]);
+
+  useEffect(() => {
+    onNameStepChange?.(namePendingUser !== null);
+  }, [namePendingUser, onNameStepChange]);
 
   const validationError = emailValidationError(emailInput);
   const isEmailValid = validationError === null;
@@ -127,8 +136,11 @@ export const EmailOTPLoginForm: React.FC<EmailOTPLoginFormProps> = ({
             setAccountChoice(result);
             return;
           }
-          onLogin(result.user);
-          setTimeout(() => navigate(redirectPath), 200);
+          if (needsLoginNameStep(result.user)) {
+            setNamePendingUser(result.user);
+            return;
+          }
+          completeLogin(result.user, redirectPath);
         },
         onError: (err) => {
           sender.setError(authErrorMessage(err));
@@ -142,12 +154,22 @@ export const EmailOTPLoginForm: React.FC<EmailOTPLoginFormProps> = ({
     );
   };
 
+  const completeLogin = (user: User, destination: string) => {
+    setNamePendingUser(null);
+    onLogin(user);
+    setTimeout(() => navigate(destination), 200);
+  };
+
+  const destinationFor = (user: User) =>
+    user.role === side ? redirectPath : user.role === "teacher" ? "/teacher/dashboard" : "/student/dashboard";
+
   const finishAccountChoice = (user: User) => {
     setAccountChoice(null);
-    onLogin(user);
-    const destination =
-      user.role === side ? redirectPath : user.role === "teacher" ? "/teacher/dashboard" : "/student/dashboard";
-    setTimeout(() => navigate(destination), 200);
+    if (needsLoginNameStep(user)) {
+      setNamePendingUser(user);
+      return;
+    }
+    completeLogin(user, destinationFor(user));
   };
 
   const errorBox = sender.error ? (
@@ -166,7 +188,14 @@ export const EmailOTPLoginForm: React.FC<EmailOTPLoginFormProps> = ({
 
   return (
     <div className={`${styles.container} ${className || ""}`}>
-      {step === "email" && (
+      {namePendingUser && (
+        <LoginNameStep
+          user={namePendingUser}
+          onDone={(user) => completeLogin(user, destinationFor(user))}
+        />
+      )}
+
+      {!namePendingUser && step === "email" && (
         <form onSubmit={handleSendOtp} className={styles.form} noValidate>
           <div className={styles.field}>
             <label htmlFor={fieldId} className={styles.label}>
@@ -214,7 +243,7 @@ export const EmailOTPLoginForm: React.FC<EmailOTPLoginFormProps> = ({
         </form>
       )}
 
-      {step === "otp" && (
+      {!namePendingUser && step === "otp" && (
         <Form {...otpForm}>
           <form
             onSubmit={otpForm.handleSubmit(handleVerifyOtp)}

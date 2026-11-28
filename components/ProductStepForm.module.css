@@ -435,6 +435,145 @@
   font-weight: 500;
 }
 
+.chapterIntro {
+  margin: calc(var(--spacing-2) * -1) 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+/* Chapters mirror the course section builder: an ivory header strip with a
+   mint number badge, then the chapter's PDFs and texts in one column. */
+.chapterList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.chapter {
+  border: 1px solid var(--exam-ivory-border);
+  border-radius: 1rem;
+  background-color: var(--surface);
+  overflow: hidden;
+}
+
+.chapterHeader {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-3) var(--spacing-3) var(--spacing-4);
+  background-color: var(--exam-ivory);
+  border-bottom: 1.5px dashed var(--exam-ivory-border);
+}
+
+.chapterBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, #a9dcc8 80%, var(--exam-ivory-border));
+  background-color: color-mix(in srgb, #a9dcc8 45%, var(--surface));
+  color: hsl(160 45% 18%);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+:global(.dark) .chapterBadge {
+  background-color: color-mix(in srgb, #a9dcc8 18%, var(--surface));
+  border-color: color-mix(in srgb, #a9dcc8 40%, var(--border));
+  color: #a9dcc8;
+}
+
+.chapterTitleItem {
+  flex: 1 1 14rem;
+  min-width: 0;
+  gap: var(--spacing-1);
+}
+
+.chapterTitleInput {
+  appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  height: 2.375rem;
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--muted-foreground) 55%, var(--surface));
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  font-family: var(--font-family-base);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.chapterTitleInput:hover {
+  border-color: var(--muted-foreground);
+}
+
+.chapterTitleInput:focus {
+  outline: none;
+  border-color: var(--tk-brand-text);
+  box-shadow: 0 0 0 1px var(--tk-brand-text);
+}
+
+.chapterTitleInput[aria-invalid="true"] {
+  border-color: color-mix(in srgb, var(--error), black 20%);
+}
+
+.chapterCount {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.chapterItems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+}
+
+.chapter > .filesEmptyState {
+  margin: var(--spacing-3);
+  padding: var(--spacing-6) var(--spacing-4);
+}
+
+.chapterFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-3);
+  padding: 0 var(--spacing-3) var(--spacing-3);
+}
+
+.chapterHint {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.textRowIcon {
+  background-color: color-mix(in srgb, #c8b6f2 35%, var(--surface));
+  color: hsl(258 40% 32%);
+}
+
+:global(.dark) .textRowIcon {
+  background-color: color-mix(in srgb, #c8b6f2 16%, var(--surface));
+  color: #c8b6f2;
+}
+
+.textExcerpt {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
 .filesEmptyState {
   display: flex;
   flex-direction: column;

@@ -81,16 +81,19 @@
   width: 180px;
 }
 
+/* A size container, so the notes cards turn sideways when it is phone-narrow. */
 .grid {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--spacing-4);
+  gap: 1.25rem;
   margin-bottom: var(--spacing-8);
 }
 
-@media (min-width: 480px) {
+/* Two columns only once the grid is past the cards' 34rem sideways point. */
+@media (min-width: 600px) {
   .grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -108,7 +111,6 @@
 
 .grid > * {
   min-width: 0;
-  overflow: hidden;
 }
 
 .skeletonCard {
@@ -148,8 +150,8 @@
 }
 
 .emptyIcon {
-  font-size: 3rem;
   margin-bottom: var(--spacing-4);
+  color: var(--muted-foreground);
 }
 
 .emptyState h3 {

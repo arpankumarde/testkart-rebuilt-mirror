@@ -10,7 +10,7 @@ import { computeCourseSeo } from "../../helpers/seoIndexability";
 import { courseDiscountPrice } from "../../helpers/coursePricing";
 import { isBearerRequest } from "../../helpers/requestAuthTransport";
 import { loadCourseCouponOffers } from "../../helpers/courseCouponOffersServer";
-import { isExpired } from "../../helpers/contentExpiry";
+import { activeAccessSql } from "../../helpers/accessPlansServer";
 
 
 
@@ -73,6 +73,7 @@ export async function handle(request: Request): Promise<Response> {
         .select("id")
         .where("courseId", "=", course.id)
         .where("studentId", "=", user.id)
+        .where(activeAccessSql("courseEnrollments.accessExpiresAt"))
         .executeTakeFirst();
       isEnrolled = !!enrollment;
     } catch (error) {
@@ -172,7 +173,6 @@ export async function handle(request: Request): Promise<Response> {
       sections: sectionsWithLessons,
       reviews,
       isEnrolled,
-      isExpired: isExpired(course),
       disclaimer: PRODUCT_DISCLAIMER,
       seo: {
         indexable: seoResult.indexable,

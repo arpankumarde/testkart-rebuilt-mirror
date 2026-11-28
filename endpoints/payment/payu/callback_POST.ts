@@ -16,6 +16,10 @@ import { findLiveTestSlug } from "../../../helpers/findLiveTestSlug";
 import { liveTestPath } from "../../../helpers/liveTestRoutes";
 import { PAY_LINK_UDF } from "../../../helpers/payLinkServer";
 import { findAttemptOrderId, recordReplacedAttemptAnswer } from "../../../helpers/orderPaymentAttempts";
+import { isLiveOrderRef } from "../../../helpers/liveOrderRefs";
+import { liveOrderReturnUrl } from "../../../helpers/liveGateway";
+import { refundUnfulfilledLiveOrder } from "../../../helpers/liveCourseServer";
+import { registerPayuPackageMandate } from "../../../helpers/livePackages";
 
 function isDeepLink(url: string): boolean {
   return url.includes("://") && !url.startsWith("http://") && !url.startsWith("https://");
@@ -159,6 +163,19 @@ export async function handle(request: Request) {
     // A payment link (helpers/payLinkServer): someone else paid for the student, so never sign this browser in as them.
     const payLink = udf2 === PAY_LINK_UDF;
     const payStatusUrl = (state: string) => `${baseUrl}/pay-status?status=${state}`;
+    // A live class order (website only): no cart to clear, and the student goes back to the class page, which confirms the payment.
+    const liveOrder = isLiveOrderRef(txnid);
+    const liveReturn = async (orderId: number, fallback: string) =>
+      (liveOrder ? await liveOrderReturnUrl(orderId).catch(() => null) : null) ?? fallback;
+    // A package's first PayU payment also sets up its autopay mandate; recorded before the package starts.
+    const recordPackageMandate = async (orderId: number) => {
+      if (!txnid.startsWith("lpk-") || status !== "success") return;
+      await registerPayuPackageMandate(orderId, {
+        mihpayid: validatedData.mihpayid,
+        mode: validatedData.mode,
+        siFlag: data.IsStandingInstructionSet,
+      }).catch((error) => console.error(`[PayU Callback] Could not record the package mandate of order ${orderId}:`, error));
+    };
 
     // Handle cancellation (Cancel or Back pressed on the PayU page)
     if (isPayUCancellation({ status, unmappedstatus })) {
@@ -207,7 +224,7 @@ export async function handle(request: Request) {
           ? payStatusUrl("cancelled")
           : retriedOrder
             ? `${baseUrl}/order/${existingOrder.id}`
-            : `${baseUrl}/cart?cancelled=true&order_id=${existingOrder.id}`,
+            : await liveReturn(existingOrder.id, `${baseUrl}/cart?cancelled=true&order_id=${existingOrder.id}`),
         session: userSession ?? undefined,
       });
     }
@@ -223,7 +240,11 @@ export async function handle(request: Request) {
         .set(
           newStatus === "failed"
             ? { status: newStatus, ...failureColumns, paymentMode: normalizePaymentMode(validatedData.mode) }
-            : { status: newStatus, paymentMode: normalizePaymentMode(validatedData.mode) }
+            : {
+                status: newStatus,
+                paymentMode: normalizePaymentMode(validatedData.mode),
+                ...(liveOrder && validatedData.mihpayid ? { gatewayPaymentId: validatedData.mihpayid, paidAt: new Date() } : {}),
+              }
         )
         .where("paymentTransactionId", "=", txnid)
         .where("status", "=", "pending")
@@ -267,10 +288,12 @@ export async function handle(request: Request) {
       // For successful payments, run cleanup and enrollments
       if (status === "success") {
         await Promise.all([
-          trx
-            .deleteFrom("cartItems")
-            .where("userId", "=", claimedOrder.userId)
-            .execute(),
+          liveOrder
+            ? Promise.resolve()
+            : trx
+                .deleteFrom("cartItems")
+                .where("userId", "=", claimedOrder.userId)
+                .execute(),
           mockTestIds.length > 0
             ? trx
                 .updateTable("mockTests")
@@ -500,6 +523,16 @@ export async function handle(request: Request) {
           console.log(`[PayU Callback] Order ${existingOrder.id} already completed, ensuring side effects exist`);
           await ensureOrderCompletionSideEffects(existingOrder.id);
         }
+
+        await recordPackageMandate(existingOrder.id);
+        // Money PayU took for a live class order we already closed goes back in full.
+        if (liveOrder && status === "success" && (existingOrder.status === "cancelled" || existingOrder.status === "failed")) {
+          await refundUnfulfilledLiveOrder({
+            orderId: existingOrder.id,
+            reason: `Paid after the order was ${existingOrder.status}.`,
+            amount: Number(amount),
+          }).catch((error) => console.error(`[PayU Callback] Late live payment refund for order ${existingOrder.id} failed:`, error));
+        }
         
         // Fetch session to preserve user login
         const userSession = payLink ? null : await fetchUserSession(existingOrder.userId);
@@ -509,7 +542,7 @@ export async function handle(request: Request) {
           txnid,
           redirectUrl: payLink
             ? payStatusUrl(existingOrder.status === "completed" ? "success" : "failed")
-            : `${baseUrl}/order/${existingOrder.id}`,
+            : await liveReturn(existingOrder.id, `${baseUrl}/order/${existingOrder.id}`),
           session: userSession ?? undefined,
         });
       }
@@ -541,6 +574,7 @@ export async function handle(request: Request) {
     const { claimedOrder, liveTestId, studentForEmail } = result;
 
     if (status === "success") {
+      await recordPackageMandate(claimedOrder.id);
       // Run side effects (emails, etc.) for successful payment
       await ensureOrderCompletionSideEffects(claimedOrder.id).catch((error) => {
         console.error(`[PayU Callback] Failed to run side effects for order ${claimedOrder.id}:`, error);
@@ -577,6 +611,15 @@ export async function handle(request: Request) {
         return createHtmlResponse({ status: 'success', txnid, redirectUrl: payStatusUrl("success") });
       }
 
+      if (liveOrder) {
+        return createHtmlResponse({
+          status: 'success',
+          txnid,
+          redirectUrl: await liveReturn(claimedOrder.id, `${baseUrl}/student/live-teaching`),
+          session: userSession ?? undefined,
+        });
+      }
+
       // Priority 1: Live tests - enrollment is now done server-side, redirect with params for UI feedback
       if (liveTestId) {
         const liveTestSlug = await findLiveTestSlug(liveTestId).catch(() => null);
@@ -599,8 +642,8 @@ export async function handle(request: Request) {
     } else {
       const failureReason = paymentFailureReason.describe(failureColumns)?.reason;
 
-      // Payment failed - send failure email
-      if (!payLink && studentForEmail?.email) {
+      // Payment failed - send failure email (its retry link is for cart orders; live class pages offer their own retry)
+      if (!payLink && !liveOrder && studentForEmail?.email) {
         const failureEmail = emailTemplatesExtra.paymentFailed(
           studentForEmail.displayName,
           claimedOrder.id,
@@ -651,7 +694,7 @@ export async function handle(request: Request) {
           ? `${payStatusUrl("failed")}${failureReason ? `&reason=${failureReason}` : ""}`
           : retriedOrder
             ? `${baseUrl}/order/${claimedOrder.id}`
-            : `${baseUrl}/cart?status=failed&order_id=${claimedOrder.id}${failureReason ? `&reason=${failureReason}` : ""}`,
+            : await liveReturn(claimedOrder.id, `${baseUrl}/cart?status=failed&order_id=${claimedOrder.id}${failureReason ? `&reason=${failureReason}` : ""}`),
         session: userSession ?? undefined,
       });
     }

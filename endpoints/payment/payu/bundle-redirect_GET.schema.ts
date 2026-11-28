@@ -17,9 +17,10 @@ export type InputType = z.infer<typeof schema>;
  * @param bundleId - ID of the bundle to purchase
  * @param promoCodeId - Optional ID of the promo code to apply
  * @param useTcoins - Pay part of the bundle with Tcoins (never together with a promo code)
+ * @param planId - Access plan to buy; null or left out = the bundle's main plan
  * @returns The absolute URL path to the redirect endpoint.
  */
-export const getBundleRedirectUrl = (bundleId: number, promoCodeId?: number | null, useTcoins?: boolean): string => {
+export const getBundleRedirectUrl = (bundleId: number, promoCodeId?: number | null, useTcoins?: boolean, planId?: number | null): string => {
   const baseUrl = "/_api/payment/payu/bundle-redirect";
   let url = `${baseUrl}?bundleId=${bundleId}`;
   if (promoCodeId) {
@@ -27,5 +28,6 @@ export const getBundleRedirectUrl = (bundleId: number, promoCodeId?: number | nu
   } else if (useTcoins) {
     url += `&useTcoins=1`;
   }
+  if (planId) url += `&planId=${planId}`;
   return url;
 };

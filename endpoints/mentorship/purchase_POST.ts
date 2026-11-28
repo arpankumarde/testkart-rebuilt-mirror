@@ -17,6 +17,7 @@ import { openCashfreeSession, settleCashfreeOrder } from "../../helpers/cashfree
 import { cashfreeGatewayEnv, terminateCashfreeOrder } from "../../helpers/cashfree";
 import { liveBookingPath } from "../../helpers/liveBookingRoutes";
 import { liveBookingContactProblem } from "../../helpers/liveBookingContact";
+import { assertPayuConfigured, buildPayuLiveFields, liveGatewayFor } from "../../helpers/liveGateway";
 
 export async function handle(request: Request) {
   try {
@@ -59,20 +60,27 @@ export async function handle(request: Request) {
       throw new Error("This teacher does not currently offer 1:1 sessions.");
     }
 
+    const gateway = await liveGatewayFor(request);
+    if (gateway === "payu") assertPayuConfigured();
+
     // A newer checkout replaces an older unpaid one, so a stale order cannot later book a different
-    // slot. Each is terminated at Cashfree first; one Cashfree will not terminate (it may be paid)
-    // is settled and otherwise left pending, never cancelled while it can still take money.
+    // slot. Each Cashfree one is terminated at Cashfree first; one Cashfree will not terminate (it
+    // may be paid) is settled and otherwise left pending, never cancelled while it can still take
+    // money. A PayU checkout cannot be stopped, so it is cancelled here; if it is paid anyway, the
+    // PayU callback refunds it.
     const older = await db
       .selectFrom("orders")
-      .select(["id", "paymentTransactionId"])
+      .select(["id", "paymentTransactionId", "paymentMethod"])
       .where("userId", "=", user.id)
       .where("status", "=", "pending")
-      .where("paymentMethod", "=", "cashfree")
+      .where("paymentMethod", "in", ["cashfree", "payu"])
       .where("paymentTransactionId", "like", `mentorship-${teacherId}-%`)
       .execute();
     const terminated: number[] = [];
     for (const o of older) {
-      if (o.paymentTransactionId && (await terminateCashfreeOrder(o.paymentTransactionId))) {
+      if (o.paymentMethod === "payu") {
+        terminated.push(o.id);
+      } else if (o.paymentTransactionId && (await terminateCashfreeOrder(o.paymentTransactionId))) {
         terminated.push(o.id);
       } else {
         await settleCashfreeOrder(o.id).catch((error) => console.error(`[mentorship/purchase] Could not settle order ${o.id}:`, error));
@@ -118,11 +126,11 @@ export async function handle(request: Request) {
           ...getOrderAttribution(request),
           totalAmount: toPay.toFixed(2),
           status: coveredHere ? "completed" : "pending",
-          paymentMethod: coveredHere ? "live_balance" : "cashfree",
+          paymentMethod: coveredHere ? "live_balance" : gateway,
           paymentTransactionId: cashfreeOrderId,
           liveBalanceUsed: balanceUsed.toFixed(2),
           liveHoldUntil: new Date(Date.now() + CHECKOUT_HOLD_MINUTES * 60000),
-          ...(coveredHere ? { paidAt: new Date() } : { gatewayEnv: cashfreeGatewayEnv() }),
+          ...(coveredHere ? { paidAt: new Date() } : gateway === "cashfree" ? { gatewayEnv: cashfreeGatewayEnv() } : {}),
         })
         .returning("id")
         .executeTakeFirstOrThrow();
@@ -150,6 +158,24 @@ export async function handle(request: Request) {
       return new Response(superjson.stringify({ kind: "completed", orderId } satisfies OutputType));
     }
 
+    const funnel = () =>
+      recordFunnelEvent({
+        event: "checkout_started",
+        request,
+        userId: user.id,
+        orderId,
+        entityType: "mentorship_booking",
+        entityId: teacherId,
+        amount: toPay.toFixed(2),
+        props: { path: "mentorship", gateway, trial: true },
+      });
+
+    if (gateway === "payu") {
+      const payu = buildPayuLiveFields({ txnid: cashfreeOrderId, amount: toPay, productInfo: `Trial class (${durationMinutes} min)`, user });
+      await funnel();
+      return new Response(superjson.stringify({ kind: "payu", orderId, payu } satisfies OutputType));
+    }
+
     const session = await openCashfreeSession({
       orderId,
       cashfreeOrderId,
@@ -158,17 +184,7 @@ export async function handle(request: Request) {
       returnPath: liveBookingPath(teacher),
       note: `Trial class (${durationMinutes} min)`,
     });
-
-    await recordFunnelEvent({
-      event: "checkout_started",
-      request,
-      userId: user.id,
-      orderId,
-      entityType: "mentorship_booking",
-      entityId: teacherId,
-      amount: toPay.toFixed(2),
-      props: { path: "mentorship", gateway: "cashfree", trial: true },
-    });
+    await funnel();
 
     return new Response(superjson.stringify({ kind: "checkout", session } satisfies OutputType));
   } catch (error) {

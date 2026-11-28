@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Calendar, Ban, RotateCcw, MoreHorizontal, Search, Flag, MessageSquare } from "lucide-react";
 import { LivePackagesPanel } from "../components/LivePackagesPanel";
+import { isLiveOrderReturn } from "../helpers/liveCheckout";
 import { ClassroomRecapDialog, ClassroomRecapTarget } from "../components/ClassroomRecapDialog";
 import { LiveSlotPicker, useLiveSlotRange } from "../components/LiveSlotPicker";
 import { useBookingReportMutation, useInvalidateLiveClasses } from "../helpers/useLivePackages";
@@ -74,11 +75,11 @@ const StudentLiveTeachingPage: React.FC = () => {
   const [filter, setFilter] = useState<FilterValue>("upcoming");
   const invalidate = useInvalidateLiveClasses();
 
-  // Back from a one-time payment for a package renewal whose autopay failed.
+  // Back from Pay now for a package renewal (autopay failed, or a package paid every 4 weeks), on Cashfree or PayU.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const orderId = Number(params.get("order_id"));
-    if (params.get("gateway") !== "cashfree" || !orderId) return;
+    if (!isLiveOrderReturn(params.get("gateway")) || !orderId) return;
     window.history.replaceState({}, "", window.location.pathname);
     const toastId = toast.loading("Confirming your payment...");
     postPaymentCashfreeVerify({ orderId })

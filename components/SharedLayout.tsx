@@ -22,7 +22,12 @@ import { getBrandLogo } from "../helpers/brandAssets";
 import { BrandFavicons } from "../helpers/BrandFavicons";
 import { ORGANIZATION_PATH_PATTERN } from "../helpers/organizationRoutes";
 import { MORE_RESOURCES, isMoreResourcePath } from "../helpers/moreResources";
+import { useMediaQuery } from "../helpers/useMediaQuery";
 import styles from "./SharedLayout.module.css";
+
+/** More-menu sections the desktop top bar links to directly from 1280px up; narrower, they stay in More. */
+const TOP_NAV_RESOURCE_HREFS: readonly string[] = ["/expert"];
+const NO_HREFS: readonly string[] = [];
 
 
 
@@ -160,7 +165,11 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
   const isMobileNavVisible = !pathname.includes('/portal/') && !pathname.includes('/live-portal/') && !pathname.endsWith('/results');
   // Organisation pages use a slimmer header on phones; tablet and desktop are unchanged.
   const isCompactHeader = ORGANIZATION_PATH_PATTERN.test(pathname);
-  const isMoreActive = MORE_RESOURCES.some(({ href }) => isMoreResourcePath(pathname, href));
+  const showResourcesInBar = useMediaQuery("(min-width: 1280px)");
+  const barResourceHrefs = showResourcesInBar ? TOP_NAV_RESOURCE_HREFS : NO_HREFS;
+  const isMoreActive = MORE_RESOURCES.some(
+    ({ href }) => !barResourceHrefs.includes(href) && isMoreResourcePath(pathname, href),
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [authDialog, setAuthDialog] = useState<"login" | "signup" | null>(null);
   const currentPath = pathname + location.search;
@@ -255,6 +264,15 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
           </div>
           <nav className={styles.nav} aria-label="Main">
             <NavLink
+              to="/"
+              end
+              className={({ isActive }) =>
+                `${styles.navLink} ${styles.homeLink} ${isActive ? styles.active : ""}`
+              }
+            >
+              Home
+            </NavLink>
+            <NavLink
               to="/course"
               className={({ isActive }) =>
                 `${styles.navLink} ${isActive ? styles.active : ""}`
@@ -271,18 +289,6 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
             >
               Test Series
             </NavLink>
-            {/* Tutors sits in the More menu (helpers/moreResources) instead of the top bar.
-            <NavLink
-              to="/expert"
-              className={({ isActive }) =>
-                `${styles.navLink} ${isActive ? styles.active : ""}`
-              }
-              aria-label="Tutors"
-              title="Tutors"
-            >
-              Tutors
-            </NavLink>
-            */}
             <NavLink
               to="/study-notes"
               className={({ isActive }) =>
@@ -291,8 +297,19 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
             >
               Study Notes
             </NavLink>
+            {showResourcesInBar && (
+              <NavLink
+                to="/expert"
+                className={({ isActive }) =>
+                  `${styles.navLink} ${isActive ? styles.active : ""}`
+                }
+              >
+                1:1 Tutors
+              </NavLink>
+            )}
             <MoreResourcesMenu
               openOnHover
+              exclude={barResourceHrefs}
               trigger={
                 <button type="button" className={`${styles.navLink} ${styles.moreTrigger} ${isMoreActive ? styles.active : ""}`}>
                   More

@@ -26,8 +26,8 @@ const DISMISSAL_MS = DISMISSAL_DAYS * 24 * 60 * 60 * 1000;
  * every student (owner's decision of 15-11-2026). Exam focus goes first because it
  * drives everything shown to the student, and most phone signups dismissed
  * the dialog at the email step before reaching it. A student's name is not
- * asked here: RequiredNameDialog blocks the student dashboard until it is set,
- * and this dialog only mounts after that.
+ * asked here: RequiredNameDialog (via StudentNameGate) blocks every web page
+ * until it is set, and this dialog only mounts after that.
  */
 type StepKey = "exam" | "mobile" | "email";
 

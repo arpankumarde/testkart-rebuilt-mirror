@@ -37,6 +37,11 @@ export type OutputType = {
   prices: LivePrices | null;
   /** Most classes a week a package can hold: the weekdays this teacher has open hours (one class a day), at most 6. */
   maxClassesPerWeek: number;
+  /**
+   * Where a package bought from this client is paid: Cashfree, or PayU (website only). Both renew by
+   * autopay, except a PayU package whose first 4 weeks the live class balance covers: it is paid every 4 weeks.
+   */
+  packageGateway: "cashfree" | "payu";
   /** True if the signed-in viewer is a student who can book a trial with this teacher. */
   isTrialEligible: boolean;
   /** Signed-in student only: where they stand with this teacher. Null when signed out or not a student. */

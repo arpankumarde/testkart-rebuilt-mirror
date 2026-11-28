@@ -1,6 +1,12 @@
 import { sql } from "kysely";
 import { db } from "./db";
-import { AUTO_COMPLETE_AFTER_MINUTES, COMPLETION_OVERDUE_HOURS, COMPLETION_REMINDER_MAX_AGE_DAYS } from "./liveLessonConfig";
+import {
+  AUTO_COMPLETE_AFTER_MINUTES,
+  COMPLETION_OVERDUE_HOURS,
+  COMPLETION_REMINDER_MAX_AGE_DAYS,
+  PACKAGE_RENEW_LEAD_DAYS,
+  PAYU_RENEW_LEAD_DAYS,
+} from "./liveLessonConfig";
 import {
   abandonPendingPackage,
   cancelAbandonedMandates,
@@ -8,6 +14,8 @@ import {
   failRenewal,
   raiseRenewalCharge,
   reconcileAbandonedMandate,
+  registerStrandedPayuMandates,
+  retryPayuMandateRevokes,
   returnCredit,
   settleLivePackageCheckout,
   settleLiveRenewal,
@@ -66,6 +74,7 @@ async function settleAbandonedMandates() {
     .selectFrom("liveMandates")
     .innerJoin("livePackages", "livePackages.id", "liveMandates.packageId")
     .select("liveMandates.subscriptionId")
+    .where("liveMandates.gateway", "=", "cashfree")
     .where("liveMandates.status", "=", "failed")
     .where("livePackages.status", "=", "failed")
     .where("liveMandates.createdAt", ">", new Date(Date.now() - 2 * DAY_MS))
@@ -84,7 +93,10 @@ async function settleAbandonedMandates() {
   }
 }
 
+/** Renewals start PACKAGE_RENEW_LEAD_DAYS ahead, or PAYU_RENEW_LEAD_DAYS with a PayU mandate (startLiveRenewal re-checks). */
 async function startDueRenewals() {
+  const lead = sql.lit(PACKAGE_RENEW_LEAD_DAYS);
+  const payuLead = sql.lit(PAYU_RENEW_LEAD_DAYS);
   const due = await sql<{ id: string }>`
     SELECT p.id FROM live_packages p
     JOIN LATERAL (
@@ -92,7 +104,10 @@ async function startDueRenewals() {
       WHERE c.package_id = p.id AND c.status <> 'cancelled'
       ORDER BY cycle_number DESC LIMIT 1
     ) last ON TRUE
-    WHERE p.status = 'active' AND p.auto_renew AND last.status = 'paid' AND last.ends_at <= now() + interval '2 days'
+    WHERE p.status = 'active' AND p.auto_renew AND last.status = 'paid'
+      AND last.ends_at <= now() + make_interval(days => CASE WHEN EXISTS (
+        SELECT 1 FROM live_mandates m WHERE m.package_id = p.id AND m.gateway = 'payu' AND m.status = 'active'
+      ) THEN ${payuLead} ELSE ${lead} END)
     LIMIT 50
   `.execute(db);
   for (const row of due.rows) await startLiveRenewal(row.id);
@@ -100,20 +115,21 @@ async function startDueRenewals() {
 
 /**
  * Raises and polls renewal debits. A debit that could not be raised by a day after the cycle
- * starts fails, unless Cashfree turns out to hold it. Cycles failed or cancelled in the last
- * three days with a raised debit are polled too, so a late debit still completes them.
+ * starts fails, unless Cashfree turns out to hold it; a PayU renewal whose notice went out runs to
+ * its notice's debit date instead. Cycles failed or cancelled in the last three days with a raised
+ * debit are polled too, so a late debit still completes them.
  */
 async function raiseAndPollCharges() {
   const cycles = await db
     .selectFrom("livePackageCycles")
-    .select(["id", "startsAt", "chargeRequestedAt"])
+    .select(["id", "startsAt", "chargeRequestedAt", "debitDate"])
     .where("status", "=", "pending")
     .where("paymentId", "is not", null)
     .limit(100)
     .execute();
   for (const c of cycles) {
     if (!c.chargeRequestedAt) {
-      if (new Date(c.startsAt).getTime() + DAY_MS < Date.now()) {
+      if (!c.debitDate && new Date(c.startsAt).getTime() + DAY_MS < Date.now()) {
         if (!(await confirmRaisedCharge(c.id))) await failRenewal(c.id, "We could not set up the autopay debit.");
       } else {
         await raiseRenewalCharge(c.id);
@@ -332,6 +348,10 @@ async function sendReminders() {
 export async function runLiveTeachingSweep(): Promise<void> {
   await part("checkouts", settleStaleCheckouts);
   await part("abandoned mandates", settleAbandonedMandates);
+  await part("payu mandates", async () => {
+    await registerStrandedPayuMandates();
+    await retryPayuMandateRevokes();
+  });
   await part("renewals", startDueRenewals);
   await part("charges", raiseAndPollCharges);
   await part("lapsed", endLapsedPackages);

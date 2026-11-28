@@ -419,7 +419,7 @@ export const apiDocsAuth: ApiEndpoint[] = [
   {
     method: "POST",
     route: "/_api/student/profile/update",
-    description: "Update the signed-in student's display name, bio or avatar",
+    description: "Update the signed-in student's display name or avatar",
     auth: "student",
     category: "Account",
     usedBy: ["web", "mobile"],

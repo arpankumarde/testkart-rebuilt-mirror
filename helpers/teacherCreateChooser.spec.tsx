@@ -111,7 +111,19 @@ describe("TeacherCreateChooser", () => {
 });
 
 describe("onboarding/complete schema", () => {
-  it("accepts the 4-step quiz payload without the dropped questions", () => {
+  it("accepts the current quiz payload without the dropped questions", () => {
+    const parsed = onboardingSchema.safeParse({
+      currentOccupation: "Other: Home tutor",
+      teachingCategories: ["Government Exams"],
+      subjects: ["Reasoning"],
+      examIds: [12],
+      contentTypes: ["Study Notes"],
+      languages: ["Hindi"],
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it("accepts a payload without an occupation", () => {
     const parsed = onboardingSchema.safeParse({
       teachingCategories: ["Government Exams"],
       subjects: ["Reasoning"],
@@ -120,6 +132,18 @@ describe("onboarding/complete schema", () => {
       languages: ["Hindi"],
     });
     expect(parsed.success).toBe(true);
+  });
+
+  it("rejects an occupation over 80 characters", () => {
+    const parsed = onboardingSchema.safeParse({
+      currentOccupation: `Other: ${"x".repeat(80)}`,
+      teachingCategories: ["Government Exams"],
+      subjects: ["Reasoning"],
+      examIds: [12],
+      contentTypes: ["Study Notes"],
+      languages: ["Hindi"],
+    });
+    expect(parsed.success).toBe(false);
   });
 
   it("still accepts the old full payload", () => {

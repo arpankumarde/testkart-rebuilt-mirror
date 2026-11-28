@@ -2,8 +2,7 @@ import superjson from "superjson";
 import { ZodError } from "zod";
 import { db } from "../../helpers/db";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
-import { courseEffectivePriceSql } from "../../helpers/coursePricing";
-import { productEffectivePriceSql } from "../../helpers/digitalProductPricing";
+import { cartCourseEffectivePriceSql, cartProductEffectivePriceSql, cartTestDiscountPriceSql, cartTestPriceSql } from "../../helpers/accessPlansServer";
 import { priceCouponStack, type StackLineKind } from "../../helpers/cartCouponStack";
 import { offerCoversLine } from "../../helpers/courseCouponOffer";
 import { checkoutLines, loadPlatformCouponOptions, previewCartCoupons } from "../../helpers/cartCouponStackServer";
@@ -30,17 +29,18 @@ export async function handle(request: Request) {
       .leftJoin("mockTests", "cartItems.mockTestId", "mockTests.id")
       .leftJoin("courses", "cartItems.courseId", "courses.id")
       .leftJoin("digitalProducts", "cartItems.digitalProductId", "digitalProducts.id")
+      .leftJoin("accessPlans as cartPlan", "cartPlan.id", "cartItems.accessPlanId")
       .where("cartItems.userId", "=", user.id)
       .select([
         "cartItems.mockTestId",
         "cartItems.courseId",
         "cartItems.digitalProductId",
-        "mockTests.price as testPrice",
-        "mockTests.discountPrice as testDiscountPrice",
+        cartTestPriceSql.as("testPrice"),
+        cartTestDiscountPriceSql.as("testDiscountPrice"),
         "mockTests.teacherId as testTeacherId",
-        courseEffectivePriceSql.as("coursePrice"),
+        cartCourseEffectivePriceSql.as("coursePrice"),
         "courses.teacherId as courseTeacherId",
-        productEffectivePriceSql.as("digitalProductPrice"),
+        cartProductEffectivePriceSql.as("digitalProductPrice"),
         "digitalProducts.teacherId as digitalProductTeacherId",
       ])
       .execute();

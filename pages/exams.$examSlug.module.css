@@ -5,7 +5,7 @@
   width: 100%;
 }
 
-/* The breadcrumb, page header, product tabs and sidebar live in
+/* The breadcrumb, hero, Important Links chip row and resource strip live in
    components/ExamSectionLayout. */
 .breadcrumbSkeleton {
   margin-bottom: var(--spacing-6);
@@ -15,7 +15,7 @@
   margin-bottom: var(--spacing-6);
 }
 
-/* The page header itself lives in components/ExamPageHeader. */
+/* Full-page skeleton for a direct visit, before the shell takes over. */
 .heroSkeleton {
   background-color: var(--surface);
   border-radius: var(--radius-lg);
@@ -162,38 +162,21 @@
   opacity: 0.5;
 }
 
-/* Points students to the /app landing page, between the products and the overview. */
-.appBanner {
-  min-width: 0;
-}
-
-/* Additional Content (admin-authored, shown below the product previews) */
+/* Overview content (admin-authored, shown below the product previews). The
+   card matches the exam hero and the other exam cards; headings, tables,
+   quotes and dividers come from the global .tk-exam-prose class in base.css. */
 .additionalContent {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
-  padding: var(--spacing-8);
+  background-color: var(--exam-ivory);
+  border: 1px solid var(--exam-ivory-border);
+  border-radius: 1.5rem;
+  box-shadow:
+    0 1px 2px hsl(220 10% 15% / 0.03),
+    0 8px 22px -14px hsl(220 10% 15% / 0.14);
+  padding: 1.75rem 2rem;
   min-width: 0;
   font-size: 1rem;
   line-height: 1.7;
   color: var(--foreground);
-}
-
-.additionalContent h2 {
-  font-size: 1.375rem;
-  font-weight: 700;
-  margin: var(--spacing-6) 0 var(--spacing-3);
-}
-
-.additionalContent h2:first-child {
-  margin-top: 0;
-}
-
-.additionalContent h3 {
-  font-size: 1.125rem;
-  font-weight: 700;
-  margin: 1.25rem 0 var(--spacing-2);
 }
 
 .additionalContent p {
@@ -245,16 +228,6 @@
   margin-bottom: var(--spacing-1);
 }
 
-.additionalContent blockquote {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: var(--spacing-3) var(--spacing-4);
-  margin: var(--spacing-4) 0;
-  background-color: color-mix(in srgb, var(--primary) 5%, transparent);
-  color: var(--muted-foreground);
-  font-style: italic;
-}
-
 .additionalContent strong {
   font-weight: 700;
 }
@@ -287,31 +260,77 @@
   padding: 0;
 }
 
-.additionalContent hr {
-  border: none;
-  border-top: 2px solid var(--border);
-  margin: var(--spacing-6) 0;
-}
-
 .additionalContent a {
   color: var(--tk-brand-text);
   text-decoration: underline;
 }
 
-/* FAQ Section */
+/* FAQ: the same ivory card, a lavender icon blob beside the heading and each
+   question as its own rounded row. */
 .faqSection {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
-  padding: var(--spacing-6) var(--spacing-8);
+  background-color: var(--exam-ivory);
+  border: 1px solid var(--exam-ivory-border);
+  border-radius: 1.5rem;
+  box-shadow:
+    0 1px 2px hsl(220 10% 15% / 0.03),
+    0 8px 22px -14px hsl(220 10% 15% / 0.14);
+  padding: 1.5rem 2rem 1.25rem;
 }
 
 .faqSectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
   font-family: var(--font-family-heading);
-  font-size: 1.375rem;
-  font-weight: 700;
+  font-size: 1.3125rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
   margin: 0 0 var(--spacing-4);
+}
+
+.faqIcon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: color-mix(in srgb, #c8b6f2, hsl(220 30% 12%) 72%);
+}
+
+.faqBlob {
+  position: absolute;
+  inset: 0.1875rem 0.125rem 0.0625rem 0.25rem;
+  border-radius: 56% 44% 32% 68% / 42% 60% 40% 58%;
+  background-color: #c8b6f2;
+  transform: rotate(-5deg);
+}
+
+.faqIcon svg {
+  position: relative;
+}
+
+.faqItem {
+  margin-bottom: 0.625rem;
+  border: 1px solid var(--exam-ivory-border);
+  border-radius: 1rem;
+  background-color: var(--surface);
+  box-shadow: none;
+}
+
+.faqItem:hover {
+  border-color: color-mix(in srgb, #c8b6f2 70%, var(--exam-ivory-border));
+}
+
+.faqItem[data-state="open"] {
+  border-color: color-mix(in srgb, #c8b6f2, hsl(220 30% 12%) 15%);
+  background-color: color-mix(in srgb, #c8b6f2 12%, var(--surface));
+}
+
+:global(.dark) .faqItem[data-state="open"] {
+  border-color: color-mix(in srgb, #c8b6f2 45%, var(--border));
+  background-color: color-mix(in srgb, #c8b6f2 8%, var(--surface));
 }
 
 /* The shared Accordion component styles its trigger with
@@ -374,14 +393,10 @@
 
   .additionalContent,
   .faqSection {
-    padding: var(--spacing-6) var(--spacing-4);
+    padding: 1.25rem 1rem;
+    border-radius: 1.25rem;
   }
 
-  .additionalContent h2 {
-    font-size: 1.1875rem;
-  }
-
-  .additionalContent h3,
   .faqSectionTitle {
     font-size: 1.0625rem;
   }

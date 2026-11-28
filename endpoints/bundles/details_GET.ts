@@ -5,7 +5,7 @@ import { getServerUserSession } from "../../helpers/getServerUserSession";
 import { PRODUCT_DISCLAIMER } from "../../helpers/productDisclaimer";
 import { computeBundleSeo } from "../../helpers/seoIndexability";
 import { slugify } from "../../helpers/slugify";
-import { isExpired } from "../../helpers/contentExpiry";
+import { activeAccessSql } from "../../helpers/accessPlansServer";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -50,6 +50,7 @@ export async function handle(request: Request): Promise<Response> {
         .select("id")
         .where("bundleId", "=", bundle.id)
         .where("studentId", "=", user.id)
+        .where(activeAccessSql("bundleEnrollments.accessExpiresAt"))
         .executeTakeFirst();
       isEnrolled = !!enrollment;
     } catch (error) {
@@ -212,7 +213,6 @@ export async function handle(request: Request): Promise<Response> {
       },
       items,
       isEnrolled,
-      isExpired: isExpired(bundle),
       disclaimer: PRODUCT_DISCLAIMER,
       seo: {
         indexable: seoResult.indexable,

@@ -9,7 +9,10 @@ import { exampleStudentSession } from "../helpers/spinWinExampleData";
 import { lineKey, priceCouponStack, type ChosenCoupon, type StackLine } from "../helpers/cartCouponStack";
 import { offerCoversLine, type CourseCouponCandidate } from "../helpers/courseCouponOffer";
 
+const noPlans = { accessPlanId: null, accessMonths: null, plans: [], renewsUntil: null };
+
 const course: CartItem = {
+  ...noPlans,
   type: "course",
   cartItemId: 1,
   courseId: 501,
@@ -20,10 +23,17 @@ const course: CartItem = {
   thumbnailUrl: null,
   thumbnailImageUrl: null,
   teacherName: "Example Teacher",
+  accessMonths: 12,
+  plans: [
+    { id: 41, months: 6, price: 1299, discountPrice: 999 },
+    { id: null, months: 12, price: 1999, discountPrice: null },
+    { id: 42, months: null, price: 2999, discountPrice: null },
+  ],
 };
 
 const otherTeacherCourse: CartItem = {
   ...course,
+  ...noPlans,
   cartItemId: 2,
   courseId: 502,
   slug: "physics-foundation",
@@ -34,6 +44,7 @@ const otherTeacherCourse: CartItem = {
 };
 
 const test: CartItem = {
+  ...noPlans,
   type: "test",
   cartItemId: 3,
   mockTestId: 77,
@@ -55,6 +66,7 @@ const pyqCourse: CartItem = {
 };
 
 const notes: CartItem = {
+  ...noPlans,
   type: "digitalProduct",
   cartItemId: 5,
   digitalProductId: 88,

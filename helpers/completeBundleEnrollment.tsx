@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { sql, Transaction } from "kysely";
 import { DB } from "./schema";
+import { applyOrderAccessPeriods } from "./accessPlansServer";
 
 /**
  * Creates bundle enrollment and enrollments for all items within the bundle.
@@ -12,8 +13,20 @@ import { DB } from "./schema";
  * 3. Fetches all courseBundleItems for the bundle
  * 4. For each item: creates the appropriate enrollment (mockTestEnrollments, courseEnrollments, digitalProductPurchases)
  * 5. Increments studentsEnrolled/totalPurchases counters for the bundle items
+ * 6. Stamps access end dates from the order's plan (helpers/accessPlansServer), also when
+ *    the student already had the bundle (a renewal)
  */
 export async function completeBundleEnrollment(
+  trx: Transaction<DB>,
+  bundleId: number,
+  studentId: number,
+  orderId: number
+): Promise<void> {
+  await grantBundle(trx, bundleId, studentId, orderId);
+  await applyOrderAccessPeriods(trx, orderId);
+}
+
+async function grantBundle(
   trx: Transaction<DB>,
   bundleId: number,
   studentId: number,

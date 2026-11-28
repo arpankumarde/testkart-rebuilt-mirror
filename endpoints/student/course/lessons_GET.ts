@@ -1,4 +1,5 @@
 import { db } from "../../../helpers/db";
+import { activeAccessSql } from "../../../helpers/accessPlansServer";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { isBearerRequest } from "../../../helpers/requestAuthTransport";
 import { OutputType } from "./lessons_GET.schema";
@@ -25,10 +26,11 @@ export async function handle(request: Request): Promise<Response> {
       .select("id")
       .where("courseId", "=", validation.data.courseId)
       .where("studentId", "=", user.id)
+      .where(activeAccessSql("courseEnrollments.accessExpiresAt"))
       .executeTakeFirst();
 
     if (!enrollment) {
-      return new Response(superjson.stringify({ error: "Not enrolled in this course" }), { status: 403 });
+      return new Response(superjson.stringify({ error: "Not enrolled in this course, or your access has ended" }), { status: 403 });
     }
 
     // Update last accessed time

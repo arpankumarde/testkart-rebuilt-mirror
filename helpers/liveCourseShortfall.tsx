@@ -1,12 +1,12 @@
 import { db } from "./db";
-import { cashfreeGatewayEnv, fetchCashfreeRefund, type CashfreeRefund } from "./cashfree";
-import { LiveCourseError, refundLiveCourseEnrollment, startCashfreeRefund, type RefundOutcome } from "./liveCourseServer";
+import { cashfreeGatewayEnv, fetchCashfreeRefund } from "./cashfree";
+import { LiveCourseError, refundLiveCourseEnrollment, startLiveRefund, type RefundOutcome } from "./liveCourseServer";
 import { sendRefundNotices } from "./liveCourseNotices";
 
 /*
  * Shortfall refunds. A published course must still be able to hold its min classes (held plus
  * scheduled). For every min class it can no longer hold, each enrolled student gets price / min
- * back through Cashfree and keeps the seat; the teacher keeps what the held classes earned. When no
+ * back through the gateway that took the payment (Cashfree or PayU) and keeps the seat; the teacher keeps what the held classes earned. When no
  * class can be held at all the enrolment is refunded in full and the seat freed.
  *
  * A class cancelled less than an hour ago still counts while the course is published, so a teacher
@@ -42,11 +42,12 @@ type ShortfallRow = {
   shortfallRefundedClasses: number;
   shortfallRefundAmount: string;
   orderId: number;
+  paymentMethod: string | null;
   paymentTransactionId: string | null;
 };
 
 async function refundShortfall(e: ShortfallRow, minClasses: number, owed: number): Promise<RefundOutcome> {
-  if (!e.paymentTransactionId) throw new LiveCourseError("This enrolment was not paid through Cashfree.");
+  if (!e.paymentTransactionId) throw new LiveCourseError("This enrolment has no gateway payment to refund.");
   const target = round2((Number(e.amountPaid) * owed) / minClasses);
   const amount = round2(target - Number(e.shortfallRefundAmount));
   const refundId = `lcs-${e.id}-${owed}`;
@@ -67,12 +68,13 @@ async function refundShortfall(e: ShortfallRow, minClasses: number, owed: number
     .executeTakeFirst();
   if (!claimed) throw new LiveCourseError("A refund for this enrolment is already being processed.");
 
-  let refund: CashfreeRefund | null = null;
+  let refund: { refundStatus: string } | null = null;
   if (amount > 0) {
     try {
-      refund = await startCashfreeRefund({
+      refund = await startLiveRefund({
         orderId: e.orderId,
-        cashfreeOrderId: e.paymentTransactionId,
+        paymentMethod: e.paymentMethod,
+        paymentTransactionId: e.paymentTransactionId,
         refundId,
         amount,
         note: "Live course classes not held",
@@ -90,7 +92,7 @@ async function refundShortfall(e: ShortfallRow, minClasses: number, owed: number
     .set({
       shortfallRefundedClasses: owed,
       shortfallRefundAmount: target.toFixed(2),
-      ...(refund ? { shortfallRefundId: refundId, shortfallRefundStatus: refund.refund_status ?? "PENDING" } : {}),
+      ...(refund ? { shortfallRefundId: refundId, shortfallRefundStatus: refund.refundStatus } : {}),
       shortfallRefundRequestedAt: null,
       updatedAt: new Date(),
     })
@@ -98,7 +100,7 @@ async function refundShortfall(e: ShortfallRow, minClasses: number, owed: number
     .where("shortfallRefundedClasses", "=", e.shortfallRefundedClasses)
     .execute();
 
-  return { enrollmentId: e.id, amount, refundStatus: refund?.refund_status ?? "PENDING" };
+  return { enrollmentId: e.id, amount, refundStatus: refund?.refundStatus ?? "PENDING" };
 }
 
 /**
@@ -129,14 +131,22 @@ export async function reconcileShortfallRefunds(courseId: string, by = "system")
       "liveCourseEnrollments.shortfallRefundedClasses",
       "liveCourseEnrollments.shortfallRefundAmount",
       "orders.id as orderId",
+      "orders.paymentMethod",
       "orders.paymentTransactionId",
     ])
     .where("liveCourseEnrollments.liveCourseId", "=", course.id)
     .where("liveCourseEnrollments.status", "=", "enrolled")
     .where("liveCourseEnrollments.shortfallRefundedClasses", "<", owed)
     .where("orders.status", "=", "completed")
-    .where("orders.paymentMethod", "=", "cashfree")
-    .where((eb) => eb.or([eb("orders.gatewayEnv", "is", null), eb("orders.gatewayEnv", "=", env)]))
+    .where((eb) =>
+      eb.or([
+        eb("orders.paymentMethod", "=", "payu"),
+        eb.and([
+          eb("orders.paymentMethod", "=", "cashfree"),
+          eb.or([eb("orders.gatewayEnv", "is", null), eb("orders.gatewayEnv", "=", env)]),
+        ]),
+      ])
+    )
     .execute();
 
   const cancelled = course.status === "cancelled";
@@ -198,6 +208,7 @@ export async function runShortfallSweep(): Promise<void> {
     .innerJoin("orders", "orders.id", "liveCourseEnrollments.orderId")
     .select(["liveCourseEnrollments.id", "liveCourseEnrollments.shortfallRefundId", "orders.paymentTransactionId"])
     .where("liveCourseEnrollments.shortfallRefundId", "is not", null)
+    .where("orders.paymentMethod", "=", "cashfree")
     .where((eb) =>
       eb.or([
         eb("liveCourseEnrollments.shortfallRefundStatus", "is", null),

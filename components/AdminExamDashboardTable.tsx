@@ -35,6 +35,7 @@ import {
 import { DatePicker } from "./DatePicker";
 import { AdminOwnerSelect } from "./AdminOwnerSelect";
 import { SortableTh } from "./SortableTh";
+import { AdminExamFeaturedEducatorsDialog } from "./AdminExamFeaturedEducatorsDialog";
 import {
   Search,
   FileText,
@@ -45,6 +46,7 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  Users,
 } from "lucide-react";
 import styles from "./AdminExamDashboardTable.module.css";
 
@@ -174,6 +176,7 @@ export const AdminExamDashboardTable: React.FC<AdminExamDashboardTableProps> = (
   const [bulkCategoryId, setBulkCategoryId] = useState<string>("");
   const [bulkOwnerTag, setBulkOwnerTag] = useState<string | null | undefined>(undefined);
   const [bulkDueDate, setBulkDueDate] = useState<Date | undefined>(undefined);
+  const [educatorsExam, setEducatorsExam] = useState<ExamDashboardRow | null>(null);
 
   const commitSearch = (value: string) => {
     setSearch(value);
@@ -778,6 +781,15 @@ export const AdminExamDashboardTable: React.FC<AdminExamDashboardTableProps> = (
                         <FileText size={16} />
                       </Link>
                     </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      title="Manage the top educators shown on this exam page"
+                      aria-label={`Manage educators for ${row.examName}`}
+                      onClick={() => setEducatorsExam(row)}
+                    >
+                      <Users size={16} />
+                    </Button>
                     <Button variant="ghost" size="icon-sm" onClick={() => onEditExam(row)}>
                       <Edit size={16} />
                     </Button>
@@ -827,6 +839,13 @@ export const AdminExamDashboardTable: React.FC<AdminExamDashboardTableProps> = (
           </div>
         </div>
       )}
+
+      <AdminExamFeaturedEducatorsDialog
+        exam={educatorsExam}
+        onOpenChange={(open) => {
+          if (!open) setEducatorsExam(null);
+        }}
+      />
     </div>
   );
 };

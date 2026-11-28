@@ -11,10 +11,11 @@ export const schema = z
   // exam names in targetExams instead.
   examIds: z.array(z.number().int().positive()).min(1).max(MAX_EXAM_FOCUS).optional(),
   targetExams: z.array(z.string()).min(1).max(MAX_EXAM_FOCUS).optional(),
-  // Asked by the original 10-step quiz; the 4-step quiz leaves them out and
+  // Sent by the web quiz. Optional so MCP callers that skip it still complete onboarding.
+  currentOccupation: z.string().trim().max(80, "Occupation must be 80 characters or fewer").optional(),
+  // Asked by the original 10-step quiz; the current quiz leaves these out and
   // older MCP callers may still send them.
   teachingExperienceLevel: z.string().optional(),
-  currentOccupation: z.string().optional(),
   contentTypes: z.array(z.string()).min(1),
   languages: z.array(z.string()).min(1),
   goals: z.string().optional(),

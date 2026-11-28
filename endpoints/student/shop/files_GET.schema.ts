@@ -1,5 +1,6 @@
 import { z } from "zod";
 import superjson from "superjson";
+import type { StudyNoteSectionSummary, StudyNoteTextSummary } from "../../shop/details_GET.schema";
 
 export const schema = z.object({
   productId: z.coerce.number().int().positive(),
@@ -14,7 +15,13 @@ export type OutputType = {
     fileSizeBytes: number | null;
     pageCount: number | null;
     orderIndex: number;
+    /** Its chapter in `sections`; null when the note has no chapters. */
+    sectionId?: number | null;
   }[];
+  /** Chapters in order. Empty for notes without chapters. */
+  sections?: StudyNoteSectionSummary[];
+  /** Text notes, read through shop/note-text_GET. */
+  texts?: StudyNoteTextSummary[];
   /** The teacher lets buyers download these files. */
   allowDownload: boolean;
 };

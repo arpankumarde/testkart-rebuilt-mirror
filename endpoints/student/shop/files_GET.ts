@@ -1,7 +1,9 @@
 import { db } from "../../../helpers/db";
+import { activeAccessSql } from "../../../helpers/accessPlansServer";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { schema, OutputType } from "./files_GET.schema";
 import superjson from "superjson";
+import { loadNoteOutline } from "../../../helpers/digitalProductContents";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -18,6 +20,7 @@ export async function handle(request: Request): Promise<Response> {
       .select(["digitalProductPurchases.id", "digitalProducts.allowDownload"])
       .where("digitalProductPurchases.productId", "=", input.productId)
       .where("digitalProductPurchases.studentId", "=", user.id)
+      .where(activeAccessSql("digitalProductPurchases.accessExpiresAt"))
       .executeTakeFirst();
 
     if (!purchase) {
@@ -30,7 +33,7 @@ export async function handle(request: Request): Promise<Response> {
     // Query files, leaving out secure attributes like fileUrl and fileId
     const files = await db
       .selectFrom("digitalProductFiles")
-      .select(["id", "title", "fileSizeBytes", "pageCount", "orderIndex"])
+      .select(["id", "title", "fileSizeBytes", "pageCount", "orderIndex", "sectionId"])
       .where("productId", "=", input.productId)
       .orderBy("orderIndex", "asc")
       .execute();
@@ -41,11 +44,18 @@ export async function handle(request: Request): Promise<Response> {
       title: f.title,
       fileSizeBytes: f.fileSizeBytes ? Number(f.fileSizeBytes) : null,
       pageCount: f.pageCount,
-      orderIndex: f.orderIndex
+      orderIndex: f.orderIndex,
+      sectionId: f.sectionId,
     }));
+    const outline = await loadNoteOutline(db, input.productId);
 
     return new Response(
-      superjson.stringify({ files: outputFiles, allowDownload: purchase.allowDownload } satisfies OutputType),
+      superjson.stringify({
+        files: outputFiles,
+        sections: outline.sections,
+        texts: outline.texts,
+        allowDownload: purchase.allowDownload,
+      } satisfies OutputType),
       {
         status: 200,
         headers: { "Content-Type": "application/json" },

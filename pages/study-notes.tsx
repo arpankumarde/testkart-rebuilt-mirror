@@ -8,9 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { useDebounce } from "../helpers/useDebounce";
 import { Skeleton } from "../components/Skeleton";
 import { SEOHead } from "../components/SEOHead";
-import { TeacherProductCard, RatingStat, hasRating } from "../components/HomepageContentSection";
-import { Placeholder } from "../helpers/placeholderImages";
+import { ExpertResourceCard } from "../components/ExpertResourceCard";
 import { itemPriceProps } from "../helpers/homepageItemUtils";
+import { studyNoteFacts } from "../helpers/studyNoteFacts";
 import {
   Pagination,
   PaginationContent,
@@ -142,7 +142,7 @@ const ShopPage: React.FC = () => {
             {isLoading ? (
               <div className={styles.grid}>
                 {Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-3)", border: "1px solid var(--border)", borderRadius: "var(--radius-md)", padding: "var(--spacing-4)", backgroundColor: "var(--surface)" }}>
+                  <div key={i} style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-3)", border: "1px solid var(--border)", borderRadius: "1.25rem", padding: "var(--spacing-4)", backgroundColor: "var(--surface)" }}>
                     <div style={{ display: "flex", gap: "var(--spacing-3)", alignItems: "center" }}>
                       <Skeleton style={{ width: 36, height: 36, borderRadius: "50%" }} />
                       <div style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-1)", flex: 1 }}>
@@ -163,7 +163,7 @@ const ShopPage: React.FC = () => {
               </div>
             ) : data?.products.length === 0 ? (
               <div className={styles.emptyState}>
-                <div className={styles.emptyIcon}>🔍</div>
+                <Search className={styles.emptyIcon} size={32} aria-hidden="true" />
                 <h3>No products found</h3>
                 <p>Check back later for new study notes.</p>
               </div>
@@ -171,25 +171,20 @@ const ShopPage: React.FC = () => {
               <>
                 <div className={styles.grid}>
                   {data?.products.map((product) => (
-                                        <TeacherProductCard
+                    <ExpertResourceCard
                       key={product.id}
-                      link={"/study-notes/" + product.slug}
-                      teacherName={product.teacherName}
-                      teacherAvatarUrl={product.teacherAvatar}
-                      teacherTagline={product.teacherTagline}
-                      teacherYearsOfExperience={product.teacherYearsOfExperience}
-                      teacherSlug={product.teacherSlug}
-                      teacherIsVerified={product.teacherIsVerified}
-                      productTitle={product.title}
-                      examName={product.examName}
-                      stats={
-                        <>
-                          <RatingStat rating={product.rating} reviewsCount={product.ratingsCount} />
-                          {hasRating(product.rating) && product.fileCount > 1 ? " · " : null}
-                          {product.fileCount > 1 ? `${product.fileCount} files` : null}
-                        </>
-                      }
-                      {...itemPriceProps(product.price, product.discountPrice)}
+                      to={"/study-notes/" + product.slug}
+                      kind="notes"
+                      title={product.title.trim()}
+                      rating={product.rating}
+                      ratingsCount={product.ratingsCount}
+                      facts={studyNoteFacts(product)}
+                      educator={{
+                        name: product.teacherName,
+                        avatarUrl: product.teacherAvatar,
+                        isVerified: product.teacherIsVerified,
+                      }}
+                      price={itemPriceProps(product.price, product.discountPrice)}
                     />
                   ))}
                 </div>

@@ -12,8 +12,13 @@ import { cashfreeGatewayEnv, terminateCashfreeOrder } from "../../helpers/cashfr
 import { liveCoursePath } from "../../helpers/liveCourseRules";
 import { liveBookingContactProblem } from "../../helpers/liveBookingContact";
 import { schema, type OutputType } from "./purchase_POST.schema";
+import { assertPayuConfigured, buildPayuLiveFields, liveGatewayFor } from "../../helpers/liveGateway";
+import { payuLiveCourseRefPrefix } from "../../helpers/liveOrderRefs";
 
-/** Buy now through Cashfree. Live courses take no Tcoins and no promo codes; the order is the full price. */
+/**
+ * Buy now through the live class gateway set in admin Settings (helpers/liveGateway). Live courses
+ * take no Tcoins and no promo codes; the order is the full price.
+ */
 export async function handle(request: Request) {
   try {
     const { user } = await getServerUserSession(request);
@@ -22,25 +27,33 @@ export async function handle(request: Request) {
     if (contactProblem) throw new Error(contactProblem);
     const { liveCourseId } = schema.parse(superjson.parse(await request.text()));
 
-    const gatewayEnv = cashfreeGatewayEnv();
-    const cashfreeOrderId = `live-course-${liveCourseId}-${nanoid(12)}`;
+    const gateway = await liveGatewayFor(request);
+    if (gateway === "payu") assertPayuConfigured();
+    const gatewayEnv = gateway === "cashfree" ? cashfreeGatewayEnv() : null;
+    const orderRef =
+      gateway === "payu" ? `${payuLiveCourseRefPrefix(liveCourseId)}${nanoid(8)}` : `live-course-${liveCourseId}-${nanoid(12)}`;
 
     // An earlier checkout for this course is stopped at Cashfree before it is cancelled here, so it
     // cannot be paid later. If Cashfree refuses (already paid), it is settled instead: a paid one
-    // enrols the student and the check below then turns this purchase away.
+    // enrols the student and the check below then turns this purchase away. A PayU checkout cannot
+    // be stopped, so it is just cancelled; if it is paid anyway, the PayU callback refunds it.
     const earlier = await db
       .selectFrom("orders")
-      .select(["id", "paymentTransactionId"])
+      .select(["id", "paymentTransactionId", "paymentMethod"])
       .where("userId", "=", user.id)
       .where("status", "=", "pending")
-      .where("paymentMethod", "=", "cashfree")
-      .where("paymentTransactionId", "like", `live-course-${liveCourseId}-%`)
+      .where((eb) =>
+        eb.or([
+          eb.and([eb("paymentMethod", "=", "cashfree"), eb("paymentTransactionId", "like", `live-course-${liveCourseId}-%`)]),
+          eb.and([eb("paymentMethod", "=", "payu"), eb("paymentTransactionId", "like", `${payuLiveCourseRefPrefix(liveCourseId)}%`)]),
+        ])
+      )
       .execute();
     for (const o of earlier) {
-      if (o.paymentTransactionId && (await terminateCashfreeOrder(o.paymentTransactionId))) {
+      if (o.paymentMethod === "payu" || (o.paymentTransactionId && (await terminateCashfreeOrder(o.paymentTransactionId)))) {
         await db
           .updateTable("orders")
-          .set({ status: "cancelled", paymentGatewayStatus: "TERMINATED", updatedAt: new Date() })
+          .set({ status: "cancelled", paymentGatewayStatus: o.paymentMethod === "payu" ? null : "TERMINATED", updatedAt: new Date() })
           .where("id", "=", o.id)
           .where("status", "=", "pending")
           .execute();
@@ -84,8 +97,8 @@ export async function handle(request: Request) {
           ...getOrderAttribution(request),
           totalAmount: amount,
           status: "pending",
-          paymentMethod: "cashfree",
-          paymentTransactionId: cashfreeOrderId,
+          paymentMethod: gateway,
+          paymentTransactionId: orderRef,
           gatewayEnv,
         })
         .returning("id")
@@ -105,24 +118,32 @@ export async function handle(request: Request) {
       return { orderId: order.id, amount, title: course.title, slug: course.slug };
     });
 
+    const funnel = () =>
+      recordFunnelEvent({
+        event: "checkout_started",
+        request,
+        userId: user.id,
+        orderId: created.orderId,
+        entityType: "live_course",
+        amount: created.amount,
+        props: { path: "live_course", gateway, liveCourseId },
+      });
+
+    if (gateway === "payu") {
+      const payu = buildPayuLiveFields({ txnid: orderRef, amount: Number(created.amount), productInfo: created.title, user });
+      await funnel();
+      return new Response(superjson.stringify({ gateway: "payu", orderId: created.orderId, payu } satisfies OutputType));
+    }
+
     const session: OutputType = await openCashfreeSession({
       orderId: created.orderId,
-      cashfreeOrderId,
+      cashfreeOrderId: orderRef,
       amount: Number(created.amount),
       user,
       returnPath: liveCoursePath(created.slug),
       note: created.title.substring(0, 100),
     });
-
-    await recordFunnelEvent({
-      event: "checkout_started",
-      request,
-      userId: user.id,
-      orderId: created.orderId,
-      entityType: "live_course",
-      amount: created.amount,
-      props: { path: "live_course", gateway: "cashfree", liveCourseId },
-    });
+    await funnel();
 
     return new Response(superjson.stringify(session));
   } catch (error) {

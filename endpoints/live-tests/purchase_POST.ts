@@ -12,7 +12,6 @@ import { liveTestEffectivePrice } from "../../helpers/liveTestPricing";
 import { getOrderClientInfo } from "../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
-import { expiredPurchaseError } from "../../helpers/contentExpiryServer";
 import { checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../helpers/checkoutGateway";
 
 export async function handle(request: Request) {
@@ -50,8 +49,6 @@ export async function handle(request: Request) {
       if (!liveTest.isActive) {
         throw new Error("This live test is no longer active.");
       }
-      const expired = await expiredPurchaseError(trx, "live_test", liveTestId);
-      if (expired) throw new Error(expired);
       if (liveTest.endTime && new Date(liveTest.endTime) < new Date()) {
         throw new Error("This live test has already ended.");
       }
