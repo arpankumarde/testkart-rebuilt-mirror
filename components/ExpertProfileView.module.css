@@ -172,6 +172,16 @@
   color: var(--bn-ink);
 }
 
+.name[data-length="medium"] {
+  font-size: clamp(1.75rem, 2.8vw, 2.375rem);
+}
+
+.name[data-length="long"] {
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
 /* Overrides the badge's own text-bottom, which hangs low against a heading. */
 .nameBadge {
   margin-left: var(--spacing-2);
@@ -1257,6 +1267,15 @@
     font-size: 1.375rem;
     line-height: 1.12;
     letter-spacing: -0.02em;
+  }
+
+  .name[data-length="medium"] {
+    font-size: 1.25rem;
+  }
+
+  .name[data-length="long"] {
+    font-size: 1.125rem;
+    line-height: 1.18;
   }
 
   .nameBadge {

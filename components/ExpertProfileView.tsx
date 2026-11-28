@@ -178,6 +178,15 @@ const formatStart = (value: Date | string | null | undefined) => {
   return Number.isNaN(date.getTime()) ? "" : format(date, "d MMM, h:mm a");
 };
 
+/* Long names (often an academy or brand) step the banner heading down so it
+   keeps to two lines instead of pushing the banner tall. */
+const nameLength = (name: string): "medium" | "long" | undefined => {
+  const length = name.trim().length;
+  if (length > 32) return "long";
+  if (length > 22) return "medium";
+  return undefined;
+};
+
 const initialsOf = (name: string) => {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return "T";
@@ -596,7 +605,7 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
             <div className={styles.bannerText}>
               {primaryExam && <span className={styles.examChip}>{primaryExam}</span>}
               {/* Inline, not flex: the tick follows the last word wherever it wraps. */}
-              <h1 className={styles.name}>
+              <h1 className={styles.name} data-length={nameLength(displayName)}>
                 {displayName}
                 <VerifiedBadge isVerified={!!teacher.isVerified} size="md" className={styles.nameBadge} />
               </h1>

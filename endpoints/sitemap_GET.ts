@@ -54,12 +54,12 @@ export async function handle(request: Request) {
   try {
     const staticPages: UrlEntry[] = [
       { loc: `${BASE_URL}/`, changefreq: "daily", priority: 1.0 },
-      { loc: `${BASE_URL}/teachers`, changefreq: "weekly", priority: 0.9 },
       { loc: `${BASE_URL}/expert`, changefreq: "weekly", priority: 0.8 },
       { loc: `${BASE_URL}/exams`, changefreq: "weekly", priority: 0.9 },
       { loc: `${BASE_URL}/mock-test`, changefreq: "daily", priority: 0.9 },
-      { loc: `${BASE_URL}/live-test`, changefreq: "daily", priority: 0.9 },
+      { loc: `${BASE_URL}/mock-test/live`, changefreq: "daily", priority: 0.9 },
       { loc: `${BASE_URL}/course`, changefreq: "weekly", priority: 0.9 },
+      { loc: `${BASE_URL}/course/live`, changefreq: "weekly", priority: 0.7 },
       { loc: `${BASE_URL}/study-notes`, changefreq: "weekly", priority: 0.9 },
       { loc: `${BASE_URL}/bundles`, changefreq: "weekly", priority: 0.8 },
       { loc: `${BASE_URL}/blog`, changefreq: "weekly", priority: 0.8 },
@@ -74,6 +74,19 @@ export async function handle(request: Request) {
         priority: 0.7,
       })),
       { loc: `${BASE_URL}/sell`, changefreq: "monthly", priority: 0.6 },
+      { loc: `${BASE_URL}/sell/mock-test`, changefreq: "monthly", priority: 0.6 },
+      { loc: `${BASE_URL}/sell/study-notes-pdfs`, changefreq: "monthly", priority: 0.6 },
+      { loc: `${BASE_URL}/sell/courses`, changefreq: "monthly", priority: 0.6 },
+      { loc: `${BASE_URL}/sell/bundles`, changefreq: "monthly", priority: 0.6 },
+      { loc: `${BASE_URL}/sell/host-live-exam`, changefreq: "monthly", priority: 0.6 },
+      { loc: `${BASE_URL}/teach`, changefreq: "monthly", priority: 0.6 },
+      { loc: `${BASE_URL}/masterclass`, changefreq: "weekly", priority: 0.6 },
+      { loc: `${BASE_URL}/app`, changefreq: "monthly", priority: 0.6 },
+      { loc: `${BASE_URL}/govt-exams-calendar`, changefreq: "weekly", priority: 0.7 },
+      { loc: `${BASE_URL}/compare/classplus-vs-testkart`, changefreq: "monthly", priority: 0.5 },
+      { loc: `${BASE_URL}/compare/graphy-vs-testkart`, changefreq: "monthly", priority: 0.5 },
+      { loc: `${BASE_URL}/compare/learnyst-vs-testkart`, changefreq: "monthly", priority: 0.5 },
+      { loc: `${BASE_URL}/compare/tagmango-vs-testkart`, changefreq: "monthly", priority: 0.5 },
       { loc: `${BASE_URL}/ai-mock-test-generator`, changefreq: "monthly", priority: 0.6 },
       { loc: `${BASE_URL}/ai-quiz-generator`, changefreq: "monthly", priority: 0.6 },
       { loc: `${BASE_URL}/ugc-net-swmg-success-with-mukesh-goyal`, changefreq: "weekly", priority: 0.8 },
@@ -152,7 +165,12 @@ export async function handle(request: Request) {
         .selectFrom("examContentPages")
         .innerJoin("exams", "exams.id", "examContentPages.examId")
         .where("examContentPages.status", "=", "published")
-        .select(["exams.examSlug", "examContentPages.pageType", "examContentPages.publishedAt"])
+        .select([
+          "exams.examSlug",
+          "exams.updatedAt as examUpdatedAt",
+          "examContentPages.pageType",
+          "examContentPages.publishedAt",
+        ])
         .execute(),
       // Per-exam-per-type product sub-pages only get a sitemap entry (and
       // therefore only "exist" as a crawlable URL) when the exam actually
@@ -266,11 +284,18 @@ export async function handle(request: Request) {
       });
     }
 
-    // Add exam detail pages
-    for (const exam of exams) {
+    // Exam hubs: every exam with a public mock test or at least one published
+    // guide page (syllabus, pattern, eligibility, cut-off, custom). The guide
+    // sub-pages below were listed without their hub before.
+    const examHubs = new Map<string, Date | string | null>();
+    for (const exam of exams) examHubs.set(exam.examSlug, exam.updatedAt);
+    for (const contentPage of examContentPages) {
+      if (!examHubs.has(contentPage.examSlug)) examHubs.set(contentPage.examSlug, contentPage.examUpdatedAt);
+    }
+    for (const [examSlug, updatedAt] of examHubs) {
       xml += generateUrlEntry({
-        loc: `${BASE_URL}/exams/${exam.examSlug}`,
-        lastmod: toW3CDate(exam.updatedAt),
+        loc: `${BASE_URL}/exams/${examSlug}`,
+        lastmod: toW3CDate(updatedAt),
         changefreq: "weekly",
         priority: 0.8,
       });
@@ -328,10 +353,10 @@ export async function handle(request: Request) {
       });
     }
 
-    // Add live test pages
+    // Live tests are served at /mock-test/live/<slug>; /live-test/<slug> only redirects there.
     for (const liveTest of liveTests) {
       xml += generateUrlEntry({
-        loc: `${BASE_URL}/live-test/${liveTest.slug}`,
+        loc: `${BASE_URL}/mock-test/live/${liveTest.slug}`,
         lastmod: toW3CDate(liveTest.updatedAt),
         changefreq: "daily",
         priority: 0.7,

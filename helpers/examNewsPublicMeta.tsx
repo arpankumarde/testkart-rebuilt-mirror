@@ -1,4 +1,5 @@
 import type { ExamNewsType } from "./schema";
+import { BRAND_APP_ICON } from "./brandAssets";
 
 /*
  * URL rules for the public Exam News pages (SOP "URL Structure and Slug Rules", 1.2):
@@ -11,6 +12,19 @@ import type { ExamNewsType } from "./schema";
  */
 
 export const HUB_PATH = "/exam-news";
+
+export const SITE_ORIGIN = "https://testkart.in";
+
+/** The publisher block every Exam News JSON-LD carries. The app icon is 1563x1563. */
+export const PUBLISHER_JSON_LD = {
+  "@type": "Organization",
+  name: "Testkart",
+  url: SITE_ORIGIN,
+  logo: { "@type": "ImageObject", url: BRAND_APP_ICON, width: 1563, height: 1563 },
+} as const;
+
+/** Lets Google Discover and Top Stories show the hero image large. */
+export const ROBOTS_EXTRA = "max-image-preview:large";
 
 export const PAGE_SIZE = 12;
 
@@ -98,6 +112,9 @@ const wasUpdated = (publishedAt: Date | string | null, updatedAt: Date | string 
 export const examNewsPublicMeta = {
   TYPES,
   HUB_PATH,
+  SITE_ORIGIN,
+  PUBLISHER_JSON_LD,
+  ROBOTS_EXTRA,
   PAGE_SIZE,
   LATEST_ON_EXAM_PAGE,
   LATEST_ON_HOMEPAGE,

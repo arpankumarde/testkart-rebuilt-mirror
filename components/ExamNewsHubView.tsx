@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, ChevronLeft, ChevronRight, Newspaper, Search, X } from "lucide-react";
 import { examNewsPublicMeta, type ListingScope } from "../helpers/examNewsPublicMeta";
 import { useExamNewsList, useExamNewsSidebar } from "../helpers/useExamNewsPublic";
-import type { InputType as ListInput } from "../endpoints/exam-news/list_GET.schema";
+import type { InputType as ListInput, PublicExamNewsCard } from "../endpoints/exam-news/list_GET.schema";
 import { SEOHead } from "./SEOHead";
 import { Button } from "./Button";
 import { Input } from "./Input";
@@ -25,6 +25,59 @@ const pageWindow = (page: number, totalPages: number): (number | null)[] => {
   const wanted = new Set([1, totalPages, page - 1, page, page + 1].filter((n) => n >= 1 && n <= totalPages));
   const sorted = [...wanted].sort((a, b) => a - b);
   return sorted.flatMap((n, i) => (i > 0 && n - sorted[i - 1] > 1 ? [null, n] : [n]));
+};
+
+/** CollectionPage with the page's stories as an ItemList, plus the breadcrumb trail. */
+const listingJsonLd = (opts: {
+  name: string;
+  description: string;
+  canonicalPath: string;
+  page: number;
+  rows: PublicExamNewsCard[];
+  typeCrumb: { name: string; path: string } | null;
+}) => {
+  const { SITE_ORIGIN, HUB_PATH, PAGE_SIZE, PUBLISHER_JSON_LD, storyPath } = examNewsPublicMeta;
+  const url = `${SITE_ORIGIN}${opts.canonicalPath}`;
+  const crumbs = [
+    { name: "Home", path: "/" },
+    { name: "Exam News", path: HUB_PATH },
+    ...(opts.typeCrumb ? [opts.typeCrumb] : []),
+  ];
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": url,
+        url,
+        name: opts.name,
+        description: opts.description,
+        inLanguage: "en-IN",
+        isPartOf: { "@type": "WebSite", name: "Testkart", url: SITE_ORIGIN },
+        publisher: PUBLISHER_JSON_LD,
+        mainEntity: {
+          "@type": "ItemList",
+          itemListOrder: "https://schema.org/ItemListOrderDescending",
+          numberOfItems: opts.rows.length,
+          itemListElement: opts.rows.map((row, i) => ({
+            "@type": "ListItem",
+            position: (opts.page - 1) * PAGE_SIZE + i + 1,
+            url: `${SITE_ORIGIN}${storyPath(row.slug)}`,
+            name: row.title,
+          })),
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: crumbs.map((crumb, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: crumb.name,
+          item: `${SITE_ORIGIN}${crumb.path === "/" ? "" : crumb.path}`,
+        })),
+      },
+    ],
+  }).replace(/</g, "\\u003c");
 };
 
 /* Every Exam News listing: the hub, one news type, or one exam, a page at a time. */
@@ -207,9 +260,22 @@ export const ExamNewsHubView: React.FC<ExamNewsHubViewProps> = ({ scope, page, i
         url={canonicalPath}
         // A type listing with nothing in it yet is thin: kept crawlable but out of the index.
         noIndex={!!data && data.total === 0 && !!scope.type && !q}
+        robotsExtra={examNewsPublicMeta.ROBOTS_EXTRA}
       />
       <Helmet>
         <link rel="alternate" type="application/rss+xml" title="Testkart Exam News" href={examNewsPublicMeta.FEED_URL} />
+        {data && data.rows.length > 0 && !q && (
+          <script type="application/ld+json">
+            {listingJsonLd({
+              name: `${heading}${pageSuffix}`,
+              description: intro,
+              canonicalPath,
+              page,
+              rows: data.rows,
+              typeCrumb: scope.type ? { name: typePlural!, path: examNewsPublicMeta.listingPath(scope) } : null,
+            })}
+          </script>
+        )}
       </Helmet>
 
       <nav className={styles.crumbs} aria-label="Breadcrumb">

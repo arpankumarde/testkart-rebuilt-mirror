@@ -17,7 +17,7 @@ import { ExamNewsListItem, ExamNewsTypeBadge } from "./ExamNewsListItem";
 import { ExamNewsSidebar } from "./ExamNewsSidebar";
 import styles from "./ExamNewsStoryView.module.css";
 
-const SITE_ORIGIN = "https://testkart.in";
+const { SITE_ORIGIN } = examNewsPublicMeta;
 
 const DATE_COLUMNS = [
   { key: "startDate", label: "Starts" },
@@ -93,7 +93,7 @@ const articleJsonLd = (story: PublicExamNewsStory, canonicalPath: string) =>
     datePublished: story.publishedAt ? new Date(story.publishedAt).toISOString() : undefined,
     dateModified: new Date(story.updatedAt).toISOString(),
     author: story.authorName ? { "@type": "Person", name: story.authorName } : { "@type": "Organization", name: "Testkart" },
-    publisher: { "@type": "Organization", name: "Testkart", url: SITE_ORIGIN },
+    publisher: examNewsPublicMeta.PUBLISHER_JSON_LD,
     mainEntityOfPage: `${SITE_ORIGIN}${canonicalPath}`,
   }).replace(/</g, "\\u003c");
 
@@ -168,6 +168,7 @@ export const ExamNewsStoryView: React.FC<{ slug: string }> = ({ slug }) => {
         image={story.ogImageUrl || story.heroImageUrl || undefined}
         url={canonicalFor(story, canonicalPath)}
         type="article"
+        robotsExtra={examNewsPublicMeta.ROBOTS_EXTRA}
       />
       <Helmet>
         {(story.ogTitle || story.ogDescription) && <meta property="og:title" content={shareTitle} />}
