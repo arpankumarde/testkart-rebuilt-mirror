@@ -8,8 +8,10 @@ import { VerifiedBadge } from '../components/VerifiedBadge';
 import { ExamNewsListItem } from '../components/ExamNewsListItem';
 import { useHomepageSearch } from '../helpers/useHomepageSearch';
 import { useDebounce } from '../helpers/useDebounce';
-import { SearchTeacherItem, SearchOrganizationItem } from '../endpoints/homepage/search_GET.schema';
+import { SearchTeacherItem, SearchOrganizationItem, SearchResultItem } from '../endpoints/homepage/search_GET.schema';
 import { TeacherProductCard } from '../components/HomepageContentSection';
+import { ExpertResourceCard, type ExpertResourceFact } from '../components/ExpertResourceCard';
+import { studyNoteFacts } from '../helpers/studyNoteFacts';
 import { Placeholder } from '../helpers/placeholderImages';
 import { bundlePriceProps, itemPriceProps } from '../helpers/homepageItemUtils';
 import { getOrganizationProfilePath } from '../helpers/organizationRoutes';
@@ -28,6 +30,16 @@ const RESULTS_PER_CATEGORY = 4;
 
 const plural = (count: number, one: string, many: string) =>
   `${count.toLocaleString('en-IN')} ${count === 1 ? one : many}`;
+
+/* Results with no thumbnail use the study notes card (tinted cover) instead of a stock placeholder image. */
+const examFacts = (examName?: string | null): ExpertResourceFact[] =>
+  examName && examName !== 'Unspecified' ? [{ key: 'exam', Icon: GraduationCap, text: examName }] : [];
+
+const educatorOf = (item: SearchResultItem) => ({
+  name: item.teacherName,
+  avatarUrl: item.teacherAvatarUrl,
+  isVerified: item.teacherIsVerified,
+});
 
 const TestRating = ({ rating, reviewsCount }: { rating: number; reviewsCount: number }) => (
   <span className={styles.testRating} aria-label={`Rated ${rating.toFixed(1)} out of 5 from ${plural(reviewsCount, 'review', 'reviews')}`}>
@@ -203,7 +215,7 @@ export default function SearchPage() {
           <h1 className={styles.pageTitle}>
             {query ? `Results for "${query}"` : 'Search Testkart'}
           </h1>
-          <form onSubmit={handleSearch} className={styles.searchForm}>
+          <form onSubmit={handleSearch} className={`${styles.searchForm} tk-flow`}>
             <div className={styles.searchWrapper}>
               <SearchIcon className={styles.searchIcon} size={20} />
               <input
@@ -241,7 +253,19 @@ export default function SearchPage() {
             {(isLoading || displayTests.length > 0) && (
               <ResultSection icon={BookOpen} title="Mock Tests" count={displayTests.length} viewAllTo={`/mock-test?search=${encodedQuery}`}>
                 <div className={styles.grid}>
-                  {isLoading ? <ProductSkeletons /> : displayTests.map(test => (
+                  {isLoading ? <ProductSkeletons /> : displayTests.map(test => !test.thumbnailUrl ? (
+                    <ExpertResourceCard
+                      key={`test-${test.id}`}
+                      to={`/mock-test/${test.slug}`}
+                      kind="test"
+                      title={test.title.trim()}
+                      rating={test.rating ?? null}
+                      ratingsCount={test.reviewsCount ?? 0}
+                      facts={examFacts(test.examName)}
+                      educator={educatorOf(test)}
+                      price={itemPriceProps(test.price, test.discountPrice)}
+                    />
+                  ) : (
                     <TeacherProductCard
                       key={`test-${test.id}`}
                       link={`/mock-test/${test.slug}`}
@@ -268,7 +292,17 @@ export default function SearchPage() {
             {(isLoading || displayCourses.length > 0) && (
               <ResultSection icon={GraduationCap} title="Courses" count={displayCourses.length} viewAllTo={`/course?search=${encodedQuery}`}>
                 <div className={styles.grid}>
-                  {isLoading ? <ProductSkeletons /> : displayCourses.map(course => (
+                  {isLoading ? <ProductSkeletons /> : displayCourses.map(course => !course.thumbnailUrl ? (
+                    <ExpertResourceCard
+                      key={`course-${course.id}`}
+                      to={`/course/${course.slug}`}
+                      kind="course"
+                      title={course.title.trim()}
+                      facts={examFacts(course.category)}
+                      educator={educatorOf(course)}
+                      price={itemPriceProps(course.price, course.discountPrice, course.couponOffer ?? null)}
+                    />
+                  ) : (
                     <TeacherProductCard
                       key={`course-${course.id}`}
                       link={`/course/${course.slug}`}
@@ -290,20 +324,22 @@ export default function SearchPage() {
 
             {(isLoading || displayProducts.length > 0) && (
               <ResultSection icon={FileText} title="Notes & PDFs" count={displayProducts.length} viewAllTo={`/study-notes?search=${encodedQuery}`}>
-                <div className={styles.grid}>
+                <div className={`${styles.grid} ${styles.notesGrid}`}>
                   {isLoading ? <ProductSkeletons /> : displayProducts.map(product => (
-                    <TeacherProductCard
+                    <ExpertResourceCard
                       key={`product-${product.id}`}
-                      link={`/study-notes/${product.slug}`}
-                      teacherName={product.teacherName}
-                      teacherAvatarUrl={product.teacherAvatarUrl}
-                      teacherTagline={product.teacherTagline}
-                      teacherYearsOfExperience={product.teacherYearsOfExperience}
-                      teacherSlug={product.teacherSlug}
-                      teacherIsVerified={product.teacherIsVerified}
-                      productTitle={product.title}
-                      examName={product.examName}
-                      {...itemPriceProps(product.price, product.discountPrice)}
+                      to={`/study-notes/${product.slug}`}
+                      kind="notes"
+                      title={product.title.trim()}
+                      rating={product.rating ?? null}
+                      ratingsCount={product.reviewsCount ?? 0}
+                      facts={studyNoteFacts({ examName: product.examName, pageCount: product.pageCount, fileCount: product.fileCount ?? 0 })}
+                      educator={{
+                        name: product.teacherName,
+                        avatarUrl: product.teacherAvatarUrl,
+                        isVerified: product.teacherIsVerified,
+                      }}
+                      price={itemPriceProps(product.price, product.discountPrice)}
                     />
                   ))}
                 </div>
@@ -313,7 +349,17 @@ export default function SearchPage() {
             {(isLoading || displayBundles.length > 0) && (
               <ResultSection icon={Layers} title="Bundles" count={displayBundles.length} viewAllTo={`/bundles?search=${encodedQuery}`}>
                 <div className={styles.grid}>
-                  {isLoading ? <ProductSkeletons /> : displayBundles.map(bundle => (
+                  {isLoading ? <ProductSkeletons /> : displayBundles.map(bundle => !bundle.thumbnailUrl ? (
+                    <ExpertResourceCard
+                      key={`bundle-${bundle.id}`}
+                      to={`/bundles/${bundle.slug}`}
+                      kind="bundle"
+                      title={bundle.title.trim()}
+                      facts={bundle.itemCount ? [{ key: 'items', Icon: Layers, text: plural(bundle.itemCount, 'item', 'items') }] : []}
+                      educator={educatorOf(bundle)}
+                      price={bundlePriceProps(bundle.price, bundle.originalPrice)}
+                    />
+                  ) : (
                     <TeacherProductCard
                       key={`bundle-${bundle.id}`}
                       link={`/bundles/${bundle.slug}`}

@@ -5,10 +5,13 @@
  * WinterPageSnow (components/WinterSnowfall), wired in pages/_index.
  * Other public pages: components/WinterSiteLayer, wired in SharedLayout.
  */
+// While the site layer shows, SharedLayout sets data-winter on its container;
+// pages use it to drop their cream page or hero fill so snow shows through.
+// The cart page adds its own touches from components/WinterCart.
 export const WINTER_THEME_ENABLED = true;
 
-// Flows where decoration would get in the way: test taking, results, payment.
-const EXCLUDED_PATH = /^\/(admin|teacher|cart|checkout|payment)(\/|$)|\/(portal|live-portal)\/|\/results$/;
+// Flows where decoration would get in the way: test taking, results, checkout and payment.
+const EXCLUDED_PATH = /^\/(admin|teacher|checkout|payment)(\/|$)|\/(portal|live-portal)\/|\/results$/;
 
 /** Whether SharedLayout shows the site-wide winter layer on this path (the homepage has its own). */
 export function isWinterSitePath(pathname: string): boolean {

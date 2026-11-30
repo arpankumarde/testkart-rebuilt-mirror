@@ -28,11 +28,14 @@
   --w-string: hsl(215 14% 50%);
 }
 
+/* Clipped sideways only: the bulb glow spills below the band and fades out
+   instead of being cut off in a straight line. */
 .strip {
   display: flex;
   justify-content: center;
   height: 100%;
   overflow: hidden;
+  overflow: clip visible;
 }
 
 .swag {

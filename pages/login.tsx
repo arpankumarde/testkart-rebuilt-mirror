@@ -42,7 +42,7 @@ const LoginPage: React.FC = () => {
       </Helmet>
       <BrandFavicons />
       <div className={styles.pageContainer}>
-        <div className={styles.loginCard}>
+        <div className={`${styles.loginCard} tk-flow`}>
           <div className={styles.cardHeader}>
             <h1 className={styles.title}>{nameStepActive ? "Almost done" : "Student Login"}</h1>
             {!nameStepActive && (

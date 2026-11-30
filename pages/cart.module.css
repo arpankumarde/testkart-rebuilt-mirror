@@ -181,6 +181,11 @@
   }
 }
 
+/* Winter theme: plain page so the site snowfall shows through it. */
+:global([data-winter]) .page {
+  background-color: transparent;
+}
+
 /* Outside the layer so it wins over Button's own (layered) colours; matches the summary's CTA. */
 .mobileBarButton {
   background-color: var(--co-cta);

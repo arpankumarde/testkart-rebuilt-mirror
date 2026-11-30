@@ -1,0 +1,246 @@
+.host {
+  position: relative;
+}
+
+.layer {
+  --w-ink: hsl(215 30% 28%);
+  --w-snow: hsl(0 0% 100%);
+  --w-snow-edge: hsl(208 34% 66%);
+  --w-fur: hsl(26 42% 50%);
+  --w-fur-dark: hsl(24 40% 34%);
+  --w-belly: hsl(34 52% 84%);
+  --w-red: hsl(4 64% 55%);
+  --w-gold: hsl(42 82% 58%);
+  --w-blue: hsl(210 58% 56%);
+  --w-pine: hsl(150 36% 36%);
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+}
+
+:global(.dark) .layer {
+  --w-ink: hsl(222 38% 9%);
+  --w-snow: hsl(210 35% 92%);
+  --w-snow-edge: hsl(210 22% 62%);
+  --w-fur: hsl(26 46% 56%);
+  --w-pine: hsl(150 34% 42%);
+}
+
+@media (min-width: 1200px) {
+  .layer {
+    display: block;
+  }
+}
+
+.sleigh,
+.gifts {
+  position: absolute;
+  height: auto;
+  overflow: visible;
+}
+
+/* Centred title with tabs: bottom corners, beside the subtitle and tabs. */
+.centered .sleigh {
+  right: 0;
+  bottom: 30px;
+  width: 270px;
+}
+
+.centered .gifts {
+  left: 8px;
+  bottom: 22px;
+  width: 190px;
+}
+
+/* Centred title over a lone search box (bundles): below the header's bottom
+   edge, either side of the search box. */
+.search .sleigh {
+  right: 0;
+  bottom: -62px;
+  width: 260px;
+}
+
+.search .gifts {
+  left: 8px;
+  bottom: -78px;
+  width: 190px;
+}
+
+/* Short centred header: both sides of the title. */
+.compact .sleigh {
+  right: 0;
+  bottom: 6px;
+  width: 240px;
+}
+
+.compact .gifts {
+  left: 8px;
+  bottom: -4px;
+  width: 160px;
+}
+
+/* Text column left, tile art right (fixed-width hero): the tree and gifts
+   stand level with the search box, a trail rises from the tree's star and the
+   sleigh climbs away to the right, just above the tiles. */
+.split .gifts {
+  right: 342px;
+  bottom: 0;
+  width: 170px;
+}
+
+.split .takeOff {
+  position: absolute;
+  right: 352px;
+  top: 30px;
+  width: 160px;
+  height: 160px;
+}
+
+.split .sleigh {
+  right: 132px;
+  top: -8px;
+  width: 250px;
+  transform: rotate(-7deg) scaleX(-1);
+}
+
+.f {
+  stroke: var(--w-ink);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+.fur { fill: var(--w-fur); }
+.belly { fill: var(--w-belly); }
+.snow { fill: var(--w-snow); }
+.eye { fill: var(--w-ink); }
+.nose { fill: var(--w-fur-dark); }
+.red { fill: var(--w-red); }
+.gold { fill: var(--w-gold); }
+.blue { fill: var(--w-blue); }
+.skin { fill: hsl(24 70% 82%); }
+.mitten { fill: hsl(150 34% 34%); }
+.sack { fill: hsl(32 40% 58%); }
+.giftA { fill: hsl(148 28% 60%); }
+.giftB { fill: hsl(210 58% 66%); }
+.trunk { fill: hsl(26 38% 36%); }
+.pine { fill: var(--w-pine); }
+.coral { fill: hsl(14 72% 66%); }
+.coralLid { fill: hsl(14 58% 57%); }
+.sage { fill: hsl(148 28% 60%); }
+.sageLid { fill: hsl(148 26% 49%); }
+.butter { fill: hsl(44 82% 70%); }
+.butterLid { fill: hsl(40 72% 59%); }
+.blueLid { fill: hsl(210 50% 47%); }
+.cream { fill: hsl(40 60% 95%); }
+.ribbonRed { fill: var(--w-red); }
+.ribbonCream { fill: hsl(40 60% 95%); }
+.ribbonGold { fill: var(--w-gold); }
+
+.sleighBody {
+  fill: var(--w-red);
+}
+
+.noseRed {
+  fill: hsl(2 85% 58%);
+  filter: drop-shadow(0 0 2px hsl(2 90% 60%)) drop-shadow(0 0 4px hsl(2 90% 60%));
+}
+
+.mound {
+  stroke: var(--w-snow-edge);
+  stroke-width: 1.4;
+}
+
+.leg,
+.antler,
+.collar,
+.arm,
+.trim,
+.runner,
+.rein,
+.trail {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.leg {
+  stroke: var(--w-fur-dark);
+  stroke-width: 3;
+}
+
+.antler {
+  stroke: hsl(28 36% 40%);
+  stroke-width: 1.8;
+}
+
+.collar {
+  stroke: var(--w-red);
+  stroke-width: 2.2;
+}
+
+.arm {
+  stroke: var(--w-red);
+  stroke-width: 5;
+}
+
+.trim {
+  stroke: var(--w-gold);
+  stroke-width: 2;
+}
+
+.runner {
+  stroke: hsl(40 70% 46%);
+  stroke-width: 3;
+}
+
+.rein {
+  stroke: hsl(20 40% 32%);
+  stroke-width: 1.2;
+}
+
+.trail {
+  stroke: var(--w-gold);
+  stroke-width: 2;
+  stroke-dasharray: 0.1 7;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bob {
+    animation: winterBob 3.6s ease-in-out infinite alternate;
+  }
+
+  .sparkle,
+  .bauble,
+  .star {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: winterTwinkle 2.4s ease-in-out infinite;
+  }
+
+  .sparkleLate,
+  .baubleLate {
+    animation-delay: 1.2s;
+  }
+}
+
+@keyframes winterBob {
+  from {
+    transform: translateY(3px);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes winterTwinkle {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(0.82);
+  }
+}

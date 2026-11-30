@@ -94,9 +94,9 @@
   right: 5px;
   top: 50%;
   transform: translateY(-50%);
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-  border: none;
+  background-color: var(--sp-cta);
+  color: var(--sp-cta-ink);
+  border: 1px solid var(--sp-peach-edge);
   border-radius: var(--radius-full);
   width: 38px;
   height: 38px;
@@ -108,7 +108,12 @@
 }
 
 .searchIconBtn:hover {
-  background-color: color-mix(in srgb, var(--primary), black 10%);
+  background-color: var(--sp-cta-hover);
+}
+
+.searchIconBtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sp-card), 0 0 0 4px var(--fc-blue-edge);
 }
 
 @media (min-width: 768px) {

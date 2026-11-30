@@ -43,7 +43,7 @@ const TeacherLoginPage: React.FC = () => {
       </Helmet>
       <BrandFavicons />
       <div className={styles.pageContainer}>
-        <div className={styles.formCard}>
+        <div className={`${styles.formCard} tk-flow`}>
           <div className={styles.header}>
             <h1 className={styles.title}>Teacher login</h1>
             <p className={styles.subtitle}>

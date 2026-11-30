@@ -500,6 +500,18 @@
   }
 }
 
+/* Notes use the /study-notes hub card, so they follow the hub grid: a size
+   container (the cards turn sideways below 34rem), one-up until 600px. */
+.notesGrid {
+  container-type: inline-size;
+}
+
+@media (max-width: 599px) {
+  .notesGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
   .header {
     padding: var(--spacing-6) 0;

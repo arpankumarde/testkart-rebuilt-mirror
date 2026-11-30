@@ -22,6 +22,7 @@ export type AutopilotDashboard = {
     hasHoldoutSalt: boolean;
     aiProvider: "deepseek" | "floot";
     deepseekConfigured: boolean;
+    channels: { email: boolean; whatsapp: boolean; push: boolean };
   };
   kpis: {
     paidOrders: number;
@@ -308,6 +309,7 @@ export async function getAutopilotDashboard(days: number): Promise<AutopilotDash
       hasHoldoutSalt: settings.holdoutSalt.length > 0,
       aiProvider: settings.aiProvider,
       deepseekConfigured: Boolean(process.env.DEEPSEEK_API_KEY),
+      channels: settings.channels,
     },
     kpis: {
       paidOrders: num(k, "paid_orders"),

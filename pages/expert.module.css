@@ -43,8 +43,9 @@
   --ex-focus: 0 0 0 3px var(--ex-lavender), 0 0 0 4px var(--ex-lavender-ink);
 }
 
+/* No background of its own: the page sits on the site background like the
+   other listing pages. */
 .page {
-  background: var(--ex-surface);
   color: var(--ex-ink);
   min-height: 70vh;
 }

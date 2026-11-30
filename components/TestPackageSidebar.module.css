@@ -14,15 +14,6 @@
   }
 }
 
-/* A pinned card taller than the window would hide its lower bands until the
-   rail ends, so short windows let it scroll with the page instead. */
-@media (min-width: 992px) and (max-height: 760px) {
-  .sidebar {
-    position: relative;
-    top: 0;
-  }
-}
-
 @media (max-width: 991px) {
   .sidebar {
     position: relative;

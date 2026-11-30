@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, Suspense, lazy } from "react";
+import { WinterHeaderScene, winterHeaderHost } from "../components/WinterHeaderScene";
 import { useSearchParams } from "react-router-dom";
 import { useShopProductsQuery } from "../helpers/useShopQuery";
 import { useCatalogueFeaturedQuery } from "../helpers/useCatalogueFeatured";
@@ -117,7 +118,8 @@ const ShopPage: React.FC = () => {
       />
       
       <div className={styles.container}>
-        <header className={styles.header}>
+        <header className={`${styles.header} ${winterHeaderHost}`}>
+          <WinterHeaderScene layout="compact" />
           <div>
             <h1 className={styles.title}>Buy Study Notes Online</h1>
             <p className={styles.subtitle}>

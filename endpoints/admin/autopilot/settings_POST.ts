@@ -10,9 +10,9 @@ import {
 import { schema, OutputType } from "./settings_POST.schema";
 
 /**
- * Admin (autopilot module): the kill switch, shadow mode, the AI provider
- * for the autopilot's own AI (DeepSeek or Floot AI) and how many days each
- * playbook's offer Tcoins last. The holdout salt
+ * Admin (autopilot module): the kill switch, shadow mode, each channel's switch,
+ * the AI provider for the autopilot's own AI (DeepSeek or Floot AI) and how many
+ * days each playbook's offer Tcoins last. The holdout salt
  * is created once, the first time settings are saved, and never changed here,
  * so holdout membership stays fixed for the life of the autopilot.
  */
@@ -29,6 +29,14 @@ export async function handle(request: Request): Promise<Response> {
       ...(input.shadow !== undefined ? { shadow: input.shadow } : {}),
       ...(input.aiProvider !== undefined ? { aiProvider: input.aiProvider } : {}),
       ...(input.tcoinExpiryDays !== undefined ? { tcoinExpiryDays: { ...current.tcoinExpiryDays, ...input.tcoinExpiryDays } } : {}),
+      ...(input.channels !== undefined
+        ? {
+            channels: {
+              ...current.channels,
+              ...Object.fromEntries(Object.entries(input.channels).filter(([, value]) => typeof value === "boolean")),
+            },
+          }
+        : {}),
     });
 
     const value = JSON.stringify(next);
@@ -43,10 +51,16 @@ export async function handle(request: Request): Promise<Response> {
     }
 
     console.log(
-      `Autopilot settings changed by admin ${admin.id}: enabled=${next.enabled} shadow=${next.shadow} ai=${next.aiProvider}`
+      `Autopilot settings changed by admin ${admin.id}: enabled=${next.enabled} shadow=${next.shadow} ai=${next.aiProvider} ` +
+        `email=${next.channels.email} whatsapp=${next.channels.whatsapp} push=${next.channels.push}`
     );
     return new Response(
-      superjson.stringify({ enabled: next.enabled, shadow: next.shadow, aiProvider: next.aiProvider } satisfies OutputType)
+      superjson.stringify({
+        enabled: next.enabled,
+        shadow: next.shadow,
+        aiProvider: next.aiProvider,
+        channels: next.channels,
+      } satisfies OutputType)
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not save the autopilot settings";

@@ -179,12 +179,18 @@ export async function handle(request: Request): Promise<Response> {
         "digitalProducts.views",
         "digitalProducts.category",
         "digitalProducts.examName",
+        "digitalProducts.pageCount",
         "teachers.displayName as teacherName",
         "teachers.isVerified as teacherIsVerified",
         "teachers.avatarUrl as teacherAvatarUrl",
         "teachers.tagline as teacherTagline",
         "teachers.yearsOfExperience as teacherYearsOfExperience",
         "teachers.slug as teacherSlug",
+      ])
+      .select(() => [
+        sql<number>`(SELECT COUNT(*) FROM digital_product_files f WHERE f.product_id = digital_products.id)`.as("fileCount"),
+        sql<string | null>`(SELECT AVG(r.rating) FROM reviews r WHERE r.digital_product_id = digital_products.id)`.as("avgRating"),
+        sql<number>`(SELECT COUNT(*) FROM reviews r WHERE r.digital_product_id = digital_products.id)`.as("ratingsCount"),
       ])
       .where("digitalProducts.status", "=", "published")
       .where("digitalProducts.isPublished", "=", true)
@@ -334,6 +340,10 @@ export async function handle(request: Request): Promise<Response> {
             category: p.category,
       type: "product",
             examName: p.examName ?? null,
+      rating: p.avgRating != null ? Number(p.avgRating) : null,
+      reviewsCount: Number(p.ratingsCount ?? 0),
+      pageCount: p.pageCount ?? null,
+      fileCount: Number(p.fileCount ?? 0),
     }));
 
     const formattedOrganizations: SearchOrganizationItem[] = organizations.map((o) => ({

@@ -22,6 +22,8 @@ import { describeOfferItems, formatOfferInr } from "../helpers/courseCouponOffer
 import { ONE_OFFER_MESSAGE, tcoinsRupeeValue } from "../helpers/tcoinsMath";
 import { postCartQuote } from "../endpoints/cart/quote_POST.schema";
 import { cartItemRef, priceCartItems } from "../helpers/cartItemPricing";
+import { WinterCartCap, WinterEmptyCartArt, winterCartHeading, winterCartHost, winterCartSummaryHost } from "../components/WinterCart";
+import { WINTER_THEME_ENABLED } from "../helpers/winterTheme";
 import styles from "./cart.module.css";
 
 type ChosenCoupon = { promoCodeId: number; code: string };
@@ -277,10 +279,19 @@ const CartPage: React.FC = () => {
 
     if (!data || data.items.length === 0) {
       return (
-        <div className={styles.emptyState}>
-          <ShoppingCart size={48} className={styles.emptyIcon} />
+        <div className={`${styles.emptyState} ${winterCartHost} tk-flow`}>
+          <WinterCartCap />
+          {WINTER_THEME_ENABLED ? (
+            <WinterEmptyCartArt />
+          ) : (
+            <ShoppingCart size={48} className={styles.emptyIcon} />
+          )}
           <h2>Your Cart is Empty</h2>
-          <p>Looks like you haven't added any items yet.</p>
+          <p>
+            {WINTER_THEME_ENABLED
+              ? "Nothing wrapped up yet. Pick a course or test series and make it a merry study season."
+              : "Looks like you haven't added any items yet."}
+          </p>
           <Button asChild>
             <Link to="/mock-test">Start Browsing</Link>
           </Button>
@@ -292,7 +303,7 @@ const CartPage: React.FC = () => {
       <div className={styles.cartLayout}>
         <div className={styles.itemsColumn}>
           <div className={styles.itemsHeader}>
-            <h1 className={styles.heading}>Shopping Cart</h1>
+            <h1 className={`${styles.heading} ${winterCartHeading}`}>Shopping Cart</h1>
             <span className={styles.itemCount}>
               {data.items.length} item{data.items.length === 1 ? "" : "s"}
             </span>
@@ -315,6 +326,8 @@ const CartPage: React.FC = () => {
 
         <div className={styles.summaryColumn} id="cart-order-summary">
           <div className={styles.stickySummary}>
+            <div className={winterCartSummaryHost}>
+            <WinterCartCap />
             <CartOrderSummary
               items={pricedItems}
               totals={{
@@ -372,6 +385,7 @@ const CartPage: React.FC = () => {
                 } : undefined,
               }}
             />
+            </div>
           </div>
         </div>
 

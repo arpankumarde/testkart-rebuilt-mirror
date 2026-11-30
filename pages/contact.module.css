@@ -4,7 +4,6 @@
    covered. Coral stays a small accent: the eyebrow and a peach button. */
 .pageWrapper {
   padding: var(--spacing-12) var(--spacing-6) var(--spacing-16);
-  background-color: var(--background);
 }
 
 .container {

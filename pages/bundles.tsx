@@ -8,6 +8,7 @@ import { Input } from '../components/Input';
 import { Skeleton } from '../components/Skeleton';
 import { useDebounce } from '../helpers/useDebounce';
 import { Search, Tag, ArrowRight } from 'lucide-react';
+import { WinterHeaderScene, winterHeaderHost } from '../components/WinterHeaderScene';
 import styles from './bundles.module.css';
 
 // Lazy load the grid component
@@ -109,7 +110,8 @@ const BundlesPage: React.FC = () => {
         url="https://testkart.in/bundles"
       />
       <div className={styles.container}>
-        <header className={styles.header}>
+        <header className={`${styles.header} ${winterHeaderHost}`}>
+          <WinterHeaderScene layout="search" />
           <Tag size={48} className={styles.headerIcon} />
           <h1 className={styles.title}>Exam Preparation Bundles – Courses, Mock Tests & Study Material</h1>
           <p className={styles.subtitle}>Get the best value by purchasing curated collections from your favorite teachers.</p>

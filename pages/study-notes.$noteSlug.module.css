@@ -980,13 +980,19 @@ opacity: 0.5;
   color: var(--exam-lavender-ink);
 }
 
-/* Related Study Notes: two-up in the article column (about 720px wide beside
-   the sidebar), one-up once a card would drop under 17rem. auto-fill, not
-   auto-fit, so a short list keeps every card the same width. */
+/* Related Study Notes: the /study-notes hub card, two-up in the article column
+   (about 720px wide beside the sidebar). A size container like the hub grid, so
+   below 34rem the cards go one-up and turn sideways. auto-fill, not auto-fit,
+   so a short list keeps every card the same width. */
 .relatedGrid {
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
   gap: var(--spacing-4);
+}
+
+.relatedGrid > * {
+  min-width: 0;
 }
 
 /* The container's flex gap already spaces the bundles from the sections

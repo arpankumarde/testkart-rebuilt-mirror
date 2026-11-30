@@ -74,10 +74,10 @@
 .otpToggleButton {
   flex: 1;
   padding: var(--spacing-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--sp-line-strong);
   border-radius: var(--radius);
-  background: transparent;
-  color: var(--muted-foreground);
+  background: var(--sp-card);
+  color: var(--sp-text);
   cursor: pointer;
   font-family: inherit;
   font-size: 0.875rem;
@@ -88,26 +88,22 @@
 }
 
 .otpToggleButton:hover {
-  background-color: var(--muted);
-  color: var(--foreground);
+  background-color: var(--fc-blue-tint);
+  border-color: var(--fc-blue-edge);
+  color: var(--fc-blue-ink);
 }
 
 .otpToggleButton:focus-visible {
   outline: none;
-  box-shadow: var(--shadow-focus);
+  box-shadow: 0 0 0 2px var(--sp-card), 0 0 0 4px var(--fc-blue-edge);
 }
 
-/* Coral as a block, the same active treatment as the console's status tabs and
-   sidebar rows, rather than a solid --primary fill. */
-.otpToggleButtonActive {
-  background-color: var(--tk-brand-tint);
-  border-color: var(--tk-brand-text);
-  color: var(--tk-brand-text);
-}
-
+/* Same lavender active state as the student login and /course tab pills. */
+.otpToggleButtonActive,
 .otpToggleButtonActive:hover {
-  background-color: var(--tk-brand-tint);
-  color: var(--tk-brand-text);
+  background-color: var(--sp-lavender-tint);
+  border-color: var(--sp-lavender-edge);
+  color: var(--sp-lavender-ink);
 }
 
 .footerLinks {

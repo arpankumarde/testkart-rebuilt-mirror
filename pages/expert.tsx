@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { WinterHeaderScene, winterHeaderHost } from "../components/WinterHeaderScene";
 import { useSearchParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet";
 import { useQuery } from "@tanstack/react-query";
@@ -431,7 +432,8 @@ const ExpertsDirectoryPage: React.FC = () => {
       )}
       <div className={`${styles.page} tk-flow`}>
         <div className={styles.pageContainer}>
-          <header className={styles.pageHeader}>
+          <header className={`${styles.pageHeader} ${winterHeaderHost}`}>
+            <WinterHeaderScene layout="split" />
             <div className={styles.heroCopy}>
               <span className={styles.eyebrow}>
                 <span className={styles.eyebrowDot} aria-hidden="true" />

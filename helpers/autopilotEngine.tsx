@@ -48,7 +48,8 @@ import {
  * helpers/autopilotWhatsAppTemplates: WhatsApp on a first message, on an offer
  * step whose offer template Meta approved, and for people with no usable
  * email; otherwise email (app push is wired but unused while the app
- * registers no tokens). Each pass writes one autopilot_runs row.
+ * registers no tokens). A channel switched off in settings.channels is never
+ * used, for first sends, email fallbacks or rescues. Each pass writes one autopilot_runs row.
  * Every send is awaited and failures are recorded, never thrown.
  */
 
@@ -378,7 +379,7 @@ export async function dispatchDue(settings: AutopilotSettings, counts: EngineCou
       const slotTemplate = resolveTemplate(playbook.key, slot, approved, settings.whatsappTemplates, usable);
       const template = slotTemplate ?? resolveTemplate(playbook.key, "followup", approved, settings.whatsappTemplates, usable);
       const preferWhatsApp = slot === "first" || (slot === "offer" && slotTemplate !== null);
-      const choice: ChannelChoice | null = await chooseChannel(enrolment.userId, template, preferWhatsApp);
+      const choice: ChannelChoice | null = await chooseChannel(enrolment.userId, template, preferWhatsApp, settings.channels);
       const variantKey = pickVariant(
         statsForLiveKeys(copyState.liveKeys(playbook.key, enrolment.nextStep), stats.get(`${playbook.key}:${enrolment.nextStep}`))
       );
@@ -395,7 +396,10 @@ export async function dispatchDue(settings: AutopilotSettings, counts: EngineCou
             channel: "email",
             status: "skipped",
             shadow: settings.shadow,
-            error: "no reachable channel",
+            error:
+              settings.channels.email && settings.channels.whatsapp && settings.channels.push
+                ? "no reachable channel"
+                : "no reachable channel among those switched on",
           })
           .execute();
         counts.skipped++;
@@ -485,7 +489,7 @@ export async function dispatchDue(settings: AutopilotSettings, counts: EngineCou
             mediaUrl: headerImageFor(choice.template, enrolment.context.imageUrl),
           });
           if (!outcome.ok) {
-            const fallback = await emailFallback(enrolment.userId);
+            const fallback = settings.channels.email ? await emailFallback(enrolment.userId) : null;
             if (fallback) {
               console.warn(`[autopilot] WhatsApp failed for message ${message.id} (${outcome.error}); sending email instead`);
               await db
@@ -534,10 +538,11 @@ export async function dispatchDue(settings: AutopilotSettings, counts: EngineCou
  * Re-sends by email the WhatsApp messages of the last 24 hours that Meta
  * refused after accepting them, with the same copy, offer and step. The row
  * becomes an email row (the WhatsApp reason stays in error), so a message is
- * rescued once; people with no usable email are marked and left alone.
+ * rescued once; people with no usable email are marked and left alone. Nothing
+ * is rescued while email is switched off.
  */
 export async function rescueFailedWhatsApp(settings: AutopilotSettings, counts: EngineCounts): Promise<void> {
-  if (settings.shadow) return;
+  if (settings.shadow || !settings.channels.email) return;
   const now = new Date();
   if (nextSendTime(now, settings.sendWindowStartHour, settings.sendWindowEndHour).getTime() > now.getTime()) return;
   const rows = await sql<Row>`

@@ -11,6 +11,7 @@ import { AutopilotLedger } from "../components/AutopilotLedger";
 import { AutopilotOperations } from "../components/AutopilotOperations";
 import { AutopilotOfferExpiry } from "../components/AutopilotOfferExpiry";
 import { AutopilotCopyVariants } from "../components/AutopilotCopyVariants";
+import { AutopilotChannels } from "../components/AutopilotChannels";
 import { toast } from "sonner";
 import {
   useAutopilotAiTestMutation,
@@ -156,7 +157,11 @@ const AdminAutopilotPage: React.FC = () => {
       ? Math.round((data.coverage.withSource / data.coverage.paidOrdersSinceTracking) * 100)
       : null;
   const netProfit = data ? data.kpis.attributedTake - data.kpis.messageCostRupees - data.kpis.offerCostRupees : 0;
-  const showRanges = tab !== "ledger" && tab !== "settings" && tab !== "operations" && tab !== "messages";
+  const showRanges = tab === "overview" || tab === "playbooks";
+  const channelsOff = data
+    ? (["whatsapp", "email", "push"] as const).filter((channel) => !data.settings.channels[channel])
+    : [];
+  const channelNames: Record<(typeof channelsOff)[number], string> = { whatsapp: "WhatsApp", email: "Email", push: "App push" };
 
   return (
     <div className={styles.page}>
@@ -198,6 +203,9 @@ const AdminAutopilotPage: React.FC = () => {
               ? "The autopilot is on in shadow mode: it logs what it would send and sends nothing."
               : "The autopilot is on and sending real messages. Every message, skip and result is in the Ledger tab."
             : "The autopilot is off: nobody is enrolled and nothing is sent."}
+          {data.settings.enabled && channelsOff.length > 0
+            ? ` Switched off: ${channelsOff.map((channel) => channelNames[channel]).join(", ")} (Channels tab).`
+            : ""}
         </div>
       ) : null}
 
@@ -459,42 +467,9 @@ const AdminAutopilotPage: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="channels" className={styles.tabPanel}>
-          <div className={styles.twoCol}>
-            <section className={styles.card}>
-              <h2 className={styles.cardTitle}>Channels</h2>
-              {!data ? (
-                <Skeleton className={styles.blockSkeleton} />
-              ) : data.channels.length === 0 ? (
-                <Empty title="Nothing sent yet" body="Email, WhatsApp and push sends, opens, clicks and cost show here." />
-              ) : (
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>Channel</th>
-                      <th className={styles.num}>Sent</th>
-                      <th className={styles.num}>Delivered</th>
-                      <th className={styles.num}>Opened</th>
-                      <th className={styles.num}>Clicked</th>
-                      <th className={styles.num}>Cost</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.channels.map((row) => (
-                      <tr key={row.channel}>
-                        <td>{row.channel}</td>
-                        <td className={styles.num}>{count(row.sent)}</td>
-                        <td className={styles.num}>{count(row.delivered)}</td>
-                        <td className={styles.num}>{count(row.opened)}</td>
-                        <td className={styles.num}>{count(row.clicked)}</td>
-                        <td className={styles.num}>{inr(row.costRupees)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </section>
+          <AutopilotChannels switches={data?.settings.channels} active={tab === "channels"} />
 
-            <section className={styles.card}>
+          <section className={styles.card}>
               <div className={styles.aiHeader}>
                 <div>
                   <h2 className={styles.cardTitle}>WhatsApp templates</h2>
@@ -575,8 +550,7 @@ const AdminAutopilotPage: React.FC = () => {
                   ))}
                 </ul>
               )}
-            </section>
-          </div>
+          </section>
 
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Latest replies</h2>
@@ -650,6 +624,14 @@ const AdminAutopilotPage: React.FC = () => {
                 <div className={styles.aiRow}>
                   <span>Holdout</span>
                   <span>{data.settings.holdoutPercent}% of people get no messages, to measure lift</span>
+                </div>
+                <div className={styles.aiRow}>
+                  <span>Channels</span>
+                  <span>
+                    {channelsOff.length === 0
+                      ? "All on. Switch one off in the Channels tab."
+                      : `${channelsOff.map((channel) => channelNames[channel]).join(", ")} off. Change it in the Channels tab.`}
+                  </span>
                 </div>
               </div>
             ) : (

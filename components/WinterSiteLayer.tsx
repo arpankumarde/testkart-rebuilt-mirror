@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { SnowCap } from "./WinterSection";
+import { WinterFooterScene } from "./WinterFooterScene";
 import styles from "./WinterSiteLayer.module.css";
 
 const r = (n: number) => Math.round(n * 10) / 10;
@@ -92,11 +93,14 @@ export function WinterGarland() {
   );
 }
 
-/** Snow resting along the footer's top edge, dripping onto it. Place right before the footer. */
+/** Snow resting along the footer's top edge, with a Christmas scene standing on it. Place right before the footer. */
 export function WinterFooterSnow() {
   return (
-    <div className={styles.footerSnow} aria-hidden>
-      <SnowCap full />
-    </div>
+    <>
+      <WinterFooterScene />
+      <div className={styles.footerSnow} aria-hidden>
+        <SnowCap full />
+      </div>
+    </>
   );
 }

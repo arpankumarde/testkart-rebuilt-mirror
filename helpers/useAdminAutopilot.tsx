@@ -8,6 +8,7 @@ import { getAdminAutopilotLedger, type InputType as LedgerParams } from "../endp
 import { getAdminAutopilotOperations } from "../endpoints/admin/autopilot/operations_GET.schema";
 import { getAdminAutopilotJourney } from "../endpoints/admin/autopilot/journey_GET.schema";
 import { getAdminAutopilotCopyVariants } from "../endpoints/admin/autopilot/copy-variants_GET.schema";
+import { getAdminAutopilotChannelStats } from "../endpoints/admin/autopilot/channel-stats_GET.schema";
 import {
   postAdminAutopilotCopyVariants,
   type InputType as CopyActionInput,
@@ -31,6 +32,16 @@ export const useAutopilotLedger = (params: LedgerParams, enabled: boolean) =>
     enabled,
     refetchOnMount: true,
     staleTime: 30 * 1000,
+    placeholderData: (previous) => previous,
+  });
+
+export const useAutopilotChannelStats = (range: { from: string; to: string }, enabled: boolean) =>
+  useQuery({
+    queryKey: [AUTOPILOT_QUERY_KEY, "channel-stats", range.from, range.to],
+    queryFn: () => getAdminAutopilotChannelStats(range),
+    enabled,
+    refetchOnMount: true,
+    staleTime: 60 * 1000,
     placeholderData: (previous) => previous,
   });
 

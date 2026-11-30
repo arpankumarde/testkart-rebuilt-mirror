@@ -22,7 +22,8 @@ import { BundleSuggestions } from "../components/BundleSuggestions";
 import { PublicCouponsCard } from "../components/PublicCouponsCard";
 import { useTrackStorefrontView } from "../helpers/trackStorefrontEvent";
 import { useRelatedTestsQuery } from "../helpers/useTestsQuery";
-import { TestCard } from "../components/TestCard";
+import { TeacherProductCard, RatingStat } from "../components/HomepageContentSection";
+import { itemPriceProps } from "../helpers/homepageItemUtils";
 import { NotFoundState } from "../components/NotFoundState";
 import { isNotFoundError } from "../helpers/isNotFoundError";
 import { DIGITAL_OFFER_RETURN_POLICY, DIGITAL_OFFER_SHIPPING_DETAILS } from "../helpers/digitalOfferShipping";
@@ -397,7 +398,22 @@ const TestDetailsPage: React.FC = () => {
               </SectionHeading>
               <div className={styles.relatedGrid}>
                 {relatedTests.map((test) => (
-                  <TestCard key={test.id} test={test} />
+                  <TeacherProductCard
+                    key={test.id}
+                    link={"/mock-test/" + test.slug}
+                    teacherName={test.teacherName}
+                    teacherAvatarUrl={test.teacherAvatarUrl}
+                    teacherTagline={test.teacherTagline}
+                    teacherYearsOfExperience={test.teacherYearsOfExperience}
+                    teacherSlug={test.teacherSlug}
+                    teacherIsVerified={test.teacherIsVerified}
+                    productTitle={test.title}
+                    examName={test.examName}
+                    stats={<RatingStat rating={test.rating} reviewsCount={test.reviewsCount} />}
+                    {...itemPriceProps(test.price, test.discountPrice)}
+                    thumbnailUrl={test.thumbnailUrl}
+                    placeholderUrl={Placeholder.TEST}
+                  />
                 ))}
               </div>
             </section>

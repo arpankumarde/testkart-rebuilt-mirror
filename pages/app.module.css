@@ -18,6 +18,11 @@
   overflow-x: clip;
 }
 
+/* Winter theme: plain page so the site snowfall shows through it. */
+:global([data-winter]) .page {
+  background: transparent;
+}
+
 .inner {
   box-sizing: border-box;
   width: 100%;

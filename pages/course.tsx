@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from "react";
+import { WinterHeaderScene, winterHeaderHost } from "../components/WinterHeaderScene";
 import { useSearchParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet";
 import { SEOHead } from "../components/SEOHead";
@@ -284,7 +285,8 @@ const CoursesPage: React.FC = () => {
         </script>
       </Helmet>
       <div className={styles.pageContainer}>
-        <header className={styles.pageHeader}>
+        <header className={`${styles.pageHeader} ${winterHeaderHost}`}>
+          <WinterHeaderScene layout="centered" />
           <h1>Online Courses – Live & Recorded Classes for Competitive Exams</h1>
           <p>
             Master new skills with comprehensive courses designed by expert educators.

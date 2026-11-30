@@ -37,7 +37,9 @@ import { sanitizeHtml } from "../helpers/sanitizeHtml";
 import { Button } from "../components/Button";
 import { Badge } from "../components/Badge";
 import { Skeleton } from "../components/Skeleton";
- import { ProductCard } from "../components/ProductCard";
+import { ExpertResourceCard } from "../components/ExpertResourceCard";
+import { studyNoteFacts } from "../helpers/studyNoteFacts";
+import { itemPriceProps } from "../helpers/homepageItemUtils";
 import { BundleSuggestions } from "../components/BundleSuggestions";
 import { TeacherCtaBanner } from "../components/TeacherCtaBanner";
  import { SEOHead } from "../components/SEOHead";
@@ -627,13 +629,27 @@ const ProductDetailsPage: React.FC = () => {
           </div>
 
           {/* Related Study Notes - internal cross-links to sibling notes, the
-              page's only related-content block. */}
+              page's only related-content block. Same card as the /study-notes hub. */}
           {relatedProducts.length > 0 && (
             <div className={styles.section}>
               <h2>Related Study Notes</h2>
               <div className={styles.relatedGrid}>
                 {relatedProducts.map((relatedProduct) => (
-                  <ProductCard key={relatedProduct.id} product={relatedProduct} />
+                  <ExpertResourceCard
+                    key={relatedProduct.id}
+                    to={"/study-notes/" + relatedProduct.slug}
+                    kind="notes"
+                    title={relatedProduct.title.trim()}
+                    rating={relatedProduct.rating}
+                    ratingsCount={relatedProduct.ratingsCount}
+                    facts={studyNoteFacts(relatedProduct)}
+                    educator={{
+                      name: relatedProduct.teacherName,
+                      avatarUrl: relatedProduct.teacherAvatar,
+                      isVerified: relatedProduct.teacherIsVerified,
+                    }}
+                    price={itemPriceProps(relatedProduct.price, relatedProduct.discountPrice)}
+                  />
                 ))}
               </div>
             </div>

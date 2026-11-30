@@ -12,6 +12,15 @@ export type ChannelCostPaise = {
   onsite: number;
 };
 
+/** Which channels the autopilot may send on; an admin switches each one off on its own. */
+export type ChannelSwitches = {
+  email: boolean;
+  whatsapp: boolean;
+  push: boolean;
+};
+
+export const AUTOPILOT_CHANNELS = ["email", "whatsapp", "push"] as const;
+
 /**
  * The revenue autopilot's settings, kept as JSON in platform_settings under
  * rev_autopilot and merged over safe defaults. Without a holdout salt the
@@ -43,6 +52,8 @@ export type AutopilotSettings = {
   whatsappTemplates: Record<string, string>;
   /** Days the Tcoins on a playbook's offer last, per playbook key; missing keys use DEFAULT_OFFER_EXPIRY_DAYS. */
   tcoinExpiryDays: Record<string, number>;
+  /** Channels left on. A channel switched off is skipped, and the next channel the person can get is used. */
+  channels: ChannelSwitches;
 };
 
 export const AUTOPILOT_SETTINGS_KEY = "rev_autopilot";
@@ -68,6 +79,7 @@ export const DEFAULT_AUTOPILOT_SETTINGS: AutopilotSettings = {
   aiProvider: "deepseek",
   whatsappTemplates: DEFAULT_WHATSAPP_TEMPLATE_NAMES,
   tcoinExpiryDays: {},
+  channels: { email: true, whatsapp: true, push: true },
 };
 
 const num = (value: unknown, fallback: number, min: number, max: number) =>
@@ -77,6 +89,7 @@ export function normalizeAutopilotSettings(raw: unknown): AutopilotSettings {
   const d = DEFAULT_AUTOPILOT_SETTINGS;
   const v = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const costs = v.channelCostPaise && typeof v.channelCostPaise === "object" ? (v.channelCostPaise as Record<string, unknown>) : {};
+  const switches = v.channels && typeof v.channels === "object" ? (v.channels as Record<string, unknown>) : {};
   const salt = typeof v.holdoutSalt === "string" ? v.holdoutSalt : "";
   const started =
     typeof v.trackingStartedAt === "string" && !Number.isNaN(Date.parse(v.trackingStartedAt)) ? v.trackingStartedAt : null;
@@ -113,6 +126,11 @@ export function normalizeAutopilotSettings(raw: unknown): AutopilotSettings {
         .filter(([key, value]) => /^[a-z_]{1,40}$/.test(key) && typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 365)
         .map(([key, value]) => [key, value as number])
     ),
+    channels: {
+      email: switches.email !== false,
+      whatsapp: switches.whatsapp !== false,
+      push: switches.push !== false,
+    },
   };
 }
 

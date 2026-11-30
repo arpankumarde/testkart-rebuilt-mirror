@@ -1,0 +1,177 @@
+.host,
+.art {
+  --w-ink: hsl(215 30% 28%);
+  --w-snow: hsl(0 0% 100%);
+  --w-snow-edge: hsl(208 34% 66%);
+  --w-snow-shade: hsl(208 48% 84%);
+  --wc-frame: hsl(215 30% 28%);
+  --wc-basket: hsl(206 60% 95%);
+  --wc-grid: hsl(208 30% 72%);
+  --wc-flake: hsl(208 45% 78%);
+}
+
+:global(.dark) .host,
+:global(.dark) .art {
+  --w-ink: hsl(222 38% 9%);
+  --w-snow: hsl(210 35% 92%);
+  --w-snow-edge: hsl(210 22% 62%);
+  --w-snow-shade: hsl(210 22% 70%);
+  --wc-frame: hsl(210 26% 78%);
+  --wc-basket: hsl(214 26% 24%);
+  --wc-grid: hsl(214 18% 42%);
+  --wc-flake: hsl(210 30% 70%);
+}
+
+.host {
+  position: relative;
+}
+
+.host .capRadius {
+  --w-cap-radius: var(--radius-lg);
+}
+
+/* Room under the snow for the order summary's title. */
+.summaryHost > :last-child {
+  padding-top: 2rem;
+}
+
+/* Bauble hanging from the heading's last letter, taking no room in the line. */
+.hangHeading::after {
+  content: "";
+  display: inline-block;
+  width: 0.62em;
+  height: 0.8em;
+  margin: 0 -0.12em -0.76em -0.5em;
+  vertical-align: baseline;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 31'%3E%3Cpath d='M12 0v9' stroke='%23b8862a' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3Crect x='9.5' y='8.2' width='5' height='3.2' rx='0.8' fill='%23e9b23f' stroke='%232a3650' stroke-width='0.9'/%3E%3Ccircle cx='12' cy='20.5' r='9' fill='%23d9534a' stroke='%232a3650' stroke-width='1'/%3E%3Cpath d='M3.4 19c2.8 1.8 5.7 1.8 8.6 0s5.8-1.8 8.6 0' fill='none' stroke='%23e9b23f' stroke-width='1.7'/%3E%3Ccircle cx='8.6' cy='16.6' r='1.8' fill='%23fff4e0'/%3E%3C/svg%3E") top center / contain no-repeat;
+}
+
+.art {
+  display: block;
+  width: 236px;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.f {
+  stroke: var(--w-ink);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.ink rect,
+.ink path {
+  stroke: var(--w-ink);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.edge {
+  fill: var(--w-snow);
+  stroke: var(--w-snow-edge);
+  stroke-width: 1.4;
+}
+
+.snow {
+  fill: var(--w-snow);
+}
+
+.coral { fill: #f08c6c; }
+.coralLid { fill: #d97355; }
+.cream { fill: #fbf1dd; }
+.sage { fill: #9cc5a1; }
+.sageLid { fill: #84b08b; }
+.butter { fill: #f3d27a; }
+.butterLid { fill: #e3b955; }
+.blue { fill: #6c9bd2; }
+.red { fill: #d9534a; }
+.gold { fill: #e9b23f; stroke: #b8862a; }
+.carrot { fill: #ee8a3c; stroke: #a85a1c; stroke-width: 0.6; }
+.hat { fill: hsl(215 30% 24%); stroke: hsl(215 30% 16%); }
+.eye { fill: hsl(215 30% 20%); stroke: none; }
+.inkThin { stroke-width: 0.7; }
+.flake { fill: var(--wc-flake); stroke: none; }
+.basket { fill: var(--wc-basket); stroke: none; }
+
+.wheel {
+  fill: var(--wc-frame);
+  stroke: none;
+}
+
+.hub {
+  fill: var(--wc-basket);
+  stroke: none;
+}
+
+.frame,
+.frameThin,
+.grid,
+.twig {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.frame {
+  stroke: var(--wc-frame);
+  stroke-width: 4;
+}
+
+.frameThin {
+  stroke: var(--wc-frame);
+  stroke-width: 3;
+}
+
+.grid {
+  stroke: var(--wc-grid);
+  stroke-width: 1.6;
+}
+
+.twig {
+  stroke: hsl(26 42% 40%);
+  stroke-width: 1.8;
+}
+
+:global(.dark) .twig {
+  stroke: hsl(26 46% 62%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hangHeading::after {
+    transform-origin: 50% 0;
+    animation: winterCartSwing 2.8s ease-in-out infinite alternate;
+  }
+
+  .snowman {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: winterCartWobble 3.2s ease-in-out infinite alternate;
+  }
+
+  .twinkle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: winterCartTwinkle 2.4s ease-in-out infinite;
+  }
+
+  .twinkleLate {
+    animation-delay: 1.2s;
+  }
+}
+
+@keyframes winterCartSwing {
+  from { transform: rotate(-7deg); }
+  to { transform: rotate(7deg); }
+}
+
+@keyframes winterCartWobble {
+  from { transform: rotate(-2.5deg); }
+  to { transform: rotate(2.5deg); }
+}
+
+@keyframes winterCartTwinkle {
+  0%, 100% { transform: scale(0.7); }
+  50% { transform: scale(1.15); }
+}

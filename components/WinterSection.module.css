@@ -29,15 +29,70 @@
   background-image: var(--winter-icon-dark);
 }
 
+/* Candy cane resting against the last letter: tilted from its foot on the
+   baseline so the hook leans onto the letter's upper right. Same box size, so
+   the heading line does not change. */
+.candyCane h2::after {
+  margin-left: 0.04em;
+  transform: translateY(-0.1em) rotate(-13deg);
+  transform-origin: 60% 88%;
+  filter: drop-shadow(0.03em 0.04em 0.02em hsl(215 30% 20% / 0.28));
+}
+
+/* Hanging ornament: tied to the baseline under the last letter, hanging into
+   the space below the heading. Its margins cancel its width and height, so it
+   takes no room in the line and the heading text does not move. */
+.hang h2::after {
+  width: 0.85em;
+  height: 1.1em;
+  margin: 0 -0.175em -1.05em -0.675em;
+  vertical-align: baseline;
+  background-position: top center;
+}
+
+/* Phones: the cards sit closer under the heading, so the ornament is smaller
+   and tied a little higher on the letter to clear them. */
+@media (max-width: 767px) {
+  .hang h2::after {
+    width: 0.7em;
+    height: 0.9em;
+    margin: 0 -0.1em -0.78em -0.6em;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .bauble h2::after,
-  .bell h2::after {
-    transform-origin: 50% 8%;
+  .hang h2::after {
+    transform-origin: 50% 0;
     animation: winterSwing 2.8s ease-in-out infinite alternate;
   }
 
   .snowflake h2::after {
     animation: winterSpin 14s linear infinite;
+  }
+
+  .candyCane h2::after {
+    animation: winterCaneRock 3.6s ease-in-out infinite;
+  }
+}
+
+/* Tips away from the letter on its foot, falls back onto it with a small
+   bounce, then rests. */
+@keyframes winterCaneRock {
+  0%,
+  100% {
+    transform: translateY(-0.1em) rotate(-13deg);
+  }
+  30% {
+    transform: translateY(-0.1em) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-0.1em) rotate(-13deg);
+  }
+  58% {
+    transform: translateY(-0.1em) rotate(-9.5deg);
+  }
+  66% {
+    transform: translateY(-0.1em) rotate(-13deg);
   }
 }
 
@@ -56,22 +111,34 @@
   }
 }
 
-/* Snow cap: sits on the panel's top edge, inset past its rounded corners.
+/* Snow cap: covers the panel's full top edge and is clipped to the panel's
+   corner radius (--w-cap-radius), so the snow wraps the rounded corners.
    Carries its own snow colours so it also works outside .wrap (footer). */
 .cap {
   --w-snow: hsl(0 0% 100%);
   --w-snow-edge: hsl(208 34% 66%);
   --w-snow-shade: hsl(208 48% 84%);
+  --w-cap-radius: 1.5rem;
   position: absolute;
-  top: -5px;
-  left: 1.25rem;
-  right: 1.25rem;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 2;
   display: flex;
   height: 24px;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--w-cap-radius) var(--w-cap-radius) 0 0;
   pointer-events: none;
+}
+
+/* Outline along the top edge and round the corners, so white snow still
+   reads against the white page. */
+.cap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 1.5px 0 var(--w-snow-edge);
 }
 
 .capTile {
@@ -102,26 +169,38 @@
   --w-snow-shade: hsl(210 22% 70%);
 }
 
-.capFlush {
-  top: -5px;
+.capApp {
+  --w-cap-radius: 1.25rem;
 }
 
-/* Footer: edge to edge, resting on the footer's top line. */
+/* Footer: matches the floating card in Footer.module.css (gap, top margin, radius). */
 .capFooter {
-  top: -4px;
-  left: 0;
-  right: 0;
-  border-radius: 0;
+  --w-cap-radius: 2rem;
+  top: var(--spacing-8);
+  left: 18px;
+  right: 18px;
+}
+
+@media (max-width: 768px) {
+  .capFooter {
+    --w-cap-radius: 1.5rem;
+  }
 }
 
 /* Featured courses keeps its own top margin inside the wrapper. */
 .capFeatured {
-  top: calc(var(--spacing-12) - 5px);
+  top: var(--spacing-12);
 }
 
 @media (max-width: 767px) {
   .capFeatured {
-    top: calc(var(--spacing-6) - 5px);
+    top: var(--spacing-6);
+  }
+}
+
+@media (max-width: 480px) {
+  .capTeachers {
+    --w-cap-radius: 1.25rem;
   }
 }
 

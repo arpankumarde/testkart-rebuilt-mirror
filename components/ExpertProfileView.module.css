@@ -25,6 +25,12 @@
   --ep-cta-edge: hsl(20 60% 60%);
 }
 
+/* Winter theme: plain page so the site snowfall shows through it. The
+   dashboard preview sits outside [data-winter] and keeps its background. */
+:global([data-winter]) .root {
+  background-color: transparent;
+}
+
 /* ---------------------------------------------------------------- hero --- */
 
 .hero {

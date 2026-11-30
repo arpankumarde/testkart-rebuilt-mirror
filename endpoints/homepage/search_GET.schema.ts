@@ -32,6 +32,9 @@ export type SearchResultItem = {
   examName?: string | null;
   rating?: number | null;
   reviewsCount?: number;
+  /** Study notes only: for the facts row of the /study-notes card. */
+  pageCount?: number | null;
+  fileCount?: number;
   /** Courses only: the teacher's automatic offer, priced by the server. */
   couponOffer?: CourseCouponOffer | null;
 };

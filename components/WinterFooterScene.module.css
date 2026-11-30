@@ -1,0 +1,196 @@
+/* Its own band of space right above the footer snow. The pieces stand on the
+   footer card's top edge (the footer's top margin below the band), sinking a
+   little into the snow cap. */
+.band {
+  --w-ink: hsl(215 30% 28%);
+  --w-snow: hsl(0 0% 100%);
+  --w-snow-edge: hsl(208 34% 66%);
+  --w-pine: hsl(148 36% 34%);
+  --w-dark: hsl(215 30% 24%);
+  --w-dark-edge: hsl(215 30% 14%);
+  --w-red: hsl(4 64% 55%);
+  --w-gold: hsl(42 82% 58%);
+  --w-blue: hsl(210 58% 62%);
+  --w-sink: 6px;
+  position: relative;
+  z-index: 2;
+  height: 66px;
+  pointer-events: none;
+}
+
+:global(.dark) .band {
+  --w-ink: hsl(222 38% 9%);
+  --w-snow: hsl(210 35% 92%);
+  --w-snow-edge: hsl(210 22% 62%);
+  --w-pine: hsl(148 34% 40%);
+  --w-dark: hsl(214 22% 42%);
+  --w-dark-edge: hsl(214 30% 14%);
+  --w-red: hsl(2 72% 60%);
+}
+
+.inner {
+  position: relative;
+  height: 100%;
+}
+
+.piece {
+  position: absolute;
+  bottom: calc(-1 * var(--spacing-8) - var(--w-sink));
+  width: 220px;
+  height: auto;
+  overflow: visible;
+}
+
+.left {
+  left: 56px;
+}
+
+.right {
+  right: 56px;
+}
+
+@media (max-width: 767px) {
+  .band {
+    height: 36px;
+  }
+
+  .piece {
+    width: 150px;
+  }
+
+  .left {
+    left: 22px;
+  }
+
+  .right {
+    right: 22px;
+  }
+}
+
+.f {
+  stroke: var(--w-ink);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+.snow { fill: var(--w-snow); }
+.pine { fill: var(--w-pine); }
+.trunk { fill: hsl(26 38% 36%); }
+.red { fill: var(--w-red); }
+.gold { fill: var(--w-gold); }
+.blue { fill: var(--w-blue); }
+.blueLid { fill: hsl(210 48% 52%); }
+.coral { fill: hsl(14 72% 66%); }
+.coralLid { fill: hsl(14 58% 57%); }
+.sage { fill: hsl(148 28% 60%); }
+.sageLid { fill: hsl(148 26% 49%); }
+.butter { fill: hsl(44 82% 70%); }
+.butterLid { fill: hsl(40 72% 59%); }
+.cream { fill: hsl(40 60% 95%); }
+.carrot { fill: hsl(26 84% 58%); }
+.beak { fill: hsl(32 92% 58%); }
+
+.hat,
+.penguin {
+  fill: var(--w-dark);
+  stroke: var(--w-dark-edge);
+}
+
+.eye {
+  fill: hsl(215 30% 16%);
+}
+
+.cheek {
+  fill: hsl(352 70% 78%);
+}
+
+.mound {
+  stroke: var(--w-snow-edge);
+  stroke-width: 1.4;
+}
+
+.twig {
+  fill: none;
+  stroke: hsl(26 42% 38%);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+:global(.dark) .twig {
+  stroke: hsl(26 46% 62%);
+}
+
+.caneInk,
+.caneBase,
+.caneStripe {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.caneInk {
+  stroke: var(--w-ink);
+  stroke-width: 8;
+}
+
+.caneBase {
+  stroke: hsl(40 60% 96%);
+  stroke-width: 5.6;
+}
+
+.caneStripe {
+  stroke: var(--w-red);
+  stroke-width: 5.6;
+  stroke-linecap: butt;
+  stroke-dasharray: 3.4 3.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .light {
+    animation: winterFooterTwinkle 2.4s ease-in-out infinite;
+  }
+
+  .lightLate {
+    animation-delay: 1.2s;
+  }
+
+  .star {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: winterFooterStar 3s ease-in-out infinite;
+  }
+
+  .wobble {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: winterFooterWobble 3.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes winterFooterTwinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes winterFooterStar {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes winterFooterWobble {
+  from {
+    transform: rotate(-2.5deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}

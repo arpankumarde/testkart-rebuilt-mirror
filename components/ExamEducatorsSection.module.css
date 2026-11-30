@@ -1,10 +1,12 @@
-/* Discover educators on the exam hub. Each card is one link to the teacher's
-   store: a pastel-tinted card (the colour cycles peach, mint, lavender, sky,
-   butter by position) with a full-width square photo on top and the
-   teacher's name with the verified badge below. */
+/* Discover educators on the exam hub, in the resource-card language (--sp-*
+   and --fc-* tokens in base.css, themed there). Each card is one link to the
+   teacher's profile: a white card with a hairline in its own pastel accent,
+   which cycles lavender, mint, peach, sage and blue by position. The 4:3
+   photo fills the top edge to edge, with the arrow circle in its corner;
+   everything below it is centred: name, the rating and review count when there are reviews, then two
+   figures (resources, followers) split by a hairline, pushed to the bottom
+   so they line up. */
 .section {
-  --ed-ink: hsl(220 30% 12%);
-
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -53,44 +55,58 @@
 }
 
 .item {
+  --a-tint: var(--sp-lavender-tint);
+  --a-line: var(--sp-lavender-line);
+  --a-edge: var(--sp-lavender-edge);
+  --a-ink: var(--sp-lavender-ink);
+
   display: flex;
   min-width: 0;
-}
-
-.item:nth-child(5n + 1) {
-  --ed-accent: #f9b99a; /* peach */
 }
 
 .item:nth-child(5n + 2) {
-  --ed-accent: #a9dcc8; /* mint */
+  --a-tint: var(--fc-mint-tint);
+  --a-line: var(--sp-mint-line);
+  --a-edge: var(--fc-mint-edge);
+  --a-ink: var(--fc-mint-ink);
 }
 
 .item:nth-child(5n + 3) {
-  --ed-accent: #c8b6f2; /* lavender */
+  --a-tint: var(--fc-peach-tint);
+  --a-line: var(--fc-peach-line);
+  --a-edge: var(--fc-peach-edge);
+  --a-ink: var(--fc-peach-ink);
 }
 
 .item:nth-child(5n + 4) {
-  --ed-accent: #aed3f2; /* sky */
+  --a-tint: var(--fc-sage-tint);
+  --a-line: var(--fc-sage-line);
+  --a-edge: var(--fc-sage-edge);
+  --a-ink: var(--fc-sage-ink);
 }
 
-.item:nth-child(5n + 5) {
-  --ed-accent: #f4dfa3; /* butter */
+.item:nth-child(5n) {
+  --a-tint: var(--fc-blue-tint);
+  --a-line: var(--fc-blue-line);
+  --a-edge: var(--fc-blue-edge);
+  --a-ink: var(--fc-blue-ink);
 }
 
 .card {
-  --ed-card: color-mix(in srgb, var(--ed-accent) 26%, var(--surface));
-  --ed-line: color-mix(in srgb, var(--ed-accent) 70%, var(--exam-ivory-border));
-  --ed-tile: color-mix(in srgb, var(--ed-accent) 45%, var(--surface));
-
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
+  align-items: center;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--ed-line);
+  box-sizing: border-box;
+  border: 1px solid var(--a-line);
   border-radius: 1.25rem;
-  background-color: var(--ed-card);
-  color: var(--foreground);
+  background-color: var(--sp-card);
+  box-shadow: var(--sp-shadow);
+  color: var(--sp-text);
+  text-align: center;
   text-decoration: none;
   transition:
     border-color 220ms ease,
@@ -98,44 +114,67 @@
     transform 220ms ease;
 }
 
-:global(.dark) .card {
-  --ed-card: color-mix(in srgb, var(--ed-accent) 10%, var(--surface));
-  --ed-line: color-mix(in srgb, var(--ed-accent) 30%, var(--border));
-  --ed-tile: color-mix(in srgb, var(--ed-accent) 18%, var(--surface));
-}
-
 .card:hover {
-  border-color: color-mix(in srgb, var(--ed-accent), var(--ed-ink) 20%);
+  border-color: var(--a-edge);
+  box-shadow: var(--sp-shadow-hover);
   transform: translateY(-4px);
-  box-shadow: 0 18px 30px -20px hsl(220 10% 15% / 0.45);
-}
-
-:global(.dark) .card:hover {
-  border-color: color-mix(in srgb, var(--ed-accent) 60%, var(--border));
 }
 
 .card:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--ed-accent), var(--ed-ink) 45%);
+  outline: 3px solid var(--a-edge);
   outline-offset: 2px;
 }
 
-/* The photo runs edge to edge across the top of the card. */
+/* Card-coloured circle over the photo's corner that fills with the accent on
+   card hover. */
+.arrow {
+  position: absolute;
+  z-index: 1;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  box-sizing: border-box;
+  border: 1.5px solid var(--a-edge);
+  border-radius: 50%;
+  background-color: var(--sp-card);
+  box-shadow: 0 2px 8px -2px hsl(220 20% 10% / 0.35);
+  color: var(--a-ink);
+  transition:
+    background-color 220ms ease,
+    color 220ms ease,
+    transform 220ms ease;
+}
+
+.card:hover .arrow {
+  background-color: var(--a-edge);
+  color: var(--sp-card);
+  transform: translateX(2px);
+}
+
+/* Full width, edge to edge across the top of the card, a little wider than
+   tall so the card stays compact. */
 .photo {
   position: relative;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   width: 100%;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-bottom: 1px solid var(--ed-line);
-  background-color: var(--ed-tile);
+  border-bottom: 1px solid var(--a-line);
+  background-color: var(--a-tint);
 }
 
 .photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 20%;
   transition: transform 400ms ease;
 }
 
@@ -148,46 +187,121 @@
   font-size: 2.75rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: color-mix(in srgb, var(--ed-accent), var(--ed-ink) 78%);
+  color: var(--a-ink);
 }
 
-:global(.dark) .initials {
-  color: var(--surface-foreground);
-}
-
-/* The name sits centred under the photo, the space below it grown so the
-   name stays vertically centred when a neighbour's wraps to two lines. */
-.nameRow {
+.body {
   display: flex;
   flex: 1;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.3125rem;
+  gap: 0.5rem;
+  width: 100%;
   min-width: 0;
-  padding: 0.875rem 0.75rem;
-  text-align: center;
+  box-sizing: border-box;
+  padding: 0.75rem 0.875rem 0.75rem;
 }
 
-.name {
+/* The tick follows the last word wherever the name wraps. */
+.nameRow {
   display: -webkit-box;
+  max-width: 100%;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   font-family: var(--font-family-heading);
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 800;
   line-height: 1.3;
   letter-spacing: -0.01em;
-  color: var(--surface-foreground);
+  color: var(--sp-ink);
   overflow-wrap: anywhere;
 }
 
-.nameRow > :last-child:not(.name) {
-  flex-shrink: 0;
+.nameRow > :last-child:not(:first-child) {
+  margin-left: 0.3125rem;
+  vertical-align: -0.125rem;
 }
 
-/* Phones: one row that scrolls sideways with snap points, so each photo stays
-   a good size instead of squeezing into a narrow column. */
+/* Rating and review count as a pill in the card's accent, shown only when
+   the teacher has reviews. */
+.reviews {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  max-width: 100%;
+  padding: 0.25rem 0.625rem;
+  box-sizing: border-box;
+  border: 1px solid var(--a-line);
+  border-radius: var(--radius-full);
+  background-color: var(--a-tint);
+  color: var(--a-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.star {
+  flex-shrink: 0;
+  color: var(--warning);
+  fill: currentColor;
+}
+
+.reviewsValue {
+  font-weight: 800;
+  color: var(--sp-ink);
+}
+
+.reviewsCount {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  margin-top: auto;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--sp-line);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.0625rem;
+  min-width: 0;
+  padding: 0 0.25rem;
+}
+
+.stat + .stat {
+  border-left: 1px solid var(--sp-line);
+}
+
+.statValue {
+  font-family: var(--font-family-heading);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--sp-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.statLabel {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--sp-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Phones: one row that scrolls sideways with snap points, so each card keeps
+   a readable width instead of squeezing into a narrow column. */
 @media (max-width: 640px) {
   .title {
     font-size: 1.375rem;
@@ -201,7 +315,7 @@
     display: flex;
     gap: 0.75rem;
     margin: 0 -1rem;
-    padding: 0.25rem 1rem 0.5rem;
+    padding: 0.25rem 1rem 0.75rem;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scroll-padding-inline: 1rem;
@@ -214,7 +328,7 @@
   }
 
   .item {
-    flex: 0 0 min(12rem, 62vw);
+    flex: 0 0 min(13rem, 62vw);
     scroll-snap-align: start;
   }
 
@@ -225,12 +339,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .card,
-  .photo img {
+  .photo img,
+  .arrow {
     transition: none;
   }
 
   .card:hover,
-  .card:hover .photo img {
+  .card:hover .photo img,
+  .card:hover .arrow {
     transform: none;
   }
 }

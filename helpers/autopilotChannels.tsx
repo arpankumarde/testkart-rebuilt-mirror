@@ -2,6 +2,7 @@ import { sql } from "kysely";
 import { db } from "./db";
 import { WAPLIFY_ENDPOINT } from "./_publicConfigs";
 import { whatsappDigits } from "./whatsappNumber";
+import type { ChannelSwitches } from "./getAutopilotSettings";
 
 /**
  * How the autopilot reaches a person, in order of preference: the Testkart app
@@ -18,7 +19,9 @@ import { whatsappDigits } from "./whatsappNumber";
  * (131049) for a day and one in Meta's marketing experiment (130472) for a week.
  * Also the senders for push (Expo) and WhatsApp (Waplify) and Expo's delivery
  * receipts. WhatsApp goes to the student's separate WhatsApp number when set, else
- * the mobile number. Server-only; never throws from a send, it returns the failure.
+ * the mobile number. A channel the admin switched off (settings.channels) is never
+ * chosen, so the person gets the next channel on the list, or nothing.
+ * Server-only; never throws from a send, it returns the failure.
  */
 
 export type ChannelChoice =
@@ -31,7 +34,8 @@ type Row = Record<string, unknown>;
 export async function chooseChannel(
   userId: number,
   whatsappTemplate: string | null,
-  preferWhatsApp: boolean
+  preferWhatsApp: boolean,
+  allowed: ChannelSwitches
 ): Promise<ChannelChoice | null> {
   const user = await db
     .selectFrom("students")
@@ -40,19 +44,21 @@ export async function chooseChannel(
     .executeTakeFirst();
   if (!user || user.isActive === false) return null;
 
-  const tokens = await db
-    .selectFrom("pushTokens")
-    .select("token")
-    .where("userId", "=", userId)
-    .where("disabledAt", "is", null)
-    .orderBy("lastSeenAt", "desc")
-    .limit(3)
-    .execute();
-  if (tokens.length > 0) return { channel: "push", tokens: tokens.map((t) => t.token) };
+  if (allowed.push) {
+    const tokens = await db
+      .selectFrom("pushTokens")
+      .select("token")
+      .where("userId", "=", userId)
+      .where("disabledAt", "is", null)
+      .orderBy("lastSeenAt", "desc")
+      .limit(3)
+      .execute();
+    if (tokens.length > 0) return { channel: "push", tokens: tokens.map((t) => t.token) };
+  }
 
   let whatsapp: ChannelChoice | null = null;
   const mobile = whatsappDigits(user);
-  if (whatsappTemplate && mobile) {
+  if (allowed.whatsapp && whatsappTemplate && mobile) {
     const declined = await sql<Row>`
       SELECT 1 FROM marketing_consents c WHERE c.user_id = ${userId} AND c.channel = 'whatsapp' AND c.granted = false
       UNION ALL
@@ -68,7 +74,7 @@ export async function chooseChannel(
   }
   if (whatsapp && preferWhatsApp) return whatsapp;
 
-  const email = await emailFallback(userId);
+  const email = allowed.email ? await emailFallback(userId) : null;
   return email ?? whatsapp;
 }
 

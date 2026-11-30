@@ -250,7 +250,7 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
         <link rel="dns-prefetch" href="https://assets.floot.app" />
       </Helmet>
       <BrandFavicons appManifest />
-      <div className={styles.layoutContainer}>
+      <div className={styles.layoutContainer} data-winter={showWinter ? "" : undefined}>
       {showWinter && <WinterPageSnow />}
       <header
         className={`${styles.header} ${isCompactHeader ? styles.headerCompact : ''} ${isHeaderHidden ? styles.headerHidden : ''}`}

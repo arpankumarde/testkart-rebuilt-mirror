@@ -10,6 +10,7 @@ import { Badge } from '../components/Badge';
 import { Skeleton } from '../components/Skeleton';
 import { Avatar, AvatarImage, AvatarFallback } from '../components/Avatar';
 import { PublicPostListItem } from '../endpoints/blog/list_GET.schema';
+import { WinterHeaderScene, winterHeaderHost } from '../components/WinterHeaderScene';
 import styles from './blog.module.css';
 
 const formatDate = (date: string | Date, month: 'long' | 'short' = 'short') => {
@@ -187,9 +188,12 @@ export default function BlogListingPage() {
       />
       <div className={styles.pageWrapper}>
         <section className={styles.hero}>
-          <div className={styles.heroContent}>
-            <h1>Testkart Blog – Exam Prep Tips, Strategies & Updates</h1>
-            <p>Insights, tips, and guides on online education, mock test preparation, and teaching excellence.</p>
+          <div className={`${styles.heroStage} ${winterHeaderHost}`}>
+            <WinterHeaderScene layout="compact" />
+            <div className={styles.heroContent}>
+              <h1>Testkart Blog – Exam Prep Tips, Strategies & Updates</h1>
+              <p>Insights, tips, and guides on online education, mock test preparation, and teaching excellence.</p>
+            </div>
           </div>
         </section>
 

@@ -49,7 +49,6 @@
 
   min-height: 100vh;
   padding-bottom: var(--spacing-16);
-  background-color: var(--bl-page);
   color: var(--bl-text);
   overflow-x: clip;
 }
@@ -86,6 +85,17 @@
   padding: 2.75rem var(--spacing-6) 2.5rem;
   background-color: var(--bl-hero);
   text-align: center;
+}
+
+/* Winter theme: plain hero so the site snowfall shows through it. */
+:global([data-winter]) .hero {
+  background-color: transparent;
+}
+
+/* Holds the title and, in the winter theme, the Christmas scene beside it. */
+.heroStage {
+  max-width: 1152px;
+  margin: 0 auto;
 }
 
 .heroContent {

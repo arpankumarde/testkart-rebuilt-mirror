@@ -1,18 +1,27 @@
 import { z } from "zod";
 import superjson from "superjson";
 
-/** Only the switches an admin may flip, and how long offer Tcoins last. Caps, costs and the holdout salt change by migration. */
+/** Only the switches an admin may flip (the whole autopilot, shadow, AI, each channel) and how long offer Tcoins last. Caps, costs and the holdout salt change by migration. */
 export const schema = z.object({
   enabled: z.boolean().optional(),
   shadow: z.boolean().optional(),
   aiProvider: z.enum(["deepseek", "floot"]).optional(),
   /** Per playbook key, merged over the saved values. */
   tcoinExpiryDays: z.record(z.string().regex(/^[a-z_]{1,40}$/), z.number().int().min(1).max(365)).optional(),
+  /** Per channel, merged over the saved values. */
+  channels: z
+    .object({ email: z.boolean().optional(), whatsapp: z.boolean().optional(), push: z.boolean().optional() })
+    .optional(),
 });
 
 export type InputType = z.infer<typeof schema>;
 
-export type OutputType = { enabled: boolean; shadow: boolean; aiProvider: "deepseek" | "floot" };
+export type OutputType = {
+  enabled: boolean;
+  shadow: boolean;
+  aiProvider: "deepseek" | "floot";
+  channels: { email: boolean; whatsapp: boolean; push: boolean };
+};
 
 export const postAdminAutopilotSettings = async (body: InputType, init?: RequestInit): Promise<OutputType> => {
   const result = await fetch(`/_api/admin/autopilot/settings`, {

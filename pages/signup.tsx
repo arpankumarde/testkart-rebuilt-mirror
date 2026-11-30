@@ -26,7 +26,7 @@ const SignupPage: React.FC = () => {
       </Helmet>
       <BrandFavicons />
       <div className={styles.pageContainer}>
-        <div className={styles.formCard}>
+        <div className={`${styles.formCard} tk-flow`}>
           <div className={styles.header}>
             
             <h2 className={styles.title}>Create Student Account</h2>

@@ -152,6 +152,12 @@
   border-bottom: 1.5px dashed var(--mc-line-strong);
 }
 
+/* Winter theme: plain page and hero so the site snowfall shows through them. */
+:global([data-winter]) .pageWrapper,
+:global([data-winter]) .hero {
+  background-color: transparent;
+}
+
 .heroInner {
   position: relative;
   display: flex;

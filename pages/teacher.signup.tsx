@@ -78,7 +78,7 @@ const TeacherSignupPage: React.FC = () => {
             </ul>
           </div>
           <div className={styles.formPanel}>
-            <div className={styles.formCard}>
+            <div className={`${styles.formCard} tk-flow`}>
               <div className={styles.header}>
                 <h2 className={styles.title}>Create your teacher account</h2>
                 <p className={styles.subtitle}>

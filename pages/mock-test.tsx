@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from "react";
+import { WinterHeaderScene, winterHeaderHost } from "../components/WinterHeaderScene";
 import { useSearchParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet";
 import { LIVE_TESTS_PATH } from "../helpers/liveTestRoutes";
@@ -281,7 +282,8 @@ const OnlineMockTestsPage: React.FC = () => {
         </script>
       </Helmet>
       <div className={styles.pageContainer}>
-        <header className={styles.pageHeader}>
+        <header className={`${styles.pageHeader} ${winterHeaderHost}`}>
+          <WinterHeaderScene layout="centered" />
           <h1>Online Mock Tests – Practice Tests for JEE, NEET, UPSC, SSC & Banking</h1>
           <p>
             Find the perfect mock test to sharpen your skills and boost your

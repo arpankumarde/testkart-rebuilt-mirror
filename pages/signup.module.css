@@ -86,9 +86,9 @@
 }
 
 .link {
-  color: var(--primary);
+  color: var(--tk-brand-text);
   text-decoration: none;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .link:hover {
@@ -104,21 +104,35 @@
 .otpToggleButton {
   flex: 1;
   padding: var(--spacing-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--sp-line-strong);
   border-radius: var(--radius);
-  background: transparent;
-  color: var(--muted-foreground);
+  background: var(--sp-card);
+  color: var(--sp-text);
   cursor: pointer;
   font-size: 0.875rem;
-  font-weight: 500;
-  transition: all var(--animation-duration-fast) ease;
+  font-weight: 600;
+  transition: background-color var(--animation-duration-fast) ease,
+    border-color var(--animation-duration-fast) ease;
   font-family: inherit;
 }
 
-.otpToggleButtonActive {
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-  border-color: var(--primary);
+.otpToggleButton:hover {
+  background-color: var(--fc-blue-tint);
+  border-color: var(--fc-blue-edge);
+  color: var(--fc-blue-ink);
+}
+
+.otpToggleButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sp-card), 0 0 0 4px var(--fc-blue-edge);
+}
+
+/* Same lavender active state as the /course and /mock-test tab pills. */
+.otpToggleButtonActive,
+.otpToggleButtonActive:hover {
+  background-color: var(--sp-lavender-tint);
+  border-color: var(--sp-lavender-edge);
+  color: var(--sp-lavender-ink);
 }
 
 @media (max-width: 768px) {
