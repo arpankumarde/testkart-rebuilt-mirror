@@ -1,4 +1,4 @@
-import { sql } from "kysely";
+import { sql, type RawBuilder } from "kysely";
 import { db } from "./db";
 import { examNewsServer } from "./examNewsServer";
 import { examNewsPublicMeta } from "./examNewsPublicMeta";
@@ -18,7 +18,8 @@ const RELATED = 4;
 const RECENTLY_UPDATED = 5;
 const EXAMS_WITH_NEWS = 12;
 
-type Filters = { type?: ExamNewsType; examId?: number; q?: string };
+/** `match` is a WHERE predicate over the story `p` and its exam `e`, such as siteSearchServer's newsMatchesTopic. */
+type Filters = { type?: ExamNewsType; examId?: number; q?: string; match?: RawBuilder<boolean> };
 
 const escapeLike = (value: string) => value.replace(/[%_\\]/g, (c) => `\\${c}`);
 
@@ -30,6 +31,7 @@ function baseQuery(filters: Filters) {
   if (filters.type) query = query.where("p.newsType", "=", filters.type);
   if (filters.examId) query = query.where("p.examId", "=", filters.examId);
   if (filters.q) query = query.where("p.title", "ilike", `%${escapeLike(filters.q)}%`);
+  if (filters.match) query = query.where(filters.match);
   return query;
 }
 
@@ -256,6 +258,16 @@ async function searchCards(q: string, limit: number): Promise<PublicExamNewsCard
   return selectCards({ q }, limit);
 }
 
+/** Newest published stories matching a search page predicate (see Filters.match). */
+async function searchMatchingCards(match: RawBuilder<boolean>, limit: number): Promise<PublicExamNewsCard[]> {
+  return selectCards({ match }, limit);
+}
+
+async function countMatching(match: RawBuilder<boolean>): Promise<number> {
+  const row = await baseQuery({ match }).select((eb) => eb.fn.countAll<string>().as("count")).executeTakeFirst();
+  return Number(row?.count ?? 0);
+}
+
 /** The current slug of the published story that has, or used to have, this slug; null when none. */
 async function findPublishedSlug(slug: string): Promise<string | null> {
   const row = await db
@@ -324,6 +336,8 @@ async function fetchFeedEntries(options: { limit: number; sinceHours?: number })
 export const examNewsPublicServer = {
   fetchList,
   searchCards,
+  searchMatchingCards,
+  countMatching,
   fetchSidebar,
   fetchDetail,
   fetchSitemapEntries,

@@ -487,6 +487,230 @@
   font-size: 1.125rem;
 }
 
+/* Intent picker: the first step for a new query */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.pickerHeading {
+  font-family: var(--font-family-heading);
+  font-size: 1.375rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--sp-ink);
+}
+
+.pickerLead {
+  margin: calc(var(--spacing-3) * -1) 0 0;
+  color: var(--sp-muted);
+  font-size: 0.9375rem;
+}
+
+.intentGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-4);
+  max-width: 960px;
+}
+
+@media (min-width: 720px) {
+  .intentGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.intentCard {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-4);
+  padding: 1.25rem 1.25rem;
+  background-color: var(--sp-card);
+  border: 1px solid var(--sp-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--sp-shadow);
+  color: var(--sp-ink);
+  text-decoration: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+a.intentCard:hover {
+  border-color: var(--sp-line-strong);
+  box-shadow: var(--sp-shadow-hover);
+  transform: translateY(-2px);
+}
+
+a.intentCard:focus-visible {
+  outline: 2px solid var(--sp-peach-edge);
+  outline-offset: 2px;
+}
+
+.intentIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius);
+}
+
+.peach {
+  background-color: var(--sp-peach-tint);
+  color: var(--tk-brand-text);
+}
+
+.lavender {
+  background-color: var(--sp-lavender-tint);
+  color: var(--sp-lavender-ink);
+}
+
+.blue {
+  background-color: var(--sp-blue-tint);
+  color: var(--sp-blue-ink);
+}
+
+.sage {
+  background-color: var(--sp-sage-tint);
+  color: var(--sp-sage-ink);
+}
+
+.intentText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.intentTitle {
+  font-family: var(--font-family-heading);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--sp-ink);
+}
+
+.intentDescription {
+  font-size: 0.875rem;
+  color: var(--sp-text);
+}
+
+.intentSummary {
+  margin-top: var(--spacing-1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sp-muted);
+}
+
+.intentArrow {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--sp-muted);
+}
+
+.guideLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-1);
+}
+
+.guideChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: 0.25rem 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sp-sage-ink);
+  background-color: var(--sp-sage-tint);
+  border: 1px solid var(--sp-sage-edge);
+  border-radius: var(--radius-full);
+  text-decoration: none;
+}
+
+.guideChip:hover {
+  background-color: var(--sp-card);
+}
+
+.allResultsLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  align-self: flex-start;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--tk-brand-text);
+  text-decoration: none;
+}
+
+.allResultsLink:hover {
+  text-decoration: underline;
+}
+
+/* Intent tabs under the search bar once an intent is picked */
+.intentTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin-top: 1.25rem;
+}
+
+.intentTab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--sp-text);
+  background-color: var(--sp-card);
+  border: 1px solid var(--sp-line);
+  border-radius: var(--radius-full);
+  text-decoration: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.intentTab:hover {
+  border-color: var(--sp-line-strong);
+  background-color: var(--sp-surface);
+}
+
+.intentTabActive,
+.intentTabActive:hover {
+  color: var(--sp-cta-ink);
+  background-color: var(--sp-peach-tint);
+  border-color: var(--sp-peach-edge);
+}
+
+.intentTabCount {
+  font-weight: 500;
+  color: var(--sp-muted);
+}
+
+.intentTabActive .intentTabCount {
+  color: var(--sp-cta-ink);
+}
+
+.guideRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-3);
+}
+
+.guideRowLabel {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sp-muted);
+}
+
+.guideRow .guideLinks {
+  margin-top: 0;
+}
+
 /* Responsive Breakpoints */
 @media (min-width: 768px) {
   .grid {

@@ -23,8 +23,9 @@ import { BrandFavicons } from "../helpers/BrandFavicons";
 import { ORGANIZATION_PATH_PATTERN } from "../helpers/organizationRoutes";
 import { MORE_RESOURCES, isMoreResourcePath } from "../helpers/moreResources";
 import { useMediaQuery } from "../helpers/useMediaQuery";
-import { isWinterSitePath } from "../helpers/winterTheme";
+import { isWinterNavPath, isWinterSitePath } from "../helpers/winterTheme";
 import { WinterGarland, WinterFooterSnow } from "./WinterSiteLayer";
+import { WinterLogoHat, winterNavHost } from "./WinterNav";
 import { WinterPageSnow } from "./WinterSnowfall";
 import styles from "./SharedLayout.module.css";
 
@@ -169,6 +170,7 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
   // Organisation pages use a slimmer header on phones; tablet and desktop are unchanged.
   const isCompactHeader = ORGANIZATION_PATH_PATTERN.test(pathname);
   const showWinter = isWinterSitePath(pathname);
+  const showWinterNav = isWinterNavPath(pathname);
   const showResourcesInBar = useMediaQuery("(min-width: 1280px)");
   const barResourceHrefs = showResourcesInBar ? TOP_NAV_RESOURCE_HREFS : NO_HREFS;
   const isMoreActive = MORE_RESOURCES.some(
@@ -257,7 +259,8 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
       >
         <div className={styles.headerContent}>
           <div className={styles.brandZone}>
-            <Link to="/" className={styles.logo}>
+            <Link to="/" className={`${styles.logo} ${showWinterNav ? winterNavHost : ""}`}>
+              {showWinterNav && <WinterLogoHat />}
               <img
                 src={getBrandLogo(isDarkMode)}
                 alt="Testkart"

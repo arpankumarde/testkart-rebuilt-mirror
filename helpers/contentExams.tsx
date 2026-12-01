@@ -239,6 +239,22 @@ export function contentInExam(
 }
 
 /**
+ * Same as contentInExam, for an item listed under any of several exams.
+ */
+export function contentInExams(
+  kind: ContentExamKind,
+  idRef: string,
+  primaryExamIdRef: string,
+  examIds: number[]
+): RawBuilder<boolean> {
+  if (examIds.length === 0) return sql<boolean>`false`;
+  const { join, fk } = KIND_TABLES[kind];
+  return sql<boolean>`(${sql.ref(primaryExamIdRef)} = ANY(${examIds}::int[]) OR EXISTS (
+    SELECT 1 FROM ${sql.table(join)} ce WHERE ce.${sql.ref(fk)} = ${sql.ref(idRef)} AND ce.exam_id = ANY(${examIds}::int[])
+  ))`;
+}
+
+/**
  * Same as contentInExam, matched on an exam slug instead of an id.
  */
 export function contentInExamSlug(

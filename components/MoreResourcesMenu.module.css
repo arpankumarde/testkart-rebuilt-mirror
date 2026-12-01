@@ -58,7 +58,8 @@
 }
 
 .item[aria-current="page"] {
-  color: var(--tk-brand-text);
+  background-color: var(--sp-rose-tint);
+  color: var(--sp-rose-ink);
   font-weight: 600;
 }
 

@@ -271,6 +271,12 @@
   --sp-blue-edge: hsl(210 40% 52%);
   --sp-blue-ink: hsl(212 50% 30%);
 
+  /* Dusty rose: the navbar accent (active link, focus rings, More menu current item). */
+  --sp-rose-tint: hsl(345 50% 93%);
+  --sp-rose-line: hsl(345 30% 82%);
+  --sp-rose-edge: hsl(345 38% 50%);
+  --sp-rose-ink: hsl(345 42% 30%);
+
   /*
    * Homepage showcase panels (HomepageFeaturedCourses, HomepageTeacherSpotlight)
    * - a deep pine panel that stands out from the light page, with white cards
@@ -475,6 +481,11 @@
   --sp-blue-tint: hsl(212 24% 23%);
   --sp-blue-edge: hsl(210 35% 58%);
   --sp-blue-ink: hsl(210 60% 85%);
+
+  --sp-rose-tint: hsl(345 20% 24%);
+  --sp-rose-line: hsl(345 18% 36%);
+  --sp-rose-edge: hsl(345 55% 72%);
+  --sp-rose-ink: hsl(345 70% 88%);
 
   /* Checkout summary, dark: deep tinted surfaces with a hairline in their own
      hue (not greyed mixes), and light accent text on them, all 7:1 or more. */

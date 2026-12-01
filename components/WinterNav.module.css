@@ -1,0 +1,60 @@
+.host {
+  position: relative;
+}
+
+/* Santa hat worn on the logo mark, sized and placed as a share of the logo box
+   so it follows the logo's height at every breakpoint. The fur brim sits over
+   the mark's crown and stops short of its centre. */
+.hat {
+  position: absolute;
+  top: -17%;
+  left: 3%;
+  z-index: 1;
+  width: 19%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+  transform: rotate(-10deg);
+  transform-origin: 40% 85%;
+}
+
+.hatRed {
+  fill: hsl(2 70% 52%);
+  stroke: hsl(2 60% 30%);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.hatShade {
+  fill: hsl(2 62% 42%);
+}
+
+.hatFur {
+  fill: hsl(0 0% 100%);
+  stroke: hsl(208 30% 62%);
+  stroke-width: 1;
+}
+
+:global(.dark) .hatFur {
+  fill: hsl(210 35% 94%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hat {
+    animation: winterHatTip 4s ease-in-out infinite;
+  }
+}
+
+@keyframes winterHatTip {
+  0%,
+  70%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  80% {
+    transform: rotate(-16deg);
+  }
+  90% {
+    transform: rotate(-7deg);
+  }
+}

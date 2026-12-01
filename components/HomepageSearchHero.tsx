@@ -3,16 +3,19 @@ import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { WINTER_THEME_ENABLED } from "../helpers/winterTheme";
 import { WinterHeroOverlay } from "./WinterHeroOverlay";
+import { useSearchIntentMenu } from "./SearchIntentMenu";
+import { searchPath } from "../helpers/searchIntents";
 import styles from "./HomepageSearchHero.module.css";
 
 export function HomepageSearchHero() {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
+  const intentMenu = useSearchIntentMenu(query);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (query.trim()) {
-      navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+      navigate(searchPath(query));
     }
   };
 
@@ -31,10 +34,13 @@ export function HomepageSearchHero() {
                 placeholder="Search mock tests, teachers, courses, exams..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                aria-label="Search Testkart"
+                {...intentMenu.inputProps}
               />
               <button type="submit" className={styles.searchIconBtn} aria-label="Search">
                 <Search size={20} />
               </button>
+              {intentMenu.menu}
             </div>
           </form>
         </div>
