@@ -18,6 +18,7 @@ const state = (overrides: Partial<OnboardingState> = {}): OnboardingState => ({
   firstPublishedAt: null,
   profileComplete: false,
   hasBankDetails: false,
+  creatorBonusOn: true,
   sends: [],
   ...overrides,
 });
@@ -93,6 +94,17 @@ describe("teacherOnboardingSchedule", () => {
     const plan = planOnboarding(s, at(10, 0.1));
     expect(plan.skip).toEqual([]);
     expect(plan.send).toBe("e7");
+  });
+
+  it("skips the Creator Bonus email while the bonus is switched off", () => {
+    const s = state({
+      creatorBonusOn: false,
+      sends: sentAll(["e1", "e2", "e3", "e4", "e5", "e6"], [0, 1, 2, 4, 6, 8]),
+    });
+    expect(planOnboarding(s, at(9)).skip).toEqual([]);
+    const plan = planOnboarding(s, at(10, 0.1));
+    expect(plan.skip).toEqual([{ key: "e7", reason: "creator_bonus_paused" }]);
+    expect(plan.send).toBeNull();
   });
 
   it("gives a teacher who joins late only the emails still ahead", () => {

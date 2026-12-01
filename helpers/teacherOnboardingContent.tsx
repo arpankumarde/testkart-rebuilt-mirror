@@ -17,12 +17,18 @@ import type { OnboardingEmailKey } from "./teacherOnboardingSchedule";
  * Text uses a small markup: [label](url) becomes a link and **text** is bold.
  * Every testkart.in link carries the CRM UTMs with its own utm_content;
  * YouTube links carry none.
+ *
+ * Hero images are JPGs; the two video thumbnails in email 8 stay PNG. Creator
+ * Bonus lines appear only while an admin has the bonus switched on
+ * (ctx.creatorBonusOn), and email 7, which is about it, is skipped otherwise
+ * (helpers/teacherOnboardingSchedule).
  */
 
 export type OnboardingRenderContext = {
   /** users.display_name; reduced to a first name or "there". */
   displayName: string | null;
   published: boolean;
+  creatorBonusOn: boolean;
   unsubscribeUrl: string;
 };
 
@@ -53,7 +59,7 @@ const FONT = "'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 const site = (path: string, content: string) =>
   `${SITE_URL}${path}?utm_source=testkart_crm&utm_medium=email&utm_campaign=teacher_onboarding&utm_content=${content}`;
-const image = (n: number) => `${IMAGE_BASE}/image${n}.png`;
+const image = (n: number, ext: "jpg" | "png" = "jpg") => `${IMAGE_BASE}/image${n}.${ext}`;
 const page = (path: string, content: string): Link => ({ url: site(path, content), video: false });
 const youtube = (url: string): Link => ({ url, video: true });
 
@@ -63,12 +69,16 @@ const EMAILS = (ctx: OnboardingRenderContext): Record<OnboardingEmailKey, Onboar
     preheader: "Free to join. No upfront cost.",
     hero: {
       image: image(1),
-      alt: "Your Testkart teacher account is live. Free to join, earn up to ₹200 in Creator Bonus.",
+      alt: ctx.creatorBonusOn
+        ? "Your Testkart teacher account is live. Free to join, earn up to ₹200 in Creator Bonus."
+        : "Your Testkart teacher account is live. Free to join.",
       link: page("/teacher/dashboard", "e1_hero_dashboard"),
     },
     paragraphs: [
       "Your **Testkart** teacher account is ready, and joining is free.",
-      `Earn up to **₹200 in Creator Bonus**. [See the Creator Bonus](${site("/teacher/creator-bonus", "e1_link_creator_bonus")}).`,
+      ...(ctx.creatorBonusOn
+        ? [`Earn up to **₹200 in Creator Bonus**. [See the Creator Bonus](${site("/teacher/creator-bonus", "e1_link_creator_bonus")}).`]
+        : []),
     ],
     bullets: [
       "**Mock tests:** Sell a test series or single papers with timers and marks.",
@@ -78,7 +88,9 @@ const EMAILS = (ctx: OnboardingRenderContext): Record<OnboardingEmailKey, Onboar
   },
   e2: {
     subject: "Turn your question papers into a mock test",
-    preheader: "5-minute video. Plus ₹100 for a great series.",
+    preheader: ctx.creatorBonusOn
+      ? "5-minute video. Plus ₹100 for a great series."
+      : "A 5-minute video to set up your first series.",
     hero: {
       image: image(2),
       alt: "Play the 5-minute video: turn your question papers into a mock test on Testkart.",
@@ -90,7 +102,9 @@ const EMAILS = (ctx: OnboardingRenderContext): Record<OnboardingEmailKey, Onboar
     ],
     bullets: [
       `Get the CSV or Excel template from [Question Bank](${site("/teacher/question-bank", "e2_link_question_bank")}) > Bulk Upload.`,
-      `A series with 10+ tests and 500+ questions can earn ₹100 after review. [See the Creator Bonus](${site("/teacher/creator-bonus", "e2_link_creator_bonus")}).`,
+      ...(ctx.creatorBonusOn
+        ? [`A series with 10+ tests and 500+ questions can earn ₹100 after review. [See the Creator Bonus](${site("/teacher/creator-bonus", "e2_link_creator_bonus")}).`]
+        : []),
     ],
     cta: { label: "Create my first test series", url: site("/teacher/create-test", "e2_btn_create_test") },
   },
@@ -144,7 +158,7 @@ const EMAILS = (ctx: OnboardingRenderContext): Record<OnboardingEmailKey, Onboar
   },
   e6: {
     subject: "Put your recorded classes on sale",
-    preheader: "Sections, lessons, one price. ₹100 for a great one.",
+    preheader: ctx.creatorBonusOn ? "Sections, lessons, one price. ₹100 for a great one." : "Sections, lessons, one price.",
     hero: {
       image: image(6),
       alt: "Put your recorded classes on sale as a Testkart course.",
@@ -152,7 +166,9 @@ const EMAILS = (ctx: OnboardingRenderContext): Record<OnboardingEmailKey, Onboar
     },
     paragraphs: [
       "**Sell recorded classes as a course**. Students pay once and watch on mobile or desktop.",
-      `A course can earn ₹100 with 10+ Testkart videos, 10+ minutes each and 200+ minutes total. YouTube links do not count. [See the Creator Bonus](${site("/teacher/creator-bonus", "e6_link_creator_bonus")}).`,
+      ...(ctx.creatorBonusOn
+        ? [`A course can earn ₹100 with 10+ Testkart videos, 10+ minutes each and 200+ minutes total. YouTube links do not count. [See the Creator Bonus](${site("/teacher/creator-bonus", "e6_link_creator_bonus")}).`]
+        : []),
     ],
     bullets: [
       "Use sections as chapters and lessons as classes. Set one price or make the course free.",
@@ -160,6 +176,7 @@ const EMAILS = (ctx: OnboardingRenderContext): Record<OnboardingEmailKey, Onboar
     ],
     cta: { label: "Build my first course", url: site("/teacher/courses/create", "e6_btn_create_course") },
   },
+  // Never sent while the Creator Bonus is switched off (skipped as creator_bonus_paused).
   e7: {
     subject: "Build one test series. Unlock your bank account.",
     preheader: "Earn ₹100 from Testkart and your payouts open up.",
@@ -199,14 +216,14 @@ const EMAILS = (ctx: OnboardingRenderContext): Record<OnboardingEmailKey, Onboar
     },
     shorts: [
       {
-        image: image(9),
+        image: image(9, "png"),
         alt: "Play video: what teachers say about Testkart.",
         label: "What teachers say about Testkart",
         url: "https://www.youtube.com/shorts/1TtssJbN6mo",
         width: 266,
       },
       {
-        image: image(10),
+        image: image(10, "png"),
         alt: "Play video: real experiences with Testkart.",
         label: "Real experiences with Testkart",
         url: "https://www.youtube.com/shorts/C_rlxVEm1cY",

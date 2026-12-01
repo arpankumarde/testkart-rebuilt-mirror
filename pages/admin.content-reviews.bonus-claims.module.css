@@ -36,6 +36,49 @@
   transform: rotate(-10deg);
 }
 
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.switchText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.switchTitle {
+  font-weight: 700;
+}
+
+.switchHint {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.switchState {
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.switchStateOn {
+  background: var(--fc-sage-tint);
+  color: var(--fc-sage-ink);
+}
+
 .list {
   display: flex;
   flex-direction: column;

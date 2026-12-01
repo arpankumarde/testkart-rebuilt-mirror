@@ -1,3 +1,4 @@
+import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Star } from "lucide-react";
 import { Skeleton } from "./Skeleton";
@@ -145,6 +146,8 @@ interface HomepageContentSectionProps {
   isLoading?: boolean;
   // Caps the grid at two full rows per breakpoint (phones keep four cards).
   twoRows?: boolean;
+  // Cards are ExpertResourceCards (the /study-notes hub card): the grid follows the hub grid.
+  resourceCards?: boolean;
 }
 
 export function HomepageContentSection({
@@ -154,6 +157,7 @@ export function HomepageContentSection({
   renderCard,
   isLoading = false,
   twoRows = false,
+  resourceCards = false,
 }: HomepageContentSectionProps) {
 
   if (!isLoading && (!items || items.length === 0)) {
@@ -171,7 +175,7 @@ export function HomepageContentSection({
         )}
       </div>
 
-      <div className={`${styles.gridContainer} ${twoRows ? styles.twoRows : ""}`}>
+      <div className={`${styles.gridContainer} ${twoRows ? styles.twoRows : ""} ${resourceCards ? styles.resourceGrid : ""}`}>
         {isLoading
           ? Array.from({ length: 8 }).map((_, i) => (
               <div key={`skeleton-${i}`} className={styles.skeletonCard}>
@@ -189,11 +193,16 @@ export function HomepageContentSection({
                 </div>
               </div>
             ))
-          : items.map((item, index) => (
-              <div key={index} className={styles.cardWrapper}>
-                {renderCard(item, index)}
-              </div>
-            ))}
+          : items.map((item, index) =>
+              resourceCards ? (
+                // No wrapper: ExpertResourceCard cycles its pastel by its position in the grid.
+                <React.Fragment key={index}>{renderCard(item, index)}</React.Fragment>
+              ) : (
+                <div key={index} className={styles.cardWrapper}>
+                  {renderCard(item, index)}
+                </div>
+              ),
+            )}
       </div>
     </div>
   );

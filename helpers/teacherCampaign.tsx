@@ -66,7 +66,11 @@ export const campaignSlotLimit = (c: Campaign, type: CampaignContentType): numbe
 export const isCampaignContentType = (type: string): type is CampaignContentType =>
   type === "mock_test" || type === "course";
 
-/** The always-on Creator Bonus. Exam Bonus campaigns run beside it: getRunningExamCampaigns. */
+/**
+ * The Creator Bonus, or null while an admin has switched it off (setCreatorBonusActive),
+ * which hides it from every teacher screen and refuses new claims. Exam Bonus
+ * campaigns run beside it: getRunningExamCampaigns.
+ */
 export async function getActiveCampaign(executor: Executor, now = new Date()): Promise<Campaign | null> {
   const row = await executor
     .selectFrom("teacherCampaigns")
@@ -78,6 +82,16 @@ export async function getActiveCampaign(executor: Executor, now = new Date()): P
     .orderBy("id", "desc")
     .executeTakeFirst();
   return row ?? null;
+}
+
+/** Admin switch for the Creator Bonus. Claims already made are left as they are. */
+export async function setCreatorBonusActive(executor: Executor, active: boolean): Promise<void> {
+  const result = await executor
+    .updateTable("teacherCampaigns")
+    .set({ isActive: active, updatedAt: new Date() })
+    .where("kind", "=", "creator")
+    .executeTakeFirst();
+  if (Number(result.numUpdatedRows) === 0) throw new Error("The Creator Bonus campaign is missing.");
 }
 
 /** Exam Bonus campaigns open for claims now, the one ending soonest first. */
@@ -406,7 +420,7 @@ export async function createClaim(
   if (!campaign) {
     throw new Error(
       input.examCampaignId === undefined
-        ? "The Creator Bonus is not running right now. Submit without claiming it."
+        ? "This bonus is not available. Submit without claiming it."
         : "This Exam Bonus has ended. Submit without it, or pick another bonus."
     );
   }

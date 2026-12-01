@@ -80,7 +80,7 @@ export async function handle(request: Request): Promise<Response> {
       creditedQuery = creditedQuery.where(inKind("campaignId"));
     }
 
-    const [rows, countRows, creditedRow] = await Promise.all([
+    const [rows, countRows, creditedRow, creatorRow] = await Promise.all([
       query
         .orderBy(status === "claimed" ? "c.createdAt" : "c.updatedAt", status === "claimed" ? "asc" : "desc")
         .orderBy("c.id", "desc")
@@ -89,6 +89,7 @@ export async function handle(request: Request): Promise<Response> {
         .execute(),
       countQuery.groupBy("status").execute(),
       creditedQuery.executeTakeFirst(),
+      db.selectFrom("teacherCampaigns").select("isActive").where("kind", "=", "creator").executeTakeFirst(),
     ]);
 
     const campaignIds = [...new Set(rows.map((r) => r.campaignId))];
@@ -156,6 +157,7 @@ export async function handle(request: Request): Promise<Response> {
       creditedTotal: Number(creditedRow?.total ?? 0),
       currentPage: page,
       totalPages: Math.max(1, Math.ceil(filteredTotal / PAGE_SIZE)),
+      creatorBonusActive: Boolean(creatorRow?.isActive),
     };
     return new Response(superjson.stringify(output));
   } catch (error) {

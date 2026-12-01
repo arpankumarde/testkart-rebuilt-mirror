@@ -75,6 +75,24 @@
   overflow: hidden;
 }
 
+/* ExpertResourceCard grid, as on /study-notes: a size container (the cards
+   turn sideways below 34rem) and one-up until 600px. The cards sit in it
+   unwrapped, so their pastel cycles by position. */
+.resourceGrid {
+  container-type: inline-size;
+  gap: 1.25rem;
+}
+
+@media (max-width: 599px) {
+  .resourceGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.resourceGrid > * {
+  min-width: 0;
+}
+
 .skeletonCard {
   display: flex;
 }

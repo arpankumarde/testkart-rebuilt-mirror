@@ -4,6 +4,7 @@ import { ONBOARDING_EMAIL_KEYS } from "./teacherOnboardingSchedule";
 const ctx = {
   displayName: "HIMANSHI KHICHAWAT",
   published: false,
+  creatorBonusOn: false,
   unsubscribeUrl: "https://testkart.in/email/unsubscribe?list=teacher_onboarding&u=1&t=abc",
 };
 
@@ -31,5 +32,21 @@ describe("teacherOnboardingContent", () => {
     expect(onboardingFirstName("Pharma Scholars Academy")).toBe(null);
     const email = renderTeacherOnboardingEmail("e1", { ...ctx, displayName: "Pharma Scholars Academy" });
     expect(email.html).toContain("Hi there,");
+  });
+
+  it("mentions the Creator Bonus only while it is switched on", () => {
+    for (const key of ["e1", "e2", "e6"] as const) {
+      const off = renderTeacherOnboardingEmail(key, ctx);
+      expect(off.html).not.toContain("Creator Bonus");
+      expect(off.text).not.toContain("₹100");
+      expect(renderTeacherOnboardingEmail(key, { ...ctx, creatorBonusOn: true }).html).toContain("Creator Bonus");
+    }
+  });
+
+  it("uses JPG heroes and keeps the video thumbnails as PNG", () => {
+    const email = renderTeacherOnboardingEmail("e8", ctx);
+    expect(email.html).toContain("/image8.jpg");
+    expect(email.html).toContain("/image9.png");
+    expect(email.html).toContain("/image10.png");
   });
 });

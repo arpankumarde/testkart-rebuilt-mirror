@@ -57,6 +57,8 @@ export type OutputType = {
   creditedTotal: number;
   totalPages: number;
   currentPage: number;
+  /** The Creator Bonus switch (its campaign row's is_active). */
+  creatorBonusActive: boolean;
 };
 
 export const getAdminBonusClaims = async (params: InputType = {}, init?: RequestInit): Promise<OutputType> => {

@@ -5,7 +5,7 @@ import { sendEmail } from "./sendEmail";
 import { CAMPAIGN_CONTENT_NOUNS, formatRupees, type CampaignContentType } from "./teacherCampaignRules";
 import type { CampaignClaim } from "./teacherCampaign";
 
-const PAGE_URL = "https://testkart.in/teacher/creator-bonus";
+const PAGE_URL = "https://testkart.in/teacher/earnings";
 
 type Decision = "credited" | "declined" | "reversed";
 
@@ -49,9 +49,18 @@ function buildEmail(
   }
 }
 
-/** Emails the teacher about a bonus decision. Never throws; await it before the handler returns. */
+/**
+ * Emails the teacher about a bonus decision. Never throws; await it before the
+ * handler returns. Creator Bonus decisions send nothing while an admin has it switched off.
+ */
 export async function sendCampaignDecisionEmail(claim: CampaignClaim, decision: Decision): Promise<void> {
   try {
+    const campaign = await db
+      .selectFrom("teacherCampaigns")
+      .select(["title", "kind", "isActive"])
+      .where("id", "=", claim.campaignId)
+      .executeTakeFirst();
+    if (!campaign || (campaign.kind === "creator" && !campaign.isActive)) return;
     const teacher = await db
       .selectFrom("teachers")
       .select(["displayName", "email"])
@@ -61,7 +70,6 @@ export async function sendCampaignDecisionEmail(claim: CampaignClaim, decision: 
     const type = claim.contentType as CampaignContentType;
     const table = type === "mock_test" ? "mockTests" : "courses";
     const content = await db.selectFrom(table).select("title").where("id", "=", claim.contentId).executeTakeFirst();
-    const campaign = await db.selectFrom("teacherCampaigns").select("title").where("id", "=", claim.campaignId).executeTakeFirst();
     const note = decision === "reversed" ? claim.reverseReason : decision === "declined" ? claim.decisionNote : null;
     const email = buildEmail(
       decision,
@@ -70,7 +78,7 @@ export async function sendCampaignDecisionEmail(claim: CampaignClaim, decision: 
       content?.title ?? "your content",
       formatRupees(Number(claim.amount)),
       note,
-      campaign?.title ?? "Creator Bonus"
+      campaign.title
     );
     const html = getBrandedEmailHtml({
       title: email.subject,
@@ -78,7 +86,7 @@ export async function sendCampaignDecisionEmail(claim: CampaignClaim, decision: 
       heading: email.heading,
       subheading: `Hi ${esc(teacher.displayName)}`,
       bodyHtml: email.body,
-      ctaLabel: "Open Creator Bonus",
+      ctaLabel: "Open Earnings",
       ctaUrl: PAGE_URL,
     });
     const result = await sendEmail({
@@ -88,8 +96,8 @@ export async function sendCampaignDecisionEmail(claim: CampaignClaim, decision: 
       text: `${email.text} ${PAGE_URL}`,
       idempotencyKey: `campaign-claim-${claim.id}-${decision}`,
     });
-    if (!result.success) console.error(`Creator Bonus email for claim ${claim.id} failed:`, result.error);
+    if (!result.success) console.error(`Bonus email for claim ${claim.id} failed:`, result.error);
   } catch (error) {
-    console.error(`Creator Bonus email for claim ${claim.id} failed:`, error);
+    console.error(`Bonus email for claim ${claim.id} failed:`, error);
   }
 }

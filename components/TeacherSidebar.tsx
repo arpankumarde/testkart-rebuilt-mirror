@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
 import { useLiveTeachingStatusPeek } from '../helpers/useLiveTeaching';
+import { useCreatorBonusActive } from '../helpers/useCreatorBonus';
 import type { LiveTeachingStatus } from '../helpers/liveTeachingRules';
 import { Button } from './Button';
 import { LogoutConfirmDialog } from './LogoutConfirmDialog';
@@ -82,6 +83,8 @@ type TeacherNavItem = {
   count?: { read: (attention: TeacherAttentionCounts) => number; noun: string };
   /** Hidden from team managers, who do not own the academy's money, plan or public profile. */
   ownerOnly?: boolean;
+  /** Shown only while an admin has the Creator Bonus switched on. */
+  creatorBonus?: boolean;
   /** For items that stay active across a whole flow, not just one path. */
   isActiveFor?: (pathname: string) => boolean;
 };
@@ -174,7 +177,7 @@ const NAV_GROUPS: TeacherNavGroup[] = [
     key: 'grow',
     label: 'Grow',
     items: [
-      { href: '/teacher/creator-bonus', label: 'Creator Bonus', icon: Gift, badge: 'New' },
+      { href: '/teacher/creator-bonus', label: 'Creator Bonus', icon: Gift, badge: 'New', creatorBonus: true },
       { href: '/teacher/promo-codes', label: 'Promo codes', icon: Tag },
       { href: '/teacher/analytics', label: 'Analytics', icon: TrendingUp, ownerOnly: true },
     ],
@@ -335,6 +338,8 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
   // default this is one fetch per session, shared with the dashboard.
   const { data: overview } = useTeacherDashboardOverview('30d', user?.role === 'teacher');
   const attention = overview?.attention ?? null;
+  const { data: creatorBonus } = useCreatorBonusActive(user?.role === 'teacher');
+  const creatorBonusOn = creatorBonus?.active === true;
 
   // The last known status paints the first frame, so an approved teacher never sees "Application" flash.
   const liveStatusQuery = useLiveTeachingStatusPeek(user?.role === 'teacher');
@@ -349,10 +354,10 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
       NAV_GROUPS.map((group) => ({
         ...group,
         items: (group.key === 'live_teaching' ? liveTeachingItems(liveStatus) : group.items).filter(
-          (item) => !(item.ownerOnly && isManager)
+          (item) => !(item.ownerOnly && isManager) && !(item.creatorBonus && !creatorBonusOn)
         ),
       })).filter((group) => group.items.length > 0),
-    [isManager, liveStatus]
+    [isManager, liveStatus, creatorBonusOn]
   );
 
   // A route the editor forces collapsed stays collapsed; otherwise the

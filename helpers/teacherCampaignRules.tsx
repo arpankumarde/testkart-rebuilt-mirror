@@ -9,6 +9,12 @@
  *
  * An Exam Bonus is the same deal as a short campaign for one exam in the news:
  * test series only, with slots shared by all teachers.
+ *
+ * An admin switches the Creator Bonus on or off on the Bonus claims page (its
+ * campaign row's is_active). While it is off teachers see no page, sidebar link,
+ * dashboard band, claim card, onboarding mention or decision email, and new
+ * claims are refused; claims already made can still be decided. Teacher screens
+ * read the switch through creator-bonus/status, cached for 24 hours.
  */
 
 export type CampaignContentType = "mock_test" | "course";

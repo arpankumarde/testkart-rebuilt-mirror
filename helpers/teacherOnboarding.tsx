@@ -4,6 +4,7 @@ import { sendEmail } from "./sendEmail";
 import { teacherProfileCompleteness } from "./teacherProfileCompleteness";
 import { unsubscribeHeaders, unsubscribePageUrl } from "./emailUnsubscribe";
 import { renderTeacherOnboardingEmail } from "./teacherOnboardingContent";
+import { getActiveCampaign } from "./teacherCampaign";
 import {
   ONBOARDING_EMAIL_KEYS,
   ONBOARDING_TIMING,
@@ -207,6 +208,7 @@ export async function runTeacherOnboarding({
   const enrolled = dryRun ? 0 : await enrolTeachers(now);
   const candidates = await loadCandidates(now, dryRun);
   const sendsByTeacher = await loadSends(candidates.map((row) => row.teacherId));
+  const creatorBonusOn = (await getActiveCampaign(db, now)) !== null;
 
   const entries: (TeacherOnboardingPlanEntry & { row: CandidateRow })[] = candidates.map((row) => {
     const detectedPublish =
@@ -218,6 +220,7 @@ export async function runTeacherOnboarding({
         firstPublishedAt: detectedPublish,
         profileComplete: teacherProfileCompleteness(row).percent === 100,
         hasBankDetails: row.hasBankDetails,
+        creatorBonusOn,
         sends: sendsByTeacher.get(row.teacherId) ?? [],
       },
       now
@@ -278,6 +281,7 @@ export async function runTeacherOnboarding({
       const email = renderTeacherOnboardingEmail(key, {
         displayName: entry.row.displayName,
         published: Boolean(entry.row.firstPublishedAt ?? entry.newlyPublishedAt),
+        creatorBonusOn,
         unsubscribeUrl: unsubscribePageUrl(entry.teacherId, LIST),
       });
       const result = await sendEmail({

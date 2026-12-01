@@ -6,7 +6,9 @@ import { HomepageTopExams } from "../components/HomepageTopExams";
 import { HomepageFeaturedCourses } from "../components/HomepageFeaturedCourses";
 import { HomepageUgcNetSpotlight } from "../components/HomepageUgcNetSpotlight";
 import { HomepageTeacherSpotlight } from "../components/HomepageTeacherSpotlight";
-import { HomepageContentSection, TeacherProductCard, RatingStat, hasRating } from "../components/HomepageContentSection";
+import { HomepageContentSection, TeacherProductCard } from "../components/HomepageContentSection";
+import { ExpertResourceCard } from "../components/ExpertResourceCard";
+import { studyNoteFacts } from "../helpers/studyNoteFacts";
 import { JoinTestkart } from "../components/JoinTestkart";
 import { AppPromoBanner } from "../components/AppPromoBanner";
 import { ExamNewsLatest } from "../components/ExamNewsLatest";
@@ -158,26 +160,22 @@ const HomePage: React.FC = () => {
             viewAllLink="/study-notes"
             items={(data?.popularNotes ?? []).slice(0, 8)}
             twoRows
+            resourceCards
             isLoading={isFetching}
             renderCard={(item: HomepageNoteItem) => (
-              <TeacherProductCard
-                link={`/study-notes/${item.slug}`}
-                teacherName={item.teacherName}
-                teacherAvatarUrl={item.teacherAvatarUrl}
-                teacherTagline={item.teacherTagline}
-                teacherYearsOfExperience={item.teacherYearsOfExperience}
-                teacherSlug={item.teacherSlug}
-                teacherIsVerified={item.teacherIsVerified}
-                                productTitle={item.title}
-                examName={item.examName}
-                stats={
-                  <>
-                    <RatingStat rating={item.rating} reviewsCount={item.reviewsCount} />
-                    {hasRating(item.rating) && item.pageCount ? " · " : null}
-                    {item.pageCount ? `${item.pageCount} ${item.pageCount === 1 ? "page" : "pages"}` : null}
-                  </>
-                }
-                {...itemPriceProps(item.price, item.discountPrice)}
+              <ExpertResourceCard
+                to={`/study-notes/${item.slug}`}
+                kind="notes"
+                title={item.title.trim()}
+                rating={item.rating}
+                ratingsCount={item.reviewsCount}
+                facts={studyNoteFacts({ examName: item.examName, pageCount: item.pageCount, fileCount: 0 })}
+                educator={{
+                  name: item.teacherName,
+                  avatarUrl: item.teacherAvatarUrl,
+                  isVerified: item.teacherIsVerified,
+                }}
+                price={itemPriceProps(item.price, item.discountPrice)}
               />
             )}
           />

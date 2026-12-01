@@ -17,7 +17,7 @@ import {
   type TeacherListTab as StatusTab,
 } from '../components/TeacherStatusTabs';
 import { TeacherCourseCard } from '../components/TeacherCourseCard';
-import { useCreatorBonusOverview } from '../helpers/useCreatorBonus';
+import { useCreatorBonusActive, useCreatorBonusOverview } from '../helpers/useCreatorBonus';
 import { DeleteCourseDialog } from '../components/DeleteCourseDialog';
 import { TeacherTestCardSkeleton } from '../components/TeacherTestCardSkeleton';
 import styles from './teacher.courses.module.css';
@@ -32,7 +32,8 @@ const CREATE = { label: 'New course', to: '/teacher/courses/create' };
 
 const TeacherCoursesPage: React.FC = () => {
   const { data: courses, isFetching, error, refetch } = useTeacherCoursesQuery();
-  const { data: bonus } = useCreatorBonusOverview();
+  const { data: bonusStatus } = useCreatorBonusActive();
+  const { data: bonus } = useCreatorBonusOverview(bonusStatus?.active === true);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOption, setSortOption] = useState('recent');
   const [courseToDelete, setCourseToDelete] = useState<TeacherCourseListItem | null>(null);

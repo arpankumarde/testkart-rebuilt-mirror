@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Gift, Trophy } from "lucide-react";
-import { useCreatorBonusOverview } from "../helpers/useCreatorBonus";
+import { useCreatorBonusActive, useCreatorBonusOverview } from "../helpers/useCreatorBonus";
 import { bonusWord, contentListText, creatorBonusLeft, formatRupees } from "../helpers/teacherCampaignRules";
 import styles from "./TeacherOverviewCreatorBonus.module.css";
 
@@ -12,8 +12,9 @@ import styles from "./TeacherOverviewCreatorBonus.module.css";
  * page. Hidden while no campaign runs or it is loading.
  */
 export const TeacherOverviewCreatorBonus: React.FC = () => {
-  const { data } = useCreatorBonusOverview();
-  if (!data || !data.campaign) return null;
+  const { data: switchState } = useCreatorBonusActive();
+  const { data } = useCreatorBonusOverview(switchState?.active === true);
+  if (!switchState?.active || !data || !data.campaign) return null;
 
   const { slots, earned, items, examCampaigns } = data;
   const { left, total, done } = creatorBonusLeft(slots);

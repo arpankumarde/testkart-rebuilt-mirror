@@ -8,7 +8,8 @@
  *   Email 3 (profile) is skipped when the saved profile is already at 100%.
  * - Track B, emails 5-8 on days 6, 8, 10 and 13, for every teacher whether
  *   they have published or not. Email 7 (Creator Bonus unlocks the bank
- *   account) is skipped when bank details are already on file.
+ *   account) is skipped when bank details are already on file, and for everyone
+ *   while an admin has the Creator Bonus switched off.
  *
  * "Published" means the teacher submitted a listing for review or has one live.
  * Delivery rules: one email per run, at least 20 hours between two emails,
@@ -26,6 +27,7 @@ export type OnboardingSkipReason =
   | "published"
   | "profile_complete"
   | "bank_on_file"
+  | "creator_bonus_paused"
   | "before_start"
   | "expired";
 
@@ -44,6 +46,8 @@ export type OnboardingState = {
   firstPublishedAt: Date | null;
   profileComplete: boolean;
   hasBankDetails: boolean;
+  /** The Creator Bonus switch, read once per run. */
+  creatorBonusOn: boolean;
   sends: OnboardingSendRecord[];
 };
 
@@ -103,6 +107,7 @@ export function planOnboarding(state: OnboardingState, now: Date): OnboardingPla
     if (nowMs - dueMs > ONBOARDING_TIMING.expiryHours * HOUR) return "expired";
     if (key === "e3" && state.profileComplete) return "profile_complete";
     if (key === "e7" && state.hasBankDetails) return "bank_on_file";
+    if (key === "e7" && !state.creatorBonusOn) return "creator_bonus_paused";
     return null;
   };
 

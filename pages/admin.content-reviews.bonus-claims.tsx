@@ -9,7 +9,8 @@ import { ConsoleListToolbar } from "../components/ConsoleListToolbar";
 import { ConsoleListEmpty } from "../components/ConsoleListEmpty";
 import { ConsoleListPagination } from "../components/ConsoleListPagination";
 import { ConsoleConfirmDialog } from "../components/ConsoleConfirmDialog";
-import { useAdminBonusClaimsQuery, useAdminBonusDecision } from "../helpers/useAdminBonusClaims";
+import { Switch } from "../components/Switch";
+import { useAdminBonusClaimsQuery, useAdminBonusDecision, useAdminCreatorBonusToggle } from "../helpers/useAdminBonusClaims";
 import {
   CAMPAIGN_CONTENT_NOUNS,
   CLAIM_STATUS_LABELS,
@@ -105,8 +106,11 @@ const AdminBonusClaimsPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [decision, setDecision] = useState<Decision | null>(null);
   const [note, setNote] = useState("");
+  const [switchTo, setSwitchTo] = useState<boolean | null>(null);
   const { data, isFetching, isError, error, refetch } = useAdminBonusClaimsQuery({ status, kind, page });
   const decide = useAdminBonusDecision();
+  const toggle = useAdminCreatorBonusToggle();
+  const creatorOn = data?.creatorBonusActive ?? false;
 
   const open = (claim: BonusClaimAdminView, action: Decision["action"]) => {
     setNote("");
@@ -183,6 +187,28 @@ const AdminBonusClaimsPage: React.FC = () => {
             Once credited, the request shows as Claimed.
             {data ? <strong> {formatRupees(data.creditedTotal)} credited so far.</strong> : null}
           </p>
+        </section>
+
+        <section className={styles.switchRow} aria-labelledby="creator-bonus-switch">
+          <div className={styles.switchText}>
+            <span id="creator-bonus-switch" className={styles.switchTitle}>
+              Creator Bonus for teachers
+            </span>
+            <span className={styles.switchHint}>
+              {!data
+                ? "Loading..."
+                : creatorOn
+                  ? "On. Teachers see it and can claim it when they submit."
+                  : "Off. Hidden from teachers, and new claims are refused. Waiting claims can still be decided here."}
+            </span>
+          </div>
+          <span className={`${styles.switchState} ${creatorOn ? styles.switchStateOn : ""}`}>{creatorOn ? "On" : "Off"}</span>
+          <Switch
+            checked={creatorOn}
+            onCheckedChange={setSwitchTo}
+            disabled={!data || toggle.isPending}
+            aria-labelledby="creator-bonus-switch"
+          />
         </section>
 
         <ConsoleListToolbar
@@ -358,6 +384,26 @@ const AdminBonusClaimsPage: React.FC = () => {
               }
             : undefined
         }
+      />
+
+      <ConsoleConfirmDialog
+        open={switchTo !== null}
+        onOpenChange={(o) => !o && setSwitchTo(null)}
+        icon={<Gift size={20} />}
+        tone={switchTo ? "default" : "destructive"}
+        title={switchTo ? "Switch the Creator Bonus on?" : "Switch the Creator Bonus off?"}
+        description={
+          switchTo
+            ? "Teachers can claim it again when they submit a test series or course, and onboarding emails mention it. Menus and dashboards can take up to 24 hours to show it."
+            : "Teachers stop seeing it and new claims are refused. Claims already waiting stay here for you to decide, without emails to the teacher. Menus can take up to 24 hours to drop it."
+        }
+        confirmLabel={switchTo ? "Switch on" : "Switch off"}
+        pendingLabel="Saving..."
+        isPending={toggle.isPending}
+        onConfirm={() => {
+          if (switchTo === null) return;
+          toggle.mutate(switchTo, { onSuccess: () => setSwitchTo(null) });
+        }}
       />
     </>
   );

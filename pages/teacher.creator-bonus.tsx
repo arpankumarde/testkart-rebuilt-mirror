@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Helmet } from "react-helmet";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import {
   ArrowRight,
   BookOpenCheck,
@@ -264,25 +264,8 @@ const TeacherCreatorBonusPage: React.FC = () => {
     );
   }
 
-  if (!data.campaign) {
-    return (
-      <div className={styles.page}>
-        <Helmet>
-          <title>Creator Bonus | Testkart</title>
-        </Helmet>
-        <div className={styles.quietPanel}>
-          <span className={`${styles.stepBlob} ${styles.tone_peach}`} aria-hidden="true">
-            <Gift size={20} />
-          </span>
-          <h1 className={styles.quietTitle}>The Creator Bonus is not running right now</h1>
-          <p>Bonuses you earned stay in your wallet.</p>
-          <Button asChild variant="outline">
-            <Link to="/teacher/earnings">Open Earnings</Link>
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  // Switched off by an admin: the page is not reachable and sends teachers to their dashboard.
+  if (!data.campaign) return <Navigate to="/teacher/dashboard" replace />;
 
   const { campaign, slots, earned, examEarned, examCampaigns } = data;
   const req = campaign.requirements;

@@ -143,7 +143,7 @@ export const CourseSubmitDialog: React.FC<CourseSubmitDialogProps> = ({
     description = unlisted
       ? 'Your unsaved edits in Details are saved first. Then the course goes live as unlisted, for anyone with the link.'
       : publishesDirectly
-        ? 'Your unsaved edits in Details are saved first. Then the course is published, or sent for review if you claimed the Creator Bonus.'
+        ? 'Your unsaved edits in Details are saved first. Then the course is published, or sent for review if you claimed a bonus.'
         : 'Your unsaved edits in Details are saved first. Then the course goes to our team for review.';
     body = null;
     footer = (

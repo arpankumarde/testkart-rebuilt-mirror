@@ -38,9 +38,11 @@ type ExamOfferProps = {
   disabled?: boolean;
   onBrand?: boolean;
   publishesDirectly: boolean;
+  /** The Creator Bonus is on too, so this card stands in for it. */
+  replacesCreator: boolean;
 };
 
-const ExamOffer: React.FC<ExamOfferProps> = ({ option, checked, onCheckedChange, disabled, onBrand, publishesDirectly }) => {
+const ExamOffer: React.FC<ExamOfferProps> = ({ option, checked, onCheckedChange, disabled, onBrand, publishesDirectly, replacesCreator }) => {
   const amount = formatRupees(option.amount);
   return (
     <label className={`${styles.card} ${styles.claimable} ${onBrand ? styles.onBrand : ""} ${checked ? styles.checked : ""}`}>
@@ -53,7 +55,8 @@ const ExamOffer: React.FC<ExamOfferProps> = ({ option, checked, onCheckedChange,
           {option.slotsLeft} of {option.totalSlots} slots left · ends {formatEndDate(option.endsAt)}
         </span>
         <span className={styles.text}>
-          Replaces the Creator Bonus. Paid only for high quality work.
+          {replacesCreator && "Replaces the Creator Bonus. "}
+          Paid only for high quality work.
           {publishesDirectly && " Claiming sends it for review first."}
         </span>
         <span className={styles.tick}>
@@ -131,6 +134,7 @@ export const CreatorBonusClaimCard: React.FC<CreatorBonusClaimCardProps> = ({
           disabled={disabled}
           onBrand={onBrand}
           publishesDirectly={publishesDirectly}
+          replacesCreator={data.active}
         />
       ))}
       {closed.map((option) => (

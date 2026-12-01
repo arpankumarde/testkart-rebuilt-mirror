@@ -77,7 +77,13 @@
   font-weight: 600;
 }
 
-.priceDiscount {
+.priceList {
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, var(--muted-foreground) 70%, var(--foreground));
+  text-decoration-thickness: 1px;
+}
+
+.priceOff {
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--success-text);

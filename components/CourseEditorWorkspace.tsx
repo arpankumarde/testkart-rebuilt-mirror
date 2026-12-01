@@ -179,7 +179,7 @@ export const CourseEditorWorkspace = ({ courseId }: { courseId: number }) => {
 
   const isPublished = course.status === "published";
   const isInReview = !isPublished && course.inReview;
-  // Unlisted courses go live without review and cannot claim the Creator Bonus.
+  // Unlisted courses go live without review.
   const isUnlisted = course.visibility === "unlisted";
   const goesLiveNow = publishesDirectly || isUnlisted;
   const status = isPublished

@@ -45,6 +45,7 @@ export type CourseMeta = {
   sectionsCount: number;
   lessonsCount: number;
   price: string;
+  discountPrice: string | null;
   level: string;
   estimatedDurationMinutes: number | null;
   description: string | null;
@@ -59,6 +60,7 @@ export type DigitalProductMeta = {
   type: "digital_product";
   pageCount: number | null;
   price: string;
+  discountPrice: string | null;
   category: string | null;
   fileSizeBytes: string | null;
   pdfUrl: string | null;
@@ -89,6 +91,8 @@ export type LiveTestMeta = {
   endTime: Date;
   maxSeats: number;
   price: string;
+  discountPrice: string | null;
+  isFree: boolean;
   totalPrizePool: string;
   hasPrizes: boolean;
   enrolledCount: number;

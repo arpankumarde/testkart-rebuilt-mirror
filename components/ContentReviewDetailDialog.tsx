@@ -1,5 +1,6 @@
 import React from "react";
 import { getItemExamNames } from "../helpers/itemExams";
+import { courseDiscountPrice } from "../helpers/coursePricing";
 import { useAdminAuth } from "../helpers/useAdminAuth";
 import { hasAdminModule } from "../helpers/adminPermissions";
 import { ADMIN_EDIT_MODULES, adminEditPath, isAdminEditType } from "../helpers/adminContentEdit";
@@ -148,6 +149,34 @@ const RatingDisplay = ({
   );
 };
 
+/* What the student pays, with the list price struck through when a valid discount applies - the same layout the storefront uses. */
+const PriceDisplay = ({
+  price,
+  discountPrice,
+  isFree = false,
+}: {
+  price: string | number;
+  discountPrice: string | number | null;
+  isFree?: boolean;
+}) => {
+  const list = typeof price === "string" ? parseFloat(price) : price;
+  if (isFree || !(list > 0)) return <Badge variant="secondary">Free</Badge>;
+  const discount = courseDiscountPrice(list, discountPrice);
+  if (discount === null) {
+    return <span className={styles.pricePrimary}>{formatCurrency(list)}</span>;
+  }
+  const percentOff = Math.round((1 - discount / list) * 100);
+  return (
+    <span className={styles.priceGroup}>
+      <span className={styles.pricePrimary}>{formatCurrency(discount)}</span>
+      <s className={styles.priceList} title="List price before discount">
+        {formatCurrency(list)}
+      </s>
+      <span className={styles.priceOff}>{percentOff}% off</span>
+    </span>
+  );
+};
+
 // ─── Content-specific numbers; the contents themselves come from AdminPreviewContent ───
 
 const MockTestDetails = ({ meta }: { meta: MockTestMeta }) => {
@@ -171,20 +200,11 @@ const MockTestDetails = ({ meta }: { meta: MockTestMeta }) => {
         <GridItem
           label="Price"
           value={
-            meta.isFree ? (
-              <Badge variant="secondary">Free</Badge>
-            ) : (
-              <span className={styles.priceGroup}>
-                <span className={styles.pricePrimary}>
-                  {formatCurrency(meta.price)}
-                </span>
-                {meta.discountPrice && (
-                  <span className={styles.priceDiscount}>
-                    {formatCurrency(meta.discountPrice)}
-                  </span>
-                )}
-              </span>
-            )
+            <PriceDisplay
+              price={meta.price}
+              discountPrice={meta.discountPrice}
+              isFree={meta.isFree}
+            />
           }
           icon={<Tag size={12} />}
         />
@@ -316,7 +336,7 @@ const DigitalProductDetails = ({ meta }: { meta: DigitalProductMeta }) => (
       />
       <GridItem
         label="Price"
-        value={formatCurrency(meta.price)}
+        value={<PriceDisplay price={meta.price} discountPrice={meta.discountPrice} />}
         icon={<Tag size={12} />}
       />
       <GridItem
@@ -375,7 +395,7 @@ const CourseDetails = ({ meta }: { meta: CourseMeta }) => (
       />
       <GridItem
         label="Price"
-        value={formatCurrency(meta.price)}
+        value={<PriceDisplay price={meta.price} discountPrice={meta.discountPrice} />}
         icon={<Tag size={12} />}
       />
       <GridItem
@@ -461,7 +481,13 @@ const LiveTestDetails = ({ meta }: { meta: LiveTestMeta }) => (
       />
       <GridItem
         label="Entry price"
-        value={formatCurrency(meta.price)}
+        value={
+          <PriceDisplay
+            price={meta.price}
+            discountPrice={meta.discountPrice}
+            isFree={meta.isFree}
+          />
+        }
         icon={<Tag size={12} />}
       />
       <GridItem
