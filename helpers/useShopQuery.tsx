@@ -4,17 +4,18 @@ import { getShopProductDetails } from "../endpoints/shop/details_GET.schema";
 import { getRelatedShopProducts } from "../endpoints/shop/related_GET.schema";
 import { getStudentPurchases, InputType as StudentPurchasesInput } from "../endpoints/student/shop/purchases_GET.schema";
 import { isNotFoundError } from "./isNotFoundError";
+import { PUBLIC_VIEW } from "./publicEdgeCache";
 
 export const SHOP_PRODUCTS_QUERY_KEY = ["shop", "products"];
 export const SHOP_PRODUCT_DETAILS_QUERY_KEY = (slug: string) => ["shop", "product", slug];
 export const SHOP_RELATED_PRODUCTS_QUERY_KEY = (productId: number) => ["shop", "related", productId];
 export const STUDENT_PURCHASES_QUERY_KEY = ["student", "purchases"];
 
-// Public Shop Queries
+// Public Shop Queries. The list reads the CDN-cached copy; the key leaves `view` out so it matches the SSR prefetch.
 export const useShopProductsQuery = (filters: ShopListInput) => {
   return useQuery({
     queryKey: [...SHOP_PRODUCTS_QUERY_KEY, filters],
-    queryFn: () => getShopProductsList(filters),
+    queryFn: () => getShopProductsList({ ...filters, view: PUBLIC_VIEW }),
     placeholderData: (previousData) => previousData, // Keep previous data while fetching new page/filters
     staleTime: 10 * 60 * 1000,
   });

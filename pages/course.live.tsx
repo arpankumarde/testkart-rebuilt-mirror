@@ -1,7 +1,7 @@
 import React, { useDeferredValue, useState } from "react";
 import { Helmet } from "react-helmet";
-import { Link } from "react-router-dom";
-import { Video, CalendarDays, Search, Info } from "lucide-react";
+import { CalendarDays, Search, Info } from "lucide-react";
+import { CourseHubHeader } from "../components/CourseHubHeader";
 import { useLiveCoursesQuery } from "../helpers/useLiveCourses";
 import { Skeleton } from "../components/Skeleton";
 import { Input } from "../components/Input";
@@ -28,37 +28,25 @@ const LiveCoursesPage: React.FC = () => {
 
       <div className={`${styles.page} tk-flow`}>
       <div className={styles.pageWrapper}>
-        <header className={styles.hero}>
-          <span className={styles.eyebrow}>
-            <Video size={14} aria-hidden="true" /> Live Courses
-          </span>
-          <h1 className={styles.heroTitle}>Learn live with a full batch</h1>
-          <p className={styles.heroSubtitle}>
-            Every live course has a syllabus, a fixed timetable of live classes and a full refund before the 3rd class.
-          </p>
-          <div className={styles.searchRow}>
-            <Search size={16} className={styles.searchIcon} aria-hidden="true" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search live courses..."
-              className={styles.searchInput}
-              aria-label="Search live courses"
-            />
-          </div>
-          <div className={styles.tabs} role="tablist" aria-label="Course sections">
-            <Link to="/course" className={styles.tabLink}>
-              All Courses
-            </Link>
-            <span className={`${styles.tabLink} ${styles.tabLinkActive}`} role="tab" aria-selected="true">
-              Live Courses
-            </span>
-          </div>
-        </header>
+        <CourseHubHeader
+          active="live"
+          title="Learn live with a full batch"
+          subtitle="Every live course has a syllabus, a fixed timetable of live classes and a full refund before the 3rd class."
+        />
 
         <main className={styles.main}>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>Open for enrolment</h2>
+            <div className={styles.searchRow}>
+              <Search size={16} className={styles.searchIcon} aria-hidden="true" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search live courses..."
+                className={styles.searchInput}
+                aria-label="Search live courses"
+              />
+            </div>
           </div>
 
           {isLoading ? (

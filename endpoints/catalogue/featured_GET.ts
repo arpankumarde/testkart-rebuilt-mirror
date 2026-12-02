@@ -2,11 +2,15 @@ import superjson from "superjson";
 import { ZodError } from "zod";
 import { fetchCatalogueFeaturedServer } from "../../helpers/catalogueFeatured";
 import { schema } from "./featured_GET.schema";
+import { publicCacheHeaders } from "../../helpers/publicEdgeCache";
 
 const json = (body: unknown, status = 200) =>
-  new Response(superjson.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  new Response(superjson.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...(status === 200 ? publicCacheHeaders() : {}) },
+  });
 
-/** The admin-picked Featured row for one catalogue hub. Items that went off sale are left out. */
+/** The admin-picked Featured row for one catalogue hub, the same for everyone, so the CDN caches it. Items that went off sale are left out. */
 export async function handle(request: Request): Promise<Response> {
   try {
     const { section } = schema.parse(Object.fromEntries(new URL(request.url).searchParams));

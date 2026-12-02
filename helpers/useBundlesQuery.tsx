@@ -8,6 +8,7 @@ import {
   InputType as DetailsInputType,
 } from "../endpoints/bundles/details_GET.schema";
 import { isNotFoundError } from "./isNotFoundError";
+import { PUBLIC_VIEW } from "./publicEdgeCache";
 
 export const PUBLIC_BUNDLES_QUERY_KEY = ["public", "bundles"];
 export const PUBLIC_BUNDLE_DETAILS_QUERY_KEY = (slug: string) => [
@@ -26,7 +27,7 @@ export const PUBLIC_BUNDLE_DETAILS_QUERY_KEY = (slug: string) => [
 export const useBundlesQuery = (filters?: ListInputType) => {
   return useQuery({
     queryKey: [...PUBLIC_BUNDLES_QUERY_KEY, filters],
-    queryFn: () => getBundlesList(filters),
+    queryFn: () => getBundlesList({ ...filters, view: PUBLIC_VIEW }),
     placeholderData: keepPreviousData,
     staleTime: 10 * 60 * 1000,
   });

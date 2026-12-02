@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { SEOHead } from '../components/SEOHead';
 import { useQuery } from '@tanstack/react-query';
 import { getBundlesList } from '../endpoints/bundles/list_GET.schema';
+import { PUBLIC_VIEW } from '../helpers/publicEdgeCache';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
 import { Skeleton } from '../components/Skeleton';
@@ -70,7 +71,7 @@ const BundlesPage: React.FC = () => {
   const listParams = { page, limit: BUNDLES_PER_PAGE, ...(urlSearch ? { search: urlSearch } : {}) };
   const { data, isFetching, error } = useQuery({
     queryKey: ['public', 'bundles', 'list', listParams],
-    queryFn: () => getBundlesList(listParams),
+    queryFn: () => getBundlesList({ ...listParams, view: PUBLIC_VIEW }),
     placeholderData: (previousData) => previousData,
   });
 

@@ -3,6 +3,7 @@ import { fetchCoursesListServer } from "../helpers/fetchCoursesListServer";
 import { fetchCatalogueFeaturedServer } from "../helpers/catalogueFeatured";
 import { catalogueFeaturedQueryKey } from "../helpers/catalogueFeaturedShared";
 import { HUB_CACHE_SECONDS, courseHubFilters } from "../helpers/hubListingQueries";
+import { listOpenLiveCourses } from "../helpers/openLiveCoursesServer";
 
 export const prefetch: PagePrefetchFn = async ({ qc, url }) => {
   const filters = courseHubFilters(new URL(url).searchParams);
@@ -21,8 +22,15 @@ export const prefetch: PagePrefetchFn = async ({ qc, url }) => {
             })
             .catch((error) => console.error("Error prefetching featured courses:", error))
         : null,
+      // Decides whether components/CourseHubHeader shows the All / Live switch. Same key as pages/course.live.prefetch.ts.
+      qc
+        .fetchQuery({
+          queryKey: ["live-courses", "public", "list", { limit: 60 }],
+          queryFn: () => listOpenLiveCourses({ limit: 60 }),
+        })
+        .catch((error) => console.error("Error prefetching open live courses:", error)),
     ]);
-    return { maxAge: HUB_CACHE_SECONDS.catalogue };
+    return { maxAge: Math.min(HUB_CACHE_SECONDS.catalogue, HUB_CACHE_SECONDS.live) };
   } catch (error) {
     console.error("Error prefetching the course listing:", error);
     return { maxAge: 0 };

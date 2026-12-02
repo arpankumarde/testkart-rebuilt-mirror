@@ -1,66 +1,26 @@
 /*
- * Live classes list in the /app palette: ivory page, white cards, warm
- * hairlines and one pastel tone per card (lavender, blue, sage, butter, mint
- * in turn). Coral stays on the eyebrow only; the price uses the shared price
- * green. Every tone token is themed in base.css, so dark mode follows.
+ * Live classes list in the /app palette: the site's default page background
+ * (same as /course), white cards, warm hairlines and one pastel tone per card
+ * (lavender, blue, sage, butter, mint in turn). The price uses the shared
+ * price green. Every tone token is themed in base.css, so dark mode follows.
  */
 .page {
-  background: var(--sp-surface);
   color: var(--sp-ink);
 }
 
+/* Same width and top padding as pages/course, so the shared header lines up. */
 .pageWrapper {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-8);
-  max-width: 72rem;
+  gap: var(--spacing-12);
+  max-width: 1200px;
   margin: 0 auto;
-  padding: var(--spacing-8) var(--spacing-4) var(--spacing-16);
-}
-
-.hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-3);
-  text-align: center;
-  padding: var(--spacing-8) var(--spacing-4) var(--spacing-4);
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--tk-brand-text);
-}
-
-.heroTitle {
-  font-family: var(--font-family-heading);
-  font-size: clamp(1.875rem, 1.3rem + 2.4vw, 3rem);
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-  color: var(--sp-ink);
-  margin: 0;
-  text-wrap: balance;
-}
-
-.heroSubtitle {
-  font-size: 1.0625rem;
-  line-height: 1.65;
-  color: var(--sp-text);
-  max-width: 38rem;
-  margin: 0;
+  padding: var(--spacing-8) var(--spacing-6) var(--spacing-16);
 }
 
 .searchRow {
   position: relative;
-  width: min(28rem, 100%);
-  margin-top: var(--spacing-3);
+  width: min(22rem, 100%);
 }
 
 .searchIcon {
@@ -87,45 +47,6 @@
   box-shadow: 0 0 0 3px var(--fc-blue-tint);
 }
 
-.tabs {
-  display: flex;
-  justify-content: center;
-  gap: var(--spacing-2);
-  margin-top: var(--spacing-2);
-}
-
-.tabLink {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.5rem 1.125rem;
-  border-radius: 999px;
-  border: 1px solid var(--sp-line-strong);
-  background-color: var(--sp-card);
-  color: var(--sp-text);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.tabLink:hover {
-  background-color: var(--fc-blue-tint);
-  border-color: var(--fc-blue-edge);
-  color: var(--fc-blue-ink);
-}
-
-.tabLink:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--sp-card), 0 0 0 4px var(--fc-blue-edge);
-}
-
-.tabLinkActive,
-.tabLinkActive:hover {
-  background-color: var(--sp-lavender-tint);
-  border-color: var(--sp-lavender-edge);
-  color: var(--sp-lavender-ink);
-}
-
 .main {
   display: flex;
   flex-direction: column;
@@ -134,9 +55,24 @@
 
 .sectionHeader {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-2);
+  gap: var(--spacing-3);
+}
+
+@media (max-width: 768px) {
+  .pageWrapper {
+    gap: var(--spacing-6);
+    padding: var(--spacing-4) var(--spacing-4) var(--spacing-12);
+  }
+}
+
+@media (max-width: 480px) {
+  .pageWrapper {
+    gap: var(--spacing-4);
+    padding: var(--spacing-3) var(--spacing-3) 2.5rem;
+  }
 }
 
 .sectionTitle {

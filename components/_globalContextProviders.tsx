@@ -22,6 +22,7 @@ import { chunkLoadRecovery } from "../helpers/chunkLoadRecovery";
 import { RouteErrorBoundary } from "./RouteErrorBoundary";
 import { installClientContextCookie } from "../helpers/clientContextCookie";
 import { installVisitorTracking } from "../helpers/installVisitorTracking";
+import { HubPreloader } from "./HubPreloader";
 
 // Module scope so the saved theme lands before the first client render on every route.
 restoreThemeMode();
@@ -59,6 +60,8 @@ export const GlobalContextProviders = ({
   return (
     <QueryClientProvider client={queryClient}>
       <ScrollToTop />
+      {/* Warms the homepage and catalogue hubs so in-app navigation to them needs no request. */}
+      <HubPreloader />
       <SiteNoticeStrip />
       <AuthProvider>
         <ImpersonationBanner />

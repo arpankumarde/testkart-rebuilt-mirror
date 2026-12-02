@@ -77,10 +77,10 @@ const SHOW_SCROLL_RATIO = 0.35;
  * teacher-acquisition ask.
  *
  * These are the teacher-facing pages outright: the /sell landing pages, their
- * legacy /teachers aliases, and the competitor comparisons. The home page joins
- * them separately below — it is the top of the funnel for teachers as much as
- * for students. Everything past it (courses, exams, notes, cart, the student
- * dashboards, the test portals) never matches.
+ * legacy /teachers aliases, and the competitor comparisons. The home page is
+ * left off on purpose (removed 10-12-2026): visitors landing on "/" should not
+ * get a popup. Everything else (courses, exams, notes, cart, the student
+ * dashboards, the test portals) never matches either.
  *
  * `/teacher/*` (the signed-in console) is deliberately absent: the teaser only
  * ever renders for signed-out visitors, so the only routes it could reach there
@@ -93,9 +93,6 @@ const SHOW_SCROLL_RATIO = 0.35;
 const TEASER_PATH_PREFIXES = ["/sell", "/teachers", "/compare"];
 
 const isTeaserPath = (pathname: string) =>
-  // Matched exactly and separately: "/" as a prefix would allow every route on
-  // the site, which is the bug this list exists to prevent.
-  pathname === "/" ||
   TEASER_PATH_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );

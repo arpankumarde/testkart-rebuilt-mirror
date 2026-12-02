@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getTestsList, InputType } from "../endpoints/tests/list_GET.schema";
+import { PUBLIC_VIEW } from "./publicEdgeCache";
 
 export const TESTS_QUERY_KEY = ["tests", "list"] as const;
 
@@ -15,10 +16,11 @@ export const useRelatedTestsQuery = (seriesId: number | null | undefined, limit 
   });
 };
 
+/** Public listings read the CDN-cached anonymous copy; the key leaves `view` out so it matches the SSR prefetch. */
 export const useTestsQuery = (filters?: InputType) => {
   return useQuery({
     queryKey: [...TESTS_QUERY_KEY, filters],
-    queryFn: () => getTestsList(filters),
+    queryFn: () => getTestsList({ ...filters, view: PUBLIC_VIEW }),
     placeholderData: (previousData) => previousData,
     staleTime: 10 * 60 * 1000,
   });

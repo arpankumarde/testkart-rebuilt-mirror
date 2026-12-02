@@ -15,6 +15,8 @@ export const schema = z.object({
   page: z.string().optional(),
   limit: z.string().optional(),
   examId: z.string().optional(),
+  /** "public": the CDN-cached copy. See helpers/publicEdgeCache. */
+  view: z.literal("public").optional(),
 });
 
 export type InputType = z.infer<typeof schema>;
@@ -80,6 +82,7 @@ export const getCoursesList = async (
   if (filters.page) params.append("page", filters.page);
   if (filters.limit) params.append("limit", filters.limit);
   if (filters.examId) params.append("examId", filters.examId);
+  if (filters.view) params.append("view", filters.view);
 
   const queryString = params.toString();
   const url = `/_api/courses/list${queryString ? `?${queryString}` : ""}`;

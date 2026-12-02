@@ -14,6 +14,8 @@ export const schema = z.object({
   maxPrice: z.coerce.number().min(0).optional(),
   search: z.string().optional(),
   examId: z.coerce.number().int().positive().optional(),
+  /** "public": the CDN-cached copy. See helpers/publicEdgeCache. */
+  view: z.literal("public").optional(),
 });
 
 export type InputType = z.infer<typeof schema>;

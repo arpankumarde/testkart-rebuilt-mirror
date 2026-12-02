@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { getTestsList, type TestListItem } from "../endpoints/tests/list_GET.schema";
+import { PUBLIC_VIEW } from "../helpers/publicEdgeCache";
 import { getShopProductsList, type ShopProductListItem } from "../endpoints/shop/list_GET.schema";
 import type { CourseListItem } from "../endpoints/courses/list_GET.schema";
 import { getCoursesDetails } from "../endpoints/courses/details_GET.schema";
@@ -201,7 +202,7 @@ export function HomepageUgcNetSpotlight() {
   const testsFilters = examId ? ugcNetTestsFilters(examId) : null;
   const testsQuery = useQuery({
     queryKey: [...TESTS_QUERY_KEY, testsFilters],
-    queryFn: () => getTestsList(testsFilters!),
+    queryFn: () => getTestsList({ ...testsFilters!, view: PUBLIC_VIEW }),
     enabled: testsFilters !== null,
     staleTime: 10 * 60 * 1000,
   });
@@ -209,7 +210,7 @@ export function HomepageUgcNetSpotlight() {
   const notesFilters = examId ? ugcNetNotesFilters(examId) : null;
   const notesQuery = useQuery({
     queryKey: [...SHOP_PRODUCTS_QUERY_KEY, notesFilters],
-    queryFn: () => getShopProductsList(notesFilters!),
+    queryFn: () => getShopProductsList({ ...notesFilters!, view: PUBLIC_VIEW }),
     enabled: notesFilters !== null,
     staleTime: 10 * 60 * 1000,
   });

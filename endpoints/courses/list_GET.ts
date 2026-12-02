@@ -9,6 +9,8 @@ import { paidFirst, sortPutsPaidFirst } from "../../helpers/paidFirst";
 import { courseDiscountPrice, courseEffectivePriceSql } from "../../helpers/coursePricing";
 import { withCourseCouponOffers } from "../../helpers/courseCouponOffersServer";
 
+import { listCacheHeaders } from "../../helpers/publicEdgeCache";
+
 export async function handle(request: Request): Promise<Response> {
   try {
     // Parse query parameters
@@ -179,7 +181,7 @@ export async function handle(request: Request): Promise<Response> {
       },
     };
 
-    return new Response(superjson.stringify(output));
+    return new Response(superjson.stringify(output), { headers: listCacheHeaders(request) });
   } catch (error) {
     console.error("Error listing public courses:", error);
     const errorMessage =

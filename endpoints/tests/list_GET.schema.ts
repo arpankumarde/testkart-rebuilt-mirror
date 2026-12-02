@@ -15,6 +15,8 @@ export const schema = z.object({
   relatedTo: z.string().optional(),
   page: z.string().optional(),
   limit: z.string().optional(),
+  /** "public": the anonymous, CDN-cached copy (no enrolment marks). See helpers/publicEdgeCache. */
+  view: z.literal("public").optional(),
 });
 
 export type InputType = z.infer<typeof schema>;
@@ -87,6 +89,7 @@ export const getTestsList = async (
   if (filters.relatedTo) params.append('relatedTo', filters.relatedTo);
   if (filters.page) params.append('page', filters.page);
   if (filters.limit) params.append('limit', filters.limit);
+  if (filters.view) params.append('view', filters.view);
 
   const queryString = params.toString();
   const url = `/_api/tests/list${queryString ? `?${queryString}` : ''}`;

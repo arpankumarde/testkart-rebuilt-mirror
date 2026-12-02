@@ -6,6 +6,7 @@ import { getStudentEnrolledCourses } from "../endpoints/student/enrolled-courses
 import { getStudentCourseLessons } from "../endpoints/student/course/lessons_GET.schema";
 import { getStudentCourseProgress } from "../endpoints/student/course/progress_GET.schema";
 import { isNotFoundError } from "./isNotFoundError";
+import { PUBLIC_VIEW } from "./publicEdgeCache";
 
 // Public course browsing
 export const PUBLIC_COURSES_QUERY_KEY = ["public", "courses"];
@@ -15,10 +16,11 @@ export const PUBLIC_COURSE_DETAILS_QUERY_KEY = (slug: string) => [
   slug,
 ];
 
+/** Reads the CDN-cached copy; the key leaves `view` out so it matches the SSR prefetch. */
 export const usePublicCoursesQuery = (filters: InputType = {}) => {
   return useQuery({
     queryKey: [...PUBLIC_COURSES_QUERY_KEY, filters],
-    queryFn: () => getCoursesList(filters),
+    queryFn: () => getCoursesList({ ...filters, view: PUBLIC_VIEW }),
     placeholderData: (previousData) => previousData,
     staleTime: 10 * 60 * 1000,
   });

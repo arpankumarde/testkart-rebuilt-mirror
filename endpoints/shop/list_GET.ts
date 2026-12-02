@@ -8,6 +8,8 @@ import { matchesAnyLanguage } from "../../helpers/languageFilter";
 import { paidFirst, sortPutsPaidFirst } from "../../helpers/paidFirst";
 import { productDiscountPrice, productEffectivePriceSql } from "../../helpers/digitalProductPricing";
 
+import { listCacheHeaders } from "../../helpers/publicEdgeCache";
+
 export async function handle(request: Request): Promise<Response> {
   try {
     const url = new URL(request.url);
@@ -191,7 +193,7 @@ export async function handle(request: Request): Promise<Response> {
       totalPages,
     };
 
-    return new Response(superjson.stringify(output));
+    return new Response(superjson.stringify(output), { headers: listCacheHeaders(request) });
   } catch (error) {
     console.error("Error listing shop products:", error);
     const errorMessage =

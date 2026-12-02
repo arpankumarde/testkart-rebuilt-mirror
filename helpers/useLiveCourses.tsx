@@ -97,8 +97,9 @@ export const useSaveAttendanceMutation = () => {
 
 /* --------------------------------------------------------- public, student --- */
 
+/** Public listing data: served from the CDN and the SSR prefetch, so it does not refetch on every mount. */
 export const useLiveCoursesQuery = (input: ListInput = {}, enabled = true) =>
-  useQuery({ queryKey: KEYS.publicList(input), queryFn: () => getLiveCourses(input), enabled, ...FRESH });
+  useQuery({ queryKey: KEYS.publicList(input), queryFn: () => getLiveCourses(input), enabled, staleTime: 5 * 60_000 });
 
 export const useLiveCourseQuery = (by: { slug?: string; id?: string }) =>
   useQuery({

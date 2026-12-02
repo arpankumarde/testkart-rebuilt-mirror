@@ -7,7 +7,10 @@ import { homepageFetchPopularNotes } from "../../helpers/homepageFetchPopularNot
 import { homepageFetchLiveSpotlight } from "../../helpers/homepageFetchLiveSpotlight";
 import { fetchPopularTeachers } from "../../helpers/homepageFetchPopularTeachers";
 import { homepageFetchTopExamCounts } from "../../helpers/homepageFetchTopExamCounts";
+import { publicCacheHeaders } from "../../helpers/publicEdgeCache";
+import { HUB_CACHE_SECONDS } from "../../helpers/hubListingQueries";
 
+/** The homepage rails and exam counts: the same for everyone, so the CDN serves them as long as the homepage HTML. */
 export async function handle(request: Request) {
   try {
     // Execute all section fetches in parallel
@@ -38,7 +41,8 @@ export async function handle(request: Request) {
         liveTestSpotlight,
         popularTeachers,
         topExamCounts,
-      } satisfies OutputType)
+      } satisfies OutputType),
+      { headers: publicCacheHeaders(HUB_CACHE_SECONDS.home) }
     );
   } catch (error) {
     console.error("Failed to fetch homepage data:", error);

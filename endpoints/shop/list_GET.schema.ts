@@ -13,6 +13,8 @@ export const schema = z.object({
   page: z.number().int().min(1).default(1),
   limit: z.number().int().min(1).max(100).default(20),
   examId: z.number().int().positive().optional(),
+  /** "public": the CDN-cached copy. See helpers/publicEdgeCache. */
+  view: z.literal("public").optional(),
 });
 
 export type InputType = z.infer<typeof schema>;
@@ -59,6 +61,7 @@ export const getShopProductsList = async (
   if (params.language) queryParams.set("language", params.language);
   if (params.search) queryParams.set("search", params.search);
   if (params.examId !== undefined) queryParams.set("examId", params.examId.toString());
+  if (params.view) queryParams.set("view", params.view);
   queryParams.set("sort", params.sort);
   queryParams.set("page", params.page.toString());
   queryParams.set("limit", params.limit.toString());

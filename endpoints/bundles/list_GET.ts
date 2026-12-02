@@ -4,6 +4,8 @@ import superjson from "superjson";
 import { sql } from "kysely";
 import { contentInExam } from "../../helpers/contentExams";
 
+import { listCacheHeaders } from "../../helpers/publicEdgeCache";
+
 export async function handle(request: Request): Promise<Response> {
   try {
     const url = new URL(request.url);
@@ -165,7 +167,7 @@ export async function handle(request: Request): Promise<Response> {
       limit,
     };
 
-    return new Response(superjson.stringify(output));
+    return new Response(superjson.stringify(output), { headers: listCacheHeaders(request) });
   } catch (error) {
     console.error("Error listing course bundles:", error);
     const errorMessage =

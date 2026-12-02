@@ -9,17 +9,19 @@ import { matchesAnyLanguage } from "../../helpers/languageFilter";
 import { mockTestShownPriceSql, paidFirst, sortPutsPaidFirst } from "../../helpers/paidFirst";
 import { mockTestValueScoreSql, relatedToMockTest } from "../../helpers/mockTestRecommendation";
 import { activeAccessSql } from "../../helpers/accessPlansServer";
+import { isPublicView, listCacheHeaders } from "../../helpers/publicEdgeCache";
 
 export async function handle(request: Request) {
   try {
-    // Try to get authenticated user session (don't fail if unauthenticated)
+    // Signed-in callers get their enrolment marks; the cached public view never reads the session.
     let userId: number | null = null;
-    try {
-      const { user } = await getServerUserSession(request);
-      userId = user.id;
-    } catch (error) {
-      // User is not authenticated, which is fine for this public endpoint
-      console.log("User not authenticated, proceeding without enrollment data");
+    if (!isPublicView(request)) {
+      try {
+        const { user } = await getServerUserSession(request);
+        userId = user.id;
+      } catch {
+        // Anonymous visitors simply get no enrolment marks.
+      }
     }
 
     // Parse query parameters
@@ -307,7 +309,7 @@ export async function handle(request: Request) {
         totalCount,
         totalPages,
       }
-    } satisfies OutputType));
+    } satisfies OutputType), { headers: listCacheHeaders(request) });
   } catch (error) {
     console.error("Failed to fetch mock tests:", error);
     const errorMessage =

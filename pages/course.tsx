@@ -1,9 +1,8 @@
 import React, { useState, useCallback, useEffect } from "react";
-import { WinterHeaderScene, winterHeaderHost } from "../components/WinterHeaderScene";
-import { useSearchParams, Link } from "react-router-dom";
+import { CourseHubHeader } from "../components/CourseHubHeader";
+import { useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet";
 import { SEOHead } from "../components/SEOHead";
-import { GROUP_LESSON_LIST_PATH } from "../helpers/groupLessonRoutes";
 import { Search } from "lucide-react";
 import { Input } from "../components/Input";
 import { useDebounce } from "../helpers/useDebounce";
@@ -285,21 +284,13 @@ const CoursesPage: React.FC = () => {
         </script>
       </Helmet>
       <div className={styles.pageContainer}>
-        <header className={`${styles.pageHeader} ${winterHeaderHost}`}>
-          <WinterHeaderScene layout="centered" />
-          <h1>Online Courses – Live & Recorded Classes for Competitive Exams</h1>
-          <p>
-            Master new skills with comprehensive courses designed by expert educators.
-          </p>
-          <div className={styles.sectionTabs} role="tablist" aria-label="Course sections">
-            <span className={`${styles.sectionTab} ${styles.sectionTabActive}`} role="tab" aria-selected="true">
-              All Courses
-            </span>
-            <Link to={GROUP_LESSON_LIST_PATH} className={styles.sectionTab}>
-              Live Classes
-            </Link>
-          </div>
-        </header>
+        <div className={styles.headerSlot}>
+          <CourseHubHeader
+            active="all"
+            title="Online Courses – Live & Recorded Classes for Competitive Exams"
+            subtitle="Master new skills with comprehensive courses designed by expert educators."
+          />
+        </div>
 
         <main className={styles.mainContent}>
           <div className={styles.coursesSection}>
