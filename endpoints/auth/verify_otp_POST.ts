@@ -11,7 +11,7 @@ import {
   claimOtpAttempt,
   recordOtpVerifyFailure,
 } from "../../helpers/otpVerifyGuard";
-import { syncWaplifyContact } from "../../helpers/syncWaplifyContact";
+import { queueWaplifyContactSync } from "../../helpers/syncWaplifyContact";
 
 function normalizeMobileNumber(mobile: string): string {
   const digitsOnly = mobile.replace(/\D/g, '');
@@ -90,7 +90,7 @@ export async function handle(request: Request): Promise<Response> {
         .execute();
     });
 
-    await syncWaplifyContact(user.id);
+    await queueWaplifyContactSync(user.id);
 
     return new Response(superjson.stringify({ success: true, message: "Mobile number verified successfully." } satisfies OutputType));
 

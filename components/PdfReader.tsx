@@ -79,7 +79,7 @@ const FRAME_PADDING = 32;
 const TOP_EDGE = 16;
 const FALLBACK_RATIO = 1.414;
 const NEAR_MARGIN_PDF = "120% 0px";
-const NEAR_MARGIN_IMAGES = "60% 0px";
+const NEAR_MARGIN_IMAGES = "100% 0px";
 const IMAGE_FETCH_DELAY_MS = 200;
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;

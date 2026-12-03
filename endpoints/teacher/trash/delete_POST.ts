@@ -52,6 +52,30 @@ export async function handle(request: Request): Promise<Response> {
         );
       }
 
+      const [soldRow, sponsoredRow] = await Promise.all([
+        db
+          .selectFrom("orderItems")
+          .select("id")
+          .where("mockTestId", "=", testId)
+          .limit(1)
+          .executeTakeFirst(),
+        db
+          .selectFrom("teacherSponsoredEnrollments")
+          .select("id")
+          .where("mockTestId", "=", testId)
+          .limit(1)
+          .executeTakeFirst(),
+      ]);
+      if (soldRow || sponsoredRow) {
+        return new Response(
+          superjson.stringify({
+            error:
+              "Students have bought or been given this test series, so it cannot be permanently deleted. It stays in the trash, off sale and hidden from new students.",
+          }),
+          { status: 409 }
+        );
+      }
+
       await db.transaction().execute(async (trx) => {
         const testItems = await trx
           .selectFrom("mockTestItems")

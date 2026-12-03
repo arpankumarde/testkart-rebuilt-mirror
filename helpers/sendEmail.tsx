@@ -32,6 +32,12 @@ export type SendEmailParams = {
   idempotencyKey?: string;
 };
 
+function isRateLimited(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const e = error as { name?: string; statusCode?: number };
+  return e.name === "rate_limit_exceeded" || e.statusCode === 429;
+}
+
 export type SendEmailResult =
   | { success: true; data: any }
   | { success: false; error: any };
@@ -63,22 +69,27 @@ export const sendEmail = async ({
   }
 
   try {
-    const data = await getResend().emails.send(
-      {
-        from: `${fromName ?? "Testkart"} <${FROM_EMAIL}>`,
-        to,
-        subject,
-        html,
-        text,
-        replyTo,
-        cc,
-        bcc,
-        attachments,
-        headers,
-        tags,
-      },
-      idempotencyKey ? { idempotencyKey } : undefined
-    );
+    const payload = {
+      from: `${fromName ?? "Testkart"} <${FROM_EMAIL}>`,
+      to,
+      subject,
+      html,
+      text,
+      replyTo,
+      cc,
+      bcc,
+      attachments,
+      headers,
+      tags,
+    };
+    const options = idempotencyKey ? { idempotencyKey } : undefined;
+
+    // Resend allows 10 requests a second; a rate-limited send was never accepted, so it is safe to retry.
+    let data = await getResend().emails.send(payload, options);
+    for (let attempt = 1; attempt <= 3 && isRateLimited(data.error); attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 400 * attempt + Math.random() * 400));
+      data = await getResend().emails.send(payload, options);
+    }
 
     if (data.error) {
       console.error("Resend API Error:", data.error);

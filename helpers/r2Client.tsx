@@ -95,9 +95,12 @@ export const getSignedDownloadUrl = async (
 /**
  * Reads a whole object from R2 into memory.
  */
-export const downloadFromR2 = async (key: string): Promise<Uint8Array> => {
+export const downloadFromR2 = async (key: string, abortSignal?: AbortSignal): Promise<Uint8Array> => {
   const client = getR2Client();
-  const response = await client.send(new GetObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key }));
+  const response = await client.send(
+    new GetObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key }),
+    abortSignal ? { abortSignal } : undefined
+  );
   if (!response.Body) {
     throw new Error(`R2 object ${key} has no body`);
   }

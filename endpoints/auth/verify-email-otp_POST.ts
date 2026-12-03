@@ -11,7 +11,7 @@ import {
   claimOtpAttempt,
   recordOtpVerifyFailure,
 } from "../../helpers/otpVerifyGuard";
-import { syncWaplifyContact } from "../../helpers/syncWaplifyContact";
+import { queueWaplifyContactSync } from "../../helpers/syncWaplifyContact";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -81,7 +81,7 @@ export async function handle(request: Request): Promise<Response> {
         .execute();
     });
 
-    await syncWaplifyContact(user.id);
+    await queueWaplifyContactSync(user.id);
 
     return new Response(superjson.stringify({ success: true, message: "Email address verified successfully." } satisfies OutputType));
 

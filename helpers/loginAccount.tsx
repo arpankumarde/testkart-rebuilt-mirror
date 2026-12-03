@@ -6,7 +6,7 @@ import { setServerSession, SessionExpirationSeconds } from "./getSetServerSessio
 import { assignUserSlug } from "./assignUserSlug";
 import { addTeacherToSalesContacts } from "./addTeacherToSalesContacts";
 import { sendTeacherOnboardingWhatsApp } from "./sendTeacherOnboardingWhatsApp";
-import { syncWaplifyContact } from "./syncWaplifyContact";
+import { queueWaplifyContactSync } from "./syncWaplifyContact";
 import { sendTemplateEmail } from "./sendTemplateEmail";
 import { addContactToAudience } from "./resendContacts";
 import { recordSignIn } from "./recordSignIn";
@@ -214,7 +214,7 @@ export async function createLoginAccount(side: AccountSide, identifier: LoginIde
         .catch((error) => console.error("Failed to sync contact to Resend:", error)),
     ]);
   } else {
-    await syncWaplifyContact(created.id);
+    await queueWaplifyContactSync(created.id);
   }
 
   return { ...created, displayName, avatarUrl };

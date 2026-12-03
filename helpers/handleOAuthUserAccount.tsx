@@ -3,7 +3,7 @@ import { OAuthProviderType } from "./OAuthProvider";
 import { assignUserSlug } from "./assignUserSlug";
 import { insertAccount, updateAccount, updateAccountById } from "./accountRows";
 import { allAccounts } from "./allAccounts";
-import { syncWaplifyContact } from "./syncWaplifyContact";
+import { queueWaplifyContactSync } from "./syncWaplifyContact";
 
 export type OAuthUserAccountResult = {
   user: {
@@ -101,7 +101,7 @@ export async function handleOAuthUserAccount({
     });
 
     if (existingUser.mobileNumber && existingUser.email !== providerEmail) {
-      await syncWaplifyContact(linkUserId);
+      await queueWaplifyContactSync(linkUserId);
     }
 
     // Create or update OAuth account record

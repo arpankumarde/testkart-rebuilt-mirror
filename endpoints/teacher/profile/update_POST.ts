@@ -4,7 +4,7 @@ import { schema, OutputType } from "./update_POST.schema";
 import superjson from "superjson";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { ZodError } from "zod";
-import { syncWaplifyContact } from "../../../helpers/syncWaplifyContact";
+import { queueWaplifyContactSync } from "../../../helpers/syncWaplifyContact";
 import { isSlugTaken } from "../../../helpers/assignUserSlug";
 
 export async function handle(request: Request): Promise<Response> {
@@ -91,7 +91,7 @@ export async function handle(request: Request): Promise<Response> {
       validatedInput.displayName !== undefined &&
       (user.id !== effectiveTeacherId || validatedInput.displayName.trim() !== (user.displayName ?? "").trim());
     if (nameChanged) {
-      await syncWaplifyContact(effectiveTeacherId);
+      await queueWaplifyContactSync(effectiveTeacherId);
     }
 
     const output: OutputType = {

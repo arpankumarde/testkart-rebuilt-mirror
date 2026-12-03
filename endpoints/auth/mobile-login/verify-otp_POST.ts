@@ -19,7 +19,7 @@ import {
   recordOtpVerifyFailure,
 } from "../../../helpers/otpVerifyGuard";
 import { recordSignIn } from "../../../helpers/recordSignIn";
-import { syncWaplifyContact } from "../../../helpers/syncWaplifyContact";
+import { queueWaplifyContactSync } from "../../../helpers/syncWaplifyContact";
 import { maskEmail } from "../../../helpers/organizationClaim";
 import {
   createAccountChoiceResponse,
@@ -200,7 +200,7 @@ export async function handle(request: Request) {
           name: null,
         });
       } else {
-        await syncWaplifyContact(newUser.id);
+        await queueWaplifyContactSync(newUser.id);
       }
 
       user = {

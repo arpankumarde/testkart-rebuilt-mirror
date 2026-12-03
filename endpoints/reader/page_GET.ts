@@ -1,6 +1,5 @@
 import superjson from "superjson";
-import { downloadFromR2 } from "../../helpers/r2Client";
-import { ensureStoredPage } from "../../helpers/documentPages";
+import { ensureStoredPage, readStoredPageImage } from "../../helpers/documentPages";
 import { recordPageView } from "../../helpers/documentPageViews";
 import { getClientIp } from "../../helpers/getClientIp";
 import { parseReaderDocumentRef } from "../../helpers/readerDocumentRef";
@@ -42,7 +41,7 @@ export async function handle(request: Request): Promise<Response> {
       return new Response(superjson.stringify({ error: "Page not found." }), { status: 404 });
     }
 
-    const image = await downloadFromR2(stored.imageKey);
+    const image = await readStoredPageImage(stored.imageKey);
     return new Response(Buffer.from(image), {
       headers: {
         "Content-Type": "image/webp",

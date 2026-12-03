@@ -4,8 +4,17 @@ import superjson from "superjson";
 export const TrendPeriodValues = ["daily", "weekly", "monthly"] as const;
 export type TrendPeriod = (typeof TrendPeriodValues)[number];
 
+const PERIOD_ALIASES: Record<string, TrendPeriod> = {
+  day: "daily",
+  week: "weekly",
+  month: "monthly",
+};
+
 export const schema = z.object({
-  period: z.enum(TrendPeriodValues),
+  period: z.preprocess(
+    (value) => (typeof value === "string" ? PERIOD_ALIASES[value.toLowerCase()] ?? value.toLowerCase() : value),
+    z.enum(TrendPeriodValues)
+  ),
 });
 
 export type InputType = z.infer<typeof schema>;

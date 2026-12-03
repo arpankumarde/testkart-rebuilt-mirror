@@ -24,7 +24,7 @@ import {
 import { checkTeacherSecondContact } from "../../../helpers/teacherSignupContact";
 import { sendTeacherOnboardingWhatsApp } from "../../../helpers/sendTeacherOnboardingWhatsApp";
 import { recordSignIn } from "../../../helpers/recordSignIn";
-import { syncWaplifyContact } from "../../../helpers/syncWaplifyContact";
+import { queueWaplifyContactSync } from "../../../helpers/syncWaplifyContact";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -261,7 +261,7 @@ export async function handle(request: Request): Promise<Response> {
         email: updatedUser.email,
       });
     } else {
-      await syncWaplifyContact(updatedUser.id);
+      await queueWaplifyContactSync(updatedUser.id);
     }
 
     return response;

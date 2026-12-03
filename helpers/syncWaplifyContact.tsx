@@ -1,3 +1,4 @@
+import { queueTask } from "@floot/queueTask";
 import { db } from "./db";
 import { allAccounts } from "./allAccounts";
 import { WAPLIFY_ENDPOINT } from "./_publicConfigs";
@@ -99,8 +100,9 @@ async function upsertContact(
  *
  * Waplify is not critical: this never throws, each call gives up after 4
  * seconds and the whole sync after 9, so an outage or an API error is only
- * logged and never fails or stalls the caller. Await it after the user row is
+ * logged and never fails the caller. Await it after the user row is
  * committed: Floot refuses fetches started after the handler returns.
+ * Request handlers use queueWaplifyContactSync instead, so the user is not kept waiting.
  */
 export async function syncWaplifyContact(userId: number): Promise<void> {
   try {
@@ -143,5 +145,19 @@ export async function syncWaplifyContact(userId: number): Promise<void> {
     clearTimeout(timer);
   } catch (error) {
     console.error(`[waplify-contact] user ${userId}: sync failed`, error);
+  }
+}
+
+/**
+ * Runs syncWaplifyContact as a background task so sign-in, sign-up and profile saves answer
+ * without waiting on Waplify. Call it after the user row is committed. If the task cannot be
+ * queued, the sync runs inline as before.
+ */
+export async function queueWaplifyContactSync(userId: number): Promise<void> {
+  try {
+    await queueTask("waplifyContactTask", { userId });
+  } catch (error) {
+    console.warn(`[waplify-contact] user ${userId}: could not queue, syncing inline`, error);
+    await syncWaplifyContact(userId);
   }
 }

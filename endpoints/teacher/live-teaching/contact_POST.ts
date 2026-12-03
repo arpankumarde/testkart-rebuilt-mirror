@@ -3,7 +3,7 @@ import { ZodError } from "zod";
 import { db } from "../../../helpers/db";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { checkTeacherSecondContact } from "../../../helpers/teacherSignupContact";
-import { syncWaplifyContact } from "../../../helpers/syncWaplifyContact";
+import { queueWaplifyContactSync } from "../../../helpers/syncWaplifyContact";
 import { schema, OutputType } from "./contact_POST.schema";
 
 /*
@@ -55,7 +55,7 @@ export async function handle(request: Request) {
       .where("id", "=", effectiveTeacherId)
       .returning(["email", "mobileNumber"])
       .executeTakeFirstOrThrow();
-    await syncWaplifyContact(effectiveTeacherId);
+    await queueWaplifyContactSync(effectiveTeacherId);
 
     const output: OutputType = { email: updated.email, mobileNumber: updated.mobileNumber };
     return new Response(superjson.stringify(output));

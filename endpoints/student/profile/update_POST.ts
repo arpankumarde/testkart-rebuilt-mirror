@@ -6,7 +6,7 @@ import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { ZodError } from "zod";
 import { User } from "../../../helpers/User";
 import { isPlaceholderDisplayName, PLACEHOLDER_NAME_SQL_REGEX } from "../../../helpers/isPlaceholderDisplayName";
-import { syncWaplifyContact } from "../../../helpers/syncWaplifyContact";
+import { queueWaplifyContactSync } from "../../../helpers/syncWaplifyContact";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -79,7 +79,7 @@ export async function handle(request: Request): Promise<Response> {
     }
 
     if (nameChanged) {
-      await syncWaplifyContact(updatedUser.id);
+      await queueWaplifyContactSync(updatedUser.id);
     }
     
     // Students have no bio, website, social links or awards: these are the values every student row held in users.

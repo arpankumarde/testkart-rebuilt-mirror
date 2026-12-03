@@ -3,7 +3,7 @@ import { ZodError } from "zod";
 import { db } from "../../helpers/db";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
 import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
-import { syncWaplifyContact } from "../../helpers/syncWaplifyContact";
+import { queueWaplifyContactSync } from "../../helpers/syncWaplifyContact";
 import { indianMobileDigits } from "../../helpers/whatsappNumber";
 import { schema, OutputType } from "./whatsapp-number_POST.schema";
 
@@ -42,7 +42,7 @@ export async function handle(request: Request): Promise<Response> {
       .execute();
 
     if (whatsappNumber !== (user.whatsappNumber ?? null)) {
-      await syncWaplifyContact(user.id);
+      await queueWaplifyContactSync(user.id);
     }
 
     const output: OutputType = { whatsappNumber };

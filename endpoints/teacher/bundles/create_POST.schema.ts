@@ -6,7 +6,12 @@ import { visibilityInputSchema } from "../../../helpers/contentVisibility";
 import { noEmoji } from "../../../helpers/emojiText";
 
 export const schema = z.object({
-  title: noEmoji(z.string().min(3, "Title must be at least 3 characters long.")),
+  title: noEmoji(
+    z
+      .string()
+      .min(3, "Title must be at least 3 characters long.")
+      .max(200, "Title must be 200 characters or fewer.")
+  ),
   description: z.string().optional(),
   courseIds: z.array(z.number()).optional().default([]),
   testIds: z.array(z.number()).optional().default([]),
