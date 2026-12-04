@@ -9,6 +9,7 @@ import {
   uniqueLiveCourseSlug,
 } from "../../../helpers/liveCourseServer";
 import { priceChangeActor, setPriceChangeActor } from "../../../helpers/productPriceHistoryServer";
+import { minimumPriceError } from "../../../helpers/minimumPrice";
 import { schema, type OutputType } from "./upsert_POST.schema";
 
 export async function handle(request: Request) {
@@ -42,6 +43,8 @@ export async function handle(request: Request) {
 
     if (input.id) {
       const course = await getManagedCourse(input.id, user, effectiveTeacherId);
+      const priceError = minimumPriceError("course", { price: input.price }, { price: course.price });
+      if (priceError) throw new LiveCourseError(priceError);
       if (course.status === "cancelled" || course.status === "completed") {
         throw new LiveCourseError(`A ${course.status} live course cannot be edited.`);
       }
@@ -63,6 +66,8 @@ export async function handle(request: Request) {
     }
 
     await assertApprovedLiveTeacher(user, effectiveTeacherId);
+    const priceError = minimumPriceError("course", { price: input.price });
+    if (priceError) throw new LiveCourseError(priceError);
     const slug = await uniqueLiveCourseSlug(input.title);
     const inserted = await db
       .insertInto("liveCourses")

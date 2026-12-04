@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { CalendarClock, Plus, Trash2 } from "lucide-react";
 import { Button } from "./Button";
 import { Input } from "./Input";
+import { MIN_PRICE } from "../helpers/minimumPrice";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./Select";
 import { Skeleton } from "./Skeleton";
 import { useAccessPlans, useSaveAccessPlans } from "../helpers/useAccessPlans";
@@ -135,7 +136,8 @@ export const AccessPlansPanel: React.FC<AccessPlansPanelProps> = ({ contentType,
       ) : (
         <>
           <p className={styles.help}>
-            Sell access for a set time, for example 3 months or 6 months, each at its own price. Up to {MAX_ACCESS_PLANS} plans.
+            Sell access for a set time, for example 3 months or 6 months, each at its own price. Up to {MAX_ACCESS_PLANS} plans. Each
+            plan must meet the minimum price: ₹{MIN_PRICE.test} for tests, notes and bundles, ₹{MIN_PRICE.course} for courses and bundles with a course.
           </p>
 
           <div className={styles.plans}>

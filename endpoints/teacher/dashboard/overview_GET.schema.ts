@@ -26,6 +26,7 @@ export type TeacherAttentionCounts = {
   reviewsPendingTests: number;
   reviewsPendingCourses: number;
   reviewsPendingProducts: number;
+  downloadRequestsPending: number;
   reviewsPendingBundles: number;
   reviewsPendingLiveTests: number;
   withdrawalsPending: number;

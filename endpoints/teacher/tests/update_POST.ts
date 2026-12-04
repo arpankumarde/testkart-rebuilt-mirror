@@ -11,6 +11,7 @@ import { buildMockTestUpdateSet } from "../../../helpers/testSeriesEditing";
 import { priceChangeActor, setPriceChangeActor } from "../../../helpers/productPriceHistoryServer";
 import { schema, OutputType } from "./update_POST.schema";
 import superjson from "superjson";
+import { minimumPriceError } from "../../../helpers/minimumPrice";
 
 async function generateUniqueSlug(baseTitle: string, excludeTestId: number): Promise<string> {
   const baseSlug = slugify(baseTitle);
@@ -61,7 +62,7 @@ export async function handle(request: Request): Promise<Response> {
 
     const existingTest = await db
       .selectFrom("mockTests")
-      .select(["teacherId", "isPublished", "title", "deletedAt"])
+      .select(["teacherId", "isPublished", "title", "deletedAt", "price", "discountPrice"])
       .where("id", "=", input.testId)
       .executeTakeFirst();
 
@@ -87,6 +88,18 @@ export async function handle(request: Request): Promise<Response> {
     }
 
     const { testId, examName, examNames, ...fields } = input;
+
+    const priceError = minimumPriceError(
+      "test",
+      {
+        price: input.price,
+        discountPrice: input.discountPrice !== undefined ? input.discountPrice : existingTest.discountPrice,
+      },
+      existingTest
+    );
+    if (priceError) {
+      return new Response(superjson.stringify({ error: priceError }), { status: 400 });
+    }
 
     // Exams change only when the request carries examNames or examName; an empty list, null or "" clears them.
     const exams =

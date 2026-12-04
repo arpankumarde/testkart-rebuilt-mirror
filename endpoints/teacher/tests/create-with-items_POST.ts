@@ -9,6 +9,7 @@ import { DEFAULT_CONTENT_VISIBILITY } from "../../../helpers/contentVisibility";
 import { sanitizeHtml } from "../../../helpers/sanitizeHtml";
 import { languagesSummary, normalizeLanguages } from "../../../helpers/itemLanguages";
 import { nanoid } from "nanoid";
+import { minimumPriceError } from "../../../helpers/minimumPrice";
 
 async function generateUniqueSlug(baseTitle: string): Promise<string> {
   const baseSlug = slugify(baseTitle);
@@ -43,6 +44,11 @@ export async function handle(request: Request): Promise<Response> {
 
     const json = superjson.parse(await request.text());
     const input = schema.parse(json);
+
+    const priceError = minimumPriceError("test", { price: input.price, discountPrice: input.discountPrice });
+    if (priceError) {
+      return new Response(superjson.stringify({ error: priceError }), { status: 400 });
+    }
 
     // With no exam the series keeps the "Unspecified" placeholder as its primary name.
     const exams = (await resolveExamSelection({ examNames: input.examNames, examName: input.examName })) ?? [];

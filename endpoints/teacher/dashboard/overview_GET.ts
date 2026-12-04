@@ -79,6 +79,7 @@ function withoutOwnerMoney(output: OutputType): OutputType {
       withdrawalsPending: 0,
       withdrawalsPendingAmount: 0,
       supportUnread: 0,
+      downloadRequestsPending: 0,
       subscriptionExpiring: 0,
       bankStatus: "verified",
     },
@@ -127,6 +128,8 @@ export async function handle(request: Request): Promise<Response> {
           (SELECT count(DISTINCT m.thread_id) FROM support_messages m
              JOIN support_threads t ON t.id = m.thread_id
              WHERE t.teacher_id = ${teacherId} AND m.sender_type = 'admin' AND m.is_read = false) AS support_unread,
+          (SELECT count(*) FROM digital_product_download_requests r JOIN digital_products dp ON dp.id = r.product_id
+             WHERE dp.teacher_id = ${teacherId} AND r.status = 'pending') AS download_requests_pending,
           (SELECT count(*) FROM live_tests
              WHERE teacher_id = ${teacherId} AND has_prizes = true AND prize_distribution_status = 'pending' AND end_time < now()) AS prizes_undistributed,
           (SELECT count(*) FROM live_tests
@@ -342,6 +345,7 @@ export async function handle(request: Request): Promise<Response> {
       withdrawalsPending: num(get(a, "withdrawals_pending")),
       withdrawalsPendingAmount: num(get(a, "withdrawals_pending_amount")),
       supportUnread: num(get(a, "support_unread")),
+      downloadRequestsPending: num(get(a, "download_requests_pending")),
       prizesUndistributed: num(get(a, "prizes_undistributed")),
       liveTestsSoon: num(get(a, "live_tests_soon")),
       subscriptionExpiring: num(get(a, "subscription_expiring")),

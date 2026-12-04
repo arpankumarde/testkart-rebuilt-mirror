@@ -11,6 +11,7 @@ import { getTotalPrizePool, sortPrizeTiers, tiersToLegacyPrizes } from "../../..
 import { jsonbParam } from "../../../helpers/jsonbParam";
 import { sanitizeHtml } from "../../../helpers/sanitizeHtml";
 import { languagesSummary, normalizeLanguages } from "../../../helpers/itemLanguages";
+import { minimumPriceError } from "../../../helpers/minimumPrice";
 
 async function generateUniqueSlug(baseTitle: string, trx: Transaction<DB>): Promise<string> {
   const baseSlug = slugify(baseTitle);
@@ -53,6 +54,11 @@ export async function handle(request: Request) {
 
     const json = superjson.parse(await request.text());
     const input = schema.parse(json);
+
+    const priceError = minimumPriceError("test", input);
+    if (priceError) {
+      return new Response(superjson.stringify({ error: priceError }), { status: 400 });
+    }
 
     // Prize money comes out of the owner's earnings.
     if (teacherRole === "manager" && input.hasPrizes) {

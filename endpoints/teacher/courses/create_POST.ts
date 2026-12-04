@@ -12,6 +12,7 @@ import superjson from "superjson";
 import { DEFAULT_CONTENT_VISIBILITY } from "../../../helpers/contentVisibility";
 import { sanitizeHtml } from "../../../helpers/sanitizeHtml";
 import { courseDiscountError } from "../../../helpers/coursePricing";
+import { minimumPriceError } from "../../../helpers/minimumPrice";
 import { languagesSummary, normalizeLanguages } from "../../../helpers/itemLanguages";
 
 async function generateUniqueSlug(baseTitle: string): Promise<string> {
@@ -59,7 +60,8 @@ export async function handle(request: Request): Promise<Response> {
     const json = superjson.parse(await request.text());
     const input = schema.parse(json);
 
-    const discountError = courseDiscountError(input.price, input.discountPrice);
+    const discountError =
+      courseDiscountError(input.price, input.discountPrice) ?? minimumPriceError("course", input);
     if (discountError) {
       return new Response(superjson.stringify({ error: discountError }), { status: 400 });
     }

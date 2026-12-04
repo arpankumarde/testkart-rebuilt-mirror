@@ -9,6 +9,7 @@ import {
   computeBundlePricing,
   loadBundleItemPrices,
 } from "../../../helpers/bundlePricing";
+import { bundleMinKind, minimumPriceError } from "../../../helpers/minimumPrice";
 
 async function generateUniqueSlug(baseTitle: string): Promise<string> {
   const baseSlug = slugify(baseTitle);
@@ -72,6 +73,8 @@ export async function handle(request: Request): Promise<Response> {
       if (pricing.priceError && totalItems >= 2) {
         throw new BundleRuleError(pricing.priceError);
       }
+      const floorError = minimumPriceError(bundleMinKind(courseIds.length), { price: input.price });
+      if (floorError) throw new BundleRuleError(floorError);
 
       const createdBundle = await trx
         .insertInto("courseBundles")

@@ -8,6 +8,7 @@ import { DEFAULT_CONTENT_VISIBILITY } from "../../../helpers/contentVisibility";
 import { sanitizeHtml } from "../../../helpers/sanitizeHtml";
 import { languagesSummary, normalizeLanguages } from "../../../helpers/itemLanguages";
 import { customAlphabet } from "nanoid";
+import { minimumPriceError } from "../../../helpers/minimumPrice";
  
 async function generateUniqueSlug(baseTitle: string): Promise<string> {
   const baseSlug = slugify(baseTitle);
@@ -48,6 +49,11 @@ export async function handle(request: Request): Promise<Response> {
 
     const json = superjson.parse(await request.text());
     const input = schema.parse(json);
+
+    const priceError = minimumPriceError("test", input);
+    if (priceError) {
+      return new Response(superjson.stringify({ error: priceError }), { status: 400 });
+    }
 
     const exams = (await resolveExamSelection({ examNames: input.examNames, examName: input.examName })) ?? [];
 

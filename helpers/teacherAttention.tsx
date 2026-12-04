@@ -7,6 +7,7 @@ import {
   Trophy,
   Radio,
   CreditCard,
+  Download,
 } from "lucide-react";
 import type { TeacherAttentionCounts } from "../endpoints/teacher/dashboard/overview_GET.schema";
 import { adminFormat } from "./adminFormat";
@@ -70,6 +71,14 @@ const tiles = (attention: TeacherAttentionCounts, availableBalance: number): Tea
       detail: bank?.detail ?? "",
       href: "/teacher/earnings",
       icon: Landmark,
+    },
+    {
+      key: "downloadRequests",
+      count: attention.downloadRequestsPending,
+      title: plural(attention.downloadRequestsPending, "download request", "download requests"),
+      detail: "from students who bought your notes",
+      href: "/teacher/products",
+      icon: Download,
     },
     {
       key: "support",

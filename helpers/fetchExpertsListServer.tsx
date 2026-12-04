@@ -12,6 +12,29 @@ function asStringArray(value: unknown): string[] {
   return [];
 }
 
+const RATING_WEIGHTED_SUM_SQL = sql`(
+  SELECT COALESCE(SUM(rating * reviews_count), 0)
+  FROM courses WHERE courses.teacher_id = teachers.id AND courses.status = 'published'
+) + (
+  SELECT COALESCE(SUM(rating * reviews_count), 0)
+  FROM mock_tests WHERE mock_tests.teacher_id = teachers.id AND mock_tests.is_published = true AND mock_tests.deleted_at IS NULL
+)`;
+
+const TOTAL_REVIEWS_SQL = sql`(
+  SELECT COALESCE(SUM(reviews_count), 0)
+  FROM courses WHERE courses.teacher_id = teachers.id AND courses.status = 'published'
+) + (
+  SELECT COALESCE(SUM(reviews_count), 0)
+  FROM mock_tests WHERE mock_tests.teacher_id = teachers.id AND mock_tests.is_published = true AND mock_tests.deleted_at IS NULL
+)`;
+
+/** A jsonb column as an array, or an empty array when it holds anything else. */
+const jsonbArray = (column: string) =>
+  sql`CASE WHEN jsonb_typeof(${sql.ref(column)}) = 'array' THEN ${sql.ref(column)} ELSE '[]'::jsonb END`;
+
+/** Default Recommended shuffle seed, rotating every 10 minutes so the order is not frozen all day. */
+export const defaultShuffleSeed = () => Math.floor(Date.now() / (10 * 60 * 1000));
+
 /**
  * The tutor directory listing. Shared by endpoints/experts/list_GET.ts and pages/expert.prefetch.ts,
  * which cannot call the endpoint over the network during the server render. Takes raw values
@@ -22,6 +45,8 @@ export async function fetchExpertsListServer(rawInput: Record<string, unknown>):
   const page = input.page ?? 1;
   const limit = input.limit ?? 24;
   const offset = (page - 1) * limit;
+  const seed = input.seed ?? defaultShuffleSeed();
+  const shuffleKey = sql`md5(${sql.ref("teachers.id")}::text || ${String(seed)}::text)`;
 
   let baseQuery = db.selectFrom("teachers").where(bookableTutorCondition);
 
@@ -42,6 +67,40 @@ export async function fetchExpertsListServer(rawInput: Record<string, unknown>):
     baseQuery = baseQuery.where("isVerified", "=", true);
   }
 
+  if (input.subject) {
+    const subject = input.subject.toLowerCase();
+    baseQuery = baseQuery.where(
+      sql<boolean>`(
+        EXISTS (SELECT 1 FROM jsonb_array_elements_text(${jsonbArray("teachers.expertise_areas")}) AS s(v) WHERE lower(btrim(s.v)) = ${subject})
+        OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(${jsonbArray("teachers.teaching_categories")}) AS s(v) WHERE lower(btrim(s.v)) = ${subject})
+      )`
+    );
+  }
+
+  const languageFilter = (input.languages ?? "")
+    .split(",")
+    .map((l) => l.trim().toLowerCase())
+    .filter(Boolean)
+    .slice(0, 10);
+  if (languageFilter.length > 0) {
+    baseQuery = baseQuery.where(
+      sql<boolean>`EXISTS (
+        SELECT 1 FROM jsonb_array_elements_text(${jsonbArray("teachers.languages")}) AS l(v)
+        WHERE lower(btrim(l.v)) IN (${sql.join(languageFilter)})
+      )`
+    );
+  }
+
+  if (input.minExperience != null && input.minExperience > 0) {
+    baseQuery = baseQuery.where("yearsOfExperience", ">=", input.minExperience);
+  }
+
+  if (input.minRating != null && input.minRating > 0) {
+    baseQuery = baseQuery.where(
+      sql<boolean>`COALESCE((${RATING_WEIGHTED_SUM_SQL}) / NULLIF((${TOTAL_REVIEWS_SQL}), 0), 0) >= ${input.minRating}`
+    );
+  }
+
   // Price filters and sorting use the full session (50 min) class price.
   const priceExpr = sql<number>`GREATEST(COALESCE(mentorship_class_price60, 0), ${MENTORSHIP_MIN_CLASS_PRICE[50]})`;
 
@@ -53,20 +112,8 @@ export async function fetchExpertsListServer(rawInput: Record<string, unknown>):
   }
 
   const cardStatsSelect = [
-    sql<string>`(
-      SELECT COALESCE(SUM(rating * reviews_count), 0)
-      FROM courses WHERE courses.teacher_id = teachers.id AND courses.status = 'published'
-    ) + (
-      SELECT COALESCE(SUM(rating * reviews_count), 0)
-      FROM mock_tests WHERE mock_tests.teacher_id = teachers.id AND mock_tests.is_published = true AND mock_tests.deleted_at IS NULL
-    )`.as("ratingWeightedSum"),
-    sql<string>`(
-      SELECT COALESCE(SUM(reviews_count), 0)
-      FROM courses WHERE courses.teacher_id = teachers.id AND courses.status = 'published'
-    ) + (
-      SELECT COALESCE(SUM(reviews_count), 0)
-      FROM mock_tests WHERE mock_tests.teacher_id = teachers.id AND mock_tests.is_published = true AND mock_tests.deleted_at IS NULL
-    )`.as("totalReviews"),
+    sql<string>`${RATING_WEIGHTED_SUM_SQL}`.as("ratingWeightedSum"),
+    sql<string>`${TOTAL_REVIEWS_SQL}`.as("totalReviews"),
     sql<string>`(
       SELECT COALESCE(SUM(students_enrolled), 0)
       FROM mock_tests WHERE mock_tests.teacher_id = teachers.id AND mock_tests.is_published = true AND mock_tests.deleted_at IS NULL
@@ -113,13 +160,16 @@ export async function fetchExpertsListServer(rawInput: Record<string, unknown>):
       listQuery = listQuery.orderBy(priceExpr, "desc");
       break;
     case "rating":
-      listQuery = listQuery.orderBy(sql`"ratingWeightedSum" / NULLIF("totalReviews", 0)`, "desc");
+      listQuery = listQuery.orderBy(sql`"ratingWeightedSum" / NULLIF("totalReviews", 0) DESC NULLS LAST`);
       break;
     default:
-      listQuery = listQuery.orderBy("isVerified", "desc").orderBy("createdAt", "desc");
+      /* Recommended: verified tutors first, then a seeded shuffle inside each group so no single
+         tutor holds the top spot. The same seed always gives the same order, so pages stay stable. */
+      listQuery = listQuery.orderBy("isVerified", "desc").orderBy(shuffleKey);
   }
+  listQuery = listQuery.orderBy("id");
 
-  const [rows, totalResult, priceBoundsRow] = await Promise.all([
+  const [rows, totalResult, priceBoundsRow, languageRows] = await Promise.all([
     listQuery.execute(),
     baseQuery.select((eb) => eb.fn.countAll<string>().as("count")).executeTakeFirstOrThrow(),
     db
@@ -128,6 +178,17 @@ export async function fetchExpertsListServer(rawInput: Record<string, unknown>):
       .where("mentorshipEnabled", "=", true)
       .select([sql<string>`MIN(${priceExpr})`.as("min"), sql<string>`MAX(${priceExpr})`.as("max")])
       .executeTakeFirst(),
+    sql<{ label: string; count: string }>`
+      SELECT MIN(btrim(lang.value)) AS label, COUNT(DISTINCT teachers.id) AS count
+      FROM teachers
+      CROSS JOIN LATERAL jsonb_array_elements_text(${jsonbArray("teachers.languages")}) AS lang(value)
+      WHERE ${bookableTutorCondition} AND btrim(lang.value) <> ''
+      GROUP BY lower(btrim(lang.value))
+      ORDER BY COUNT(DISTINCT teachers.id) DESC, MIN(btrim(lang.value)) ASC
+      LIMIT 12
+    `
+      .execute(db)
+      .then((r) => r.rows),
   ]);
 
   const totalCount = parseInt(totalResult.count, 10);
@@ -175,5 +236,6 @@ export async function fetchExpertsListServer(rawInput: Record<string, unknown>):
       min: priceBoundsRow?.min != null ? Math.floor(Number(priceBoundsRow.min)) : MENTORSHIP_MIN_CLASS_PRICE[50],
       max: priceBoundsRow?.max != null ? Math.ceil(Number(priceBoundsRow.max)) : MENTORSHIP_MIN_CLASS_PRICE[50],
     },
+    languageOptions: languageRows.map((r) => ({ label: r.label, count: Number(r.count) })),
   };
 }

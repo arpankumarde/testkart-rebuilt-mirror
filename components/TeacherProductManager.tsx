@@ -45,6 +45,7 @@ import {
   type TeacherListTab as StatusTab,
 } from './TeacherStatusTabs';
 import { ShareAssetDialog } from './ShareAssetDialog';
+import { TeacherDownloadRequests } from './TeacherDownloadRequests';
 import { WithdrawReviewButton } from './WithdrawReviewButton';
 import { TeacherRejectionNote } from './TeacherRejectionNote';
 import { TeacherListingBadges } from './TeacherListingBadges';
@@ -692,6 +693,7 @@ export const TeacherProductManager: React.FC = () => {
         <p className={styles.visuallyHidden} aria-live="polite">
           {liveMessage}
         </p>
+        <TeacherDownloadRequests />
         {renderContent()}
       </TeacherContentPage>
 

@@ -5,6 +5,7 @@ import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { loadContentState } from "../../../helpers/contentReviewQueue";
 import { AccessPlanError, loadPlansForEditor, saveAccessPlans } from "../../../helpers/accessPlansServer";
 import { schema, OutputType } from "./save_POST.schema";
+import { bundleMinKind, minimumPriceError, type MinPriceKind } from "../../../helpers/minimumPrice";
 
 /*
  * Saves an item's access plans: the main plan's length (its price stays in the
@@ -30,6 +31,29 @@ export async function handle(request: Request): Promise<Response> {
         superjson.stringify({ error: "Free items are free for good. Set a price first to sell access for a period." }),
         { status: 400 }
       );
+    }
+
+    const kinds: Record<typeof input.contentType, MinPriceKind> = {
+      mock_test: "test",
+      course: "course",
+      digital_product: "studyNote",
+      course_bundle: "bundle",
+    };
+    let minKind = kinds[input.contentType];
+    if (input.contentType === "course_bundle") {
+      const courses = await db
+        .selectFrom("courseBundleItems")
+        .select("id")
+        .where("bundleId", "=", input.contentId)
+        .where("itemType", "=", "course")
+        .execute();
+      minKind = bundleMinKind(courses.length);
+    }
+    for (const plan of input.extras) {
+      const floorError = minimumPriceError(minKind, plan, current.extras.find((saved) => saved.months === plan.months));
+      if (floorError) {
+        return new Response(superjson.stringify({ error: floorError }), { status: 400 });
+      }
     }
 
     await db.transaction().execute((trx) => saveAccessPlans(trx, input.contentType, input.contentId, input.mainMonths, input.extras));

@@ -9,6 +9,14 @@ export const schema = z.object({
   minPrice: z.coerce.number().min(0).optional(),
   maxPrice: z.coerce.number().min(0).optional(),
   verifiedOnly: z.coerce.boolean().optional(),
+  /** One subject or exam label, matched case-insensitively against expertise areas and teaching categories. */
+  subject: z.string().trim().max(120).optional(),
+  /** Comma-separated language names; a tutor matches when they speak any of them. */
+  languages: z.string().trim().max(200).optional(),
+  minExperience: z.coerce.number().int().min(0).max(60).optional(),
+  minRating: z.coerce.number().min(0).max(5).optional(),
+  /** Shuffle seed for the Recommended sort. The same seed always gives the same order, so pages line up. */
+  seed: z.coerce.number().int().min(0).max(2147483647).optional(),
   sortBy: z.enum(SORT_VALUES).optional(),
   page: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().positive().max(48).optional(),
@@ -45,12 +53,20 @@ export type ExpertListItem = {
   lessonsCount: number;
 };
 
+export type ExpertLanguageOption = {
+  label: string;
+  /** Bookable tutors who speak it. */
+  count: number;
+};
+
 export type OutputType = {
   teachers: ExpertListItem[];
   totalCount: number;
   currentPage: number;
   totalPages: number;
   priceBounds: { min: number; max: number };
+  /** Languages spoken by bookable tutors, most common first, for the language filter. */
+  languageOptions: ExpertLanguageOption[];
 };
 
 export const getExpertsList = async (input: InputType, init?: RequestInit): Promise<OutputType> => {
@@ -59,6 +75,11 @@ export const getExpertsList = async (input: InputType, init?: RequestInit): Prom
   if (input.minPrice != null) params.set("minPrice", String(input.minPrice));
   if (input.maxPrice != null) params.set("maxPrice", String(input.maxPrice));
   if (input.verifiedOnly) params.set("verifiedOnly", "true");
+  if (input.subject) params.set("subject", input.subject);
+  if (input.languages) params.set("languages", input.languages);
+  if (input.minExperience != null) params.set("minExperience", String(input.minExperience));
+  if (input.minRating != null) params.set("minRating", String(input.minRating));
+  if (input.seed != null) params.set("seed", String(input.seed));
   if (input.sortBy) params.set("sortBy", input.sortBy);
   if (input.page) params.set("page", String(input.page));
   if (input.limit) params.set("limit", String(input.limit));

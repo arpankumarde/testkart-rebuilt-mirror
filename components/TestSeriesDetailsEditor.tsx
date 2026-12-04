@@ -16,6 +16,7 @@ import {
   useForm,
 } from "./Form";
 import { Input } from "./Input";
+import { minPriceHint } from "../helpers/minimumPrice";
 import { Textarea } from "./Textarea";
 import { Button } from "./Button";
 import { Skeleton } from "./Skeleton";
@@ -598,6 +599,7 @@ export const TestSeriesDetailsEditor = ({ testId }: { testId: number }) => {
                                 onChange={(e) => setValues((p) => ({ ...p, price: Number(e.target.value) }))}
                               />
                             </FormControl>
+                            <FormDescription>{minPriceHint("test")}</FormDescription>
                             <FormMessage />
                           </FormItem>
 

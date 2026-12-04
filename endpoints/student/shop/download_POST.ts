@@ -6,6 +6,7 @@ import { getSignedDownloadUrl } from "../../../helpers/r2Client";
 import { extractR2Key } from "../../../helpers/extractR2Key";
 import { isBearerRequest } from "../../../helpers/requestAuthTransport";
 import superjson from "superjson";
+import { canBuyerDownload } from "../../../helpers/downloadRequests";
 
 const SIGNED_URL_EXPIRE_SECONDS = 3600; // 1 hour
 
@@ -47,7 +48,7 @@ export async function handle(request: Request): Promise<Response> {
       );
     }
 
-    if (!isBearer && !purchase.allowDownload) {
+    if (!isBearer && !canBuyerDownload(purchase.allowDownload)) {
       return new Response(
         superjson.stringify({ error: "Downloads are turned off for this note. Open it in the reader instead." }),
         { status: 403 }

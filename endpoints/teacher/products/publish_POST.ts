@@ -28,7 +28,7 @@ export async function handle(request: Request): Promise<Response> {
 
     const product = await db
       .selectFrom("digitalProducts")
-      .select(["id", "teacherId", "pdfUrl", "price", "title", "description", "status", "visibility"])
+      .select(["id", "teacherId", "pdfUrl", "price", "title", "description", "status", "visibility", "publishedAt"])
       .where("id", "=", input.id)
       .where("teacherId", "=", effectiveTeacherId)
       .executeTakeFirst();
@@ -58,7 +58,7 @@ export async function handle(request: Request): Promise<Response> {
 
     const files = await db
       .selectFrom("digitalProductFiles")
-      .select(["title", "fileUrl", "pageCount"])
+      .select(["title", "fileUrl", "pageCount", "previewEnabled", "previewPages"])
       .where("productId", "=", input.id)
       .orderBy("orderIndex", "asc")
       .orderBy("id", "asc")
@@ -69,6 +69,7 @@ export async function handle(request: Request): Promise<Response> {
       fileUrls: files.map((f) => f.fileUrl),
       filePageCounts: files.map((f) => f.pageCount),
       fileTitles: files.map((f) => f.title),
+      filePreviews: files,
     });
     if (issues.length > 0) {
       return new Response(

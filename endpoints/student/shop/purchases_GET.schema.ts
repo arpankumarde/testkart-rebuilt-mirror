@@ -25,6 +25,8 @@ export type StudentPurchaseItem = {
   teacherName: string;
   /** The teacher lets buyers download this note's PDFs. */
   allowDownload: boolean;
+  /** This student's request to download a note that has downloads off; null when never asked. */
+  downloadRequestStatus: "pending" | "approved" | "declined" | null;
   fileCount: number;
   hasReviewed: boolean;
   reviewRating: number | null;

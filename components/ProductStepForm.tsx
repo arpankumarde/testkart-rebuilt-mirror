@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Form, FormItem, FormLabel, FormControl, FormDescription, FormMessage, useForm } from './Form';
 import { Input } from './Input';
+import { minPriceHint } from '../helpers/minimumPrice';
 import { RichTextEditor } from './RichTextEditor';
 import { Button } from './Button';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from './Select';
@@ -1524,7 +1525,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                       />
                     </FormControl>
                   </div>
-                  <FormDescription>The full price, shown struck through when there is a discount.</FormDescription>
+                  <FormDescription>The full price, shown struck through when there is a discount. {minPriceHint('studyNote')} Paid notes also need a free preview of at least 1 page.</FormDescription>
                   <FormMessage />
                 </FormItem>
 

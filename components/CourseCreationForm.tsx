@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { toast } from 'sonner';
 import { useForm, Form, FormItem, FormLabel, FormControl, FormDescription, FormMessage } from './Form';
 import { Input } from './Input';
+import { minPriceHint } from '../helpers/minimumPrice';
 import { RichTextEditor } from './RichTextEditor';
 import { SegmentedControl } from './SegmentedControl';
 import { ExamMultiPicker } from './ExamMultiPicker';
@@ -353,6 +354,7 @@ export const CourseCreationForm = forwardRef<CourseDetailsFormHandle, CourseCrea
                         </div>
                       ) : null}
                     </div>
+                    {priceMode === 'paid' ? <FormDescription>{minPriceHint('course')}</FormDescription> : null}
                     <FormMessage />
                   </FormItem>
                   {priceMode === 'paid' ? (

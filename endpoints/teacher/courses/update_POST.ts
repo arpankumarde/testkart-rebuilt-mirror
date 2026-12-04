@@ -15,6 +15,7 @@ import type { Updateable } from "kysely";
 import { ZodError } from "zod";
 import { sanitizeHtml } from "../../../helpers/sanitizeHtml";
 import { courseDiscountError } from "../../../helpers/coursePricing";
+import { minimumPriceError } from "../../../helpers/minimumPrice";
 import { languagesSummary, normalizeLanguages } from "../../../helpers/itemLanguages";
 import { priceChangeActor, setPriceChangeActor } from "../../../helpers/productPriceHistoryServer";
 
@@ -70,7 +71,7 @@ export async function handle(request: Request): Promise<Response> {
     // Verify ownership
     const existingCourse = await db
       .selectFrom("courses")
-      .select(["teacherId", "status", "title", "discountPrice"])
+      .select(["teacherId", "status", "title", "price", "discountPrice"])
       .where("id", "=", courseId)
       .executeTakeFirst();
 
@@ -86,6 +87,15 @@ export async function handle(request: Request): Promise<Response> {
         superjson.stringify({ error: "You do not own this course" }),
         { status: 403 }
       );
+    }
+
+    const priceError = minimumPriceError(
+      "course",
+      { price, discountPrice: discountPrice !== undefined ? discountPrice : existingCourse.discountPrice },
+      existingCourse
+    );
+    if (priceError) {
+      return new Response(superjson.stringify({ error: priceError }), { status: 400 });
     }
 
     // Check if title has changed and generate new slug if needed

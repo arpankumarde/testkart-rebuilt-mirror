@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { AlertTriangle, CalendarClock, Lock, Plus, X } from 'lucide-react';
 import { useForm, Form, FormItem, FormLabel, FormControl, FormDescription, FormMessage } from './Form';
 import { Input } from './Input';
+import { minPriceHint } from '../helpers/minimumPrice';
 import { Button } from './Button';
 import { Checkbox } from './Checkbox';
 import { DatePicker } from './DatePicker';
@@ -629,6 +630,7 @@ export const LiveTestGuidedForm = ({ liveTest, intro }: LiveTestGuidedFormProps)
                       onChange={(e) => setValues((p) => ({ ...p, price: e.target.value === '' ? 0 : Number(e.target.value) }))}
                     />
                   </FormControl>
+                  <FormDescription>{minPriceHint('test')}</FormDescription>
                   <FormMessage />
                 </FormItem>
 

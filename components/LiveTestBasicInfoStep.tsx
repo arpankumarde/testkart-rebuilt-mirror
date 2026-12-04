@@ -4,6 +4,7 @@ import { ExamMultiPicker } from './ExamMultiPicker';
 import { LanguageMultiPicker } from './LanguageMultiPicker';
 import { FormItem, FormLabel, FormControl, FormDescription, FormMessage } from './Form';
 import { Input } from './Input';
+import { minPriceHint } from '../helpers/minimumPrice';
 import { RichTextEditor } from './RichTextEditor';
 import { Checkbox } from './Checkbox';
 import { ThumbnailUploader } from './ThumbnailUploader';
@@ -223,7 +224,7 @@ export const LiveTestBasicInfoStep: React.FC<LiveTestBasicInfoStepProps> = ({
                   onChange={e => setValues(p => ({...p, price: e.target.value === '' ? 0 : Number(e.target.value)}))} 
                 />
               </FormControl>
-              <FormDescription>Entry fee for students to participate.</FormDescription>
+              <FormDescription>Entry fee for students. {minPriceHint('test')}</FormDescription>
               <FormMessage />
             </FormItem>
 

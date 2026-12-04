@@ -9,6 +9,7 @@ import {
   loadBundleItemPrices,
 } from "../../../helpers/bundlePricing";
 import { priceChangeActor, setPriceChangeActor } from "../../../helpers/productPriceHistoryServer";
+import { bundleMinKind, minimumPriceError } from "../../../helpers/minimumPrice";
 
 const sameIds = (a: number[], b: number[]): boolean => {
   if (a.length !== b.length) return false;
@@ -116,6 +117,12 @@ export async function handle(request: Request): Promise<Response> {
       if (pricing.priceError && totalItems >= 2) {
         throw new BundleRuleError(pricing.priceError);
       }
+      const floorError = minimumPriceError(
+        bundleMinKind(next.courseIds.length),
+        { price },
+        { price: bundle.price, kind: bundleMinKind(existing.courseIds.length) }
+      );
+      if (floorError) throw new BundleRuleError(floorError);
 
       if (itemsBeingChanged) {
         await trx

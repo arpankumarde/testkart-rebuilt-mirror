@@ -13,6 +13,7 @@ import { NoteTextDialog } from '../components/NoteTextDialog';
 import { Button } from '../components/Button';
 import { Skeleton } from '../components/Skeleton';
 import { ConsoleListEmpty } from '../components/ConsoleListEmpty';
+import { DownloadInfoButton } from '../components/DownloadInfoButton';
 import styles from './student.shop.$productId.module.css';
 
 export default function StudentShopProductDetailPage() {
@@ -231,6 +232,11 @@ export default function StudentShopProductDetailPage() {
                   The teacher has turned off downloads for these notes. You can read every file here on Testkart, anytime.
                 </p>
               </div>
+              <DownloadInfoButton
+                productId={purchase.productId}
+                status={purchase.downloadRequestStatus === 'approved' ? null : purchase.downloadRequestStatus}
+                teacherName={purchase.teacherName}
+              />
             </div>
           )}
           {isFilesFetching ? (

@@ -26,6 +26,7 @@ import {
   saveContentExams,
 } from "../../../helpers/contentExams";
 import { priceChangeActor, setPriceChangeActor } from "../../../helpers/productPriceHistoryServer";
+import { lacksRequiredPreview, minimumPriceError, PREVIEW_REQUIRED_MESSAGE } from "../../../helpers/minimumPrice";
 
 async function generateUniqueSlug(baseTitle: string, currentId: number): Promise<string> {
   // Leaves room for a -N suffix inside the 255-character slug column.
@@ -109,6 +110,17 @@ export async function handle(request: Request): Promise<Response> {
     // re-checked against the (possibly new) price. Making a note free
     // clears its discount.
     const nextPrice = input.price ?? Number(existingProduct.price);
+    const priceError = minimumPriceError(
+      "studyNote",
+      {
+        price: nextPrice,
+        discountPrice: input.discountPrice !== undefined ? input.discountPrice : existingProduct.discountPrice,
+      },
+      existingProduct
+    );
+    if (priceError) {
+      return new Response(superjson.stringify({ error: priceError }), { status: 400 });
+    }
     if (nextPrice === 0 && input.discountPrice === undefined) {
       updateSet.discountPrice = null;
     } else {
@@ -146,6 +158,11 @@ export async function handle(request: Request): Promise<Response> {
           })
         : undefined;
     if (exams) Object.assign(updateSet, primaryExamFields(exams));
+
+    // A live note cannot lose its preview, or become paid without one.
+    const mustKeepPreview =
+      existingProduct.isPublished &&
+      !lacksRequiredPreview(existingProduct.price, await listProductFiles(db, input.id));
 
     // Only files new to this note are read; saved ones were checked when they were added.
     const incomingFiles = Array.isArray(input.files)
@@ -240,6 +257,9 @@ export async function handle(request: Request): Promise<Response> {
       }
       // Older readers (the mobile app, admin review) still read one product-wide count.
       const currentFiles = syncedFiles ?? (await listProductFiles(trx, input.id));
+      if (mustKeepPreview && lacksRequiredPreview(nextPrice, currentFiles)) {
+        throw new ProductRuleError(PREVIEW_REQUIRED_MESSAGE);
+      }
       if (currentFiles.some((f) => isRealFileUrl(f.fileUrl))) {
         updateSet.previewPages = productPreviewPagesFromFiles(currentFiles);
       } else if (input.previewPages !== undefined) {

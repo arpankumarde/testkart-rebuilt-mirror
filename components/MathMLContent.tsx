@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import katex from 'katex';
 import { sanitizeHtml } from '../helpers/sanitizeHtml';
+import { plainTextLineBreaks } from '../helpers/plainTextLineBreaks';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './Tooltip';
 import 'katex/dist/katex.min.css';
 import styles from './MathMLContent.module.css';
@@ -50,7 +51,7 @@ export const MathMLContent = ({
     }
 
     // Sanitize before KaTeX renders, since KaTeX output is not on the allow list
-    const cleanHtml = sanitizeHtml(html);
+    const cleanHtml = sanitizeHtml(plainTextLineBreaks(html));
 
     // Create a temporary element to process the HTML
     const tempDiv = document.createElement('div');
@@ -104,6 +105,13 @@ export const MathMLContent = ({
         }
       });
       
+      tempDiv.querySelectorAll('table').forEach((table) => {
+        const scroller = document.createElement('div');
+        scroller.className = styles.tableScroll;
+        table.replaceWith(scroller);
+        scroller.appendChild(table);
+      });
+
       // Set the final processed HTML
       setSanitizedHtml(tempDiv.innerHTML);
     }

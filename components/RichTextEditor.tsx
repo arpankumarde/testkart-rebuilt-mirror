@@ -31,6 +31,7 @@ import { ProductEmbedPickerDialog } from './ProductEmbedPickerDialog';
 import { toast } from 'sonner';
 import { Button } from './Button';
 import { uploadFileToR2 } from '../helpers/useR2Upload';
+import { plainTextLineBreaks } from '../helpers/plainTextLineBreaks';
 import { useUploadLimits } from '../helpers/useUploadLimits';
 import { EmbeddedProductItem, toEmbeddedProductItem, formatEmbedPrice } from '../helpers/blogProductEmbed';
 import { ProductSearchItem } from '../endpoints/admin/blog/product-search_GET.schema';
@@ -674,7 +675,8 @@ const transformHtmlForEditor = (html: string): string => {
   if (!html) return '';
   
   const parser = new DOMParser();
-  const doc = parser.parseFromString(html, 'text/html');
+  const source = plainTextLineBreaks(html);
+  const doc = parser.parseFromString(source, 'text/html');
   
   const processElement = (el: Element) => {
     const katexContent = el.getAttribute('data-katex-content');
@@ -870,6 +872,27 @@ export const RichTextEditor = ({
   const toggleBulletList = () => (editor.chain().focus() as any).toggleBulletList().run();
   const toggleOrderedList = () => (editor.chain().focus() as any).toggleOrderedList().run();
   const setHeading = (level: 2 | 3) => editor.chain().focus().toggleHeading({ level }).run();
+  const insertTable = (rows: number, cols: number) =>
+    editor.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
+  const insertMatchListTable = () => {
+    const row = (type: 'tableHeader' | 'tableCell', cells: string[]) => ({
+      type: 'tableRow',
+      content: cells.map((text) => ({
+        type,
+        content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+      })),
+    });
+    editor.chain().focus().insertContent({
+      type: 'table',
+      content: [
+        row('tableHeader', ['List I', 'List II']),
+        row('tableCell', ['A. ', 'I. ']),
+        row('tableCell', ['B. ', 'II. ']),
+        row('tableCell', ['C. ', 'III. ']),
+        row('tableCell', ['D. ', 'IV. ']),
+      ],
+    }).run();
+  };
   
   const insertFormula = () => {
     setEditingFormulaPos(null);
@@ -1094,9 +1117,21 @@ export const RichTextEditor = ({
         <div className={styles.toolbarDivider} />
 
         <div className={styles.toolbarGroup}>
-          <Button type="button" size="icon-sm" variant="ghost" onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} title="Insert Table">
-            <TableIcon />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" size="sm" variant="ghost" title="Insert Table" className={styles.tableDropdownTrigger}>
+                <TableIcon size={16} />
+                <span>Table</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" onCloseAutoFocus={(e) => e.preventDefault()}>
+              <DropdownMenuItem onSelect={insertMatchListTable}>Match the list (List I / List II)</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => insertTable(3, 2)}>2 columns x 3 rows</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => insertTable(3, 3)}>3 columns x 3 rows</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => insertTable(4, 4)}>4 columns x 4 rows</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {!disableMediaUpload && !isMinimal && (
             <>
               <Button type="button" size="icon-sm" variant="ghost" onClick={insertYoutubeVideo} title="Embed YouTube Video">

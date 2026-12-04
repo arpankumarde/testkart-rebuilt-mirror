@@ -9,6 +9,7 @@ import {
   useForm,
 } from "./Form";
 import { Input } from "./Input";
+import { minPriceHint } from "../helpers/minimumPrice";
 import { Textarea } from "./Textarea";
 import { Button } from "./Button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./Select";
@@ -264,6 +265,7 @@ export const TestBasicInfoForm = ({ onSave, testPackageId }: TestBasicInfoFormPr
                 }
               />
             </FormControl>
+            <FormDescription>{minPriceHint("test")}</FormDescription>
             <FormMessage />
           </FormItem>
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { bundleMinKind, minPriceHint } from '../helpers/minimumPrice';
 import { z } from 'zod';
 import { useForm, Form, FormItem, FormLabel, FormControl, FormDescription, FormMessage } from './Form';
 import { Input } from './Input';
@@ -568,6 +569,7 @@ export const BundleForm: React.FC<BundleFormProps> = ({
                 <FormLabel>Bundle price (₹)</FormLabel>
                 <FormControl>{priceInput}</FormControl>
                 <FormDescription>Enter 0 to make it free.</FormDescription>
+                <FormDescription>{minPriceHint(bundleMinKind(form.values.courseIds.length))}</FormDescription>
                 <FormMessage />
               </FormItem>
               <div className={styles.saving} aria-live="polite">
@@ -715,7 +717,7 @@ export const BundleForm: React.FC<BundleFormProps> = ({
           <FormItem name="price" className={styles.priceInputItem}>
             <FormLabel>Bundle Price (INR)</FormLabel>
             <FormControl>{priceInput}</FormControl>
-            <FormDescription>0 means the bundle is free.</FormDescription>
+            <FormDescription>{minPriceHint(bundleMinKind(form.values.courseIds.length))}</FormDescription>
             <FormMessage />
           </FormItem>
           {/* Under the price field, in a row of its own, so a message never changes

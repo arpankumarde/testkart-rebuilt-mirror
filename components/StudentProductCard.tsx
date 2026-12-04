@@ -7,6 +7,9 @@ import { StudentShopPdfViewer } from './StudentShopPdfViewer';
 import { useStudyNoteDownload } from '../helpers/useStudyNoteDownload';
 import type { StudentPurchaseItem } from '../endpoints/student/shop/purchases_GET.schema';
 import { AccessEndsNote } from './AccessEndsNote';
+import { DownloadInfoButton } from './DownloadInfoButton';
+import { isAccessActive } from '../helpers/accessPlans';
+import { canBuyerDownload } from '../helpers/downloadRequests';
 import styles from './StudentProductCard.module.css';
 
 interface StudentProductCardProps {
@@ -19,6 +22,14 @@ export const StudentProductCard: React.FC<StudentProductCardProps> = ({ purchase
   const [isViewerOpen, setIsViewerOpen] = useState(false);
   const hasMultipleFiles = purchase.fileCount > 1;
   const downloadMutation = useStudyNoteDownload();
+  const canDownload = canBuyerDownload(purchase.allowDownload);
+  const infoButton = !canDownload && isAccessActive(purchase.accessExpiresAt) && (
+    <DownloadInfoButton
+      productId={purchase.productId}
+      status={purchase.downloadRequestStatus === 'approved' ? null : purchase.downloadRequestStatus}
+      teacherName={purchase.teacherName}
+    />
+  );
 
   return (
     <div className={`${styles.card} ${className || ''}`}>
@@ -64,11 +75,12 @@ export const StudentProductCard: React.FC<StudentProductCardProps> = ({ purchase
                   {purchase.fileCount} files
                 </Badge>
               )}
-              {!purchase.allowDownload && (
+              {!canDownload && (
                 <Badge variant="lavender" className={styles.fileCountBadge} title="The teacher has turned off downloads for these notes">
                   Read online only
                 </Badge>
               )}
+              {infoButton}
             </div>
           </div>
 
@@ -76,16 +88,18 @@ export const StudentProductCard: React.FC<StudentProductCardProps> = ({ purchase
           <AccessEndsNote expiresAt={purchase.accessExpiresAt} renewTo={`/study-notes/${purchase.slug}`} />
 
           {/* Multi-file notes route to a detail page with one row per file;
-              single-file notes open the reader directly. Download shows only
-              when the teacher opted this note in (allow_download); otherwise
-              the "Read online only" badge above says why it is missing. */}
+              single-file notes open the reader directly. Download shows when
+              the note allows it or the teacher approved this student's request;
+              otherwise the student can ask for it. */}
           <div className={styles.footer}>
             {hasMultipleFiles ? (
-              <Link to={`/student/shop/${purchase.productId}`} className={styles.actionButton}>
-                <BookOpen size={16} />
-                Open
-                <ChevronRight size={16} />
-              </Link>
+              <>
+                <Link to={`/student/shop/${purchase.productId}`} className={styles.actionButton}>
+                  <BookOpen size={16} />
+                  Open
+                  <ChevronRight size={16} />
+                </Link>
+              </>
             ) : (
               <>
                 <button
@@ -96,7 +110,7 @@ export const StudentProductCard: React.FC<StudentProductCardProps> = ({ purchase
                   <BookOpen size={16} />
                   Read
                 </button>
-                {purchase.allowDownload && (
+                {canDownload && (
                   <button
                     type="button"
                     onClick={() => downloadMutation.mutate({ productId: purchase.productId })}

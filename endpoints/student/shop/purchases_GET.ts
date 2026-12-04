@@ -2,6 +2,7 @@ import { db } from "../../../helpers/db";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { schema, OutputType } from "./purchases_GET.schema";
 import superjson from "superjson";
+import { loadDownloadRequestStatuses } from "../../../helpers/downloadRequests";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -40,6 +41,7 @@ export async function handle(request: Request): Promise<Response> {
 
      // Batch query for file counts per product
      const productIds = purchases.map((p) => p.productId);
+     const downloadRequests = await loadDownloadRequestStatuses(db, user.id, productIds);
      let fileCountMap = new Map<number, number>();
      let reviewedProductIds = new Set<number>();
     let reviewDataMap = new Map<number, { rating: number; reviewText: string | null }>();
@@ -79,6 +81,7 @@ export async function handle(request: Request): Promise<Response> {
      const output: OutputType = {
       purchases: purchases.map((p) => ({
         ...p,
+        downloadRequestStatus: downloadRequests.get(p.productId) ?? null,
         downloadCount: p.downloadCount ? Number(p.downloadCount) : 0,
         fileCount: fileCountMap.get(p.productId) ?? 1,
        hasReviewed: reviewedProductIds.has(p.productId),

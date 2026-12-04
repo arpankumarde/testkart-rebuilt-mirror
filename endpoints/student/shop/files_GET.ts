@@ -4,6 +4,7 @@ import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { schema, OutputType } from "./files_GET.schema";
 import superjson from "superjson";
 import { loadNoteOutline } from "../../../helpers/digitalProductContents";
+import { canBuyerDownload } from "../../../helpers/downloadRequests";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -54,7 +55,7 @@ export async function handle(request: Request): Promise<Response> {
         files: outputFiles,
         sections: outline.sections,
         texts: outline.texts,
-        allowDownload: purchase.allowDownload,
+        allowDownload: canBuyerDownload(purchase.allowDownload),
       } satisfies OutputType),
       {
         status: 200,

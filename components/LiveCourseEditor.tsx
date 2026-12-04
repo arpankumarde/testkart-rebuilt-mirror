@@ -56,6 +56,7 @@ import { useExamsQuery } from "../helpers/useExamsQuery";
 import { handleClassroomLinkClick } from "../helpers/openClassroom";
 import { Button } from "./Button";
 import { Input } from "./Input";
+import { MIN_PRICE } from "../helpers/minimumPrice";
 import { Textarea } from "./Textarea";
 import { Checkbox } from "./Checkbox";
 import { Dialog } from "./Dialog";
@@ -391,6 +392,7 @@ export const LiveCourseDetailsForm: React.FC<{
                 {priceError}
               </p>
             )}
+            <p className={styles.hint}>₹{MIN_PRICE.course} or more.</p>
           </div>
           <div className={styles.field}>
             <label className={styles.label} htmlFor={`${ids}-original`}>

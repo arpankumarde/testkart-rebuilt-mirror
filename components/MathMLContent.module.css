@@ -50,6 +50,50 @@
   margin-bottom: var(--spacing-1);
 }
 
+.tableScroll {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: var(--spacing-3) 0;
+}
+
+/* !important overrides the px width and min-width the editor writes inline on resized tables. */
+.mathContainer table {
+  width: 100% !important;
+  min-width: 0 !important;
+  border-collapse: collapse;
+  background-color: var(--card);
+  font-weight: 400;
+  text-align: left;
+}
+
+.mathContainer table td,
+.mathContainer table th {
+  border: 1px solid var(--tk-table-line);
+  padding: var(--spacing-2) var(--spacing-3);
+  vertical-align: top;
+  min-width: 6rem;
+  line-height: 1.5;
+}
+
+.mathContainer table th {
+  background-color: var(--muted);
+  color: var(--foreground);
+  font-weight: 600;
+  text-align: left;
+}
+
+.mathContainer table p {
+  margin-bottom: 0;
+}
+
+.mathContainer table:global(.borderless),
+.mathContainer table:global(.borderless) td,
+.mathContainer table:global(.borderless) th {
+  border: none;
+  background-color: transparent;
+}
+
 /* Math Formula Styling */
 .mathFormula {
   display: inline-block;

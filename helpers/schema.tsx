@@ -874,6 +874,16 @@ export interface DeletedAccounts {
   role: string;
 }
 
+export interface DigitalProductDownloadRequests {
+  createdAt: Generated<Timestamp>;
+  decidedAt: Timestamp | null;
+  id: Generated<number>;
+  message: string | null;
+  productId: number;
+  status: Generated<string>;
+  studentId: number;
+}
+
 export interface DigitalProductExams {
   createdAt: Generated<Timestamp>;
   digitalProductId: number;
@@ -3409,6 +3419,7 @@ export interface DB {
   currentAffairsTagLinks: CurrentAffairsTagLinks;
   currentAffairsTags: CurrentAffairsTags;
   deletedAccounts: DeletedAccounts;
+  digitalProductDownloadRequests: DigitalProductDownloadRequests;
   digitalProductExams: DigitalProductExams;
   digitalProductFiles: DigitalProductFiles;
   digitalProductPurchases: DigitalProductPurchases;

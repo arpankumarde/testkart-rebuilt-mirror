@@ -24,6 +24,7 @@ import {
   resolveExamSelection,
   saveContentExams,
 } from "../../../helpers/contentExams";
+import { minimumPriceError } from "../../../helpers/minimumPrice";
 
 async function generateUniqueSlug(baseTitle: string): Promise<string> {
   // Leaves room for a -N suffix inside the 255-character slug column.
@@ -69,7 +70,8 @@ export async function handle(request: Request): Promise<Response> {
     const json = superjson.parse(await request.text());
     const input = schema.parse(json);
 
-    const discountError = productDiscountError(input.price, input.discountPrice);
+    const discountError =
+      productDiscountError(input.price, input.discountPrice) ?? minimumPriceError("studyNote", input);
     if (discountError) {
       return new Response(superjson.stringify({ error: discountError }), { status: 400 });
     }

@@ -15,6 +15,7 @@ import { sanitizeHtml } from "./sanitizeHtml";
 import { saveContentExams, type ContentExam } from "./contentExams";
 import { languagesSummary, normalizeLanguages } from "./itemLanguages";
 import { setPriceChangeActor, type PriceChangeActor } from "./productPriceHistoryServer";
+import { minimumPriceError } from "./minimumPrice";
 
 export class LiveTestUpdateError extends Error {
   constructor(message: string, readonly status: number) {
@@ -132,6 +133,8 @@ export async function applyLiveTestUpdate(
     if (discountPrice !== null && discountPrice > price) {
       fail("Discount price must be less than or equal to price.");
     }
+    const priceError = minimumPriceError("test", { price, discountPrice }, liveTest);
+    if (priceError) fail(priceError);
   }
 
   // Subject-wise and question-wise timing are mutually exclusive, and either one

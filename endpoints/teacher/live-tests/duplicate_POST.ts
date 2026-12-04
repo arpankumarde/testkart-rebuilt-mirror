@@ -8,6 +8,7 @@ import { Transaction } from "kysely";
 import { buildDuplicatedLiveTestValues } from "../../../helpers/liveTestDuplicate";
 import { loadContentExamList, saveContentExams } from "../../../helpers/contentExams";
 import { syncMockTestAggregates } from "../../../helpers/syncMockTestAggregates";
+import { MIN_PRICE, minimumPriceError } from "../../../helpers/minimumPrice";
 
 async function generateUniqueSlug(baseTitle: string, trx: Transaction<DB>): Promise<string> {
   const baseSlug = slugify(baseTitle);
@@ -268,10 +269,14 @@ export async function handle(request: Request) {
       }
 
       // 6. Create the new Live Test
+      // The copy is a new item, so an older price below the floor is raised to it.
+      const pricedSource = minimumPriceError("test", sourceLiveTest)
+        ? { ...sourceLiveTest, price: String(MIN_PRICE.test), discountPrice: null }
+        : sourceLiveTest;
       const newLiveTest = await trx
         .insertInto("liveTests")
         .values(
-          buildDuplicatedLiveTestValues(sourceLiveTest, newMockTest.id, {
+          buildDuplicatedLiveTestValues(pricedSource, newMockTest.id, {
             startTime: input.startTime,
             endTime: input.endTime,
             registrationDeadline: input.registrationDeadline,
