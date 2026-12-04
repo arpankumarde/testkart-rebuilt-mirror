@@ -2,6 +2,7 @@ import { db } from "./db";
 import { sql } from "kysely";
 import { contentInExamSlug, loadContentExams } from "./contentExams";
 import { liveTestDiscountPrice } from "./liveTestPricing";
+import { liveTestRegistrationDeadline } from "./liveTestRegistration";
 import type { OutputType, InputType, LiveTestStatus } from "../endpoints/live-tests/list_GET.schema";
 
 type DisplayExam = { examName: string; examSlug: string | null };
@@ -175,11 +176,15 @@ export async function fetchLiveTestsListServer(
     );
   }
 
-  const allTests = await query
+  const allRows = await query
     .where("liveTests.isActive", "=", true)
     .where("liveTests.visibility", "=", "public")
     .orderBy("liveTests.startTime", "asc")
     .execute();
+  const allTests = allRows.map((test) => ({
+    ...test,
+    registrationDeadline: liveTestRegistrationDeadline(test),
+  }));
 
   let testsWithStatus = allTests.map((test) => ({
     ...test,

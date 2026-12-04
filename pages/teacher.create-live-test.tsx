@@ -10,6 +10,8 @@ import { Input } from "../components/Input";
 import { Form, FormItem, FormLabel, FormControl, FormDescription, FormMessage, useForm } from "../components/Form";
 import { useTeacherLiveTestMutations } from "../helpers/useTeacherLiveTestMutations";
 import { itemLanguages } from "../helpers/itemLanguages";
+import { useExamNameSuggestions } from "../helpers/useExamNameSuggestions";
+import { addSuggestedExam } from "../helpers/itemExams";
 import { noEmoji } from "../helpers/emojiText";
 import type { InputType as CreateLiveTestInput } from "../endpoints/teacher/live-tests/create_POST.schema";
 import styles from "./teacher.create-live-test.module.css";
@@ -42,6 +44,7 @@ const CreateLiveTestPage: React.FC = () => {
   const [aiValues, setAiValues] = useState<TeacherAIFillValues | null>(null);
   const { useCreateLiveTestMutation } = useTeacherLiveTestMutations();
   const createLiveTest = useCreateLiveTestMutation();
+  const { officialExams } = useExamNameSuggestions();
 
   const form = useForm({ schema: startSchema, defaultValues: { title: "" } });
 
@@ -51,12 +54,14 @@ const CreateLiveTestPage: React.FC = () => {
   };
 
   const onSubmit = (values: z.infer<typeof startSchema>) => {
-    const examName = aiValues?.examName?.trim() || null;
+    // Fill with AI can name an exam that is not in the exam list, which the server rejects. Keep the
+    // suggestion only when it is a list exam, as the test series and course create pages do.
+    const examNames = addSuggestedExam([], aiValues?.examName, officialExams);
     const payload: CreateLiveTestInput = {
       title: values.title.trim(),
       description: aiValues?.description || null,
-      examName,
-      examNames: examName ? [examName] : [],
+      examName: examNames[0] ?? null,
+      examNames,
       languages: aiValues?.language ? itemLanguages({ language: aiValues.language }) : [],
       durationMinutes: aiValues?.durationMinutes || 60,
       subjectWiseTiming: timer === "subject",

@@ -1,5 +1,6 @@
 import { db } from "../../../helpers/db";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
+import { liveTestRegistrationDeadline } from "../../../helpers/liveTestRegistration";
 import {
   OutputType,
   LiveTestStatus,
@@ -184,7 +185,7 @@ export async function handle(request: Request) {
       status: getLiveTestStatus(
         test.startTime || test.endTime,
         test.endTime,
-        test.registrationDeadline || test.startTime || test.endTime,
+        liveTestRegistrationDeadline(test) || test.endTime,
         test.maxSeats,
         test.enrolledCount,
         test.isActive

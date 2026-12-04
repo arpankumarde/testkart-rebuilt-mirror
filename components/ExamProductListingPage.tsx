@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { SEOHead } from "./SEOHead";
 import { LiveCourseSection } from "./LiveCourseCard";
+import { UpcomingLiveTestsSection } from "./UpcomingLiveTestsSection";
 import { Skeleton } from "./Skeleton";
 import { Button } from "./Button";
 import { TeacherProductCard } from "./HomepageContentSection";
@@ -536,6 +537,9 @@ export const ExamProductListingPage: React.FC<ExamProductListingPageProps> = ({ 
       </Helmet>
 
       <main className={styles.mainContent}>
+        {productType === "mock-tests" && (
+          <UpcomingLiveTestsSection title={`Live tests for ${examDetail.examName}`} examSlug={examDetail.examSlug} />
+        )}
         {productType === "mock-tests" && <MockTestsBody examId={examDetail.id} examName={examDetail.examName} />}
         {productType === "study-notes" && <StudyNotesBody examId={examDetail.id} examName={examDetail.examName} />}
         {productType === "courses" && (

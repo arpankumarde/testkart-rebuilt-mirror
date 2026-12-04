@@ -3,6 +3,7 @@ import { getServerUserSession } from "../../helpers/getServerUserSession";
 import { OutputType } from "./check-enrollment_GET.schema";
 import superjson from "superjson";
 import { z } from "zod";
+import { liveTestRegistrationDeadline } from "../../helpers/liveTestRegistration";
 
 const inputSchema = z.object({
   liveTestId: z.coerce.number().int().positive(),
@@ -54,14 +55,15 @@ export async function handle(request: Request) {
       .executeTakeFirst();
 
     const isEnrolled = !!enrollment;
+    const registrationDeadline = liveTestRegistrationDeadline(liveTest);
     let canEnroll = false;
     let reason: string | null = null;
 
         if (isEnrolled) {
       reason = "You are already enrolled in this test.";
-    } else if (liveTest.registrationDeadline && new Date() > liveTest.registrationDeadline) {
+    } else if (registrationDeadline && new Date() > registrationDeadline) {
       reason = "Registration for this live test has closed.";
-    } else if (!liveTest.registrationDeadline && new Date() > liveTest.endTime) {
+    } else if (new Date() > liveTest.endTime) {
       reason = "This live test has ended.";
     } else if (liveTest.enrolledCount >= liveTest.maxSeats) {
       reason = "This live test is full.";

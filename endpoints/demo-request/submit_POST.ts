@@ -341,7 +341,8 @@ export async function handle(request: Request): Promise<Response> {
       console.error("Failed to log demo request note:", noteError);
     }
 
-    sendTemplateEmail("contact_form_admin_alert", ADMIN_EMAIL, {
+    // Awaited: the function can be frozen once the response is sent, dropping the alert.
+    await sendTemplateEmail("contact_form_admin_alert", ADMIN_EMAIL, {
       name,
       email: email ?? "Not provided",
       phone,

@@ -9,6 +9,7 @@ import type { DB, Orders } from "../../helpers/schema";
 import { PAYU_MODE } from "../../helpers/_publicConfigs";
 import { verifyPayUPayment } from "../../helpers/verifyPayUPayment";
 import { liveTestEffectivePrice } from "../../helpers/liveTestPricing";
+import { liveTestRegistrationDeadline } from "../../helpers/liveTestRegistration";
 import { getTeacherPlatformFee, DEFAULT_TEACHER_PLATFORM_FEE } from "../../helpers/getTeacherPlatformFee";
 import {
   cartRowKey,
@@ -287,7 +288,8 @@ async function priceLiveTestOrder(trx: Transaction<DB>, order: OrderRow, userId:
   if (!liveTest || !liveTest.isActive) throw new RetryRefusal("This live test is no longer active.");
   const now = new Date();
   if (liveTest.endTime && new Date(liveTest.endTime) < now) throw new RetryRefusal("This live test has already ended.");
-  if (liveTest.registrationDeadline && new Date(liveTest.registrationDeadline) < now) {
+  const registrationDeadline = liveTestRegistrationDeadline(liveTest);
+  if (registrationDeadline && registrationDeadline < now) {
     throw new RetryRefusal("The registration deadline for this test has passed.");
   }
   if (liveTest.enrolledCount >= liveTest.maxSeats) throw new RetryRefusal("Sorry, all seats for this live test are filled.");

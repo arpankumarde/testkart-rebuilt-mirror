@@ -8,6 +8,7 @@ import { SEOHead } from "../components/SEOHead";
 import { Skeleton } from "../components/Skeleton";
 import { ExamProductsSection, ExamProductsSectionSkeleton } from "../components/ExamProductsSection";
 import { ExamEducatorsSection } from "../components/ExamEducatorsSection";
+import { UpcomingLiveTestsSection } from "../components/UpcomingLiveTestsSection";
 import { useInExamSectionShell } from "../components/ExamSectionLayout";
 import { HelpCircle } from "lucide-react";
 
@@ -174,6 +175,8 @@ export default function ExamDetailPage() {
       {/* The breadcrumb, hero (title, Share/Print), Important Links chip row
           and resource strip are rendered around this by ExamSectionLayout. */}
       <ExamEducatorsSection examSlug={examDetail.examSlug} examName={examDetail.examName} />
+
+      <UpcomingLiveTestsSection title={`Live tests for ${examDetail.examName}`} examSlug={examDetail.examSlug} />
 
       <ExamProductsSection
         examId={examDetail.id}

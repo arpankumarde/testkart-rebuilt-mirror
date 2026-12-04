@@ -98,7 +98,7 @@ export const LiveTestCard: React.FC<LiveTestCardProps> = ({ liveTest, className 
                 <Calendar size={16} />
               </span>
               <span className={styles.infoText}>
-                <span className={styles.infoLabel}>{liveTest.startTime && !isEnded ? 'Starts:' : 'Ended:'}</span>
+                <span className={styles.infoLabel}>{isEnded ? 'Ended:' : liveTest.startTime ? 'Starts:' : 'Ends:'}</span>
                 <span className={styles.infoValue}>
                   {formatDate(isEnded ? liveTest.endTime : liveTest.startTime ?? liveTest.endTime)}
                 </span>

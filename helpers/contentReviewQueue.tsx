@@ -3,6 +3,7 @@ import type { ContentType, ContentVisibility, DB } from "./schema";
 import { assertTeacherCanFundPrizePool } from "./liveTestPrizeFunding";
 import { CONTENT_NOUNS, OPEN_REVIEW_STATUSES, type ContentRejection } from "./contentReviewStatus";
 import { withdrawClaimsForReviews } from "./teacherCampaign";
+import { liveTestRegistrationDeadline } from "./liveTestRegistration";
 import { unpublishBundlesContaining } from "./bundleDependencies";
 
 type Executor = Kysely<DB> | Transaction<DB>;
@@ -235,9 +236,10 @@ export async function publishApprovedContent(
       if (!liveTest) throw new ContentGoneError(contentType);
       // An unlisted live test that is already running only changes visibility here.
       const alreadyLive = liveTest.isActive && liveTest.visibility === "unlisted";
+      const registrationDeadline = liveTestRegistrationDeadline(liveTest);
       if (
         (!alreadyLive &&
-          ((liveTest.registrationDeadline && liveTest.registrationDeadline <= now) ||
+          ((registrationDeadline && registrationDeadline <= now) ||
             (liveTest.startTime && liveTest.startTime <= now))) ||
         liveTest.endTime <= now
       ) {

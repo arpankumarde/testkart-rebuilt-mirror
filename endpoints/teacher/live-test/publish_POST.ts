@@ -3,6 +3,7 @@ import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { schema, OutputType } from "./publish_POST.schema";
 import superjson from "superjson";
 import { assertTeacherCanFundPrizePool } from "../../../helpers/liveTestPrizeFunding";
+import { liveTestRegistrationDeadline } from "../../../helpers/liveTestRegistration";
 import {
   REVIEW_QUEUED_NOTE,
   alreadyInReviewMessage,
@@ -55,8 +56,9 @@ export async function handle(request: Request) {
     }
 
     const now = new Date();
+    const registrationDeadline = liveTestRegistrationDeadline(liveTest);
     if (
-      (liveTest.registrationDeadline && new Date(liveTest.registrationDeadline) < now) ||
+      (registrationDeadline && registrationDeadline < now) ||
       (liveTest.startTime && new Date(liveTest.startTime) < now) ||
       new Date(liveTest.endTime) < now
     ) {

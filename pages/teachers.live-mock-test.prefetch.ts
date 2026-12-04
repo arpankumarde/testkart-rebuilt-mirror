@@ -1,6 +1,4 @@
 import type { PagePrefetchFn } from "@floot/prefetch";
 
-export const prefetch: PagePrefetchFn = async () => {
-  // No prefetching needed for a redirect page
-  return { maxAge: 0 };
-};
+// A real 301 for crawlers and visitors arriving from outside; the page's <Navigate> covers in-app links.
+export const prefetch: PagePrefetchFn = async () => ({ redirect: { to: "/sell/host-live-exam" } });

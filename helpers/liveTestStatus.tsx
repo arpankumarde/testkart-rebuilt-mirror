@@ -1,3 +1,5 @@
+import { liveTestRegistrationDeadline } from "./liveTestRegistration";
+
 export type LiveTestStatus =
   | "upcoming"
   | "live"
@@ -60,8 +62,9 @@ export const getLiveTestStatus = ({
     return "seats_full";
   }
 
-  // 4. Check if the registration deadline has passed.
-  if (registrationDeadline && now > registrationDeadline) {
+  // 4. Check if the registration deadline has passed. One set before the start is ignored.
+  const deadline = liveTestRegistrationDeadline({ startTime, registrationDeadline });
+  if (deadline && now > deadline) {
     return "registration_closed";
   }
 

@@ -3,6 +3,7 @@ import { WinterHeaderScene, winterHeaderHost } from "../components/WinterHeaderS
 import { useSearchParams } from "react-router-dom";
 import { useShopProductsQuery } from "../helpers/useShopQuery";
 import { useCatalogueFeaturedQuery } from "../helpers/useCatalogueFeatured";
+import { studyNotesHubFilters } from "../helpers/hubListingQueries";
 import { CatalogueFeaturedRow } from "../components/CatalogueFeaturedRow";
 import type { OutputType as ShopListOutput } from "../endpoints/shop/list_GET.schema";
 import { Button } from "../components/Button";
@@ -49,8 +50,12 @@ const renderNoteCard = (product: ShopListProduct) => (
 const ShopPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   
-  const [sort, setSort] = useState<"newest" | "popular" | "price_asc" | "price_desc">((searchParams.get("sort") as any) || "popular");
-  const [page, setPage] = useState(parseInt(searchParams.get("page") || "1"));
+  // Same reading of the URL as the server prefetch, so the first query matches its cache entry.
+  const [sort, setSort] = useState<"newest" | "popular" | "price_asc" | "price_desc">(() => studyNotesHubFilters(searchParams).sort);
+  const [page, setPage] = useState(() => {
+    const fromUrl = studyNotesHubFilters(searchParams).page;
+    return Number.isInteger(fromUrl) && fromUrl >= 1 ? fromUrl : 1;
+  });
   const [search, setSearch] = useState(searchParams.get("search") || "");
   const debouncedSearch = useDebounce(search, 300);
 

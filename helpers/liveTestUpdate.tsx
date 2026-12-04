@@ -16,6 +16,7 @@ import { saveContentExams, type ContentExam } from "./contentExams";
 import { languagesSummary, normalizeLanguages } from "./itemLanguages";
 import { setPriceChangeActor, type PriceChangeActor } from "./productPriceHistoryServer";
 import { minimumPriceError } from "./minimumPrice";
+import { registrationDeadlineError } from "./liveTestRegistration";
 
 export class LiveTestUpdateError extends Error {
   constructor(message: string, readonly status: number) {
@@ -106,9 +107,8 @@ export async function applyLiveTestUpdate(
     if (start && new Date(start).getTime() >= new Date(end).getTime()) {
       fail("Start time must be before the end time.");
     }
-    if (deadline && start && new Date(deadline).getTime() >= new Date(start).getTime()) {
-      fail("Registration deadline must be before the start time.");
-    }
+    const deadlineError = registrationDeadlineError({ startTime: start, endTime: end, registrationDeadline: deadline });
+    if (deadlineError) fail(deadlineError);
   }
 
   if (input.maxSeats !== undefined) {

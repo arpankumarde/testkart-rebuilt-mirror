@@ -4,6 +4,7 @@ import { schema, OutputType } from "./enroll_POST.schema";
 import { emailTemplatesExtra } from "../../helpers/emailTemplatesExtra";
 import { sendEmail } from "../../helpers/sendEmail";
 import { followTeacher } from "../../helpers/ensureTeacherFollow";
+import { liveTestRegistrationDeadline } from "../../helpers/liveTestRegistration";
 
 
 import superjson from "superjson";
@@ -99,8 +100,9 @@ export async function handle(request: Request) {
       if (liveTest.endTime && new Date(liveTest.endTime) < new Date()) {
         throw new Error("This live test has already ended.");
       }
-      // If a registration deadline is set, enforce it
-      if (liveTest.registrationDeadline && new Date() > liveTest.registrationDeadline) {
+      // A deadline set before the start is ignored (helpers/liveTestRegistration).
+      const registrationDeadline = liveTestRegistrationDeadline(liveTest);
+      if (registrationDeadline && new Date() > registrationDeadline) {
         throw new Error("Registration for this live test has closed.");
       }
       // If no registration deadline is set, allow enrollment until test ends (already checked above)

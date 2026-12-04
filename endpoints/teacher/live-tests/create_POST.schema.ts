@@ -58,11 +58,11 @@ export const schema = z
   .refine((data) => {
     // Only validate if both registrationDeadline and startTime exist
     if (data.registrationDeadline && data.startTime) {
-      return data.registrationDeadline < data.startTime;
+      return data.registrationDeadline >= data.startTime;
     }
     return true;
   }, {
-    message: "Registration deadline must be before the start time.",
+    message: "Registration can't close before the test starts.",
     path: ["registrationDeadline"],
   })
   .refine((data) => {

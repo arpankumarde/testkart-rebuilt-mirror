@@ -13,6 +13,8 @@ const failedOrder = {
 describe("directRetryKind", () => {
   it("retries failed cart, bundle and live test orders in place", () => {
     expect(directRetryKind(failedOrder)).toBe("cart");
+    // One-time Cashfree checkout orders are retried in place too (retry-payment closes the Cashfree attempt first).
+    expect(directRetryKind({ ...failedOrder, paymentMethod: "cashfree" })).toBe("cart");
     expect(directRetryKind({ ...failedOrder, bundleId: 7 })).toBe("bundle");
     expect(directRetryKind({ ...failedOrder, paymentTransactionId: "testkart-bundle-12-1700000000000", bundleId: 7 })).toBe("bundle");
     expect(directRetryKind({ ...failedOrder, paymentTransactionId: "live-test-42-AbCdEfGhIjKl" })).toBe("live");
@@ -26,7 +28,9 @@ describe("directRetryKind", () => {
 
   it("leaves pay links, other gateways and other PayU flows alone", () => {
     expect(directRetryKind({ ...failedOrder, payRequestId: 3 })).toBeNull();
-    expect(directRetryKind({ ...failedOrder, paymentMethod: "cashfree" })).toBeNull();
+    for (const paymentMethod of ["cashfree_mandate", "free", "teacher_sponsored", "live_balance", null]) {
+      expect(directRetryKind({ ...failedOrder, paymentMethod })).toBeNull();
+    }
     expect(directRetryKind({ ...failedOrder, paymentTransactionId: "sponsor-AbCdEfGhIjKl" })).toBeNull();
     expect(directRetryKind({ ...failedOrder, paymentTransactionId: null })).toBeNull();
   });

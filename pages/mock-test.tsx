@@ -4,6 +4,7 @@ import { useSearchParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet";
 import { LIVE_TESTS_PATH } from "../helpers/liveTestRoutes";
 import { SEOHead } from "../components/SEOHead";
+import { UpcomingLiveTestsSection } from "../components/UpcomingLiveTestsSection";
 import { Button } from "../components/Button";
 
 import { useTestsQuery } from "../helpers/useTestsQuery";
@@ -301,6 +302,7 @@ const OnlineMockTestsPage: React.FC = () => {
 
         <main className={styles.mainContent}>
           <div className={styles.testsSection}>
+            <UpcomingLiveTestsSection title="Live tests now and coming up" />
             <div className={styles.sortBar}>
               <p className={styles.resultsCount}>
                 {isFetching && page === 1 ? (

@@ -3,6 +3,7 @@ import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { schema, OutputType } from "./publish_POST.schema";
 import superjson from "superjson";
 import { Transaction } from "kysely";
+import { liveTestRegistrationDeadline } from "../../../helpers/liveTestRegistration";
 import { DB } from "../../../helpers/schema";
 import { assertTeacherCanFundPrizePool } from "../../../helpers/liveTestPrizeFunding";
 import {
@@ -98,11 +99,10 @@ export async function handle(request: Request) {
 
       // 4. Validate schedule
       const now = new Date();
-      if (liveTest.registrationDeadline && liveTest.registrationDeadline <= now) {
+      // A deadline saved before the start no longer applies, so it does not block publishing.
+      const registrationDeadline = liveTestRegistrationDeadline(liveTest);
+      if (registrationDeadline && registrationDeadline <= now) {
         throw new Error("Cannot publish a live test whose registration deadline has already passed.");
-      }
-      if (liveTest.registrationDeadline && liveTest.startTime && liveTest.registrationDeadline >= liveTest.startTime) {
-        throw new Error("Registration deadline must be before the start time.");
       }
       if (liveTest.startTime && liveTest.startTime >= liveTest.endTime) {
         throw new Error("Start time must be before the end time.");

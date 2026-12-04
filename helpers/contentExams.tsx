@@ -44,20 +44,22 @@ function cleanNames(names: (string | null | undefined)[]): string[] {
 async function lookupOfficialExams(names: string[]) {
   if (names.length === 0) return new Map<string, { id: number; examName: string }>();
   const lowered = names.map((n) => n.toLowerCase());
+  // Request names arrive trimmed (cleanNames), so compare against trimmed exam names too: some official
+  // exams are stored with surrounding spaces (e.g. "BSEB ") and could otherwise never be picked or kept.
   const rows = await db
     .selectFrom("exams")
     .select(["id", "examName", "fullName"])
     .where((eb) =>
       eb.or([
-        eb(sql`lower(exam_name)`, "in", lowered),
-        eb(sql`lower(full_name)`, "in", lowered),
+        eb(sql`lower(btrim(exam_name))`, "in", lowered),
+        eb(sql`lower(btrim(full_name))`, "in", lowered),
       ])
     )
     .orderBy("id")
     .execute();
   const byName = new Map<string, { id: number; examName: string }>();
   for (const row of rows) {
-    for (const key of [row.examName.toLowerCase(), row.fullName.toLowerCase()]) {
+    for (const key of [row.examName.trim().toLowerCase(), row.fullName.trim().toLowerCase()]) {
       if (!byName.has(key)) byName.set(key, { id: row.id, examName: row.examName });
     }
   }

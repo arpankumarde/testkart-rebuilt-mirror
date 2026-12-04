@@ -452,7 +452,7 @@ export async function handle(request: Request) {
       });
 
       if (user.role === "teacher") {
-        addTeacherToSalesContacts(user.id);
+        await addTeacherToSalesContacts(user.id);
       }
     }
 

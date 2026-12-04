@@ -9,7 +9,6 @@ import { db } from "./db";
 export const RELATIONSHIP_MANAGER_EMAILS = [
   "abhishek.gupta@testkart.in",
   "param@testkart.in",
-  "shivangi.malviya@testkart.in",
   "meet.tomar@testkart.in",
 ];
 

@@ -9,6 +9,7 @@ import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
 import { getTeacherPlatformFee, DEFAULT_TEACHER_PLATFORM_FEE } from "../../helpers/getTeacherPlatformFee";
 import { sanitizePayuText } from "../../helpers/sanitizePayuText";
 import { liveTestEffectivePrice } from "../../helpers/liveTestPricing";
+import { liveTestRegistrationDeadline } from "../../helpers/liveTestRegistration";
 import { getOrderClientInfo } from "../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
@@ -53,7 +54,8 @@ export async function handle(request: Request) {
         throw new Error("This live test has already ended.");
       }
             // If registrationDeadline is set, enforce it; otherwise allow purchase until test ends
-      if (liveTest.registrationDeadline && new Date(liveTest.registrationDeadline) < new Date()) {
+      const registrationDeadline = liveTestRegistrationDeadline(liveTest);
+      if (registrationDeadline && registrationDeadline < new Date()) {
         throw new Error("The registration deadline for this test has passed.");
       }
       if (liveTest.enrolledCount >= liveTest.maxSeats) {

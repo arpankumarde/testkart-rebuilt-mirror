@@ -193,7 +193,7 @@ export async function handle(request: Request) {
       }
 
       if (newUser.role === "teacher") {
-        addTeacherToSalesContacts(newUser.id);
+        await addTeacherToSalesContacts(newUser.id);
         await sendTeacherOnboardingWhatsApp({
           userId: newUser.id,
           mobileNumber: newUser.mobileNumber,

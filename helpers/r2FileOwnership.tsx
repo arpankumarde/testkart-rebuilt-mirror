@@ -30,7 +30,9 @@ export async function isUploadIssuedTo(key: string, ownerUserId: number | null):
   return !!record && record.ownerUserId === ownerUserId;
 }
 
-// Every column that stores an R2 key or its public URL.
+// Every column that can store a user-uploaded R2 key or its public URL. Admin-only content (blog,
+// news, current affairs) is left out: admin panel uploads have no owner, so they are never deleted here.
+// Each name must exist in the database: one wrong name fails the whole check, and with it every delete.
 const REFERENCE_COLUMNS: Record<string, string[]> = {
   admins: ["avatar_file_id", "avatar_url"],
   career_applications: ["resume_file_id", "resume_url"],
@@ -48,12 +50,21 @@ const REFERENCE_COLUMNS: Record<string, string[]> = {
   ],
   digital_product_files: ["file_id", "file_url"],
   digital_products: ["pdf_file_id", "pdf_url", "thumbnail_file_id", "thumbnail_url"],
+  group_lessons: ["cover_image_file_id", "cover_image_url"],
+  live_courses: ["thumbnail_file_id", "thumbnail_url"],
+  live_lesson_materials: ["file_id", "file_url"],
+  live_teaching_applications: ["intro_video_file_id", "intro_video_url"],
   live_tests: ["intro_video_file_id", "intro_video_url", "thumbnail_file_id", "thumbnail_url"],
+  masterclasses: ["cover_image_file_id", "cover_image_url", "host_image_url"],
   mock_tests: ["intro_video_file_id", "intro_video_url", "thumbnail_file_id", "thumbnail_url"],
   news_coverage: ["image_file_id", "image_url"],
+  organization_gallery_items: ["file_id", "url"],
+  organizations: ["cover_image_file_id", "cover_image_url", "logo_file_id", "logo_url"],
   students: ["avatar_file_id", "avatar_url"],
+  support_message_attachments: ["file_key", "file_url"],
   teacher_assets: ["key", "url"],
-  teachers: ["avatar_file_id", "avatar_url"],
+  teacher_posts: ["image_file_id", "image_url"],
+  teachers: ["avatar_file_id", "avatar_url", "intro_video_file_id", "intro_video_url"],
 };
 
 /** True when any stored row holds the key itself or a URL ending in "/<key>". */

@@ -63,7 +63,7 @@ const buildMissingItems = (values: LiveTestFormValues): MissingItem[] => {
     missing.push({ label: 'No fixed start time - students can start anytime before the test ends', name: 'start time', field: 'startTime', step: 'schedule' });
   }
   if (!values.registrationDeadline) {
-    missing.push({ label: 'No registration deadline - students can register until the test starts', name: 'registration deadline', field: 'registrationDeadline', step: 'schedule' });
+    missing.push({ label: 'No registration deadline - students can register until the test ends', name: 'registration deadline', field: 'registrationDeadline', step: 'schedule' });
   }
 
   return missing;

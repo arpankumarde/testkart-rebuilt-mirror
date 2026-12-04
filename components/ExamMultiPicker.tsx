@@ -53,7 +53,7 @@ export const ExamMultiPicker: React.FC<ExamMultiPickerProps> = ({
 
   const selectedKeys = useMemo(() => new Set(value.map((name) => name.toLowerCase())), [value]);
   const officialKeys = useMemo(
-    () => new Set(officialExams.map((exam) => exam.name.toLowerCase())),
+    () => new Set(officialExams.map((exam) => exam.name.trim().toLowerCase())),
     [officialExams]
   );
 
@@ -75,7 +75,7 @@ export const ExamMultiPicker: React.FC<ExamMultiPickerProps> = ({
   // The list is filtered here, not by the AutoComplete: exact substring matches
   // on the exam name or full name, best matches first, already-picked exams left out.
   const options: Option[] = useMemo(() => {
-    const available = catalogue.filter((exam) => !selectedKeys.has(exam.name.toLowerCase()));
+    const available = catalogue.filter((exam) => !selectedKeys.has(exam.name.trim().toLowerCase()));
     const ranked = search
       ? available
           .map((exam) => ({ exam, rank: matchRank(exam.nameKey, exam.fullKey, search) }))

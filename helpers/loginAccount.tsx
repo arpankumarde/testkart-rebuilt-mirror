@@ -197,7 +197,7 @@ export async function createLoginAccount(side: AccountSide, identifier: LoginIde
     } catch (error) {
       console.error("Failed to assign free plan to new teacher:", error);
     }
-    addTeacherToSalesContacts(created.id);
+    await addTeacherToSalesContacts(created.id);
     if (!byEmail) {
       await sendTeacherOnboardingWhatsApp({ userId: created.id, mobileNumber: created.mobileNumber, name: null });
     }

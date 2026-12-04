@@ -87,7 +87,8 @@ export async function handle(request: Request): Promise<Response> {
       .orderBy("orderIndex", "asc")
       .execute();
 
-    const lessons = await db
+    // A course with no sections has no lessons, and an empty IN list is invalid SQL.
+    const lessons = sections.length === 0 ? [] : await db
       .selectFrom("courseLessons")
     .select(["id", "sectionId", "title", "contentType", "durationMinutes", "isPreview", "orderIndex", "contentUrl", "textContent", "description"])
       .where("sectionId", "in", sections.map((s) => s.id))

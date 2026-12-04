@@ -72,33 +72,32 @@ export async function handle(request: Request): Promise<Response> {
     const skippedCount = pendingReviews.length - approved.length - removedCount;
 
     // Awaited: Floot drops a send still running after the response goes out.
-    await Promise.allSettled(
-      approved.map(async (review) => {
-        try {
-          const teacher = await db
-            .selectFrom("teachers")
-            .select(["id", "displayName", "email"])
-            .where("id", "=", review.teacherId)
-            .executeTakeFirst();
+    // One at a time: Resend allows 10 requests a second, and a parallel burst of 23 lost 13 emails on 31-10-2026.
+    for (const review of approved) {
+      try {
+        const teacher = await db
+          .selectFrom("teachers")
+          .select(["id", "displayName", "email"])
+          .where("id", "=", review.teacherId)
+          .executeTakeFirst();
 
-          if (teacher?.email) {
-            const contentTitle = await getContentTitle(review.contentType, review.contentId);
-            await sendReviewEmail(
-              teacher.email,
-              teacher.displayName,
-              review.contentType,
-              review.contentId,
-              contentTitle,
-              "approve",
-              null,
-              publicRequestIds.has(review.id)
-            );
-          }
-        } catch (err) {
-          console.error(`Failed to process approval email for review ${review.id}:`, err);
+        if (teacher?.email) {
+          const contentTitle = await getContentTitle(review.contentType, review.contentId);
+          await sendReviewEmail(
+            teacher.email,
+            teacher.displayName,
+            review.contentType,
+            review.contentId,
+            contentTitle,
+            "approve",
+            null,
+            publicRequestIds.has(review.id)
+          );
         }
-      })
-    );
+      } catch (err) {
+        console.error(`Failed to process approval email for review ${review.id}:`, err);
+      }
+    }
 
     const removedNote =
       removedCount > 0

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useTestDetailsQuery } from "../helpers/useTestDetailsQuery";
 import { SEOHead } from "../components/SEOHead";
+import { UpcomingLiveTestsSection } from "../components/UpcomingLiveTestsSection";
 import { Placeholder } from "../helpers/placeholderImages";
 import { slugify } from "../helpers/slugify";
 import { wrapContentTables } from "../helpers/contentTables";
@@ -417,6 +418,14 @@ const TestDetailsPage: React.FC = () => {
                 ))}
               </div>
             </section>
+          )}
+
+          {testPackage.examSlug && (
+            <UpcomingLiveTestsSection
+              title={testPackage.examName ? `Live tests for ${testPackage.examName}` : "Live tests for this exam"}
+              examSlug={testPackage.examSlug}
+              limit={2}
+            />
           )}
 
           {testPackage.disclaimer && (

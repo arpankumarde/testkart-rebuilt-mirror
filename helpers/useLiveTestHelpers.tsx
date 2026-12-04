@@ -1,3 +1,5 @@
+import { liveTestRegistrationDeadline } from "./liveTestRegistration";
+
 /**
  * Minimal structural type for live test core properties.
  * Any object with these fields can be used with these helpers.
@@ -29,8 +31,9 @@ export function getLiveTestStatus(
   if (now >= liveTest.startTime && now <= liveTest.endTime) return "live";
   if (liveTest.enrolledCount >= liveTest.maxSeats) return "seats_full";
   
-  // If registrationDeadline is null, skip registration closed check
-  if (liveTest.registrationDeadline !== null && now > liveTest.registrationDeadline) {
+  // No deadline, or one set before the start (ignored), skips the registration closed check
+  const registrationDeadline = liveTestRegistrationDeadline(liveTest);
+  if (registrationDeadline !== null && now > registrationDeadline) {
     return "registration_closed";
   }
   
@@ -48,8 +51,8 @@ export function canEnrollInLiveTest(
   isEnrolled: boolean
 ): boolean {
   const now = new Date();
-  // If registrationDeadline is null, allow enrollment until endTime
-  const deadline = liveTest.registrationDeadline ?? liveTest.endTime;
+  // With no deadline that applies, allow enrollment until endTime
+  const deadline = liveTestRegistrationDeadline(liveTest) ?? liveTest.endTime;
   return (
     !isEnrolled &&
     now < deadline &&

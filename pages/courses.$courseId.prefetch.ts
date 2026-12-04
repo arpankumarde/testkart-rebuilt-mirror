@@ -1,5 +1,4 @@
 import type { PagePrefetchFn } from "@floot/prefetch";
 
-export const prefetch: PagePrefetchFn = async () => {
-  // No prefetching needed for a redirect page
-};
+// A real 301 to the course hub (see the page); its <Navigate> covers in-app links.
+export const prefetch: PagePrefetchFn = async () => ({ redirect: { to: "/course" } });

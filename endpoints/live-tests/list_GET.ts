@@ -6,6 +6,7 @@ import { sql } from "kysely";
 import { slugify } from "../../helpers/slugify";
 import { contentInExamSlug, loadContentExams } from "../../helpers/contentExams";
 import { liveTestDiscountPrice } from "../../helpers/liveTestPricing";
+import { liveTestRegistrationDeadline } from "../../helpers/liveTestRegistration";
 
 type DisplayExam = { examName: string; examSlug: string | null };
 
@@ -184,11 +185,15 @@ export async function handle(request: Request) {
     // but necessary for dynamic status calculation.
     // A more performant approach would use complex CASE statements in SQL.
 
-    const allTests = await query
+    const allRows = await query
       .where("liveTests.isActive", "=", true)
       .where("liveTests.visibility", "=", "public")
       .orderBy("liveTests.startTime", "asc")
       .execute();
+    const allTests = allRows.map((test) => ({
+      ...test,
+      registrationDeadline: liveTestRegistrationDeadline(test),
+    }));
 
     let testsWithStatus = allTests.map((test) => ({
       ...test,

@@ -74,12 +74,12 @@ export const schema = z
     (data) => {
       if (data.registrationDeadline !== undefined && data.registrationDeadline !== null &&
           data.startTime !== undefined && data.startTime !== null) {
-        return data.registrationDeadline < data.startTime;
+        return data.registrationDeadline >= data.startTime;
       }
       return true;
     },
     {
-      message: "Registration deadline must be before start time.",
+      message: "Registration can't close before the test starts.",
       path: ["registrationDeadline"],
     }
   )

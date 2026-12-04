@@ -77,7 +77,7 @@ export const LiveTestScheduleStep: React.FC<LiveTestScheduleStepProps> = ({ valu
               onChange={(e) => {
                 if (e.target.checked) {
                   const fallback = values.startTime
-                    ? new Date(values.startTime.getTime() - 24 * 60 * 60 * 1000)
+                    ? new Date(values.startTime.getTime() + 15 * 60 * 1000)
                     : new Date(Date.now() + 24 * 60 * 60 * 1000);
                   setValues((p) => ({ ...p, registrationDeadline: fallback }));
                 } else {
@@ -88,7 +88,7 @@ export const LiveTestScheduleStep: React.FC<LiveTestScheduleStepProps> = ({ valu
             <div className={styles.toggleContent}>
               <span className={styles.toggleTitle}>Registration deadline</span>
               <span className={styles.toggleDescription}>
-                {hasRegistrationDeadline ? 'Custom deadline set below.' : 'Off - students can register until the test starts.'}
+                {hasRegistrationDeadline ? 'Custom deadline set below.' : 'Off - students can register until the test ends.'}
               </span>
             </div>
           </label>
@@ -111,11 +111,11 @@ export const LiveTestScheduleStep: React.FC<LiveTestScheduleStepProps> = ({ valu
                       onClick={() =>
                         setValues((p) => ({
                           ...p,
-                          registrationDeadline: p.startTime ? new Date(p.startTime.getTime() - 24 * 60 * 60 * 1000) : p.registrationDeadline,
+                          registrationDeadline: p.startTime ? new Date(p.startTime.getTime() + 15 * 60 * 1000) : p.registrationDeadline,
                         }))
                       }
                     >
-                      1 day before start
+                      15 min after start
                     </button>
                     <button
                       type="button"
@@ -124,15 +124,15 @@ export const LiveTestScheduleStep: React.FC<LiveTestScheduleStepProps> = ({ valu
                       onClick={() =>
                         setValues((p) => ({
                           ...p,
-                          registrationDeadline: p.startTime ? new Date(p.startTime.getTime() - 60 * 60 * 1000) : p.registrationDeadline,
+                          registrationDeadline: p.startTime ? new Date(p.startTime.getTime() + 30 * 60 * 1000) : p.registrationDeadline,
                         }))
                       }
                     >
-                      1 hour before start
+                      30 min after start
                     </button>
                   </div>
                 )}
-                <FormDescription>Last date and time for students to enroll.</FormDescription>
+                <FormDescription>Most students join once the test has started, so this can&apos;t be before the start time.</FormDescription>
                 <FormMessage />
               </FormItem>
             </div>

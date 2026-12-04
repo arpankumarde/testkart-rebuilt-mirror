@@ -7,6 +7,7 @@ import {
   STUDENT_ENROLLED_COURSES_QUERY_KEY,
   STUDENT_COURSE_PROGRESS_QUERY_KEY,
   PUBLIC_COURSE_DETAILS_QUERY_KEY,
+  PUBLIC_COURSES_QUERY_KEY,
 } from "./useStudentCoursesQuery";
 import { CART_QUERY_KEY } from "./useCartQuery";
 
@@ -19,7 +20,8 @@ export const useCourseEnrollment = () => {
       // Refetch enrolled courses list and the details page to update 'isEnrolled' status
       queryClient.invalidateQueries({ queryKey: STUDENT_ENROLLED_COURSES_QUERY_KEY });
       // Invalidate all course details queries since we only have courseId but query key needs slug
-      queryClient.invalidateQueries({ queryKey: ["courses", "public", "details"] });
+      // (the prefix of PUBLIC_COURSE_DETAILS_QUERY_KEY; ["courses", "public", "details"] matched no query)
+      queryClient.invalidateQueries({ queryKey: [...PUBLIC_COURSES_QUERY_KEY, "details"] });
       // Invalidate cart in case course was in cart
       queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });
     },

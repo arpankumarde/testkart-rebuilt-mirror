@@ -165,7 +165,7 @@ export async function handle(request: Request): Promise<Response> {
 
     // Add teacher to sales contacts (non-blocking, fire-and-forget)
     if (role === "teacher") {
-      addTeacherToSalesContacts(updatedUser.id);
+      await addTeacherToSalesContacts(updatedUser.id);
     }
 
     // 7. Mark OTP as verified

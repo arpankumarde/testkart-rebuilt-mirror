@@ -87,7 +87,13 @@ const ProductDetailsPage: React.FC = () => {
   const queryClient = useQueryClient();
 
   const enrollFreeMutation = useMutation({
-    mutationFn: postShopEnrollFree,
+    // The server-rendered page always says "not purchased", so a student who already has this note can still claim it.
+    // endpoints/shop/enroll-free then answers this 400; refresh the page into its purchased state instead of erroring.
+    mutationFn: (input: Parameters<typeof postShopEnrollFree>[0]) =>
+      postShopEnrollFree(input).catch((error: unknown) => {
+        if (error instanceof Error && error.message === "You have already downloaded this product.") return { message: error.message };
+        throw error;
+      }),
     onSuccess: (data) => {
       toast.success(data.message);
       queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });

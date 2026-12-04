@@ -82,7 +82,8 @@ export const getLiveTestsDetails = async (
     const errorObject = superjson.parse<{ error: string }>(
       await result.text()
     );
-    throw new Error(errorObject.error);
+    // The status lets isNotFoundError treat every 404 (also a live test with no paper yet) as not found.
+    throw Object.assign(new Error(errorObject.error), { status: result.status });
   }
 
   return superjson.parse<OutputType>(await result.text());

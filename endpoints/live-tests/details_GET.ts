@@ -9,6 +9,7 @@ import { slugify } from "../../helpers/slugify";
 import { PRODUCT_DISCLAIMER } from "../../helpers/productDisclaimer";
 import { liveTestDiscountPrice } from "../../helpers/liveTestPricing";
 import { getLiveTestPaperDurationSeconds } from "../../helpers/liveTestAttemptWindow";
+import { liveTestRegistrationDeadline } from "../../helpers/liveTestRegistration";
 
 
 
@@ -168,7 +169,9 @@ export async function handle(request: Request) {
 
     const now = new Date();
         // If registrationDeadline is set, use it; otherwise allow enrollment until test ends
-    const enrollmentCutoff = liveTest.registrationDeadline ?? liveTest.endTime;
+    // Clients get the deadline that applies: null when it was set before the start.
+    const registrationDeadline = liveTestRegistrationDeadline(liveTest);
+    const enrollmentCutoff = registrationDeadline ?? liveTest.endTime;
     const canEnroll =
       !isEnrolled &&
       now < enrollmentCutoff &&
@@ -180,6 +183,7 @@ export async function handle(request: Request) {
 
         const responseData: OutputType = {
       ...liveTest,
+      registrationDeadline,
       description: liveTest.description,
       price: parseFloat(liveTest.price),
       discountPrice: liveTestDiscountPrice(liveTest.price, liveTest.discountPrice),

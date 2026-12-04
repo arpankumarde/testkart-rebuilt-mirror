@@ -275,7 +275,8 @@ ${customPrompt ? `10. Follow this additional instruction: "${customPrompt}"` : '
       });
       return new Response(
         JSON.stringify({ error: AI_PROMPT_MESSAGES.requestFailed, code: "AI_UNAVAILABLE" }),
-        { status: 502, headers: { "Content-Type": "application/json" } }
+        // 500, not 502: the host swaps gateway-error bodies for its own HTML page.
+        { status: 500, headers: { "Content-Type": "application/json" } }
       );
     }
 

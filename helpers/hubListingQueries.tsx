@@ -16,6 +16,7 @@ const pickSort = <T extends string>(sorts: readonly T[], raw: string | null, fal
 
 const MOCK_TEST_SORTS = ["newest", "price_asc", "price_desc", "popular", "rating"] as const;
 const COURSE_SORTS = ["newest", "price_asc", "price_desc", "popular"] as const;
+const STUDY_NOTE_SORTS = ["newest", "popular", "price_asc", "price_desc"] as const;
 
 // pages/mock-test.tsx: sort and search from the URL, page 1 of 12.
 export const mockTestHubFilters = (params: URLSearchParams) => ({
@@ -33,9 +34,10 @@ export const courseHubFilters = (params: URLSearchParams) => ({
   limit: "12",
 });
 
-// pages/study-notes.tsx: sort, page and search from the URL, 50 per page.
+// pages/study-notes.tsx: sort, page and search from the URL, 50 per page. An unknown sort falls
+// back to the default (crawlers and link cleaners send values like "_removed_").
 export const studyNotesHubFilters = (params: URLSearchParams) => ({
-  sort: (params.get("sort") || "popular") as "newest" | "popular" | "price_asc" | "price_desc",
+  sort: pickSort(STUDY_NOTE_SORTS, params.get("sort"), "popular"),
   page: parseInt(params.get("page") || "1"),
   limit: 50,
   search: params.get("search") || undefined,

@@ -61,6 +61,10 @@ export async function sendSubscriptionInvoiceEmail(transactionId: number): Promi
 
     if (!result.success) {
       console.error(`[sendSubscriptionInvoiceEmail] Failed to send invoice email for transaction ${transactionId}:`, result.error);
+      // Resend never accepted a rate-limited send: release the claim so the next sweep sends it.
+      if (result.error?.name === "rate_limit_exceeded") {
+        await db.updateTable("subscriptionTransactions").set({ invoiceEmailSentAt: null }).where("id", "=", transactionId).execute();
+      }
     } else {
       console.log(`[sendSubscriptionInvoiceEmail] Invoice email sent for transaction ${transactionId} (${invoiceNumber})`);
     }

@@ -1,5 +1,4 @@
 import type { QueryClient } from "@tanstack/query-core";
-import { prefetchExamContentSection, examSectionFromUrl } from "./prefetchExamContentSection";
 
 type Outcome = { data: unknown } | { error: Error };
 
@@ -22,20 +21,31 @@ const fakeQc = (outcome: Outcome) => {
   return { qc, keys };
 };
 
-const render = (path: string, outcome: Outcome) => {
-  const { qc, keys } = fakeQc(outcome);
-  return { result: prefetchExamContentSection(qc, `https://testkart.in${path}`), keys };
-};
-
 const published = { exam: { examSlug: "ssc-cgl" }, page: { title: "Syllabus" } };
 
 describe("exam section prefetch", () => {
-  it("seeds the page's content and the product counts under the client's keys", async () => {
+  let section: typeof import("./prefetchExamContentSection");
+  let latestOnExamPage: number;
+
+  beforeAll(async () => {
+    // The latest-news prefetch reads the admin session helpers, which need a secret at load.
+    process.env.JWT_SECRET = process.env.JWT_SECRET || "spec-only-secret";
+    section = await import("./prefetchExamContentSection");
+    latestOnExamPage = (await import("./examNewsPublicMeta")).examNewsPublicMeta.LATEST_ON_EXAM_PAGE;
+  });
+
+  const render = (path: string, outcome: Outcome) => {
+    const { qc, keys } = fakeQc(outcome);
+    return { result: section.prefetchExamContentSection(qc, `https://testkart.in${path}`), keys };
+  };
+
+  it("seeds the page's content, the product counts and the latest news under the client's keys", async () => {
     const { result, keys } = render("/exams/ssc-cgl/syllabus", { data: published });
     expect(await result).toEqual({ maxAge: 300 });
     expect(keys).toEqual([
       ["exam-content", "ssc-cgl", "syllabus"],
       ["exam-products", "counts", "ssc-cgl"],
+      ["exam-news", "latest", "ssc-cgl", latestOnExamPage],
     ]);
   });
 
@@ -73,6 +83,6 @@ describe("exam section prefetch", () => {
   });
 
   it("reads nothing from a path outside /exams/:examSlug/:segment", () => {
-    expect(examSectionFromUrl("https://testkart.in/exams/ssc-cgl")).toBeNull();
+    expect(section.examSectionFromUrl("https://testkart.in/exams/ssc-cgl")).toBeNull();
   });
 });

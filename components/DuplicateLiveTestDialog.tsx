@@ -55,14 +55,13 @@ export const DuplicateLiveTestDialog: React.FC<DuplicateLiveTestDialogProps> = (
       // if duration is 0, just add 1 hour
       const defaultEnd = new Date(defaultStart.getTime() + (durationMs > 0 ? durationMs : 60 * 60 * 1000));
       
-      const defaultDeadline = new Date(defaultStart.getTime() - 60 * 60 * 1000);
 
       setStartDate(formatDate(defaultStart));
       setStartTimeVal(formatTime(defaultStart));
       setEndDate(formatDate(defaultEnd));
       setEndTimeVal(formatTime(defaultEnd));
-      setDeadlineDate(formatDate(defaultDeadline));
-      setDeadlineTimeVal(formatTime(defaultDeadline));
+      setDeadlineDate("");
+      setDeadlineTimeVal("");
     }
   }, [open, liveTest]);
 
@@ -80,8 +79,8 @@ export const DuplicateLiveTestDialog: React.FC<DuplicateLiveTestDialogProps> = (
     const end = endDate && endTimeVal ? new Date(`${endDate}T${endTimeVal}`) : null;
     const deadline = deadlineDate && deadlineTimeVal ? new Date(`${deadlineDate}T${deadlineTimeVal}`) : null;
 
-    if (deadline && start && deadline >= start) {
-      newErrors.deadline = "Registration deadline must be before the start time.";
+    if (deadline && start && deadline < start) {
+      newErrors.deadline = "Registration can't close before the test starts. Leave it empty to keep registration open until the test ends.";
     }
 
     if (start && end && start >= end) {
@@ -166,7 +165,7 @@ export const DuplicateLiveTestDialog: React.FC<DuplicateLiveTestDialogProps> = (
           </div>
           
           <div className={styles.field}>
-            <label htmlFor="deadlineDate">Registration Deadline</label>
+            <label htmlFor="deadlineDate">Registration Deadline (optional)</label>
             <div className={styles.row}>
               <input 
                 id="deadlineDate"

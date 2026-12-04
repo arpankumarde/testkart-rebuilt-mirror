@@ -726,7 +726,7 @@ export const LiveTestGuidedForm = ({ liveTest, intro }: LiveTestGuidedFormProps)
                     setValues((p) => ({
                       ...p,
                       registrationDeadline: p.startTime
-                        ? new Date(p.startTime.getTime() - DAY)
+                        ? new Date(p.startTime.getTime() + HOUR / 4)
                         : new Date(Date.now() + DAY),
                     }));
                   }}
@@ -743,8 +743,8 @@ export const LiveTestGuidedForm = ({ liveTest, intro }: LiveTestGuidedFormProps)
                   {hasStart && (
                     <div className={styles.picks}>
                       {[
-                        { label: '1 day before start', ms: DAY },
-                        { label: '1 hour before start', ms: HOUR },
+                        { label: '15 min after start', ms: HOUR / 4 },
+                        { label: '30 min after start', ms: HOUR / 2 },
                       ].map((pick) => (
                         <button
                           key={pick.label}
@@ -754,7 +754,7 @@ export const LiveTestGuidedForm = ({ liveTest, intro }: LiveTestGuidedFormProps)
                           onClick={() =>
                             setValues((p) => ({
                               ...p,
-                              registrationDeadline: p.startTime ? new Date(p.startTime.getTime() - pick.ms) : p.registrationDeadline,
+                              registrationDeadline: p.startTime ? new Date(p.startTime.getTime() + pick.ms) : p.registrationDeadline,
                             }))
                           }
                         >
@@ -765,7 +765,7 @@ export const LiveTestGuidedForm = ({ liveTest, intro }: LiveTestGuidedFormProps)
                   )}
                 </div>
               ) : (
-                <FormDescription>Off: students can register until the test starts.</FormDescription>
+                <FormDescription>Off: students can register until the test ends.</FormDescription>
               )}
               <FormMessage />
             </FormItem>
