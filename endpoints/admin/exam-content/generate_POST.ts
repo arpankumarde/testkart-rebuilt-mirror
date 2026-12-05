@@ -2,6 +2,8 @@ import { db } from "../../../helpers/db";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { schema, OutputType } from "./generate_POST.schema";
 import superjson from "superjson";
+import { aiChatCompletion } from "../../../helpers/aiChatCompletion";
+import { AI_PROMPT_MESSAGES, getAiErrorMessage } from "../../../helpers/aiPromptValidation";
 import {
   ADMIN_EXAM_SECTION_META,
   customSectionMeta,
@@ -70,15 +72,6 @@ export async function handle(request: Request) {
 
     if (!exam) {
       return new Response(superjson.stringify({ error: "Exam not found." }), { status: 404 });
-    }
-
-    const apiKey = process.env.DEEPSEEK_API_KEY;
-    if (!apiKey) {
-      console.error("DeepSeek API key is not configured.");
-      return new Response(
-        superjson.stringify({ error: "DeepSeek API key is not configured." }),
-        { status: 500 }
-      );
     }
 
     const customPage = await examCustomPages.assertWritable(input.examId, input.pageType);
@@ -177,27 +170,19 @@ Category: ${exam.categoryName}
 ${contextLines.length > 0 ? contextLines.join("\n") : ""}
     `.trim();
 
-    const response = await fetch("https://api.deepseek.com/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "deepseek-chat",
+    const response = await aiChatCompletion(
+      {
         messages: [
           { role: "system", content: systemInstruction },
           { role: "user", content: userMessageContent },
         ],
-        stream: false,
-      }),
-    });
+      },
+      { feature: "admin_exam_content" }
+    );
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`DeepSeek API Error: ${response.status}`, errorText);
       return new Response(
-        superjson.stringify({ error: `Failed to call DeepSeek API: ${response.statusText}` }),
+        superjson.stringify({ error: AI_PROMPT_MESSAGES.requestFailed }),
         { status: 500 }
       );
     }
@@ -212,7 +197,7 @@ ${contextLines.length > 0 ? contextLines.join("\n") : ""}
     // that caused published exam sections to end up with FAQs but no body
     // content. Fail loudly instead so the admin can retry.
     if (target === "content" && stripHtmlFence(rawContent).length === 0) {
-      console.error("[admin/exam-content/generate_POST] DeepSeek returned empty content", {
+      console.error("[admin/exam-content/generate_POST] AI returned empty content", {
         examId: input.examId,
         pageType: input.pageType,
         rawResponse: JSON.stringify(aiResponse).slice(0, 500),
@@ -223,7 +208,7 @@ ${contextLines.length > 0 ? contextLines.join("\n") : ""}
       );
     }
     if (target === "faqs" && parseFaqResponse(rawContent).length === 0) {
-      console.error("[admin/exam-content/generate_POST] DeepSeek returned no parseable FAQs", {
+      console.error("[admin/exam-content/generate_POST] AI returned no parseable FAQs", {
         examId: input.examId,
         pageType: input.pageType,
         rawResponse: JSON.stringify(aiResponse).slice(0, 500),
@@ -307,7 +292,6 @@ ${contextLines.length > 0 ? contextLines.join("\n") : ""}
     );
   } catch (error) {
     console.error("[admin/exam-content/generate_POST] Error:", error);
-    const errorMessage = error instanceof Error ? error.message : "An unknown error occurred";
-    return new Response(superjson.stringify({ error: errorMessage }), { status: 400 });
+    return new Response(superjson.stringify({ error: getAiErrorMessage(error) }), { status: 400 });
   }
 }

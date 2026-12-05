@@ -4,27 +4,10 @@ import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { currentAffairsServer } from "../../../helpers/currentAffairsServer";
 import { currentAffairsMeta } from "../../../helpers/currentAffairsMeta";
 import type { CurrentAffairsQuestionInput } from "./save_POST.schema";
+import { aiChatCompletion } from "../../../helpers/aiChatCompletion";
 
-const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
 /** Below this much text a digest cannot carry even one well-grounded question. */
 const MIN_DIGEST_WORDS = 25;
-/** Waits before each retry when DeepSeek is briefly overloaded (429 or 5xx). */
-const RETRY_DELAYS_MS = [1500, 3500];
-
-const callDeepSeek = async (apiKey: string, body: string): Promise<Response> => {
-  for (let attempt = 0; ; attempt++) {
-    const response = await fetch(DEEPSEEK_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body,
-    });
-    const transient = response.status === 429 || response.status >= 500;
-    if (response.ok || !transient || attempt >= RETRY_DELAYS_MS.length) return response;
-    console.warn("[admin/current-affairs/generate-quiz] DeepSeek busy, retrying", response.status);
-    await response.body?.cancel();
-    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
-  }
-};
 
 const DIFFICULTY_BRIEF: Record<InputType["difficulty"], string> = {
   easy: "EASY: direct recall of a single stated fact (who, what, where, when).",
@@ -95,12 +78,6 @@ export async function handle(request: Request) {
       );
     }
 
-    const apiKey = process.env.DEEPSEEK_API_KEY;
-    if (!apiKey) {
-      console.error("[admin/current-affairs/generate-quiz] DEEPSEEK_API_KEY is not configured");
-      return new Response(superjson.stringify({ error: "The AI service is not configured." }), { status: 500 });
-    }
-
     const period = input.digestDate ? currentAffairsMeta.periodLabel(input.contentType, input.digestDate) : "";
     const digestText = [
       `DIGEST: ${input.title}${period ? ` (${period})` : ""}`,
@@ -130,29 +107,22 @@ export async function handle(request: Request) {
       .filter(Boolean)
       .join("\n");
 
-    const response = await callDeepSeek(
-      apiKey,
-      JSON.stringify({
-        model: "deepseek-chat",
+    // The helper falls back to a second provider when the first is busy or down.
+    const response = await aiChatCompletion(
+      {
         messages: [
           { role: "system", content: system },
           { role: "user", content: user },
         ],
         response_format: { type: "json_object" },
         temperature: 0.4,
-        stream: false,
-      })
+      },
+      { feature: "current_affairs_quiz" }
     );
     // Answered as 500, not 502/503: the host swaps gateway-error bodies for its own HTML page.
     if (!response.ok) {
-      console.error("[admin/current-affairs/generate-quiz] DeepSeek error", response.status, (await response.text()).slice(0, 500));
-      const busy = response.status === 429 || response.status === 503;
       return new Response(
-        superjson.stringify({
-          error: busy
-            ? "The AI service is busy right now. Wait a minute and try again."
-            : "The AI service did not respond. Try again in a moment.",
-        }),
+        superjson.stringify({ error: "The AI service is busy right now. Wait a minute and try again." }),
         { status: 500 }
       );
     }

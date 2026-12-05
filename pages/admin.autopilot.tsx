@@ -645,7 +645,7 @@ const AdminAutopilotPage: React.FC = () => {
                 <h2 className={styles.cardTitle}>AI for the autopilot</h2>
                 <p className={styles.aiText}>
                   Used only for the autopilot's message drafts and for matching typed exam names to the catalogue. Teacher
-                  and admin AI tools always use our DeepSeek model.
+                  and admin AI tools use our DeepSeek model and switch to Floot AI on their own while DeepSeek is failing.
                 </p>
               </div>
               <label className={styles.switchLabel}>

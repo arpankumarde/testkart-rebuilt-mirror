@@ -2,6 +2,8 @@ import { schema, OutputType } from "./analyze-pdf_POST.schema";
 import superjson from "superjson";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { startAiGenerationLog, completeAiGenerationLog } from "../../../helpers/aiGenerationLog";
+import { aiChatCompletion } from "../../../helpers/aiChatCompletion";
+import { AI_PROMPT_MESSAGES, getAiErrorMessage } from "../../../helpers/aiPromptValidation";
 
 const VALID_CATEGORIES = ["Study Material", "Question Bank", "Notes", "eBooks", "Practice Papers", "Reference Material", "Other"];
 
@@ -15,15 +17,6 @@ export async function handle(request: Request) {
       return new Response(superjson.stringify({ error: "Unauthorized access" }), {
         status: 403,
       });
-    }
-
-    const apiKey = process.env.DEEPSEEK_API_KEY;
-    if (!apiKey) {
-      console.error("DeepSeek API key is not configured.");
-      return new Response(
-        superjson.stringify({ error: "DeepSeek API key is not configured." }),
-        { status: 500, headers: { "Content-Type": "application/json" } }
-      );
     }
 
     const json = superjson.parse(await request.text());
@@ -62,28 +55,15 @@ ${excerpt}
       contentType: "product-pdf-analysis",
     });
 
-    const response = await fetch("https://api.deepseek.com/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        model: "deepseek-chat",
-        messages,
-        stream: false
-      })
-    });
+    const response = await aiChatCompletion({ messages }, { feature: "analyze_pdf" });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`DeepSeek API Error: ${response.status}`, errorText);
       await completeAiGenerationLog(aiLogId, "failed", {
-        errorMessage: `DeepSeek API Error ${response.status}: ${response.statusText}`,
+        errorMessage: `AI unavailable (${response.status})`,
         startedAt: aiLogStartedAt,
       });
       return new Response(
-        superjson.stringify({ error: `Failed to call DeepSeek API: ${response.statusText}` }),
+        superjson.stringify({ error: AI_PROMPT_MESSAGES.requestFailed, code: "AI_UNAVAILABLE" }),
         { status: 500, headers: { "Content-Type": "application/json" } }
       );
     }
@@ -124,7 +104,7 @@ ${excerpt}
     await completeAiGenerationLog(aiLogId, "failed", { errorMessage, startedAt: aiLogStartedAt });
 
     return new Response(
-      superjson.stringify({ error: errorMessage }),
+      superjson.stringify({ error: getAiErrorMessage(error) }),
       { status: 400, headers: { "Content-Type": "application/json" } }
     );
   }

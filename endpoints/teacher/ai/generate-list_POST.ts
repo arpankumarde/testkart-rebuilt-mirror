@@ -2,6 +2,8 @@ import { schema, OutputType } from "./generate-list_POST.schema";
 import superjson from "superjson";
 import { getServerUserSession } from '../../../helpers/getServerUserSession';
 import { startAiGenerationLog, completeAiGenerationLog } from '../../../helpers/aiGenerationLog';
+import { aiChatCompletion } from '../../../helpers/aiChatCompletion';
+import { AI_PROMPT_MESSAGES, getAiErrorMessage } from '../../../helpers/aiPromptValidation';
 
 // Parses the model's reply into a clean string array. The prompt asks for a
 // strict JSON array, but models occasionally wrap it in a markdown fence or
@@ -47,15 +49,6 @@ export async function handle(request: Request) {
     const json = superjson.parse(await request.text());
     const input = schema.parse(json);
 
-    const apiKey = process.env.DEEPSEEK_API_KEY;
-    if (!apiKey) {
-      console.error("DeepSeek API key is not configured.");
-      return new Response(
-        superjson.stringify({ error: "DeepSeek API key is not configured." }),
-        { status: 500, headers: { "Content-Type": "application/json" } }
-      );
-    }
-
     const systemInstruction =
       "You are an expert educational content writer for Testkart, an Indian online marketplace for competitive exam preparation. You always reply with ONLY a valid JSON array of strings — no markdown, no commentary, no keys, just the array.";
 
@@ -93,28 +86,15 @@ Output ONLY a JSON array of strings, e.g. ["First point", "Second point"].
       contentType: "test",
     });
 
-    const response = await fetch("https://api.deepseek.com/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        model: "deepseek-chat",
-        messages,
-        stream: false
-      })
-    });
+    const response = await aiChatCompletion({ messages }, { feature: "generate_list" });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`DeepSeek API Error: ${response.status}`, errorText);
       await completeAiGenerationLog(aiLogId, "failed", {
-        errorMessage: `DeepSeek API Error ${response.status}: ${response.statusText}`,
+        errorMessage: `AI unavailable (${response.status})`,
         startedAt: aiLogStartedAt,
       });
       return new Response(
-        superjson.stringify({ error: `Failed to call DeepSeek API: ${response.statusText}` }),
+        superjson.stringify({ error: AI_PROMPT_MESSAGES.requestFailed, code: "AI_UNAVAILABLE" }),
         { status: 500, headers: { "Content-Type": "application/json" } }
       );
     }
@@ -135,7 +115,7 @@ Output ONLY a JSON array of strings, e.g. ["First point", "Second point"].
     await completeAiGenerationLog(aiLogId, "failed", { errorMessage, startedAt: aiLogStartedAt });
 
     return new Response(
-      superjson.stringify({ error: errorMessage }),
+      superjson.stringify({ error: getAiErrorMessage(error) }),
       { status: 400, headers: { "Content-Type": "application/json" } }
     );
   }

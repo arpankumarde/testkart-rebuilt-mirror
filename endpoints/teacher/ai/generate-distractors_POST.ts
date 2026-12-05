@@ -2,6 +2,8 @@ import { schema, OutputType } from "./generate-distractors_POST.schema";
 import superjson from "superjson";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { startAiGenerationLog, completeAiGenerationLog } from "../../../helpers/aiGenerationLog";
+import { aiChatCompletion } from "../../../helpers/aiChatCompletion";
+import { AI_PROMPT_MESSAGES, getAiErrorMessage } from "../../../helpers/aiPromptValidation";
 
 export async function handle(request: Request) {
   let aiLogId: number | null = null;
@@ -18,15 +20,6 @@ export async function handle(request: Request) {
 
     const json = superjson.parse(await request.text());
     const input = schema.parse(json);
-
-    const apiKey = process.env.DEEPSEEK_API_KEY;
-    if (!apiKey) {
-      console.error("DeepSeek API key is not configured.");
-      return new Response(
-        superjson.stringify({ error: "DeepSeek API key is not configured." }),
-        { status: 500, headers: { "Content-Type": "application/json" } }
-      );
-    }
 
     const systemInstruction =
       "You are an expert exam question writer for Testkart, an Indian online marketplace for competitive exam preparation. You write plausible but definitively incorrect answer options (distractors) for multiple-choice questions.";
@@ -57,28 +50,15 @@ Output ONLY a JSON array of exactly ${input.count} string${input.count === 1 ? "
       contentType: "test",
     });
 
-    const response = await fetch("https://api.deepseek.com/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "deepseek-chat",
-        messages,
-        stream: false,
-      }),
-    });
+    const response = await aiChatCompletion({ messages }, { feature: "generate_distractors" });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`DeepSeek API Error: ${response.status}`, errorText);
       await completeAiGenerationLog(aiLogId, "failed", {
-        errorMessage: `DeepSeek API Error ${response.status}: ${response.statusText}`,
+        errorMessage: `AI unavailable (${response.status})`,
         startedAt: aiLogStartedAt,
       });
       return new Response(
-        superjson.stringify({ error: `Failed to call DeepSeek API: ${response.statusText}` }),
+        superjson.stringify({ error: AI_PROMPT_MESSAGES.requestFailed, code: "AI_UNAVAILABLE" }),
         { status: 500, headers: { "Content-Type": "application/json" } }
       );
     }
@@ -115,7 +95,7 @@ Output ONLY a JSON array of exactly ${input.count} string${input.count === 1 ? "
     await completeAiGenerationLog(aiLogId, "failed", { errorMessage, startedAt: aiLogStartedAt });
 
     return new Response(
-      superjson.stringify({ error: errorMessage }),
+      superjson.stringify({ error: getAiErrorMessage(error) }),
       { status: 400, headers: { "Content-Type": "application/json" } }
     );
   }

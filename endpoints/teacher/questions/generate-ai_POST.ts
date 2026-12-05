@@ -7,6 +7,7 @@ import { AiResponseSchema, GeneratedQuestionDraft, OutputType } from "./generate
 import { startAiGenerationLog, completeAiGenerationLog } from '../../../helpers/aiGenerationLog';
 import { checkAiQuestionQuota } from '../../../helpers/aiQuestionQuota';
 import { AI_PROMPT_MESSAGES, aiValidationMessage } from '../../../helpers/aiPromptValidation';
+import { aiChatCompletion } from '../../../helpers/aiChatCompletion';
 
 function convertLatexToTiptap(text: string): string {
   // Convert inline LaTeX \(...\) to Tiptap math spans
@@ -142,15 +143,6 @@ export async function handle(request: Request) {
       includeExplanation
     } = input;
 
-    const apiKey = process.env.DEEPSEEK_API_KEY;
-    if (!apiKey) {
-      console.error("DeepSeek API key is not configured.");
-      return new Response(
-        JSON.stringify({ error: AI_PROMPT_MESSAGES.requestFailed, code: "AI_UNAVAILABLE" }),
-        { status: 500, headers: { "Content-Type": "application/json" } }
-      );
-    }
-
     // Verify ownership through testItemSubjects -> mockTestItems -> mockTests.
     // Nothing is written here, but generation still costs an AI call, so the
     // caller must own the subject they are generating for.
@@ -247,14 +239,8 @@ ${customPrompt ? `10. Follow this additional instruction: "${customPrompt}"` : '
       hasCustomPrompt: !!customPrompt,
     });
 
-    const response = await fetch("https://api.deepseek.com/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        model: "deepseek-chat",
+    const response = await aiChatCompletion(
+      {
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: `Generate ${numberOfQuestions} questions.` }
@@ -262,15 +248,13 @@ ${customPrompt ? `10. Follow this additional instruction: "${customPrompt}"` : '
         // Roughly 700 tokens per question plus headroom, capped so one runaway
         // explanation can't burn the whole budget and truncate the array.
         max_tokens: Math.min(8000, 700 * numberOfQuestions + 1000),
-        stream: false
-      })
-    });
+      },
+      { feature: "generate_questions" }
+    );
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`DeepSeek API Error: ${response.status}`, errorText);
       await completeAiGenerationLog(aiLogId, "failed", {
-        errorMessage: `DeepSeek API Error ${response.status}: ${response.statusText}`,
+        errorMessage: `AI unavailable (${response.status})`,
         startedAt: aiLogStartedAt,
       });
       return new Response(

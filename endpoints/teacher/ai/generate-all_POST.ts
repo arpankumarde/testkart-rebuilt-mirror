@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { startAiGenerationLog, completeAiGenerationLog } from "../../../helpers/aiGenerationLog";
 import { AI_PROMPT_MESSAGES, aiValidationMessage } from "../../../helpers/aiPromptValidation";
+import { aiChatCompletion } from "../../../helpers/aiChatCompletion";
 
 export async function handle(request: Request) {
   let aiLogId: number | null = null;
@@ -15,15 +16,6 @@ export async function handle(request: Request) {
       return new Response(superjson.stringify({ error: "Unauthorized access" }), {
         status: 403,
       });
-    }
-
-    const apiKey = process.env.DEEPSEEK_API_KEY;
-    if (!apiKey) {
-      console.error("DeepSeek API key is not configured.");
-      return new Response(
-        superjson.stringify({ error: AI_PROMPT_MESSAGES.requestFailed, code: "AI_UNAVAILABLE" }),
-        { status: 500, headers: { "Content-Type": "application/json" } }
-      );
     }
 
     const json = superjson.parse(await request.text());
@@ -88,26 +80,15 @@ ${input.bundleItemTitles ? `Bundle Item Titles: ${input.bundleItemTitles.join(",
       contentType: input.contentType,
     });
 
-    const response = await fetch("https://api.deepseek.com/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        model: "deepseek-chat",
-        messages,
-        // JSON mode: without it the model now and then adds text after the object and the parse fails.
-        response_format: { type: "json_object" },
-        stream: false
-      })
-    });
+    const response = await aiChatCompletion(
+      // JSON mode: without it the model now and then adds text after the object and the parse fails.
+      { messages, response_format: { type: "json_object" } },
+      { feature: "generate_all" }
+    );
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`DeepSeek API Error: ${response.status}`, errorText);
       await completeAiGenerationLog(aiLogId, "failed", {
-        errorMessage: `DeepSeek API Error ${response.status}: ${response.statusText}`,
+        errorMessage: `AI unavailable (${response.status})`,
         startedAt: aiLogStartedAt,
       });
       return new Response(

@@ -5,8 +5,8 @@ import { getAutopilotSettings, type AutopilotAiProvider } from "./getAutopilotSe
  * The one door to AI for the revenue autopilot (copy drafts, matching a
  * free-text exam name to the catalogue). The admin picks the provider on the
  * Autopilot page: our DeepSeek key (default) or Floot AI, billed to Floot
- * credits. This is the only place in the project that may call Floot AI; the
- * teacher and admin AI features stay on DeepSeek. Server-only.
+ * credits. When DeepSeek fails, the call is retried on Floot AI. Teacher and
+ * admin AI features go through helpers/aiChatCompletion instead. Server-only.
  */
 
 export const AUTOPILOT_AI_MODELS = {
@@ -104,6 +104,12 @@ export async function autopilotAiText(options: {
     const { text, credits } = await viaFloot(options.instructions, options.input, maxTokens);
     return { text, provider, model: AUTOPILOT_AI_MODELS.floot, ms: Date.now() - started, flootCredits: credits };
   }
-  const text = await viaDeepSeek(options.instructions, options.input, maxTokens);
-  return { text, provider, model: AUTOPILOT_AI_MODELS.deepseek, ms: Date.now() - started, flootCredits: null };
+  try {
+    const text = await viaDeepSeek(options.instructions, options.input, maxTokens);
+    return { text, provider, model: AUTOPILOT_AI_MODELS.deepseek, ms: Date.now() - started, flootCredits: null };
+  } catch (error) {
+    console.error("[autopilotAi] DeepSeek failed, using Floot AI:", error instanceof Error ? error.message : error);
+    const { text, credits } = await viaFloot(options.instructions, options.input, maxTokens);
+    return { text, provider: "floot", model: AUTOPILOT_AI_MODELS.floot, ms: Date.now() - started, flootCredits: credits };
+  }
 }

@@ -8,6 +8,7 @@ import { sendEmail } from "./sendEmail";
 import { lookupPayUTransactions } from "./lookupPayUTransactions";
 import { runAutopilotEngine } from "./autopilotEngine";
 import { runLiveTeachingSweep } from "./liveTeachingSweep";
+import { postToGoogleChat } from "./postToGoogleChat";
 import type { AutopilotCheckStatus } from "./schema";
 
 /**
@@ -23,6 +24,8 @@ import type { AutopilotCheckStatus } from "./schema";
  *    orders, so funnel_events always matches the orders table.
  * 3. Data checks, written to autopilot_checks; a check that turns to fail
  *    posts to Google Chat (GOOGLE_CHAT_AUTOPILOT_WEBHOOK_URL).
+ *    The ai_balance check reads the DeepSeek balance and posts whenever it
+ *    turns low, runs out or is topped up again.
  * 4. At 09:00 IST, the daily digest to the same Chat space.
  * 5. On the 1st at 03:00 IST, retention: events older than 13 months are
  *    rolled into funnel_daily and deleted; checks and run logs older than 90
@@ -38,26 +41,7 @@ const pick = (row: Row | undefined, snake: string): unknown => {
 };
 const num = (row: Row | undefined, key: string) => Number(pick(row, key) ?? 0) || 0;
 
-const chatWebhook = () => (process.env as Record<string, string | undefined>).GOOGLE_CHAT_AUTOPILOT_WEBHOOK_URL;
-
-async function postToChat(text: string): Promise<void> {
-  const url = chatWebhook();
-  if (!url) {
-    console.warn("GOOGLE_CHAT_AUTOPILOT_WEBHOOK_URL is not set; skipped an autopilot chat post");
-    return;
-  }
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json; charset=UTF-8" },
-      body: JSON.stringify({ text }),
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!response.ok) console.error(`Autopilot chat post failed with status ${response.status}`);
-  } catch (error) {
-    console.error("Autopilot chat post failed:", error);
-  }
-}
+const postToChat = postToGoogleChat;
 
 async function fixAttribution(): Promise<void> {
   await sql`
@@ -150,6 +134,66 @@ async function capturedButFailed(): Promise<Check> {
     value: captured.length,
     detail: { orders: captured.slice(0, 20).join(", "), checked: txnids.length },
   };
+}
+
+const AI_BALANCE_FLOOR: Record<string, number> = { USD: 5, CNY: 35 };
+
+/**
+ * DeepSeek balance. Low means under the floor or under three days of the last
+ * 24 hours' spend (read from this check's own value a day ago), whichever is
+ * higher. Fail means used up or unavailable: AI then runs on the Floot AI
+ * fallback in helpers/aiChatCompletion.
+ */
+async function aiBalance(): Promise<Check> {
+  const key = "ai_balance";
+  const apiKey = process.env.DEEPSEEK_API_KEY;
+  if (!apiKey) return { key, status: "fail", value: null, detail: { configured: false } };
+  const response = await fetch("https://api.deepseek.com/user/balance", {
+    headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) return { key, status: "warn", value: null, detail: { error: response.status } };
+  const data = (await response.json()) as {
+    is_available?: boolean;
+    balance_infos?: { currency?: string; total_balance?: string }[];
+  };
+  const info = data.balance_infos?.[0];
+  const currency = info?.currency ?? "USD";
+  const balance = Number(info?.total_balance ?? 0) || 0;
+  const dayAgo = await sql<Row>`
+    SELECT value FROM autopilot_checks
+    WHERE check_key = 'ai_balance' AND value IS NOT NULL AND ran_at <= now() - interval '23 hours'
+    ORDER BY ran_at DESC LIMIT 1
+  `.execute(db);
+  const before = dayAgo.rows[0] ? Number(pick(dayAgo.rows[0], "value")) : NaN;
+  const dailySpend = Number.isFinite(before) && before > balance ? Math.round((before - balance) * 100) / 100 : null;
+  const lowBelow = Math.max(AI_BALANCE_FLOOR[currency] ?? 5, (dailySpend ?? 0) * 3);
+  return {
+    key,
+    status: data.is_available === false || balance <= 0 ? "fail" : balance < lowBelow ? "warn" : "pass",
+    value: balance,
+    detail: { currency, dailySpend, lowBelow: Math.round(lowBelow * 100) / 100 },
+  };
+}
+
+function aiBalanceMessage(check: Check): string {
+  const currency = String(check.detail.currency ?? "");
+  const amount = check.value === null ? "unknown" : `${check.value.toFixed(2)} ${currency}`;
+  const spend = typeof check.detail.dailySpend === "number" ? check.detail.dailySpend : null;
+  const topUp = "Top up at https://platform.deepseek.com/top_up";
+  if (check.status === "fail") {
+    return [
+      "*DeepSeek balance is used up*",
+      `Balance: ${amount}. Teacher and admin AI tools are running on Floot AI (Floot credits) until it is topped up.`,
+      topUp,
+    ].join("\n");
+  }
+  if (check.status === "warn") {
+    if (check.value === null) return `*DeepSeek balance could not be read* (status ${check.detail.error ?? "unknown"})`;
+    const days = spend && spend > 0 ? ` - about ${Math.max(1, Math.floor((check.value ?? 0) / spend))} day(s) at the last 24 hours' spend of ${spend} ${currency}` : "";
+    return ["*DeepSeek balance is low*", `Balance: ${amount}${days}.`, topUp].join("\n");
+  }
+  return `*DeepSeek balance is back to normal*: ${amount}`;
 }
 
 async function runChecks(): Promise<Check[]> {
@@ -254,6 +298,11 @@ async function runChecks(): Promise<Check[]> {
   });
 
   checks.push(await capturedButFailed());
+  try {
+    checks.push(await aiBalance());
+  } catch (error) {
+    checks.push({ key: "ai_balance", status: "warn", value: null, detail: { error: error instanceof Error ? error.message.slice(0, 80) : "unknown" } });
+  }
 
   return checks;
 }
@@ -270,11 +319,15 @@ async function saveChecks(checks: Check[]): Promise<void> {
     .values(checks.map((c) => ({ checkKey: c.key, status: c.status, value: c.value === null ? null : String(c.value), detail: c.detail })))
     .execute();
 
-  const newlyFailing = checks.filter((c) => c.status === "fail" && before.get(c.key) !== "fail");
+  const newlyFailing = checks.filter((c) => c.key !== "ai_balance" && c.status === "fail" && before.get(c.key) !== "fail");
   if (newlyFailing.length > 0) {
     const lines = newlyFailing.map((c) => `- ${c.key.replace(/_/g, " ")}: ${c.value ?? "n/a"}`);
     await postToChat(["*Autopilot data check failing*", ...lines, "<https://testkart.in/admin/autopilot|Open the Autopilot page>"].join("\n"));
   }
+
+  const balance = checks.find((c) => c.key === "ai_balance");
+  const balanceBefore = before.get("ai_balance") ?? "pass";
+  if (balance && balance.status !== balanceBefore) await postToChat(aiBalanceMessage(balance));
 }
 
 async function emailDigest(lines: string[]): Promise<void> {
