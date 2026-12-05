@@ -98,6 +98,15 @@ describe("getProductPublishIssues", () => {
     expect(getProductPublishIssues({ ...base, price: "199.00" })).toEqual([]);
   });
 
+  it("asks for a preview on every paid note, but not on a free one", () => {
+    const base = { title: "Physics notes", description: "Formulas", pdfUrl: PLACEHOLDER_PDF_URL, fileUrls: ["https://cdn.testkart.in/a.pdf"] };
+    const off = [{ previewEnabled: false, previewPages: null }];
+    const on = [{ previewEnabled: true, previewPages: 1 }];
+    expect(getProductPublishIssues({ ...base, price: "199.00", filePreviews: off })).toEqual(["turn on a free preview of at least 1 page"]);
+    expect(getProductPublishIssues({ ...base, price: "199.00", filePreviews: on })).toEqual([]);
+    expect(getProductPublishIssues({ ...base, price: "0.00", filePreviews: off })).toEqual([]);
+  });
+
   it("lists every missing piece in one sentence", () => {
     const issues = getProductPublishIssues({ title: "", description: "<p></p>", price: null, pdfUrl: PLACEHOLDER_PDF_URL, fileUrls: [] });
     expect(formatPublishIssues(issues)).toBe("Add a title, add a description, set a price (0 for free) and upload at least one PDF file");

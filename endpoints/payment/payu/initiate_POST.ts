@@ -31,6 +31,8 @@ import {
 } from "../../../helpers/cartCouponStackServer";
 import { recordSpinRedemption } from "../../../helpers/spinWinServer";
 import { checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../../helpers/checkoutGateway";
+import { freeCartOrderResponse, grantFreeCartOrder } from "../../../helpers/freeCartOrder";
+import { ensureOrderCompletionSideEffects } from "../../../helpers/ensureOrderCompletionSideEffects";
 
 export async function handle(request: Request) {
   try {
@@ -139,6 +141,9 @@ export async function handle(request: Request) {
       });
       finalAmount = tcoins.amountToPay;
 
+      // Neither gateway takes a zero amount, so a fully discounted cart is completed here.
+      const isFree = Number(finalAmount.toFixed(2)) <= 0;
+
       // Generate product info from all item types
       const productInfo = cartItems
         .map((item) => {
@@ -152,7 +157,9 @@ export async function handle(request: Request) {
         .substring(0, 100);
 
       const txnid = `testkart-${nanoid(12)}`;
-      const gatewayColumns = pendingOrderGatewayColumns(gateway, txnid);
+      const gatewayColumns = isFree
+        ? { paymentMethod: "free", paymentTransactionId: null, gatewayEnv: null }
+        : pendingOrderGatewayColumns(gateway, txnid);
 
       const newOrder = await trx
         .insertInto("orders")
@@ -162,7 +169,7 @@ export async function handle(request: Request) {
           ...getOrderAttribution(request),
           totalAmount: finalAmount.toFixed(2),
           ...coupons,
-          status: "pending",
+          status: isFree ? "completed" : "pending",
           ...gatewayColumns,
           tcoinsRedeemed: tcoins.tcoinsRedeemed,
           tcoinsCashback: tcoins.tcoinsCashback,
@@ -233,6 +240,11 @@ export async function handle(request: Request) {
         await recordSpinRedemption(trx, spinApplied, { id: newOrder.id, userId: user.id, finalAmount, paymentMethod: gatewayColumns.paymentMethod });
       }
 
+      if (isFree) {
+        await grantFreeCartOrder(trx, { userId: user.id, orderId: newOrder.id, lines: cartItems });
+        return freeCartOrderResponse(newOrder.id, txnid);
+      }
+
       const amount = finalAmount.toFixed(2);
       if (gateway === "cashfree") {
         // The session is opened after commit; paymentSessionId is filled in there.
@@ -281,7 +293,13 @@ export async function handle(request: Request) {
     });
 
     if (createdOrderId !== null) {
-      await recordFunnelEvent({ event: "checkout_started", request, userId: user.id, orderId: createdOrderId, amount: orderId.amount, props: { path: "cart_app", gateway } });
+      await recordFunnelEvent({ event: "checkout_started", request, userId: user.id, orderId: createdOrderId, amount: orderId.amount, props: { path: "cart_app", gateway: orderId.gateway === "free" ? "free" : gateway } });
+    }
+    if (orderId.gateway === "free") {
+      await ensureOrderCompletionSideEffects(orderId.orderId).catch((error) => {
+        console.error(`Failed to run side effects for free order ${orderId.orderId}:`, error);
+      });
+      return new Response(superjson.stringify(orderId));
     }
     if (orderId.gateway === "cashfree") {
       const cashfree = await openCheckoutCashfreeSession({

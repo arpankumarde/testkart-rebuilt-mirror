@@ -41,8 +41,6 @@ export type PublishCandidate = {
   // server has opened the file as a PDF, so a missing one means it was never checked.
   filePageCounts?: (number | null)[];
   fileTitles?: (string | null)[];
-  // Only a note that has never been published is held to the preview rule.
-  publishedAt?: Date | null;
   filePreviews?: { previewEnabled: boolean; previewPages: number | null }[];
 };
 
@@ -61,7 +59,7 @@ export function getProductPublishIssues(product: PublishCandidate): string[] {
   if (descriptionText.length === 0) issues.push("add a description");
   const price = parsePrice(product.price);
   if (price === null || price < 0) issues.push("set a price (0 for free)");
-  if (product.filePreviews && !product.publishedAt && lacksRequiredPreview(price, product.filePreviews)) {
+  if (product.filePreviews && lacksRequiredPreview(price, product.filePreviews)) {
     issues.push("turn on a free preview of at least 1 page");
   }
   const hasRealFile =

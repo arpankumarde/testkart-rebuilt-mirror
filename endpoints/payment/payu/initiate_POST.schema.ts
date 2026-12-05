@@ -21,8 +21,15 @@ export type InputType = z.infer<typeof schema>;
 /**
  * PayU's form fields, or a Cashfree session for app builds that send "X-Client-Gateways: cashfree"
  * while Cashfree takes payments (helpers/checkoutGateway). Older builds always get PayU's fields.
+ * A cart with nothing left to pay comes back as "free", already completed.
  */
-export type OutputType = PayuFields | { gateway: "cashfree"; orderId: number; amount: string; cashfree: CashfreeCheckoutSession };
+export type OutputType =
+  | PayuFields
+  | FreeCartOrder
+  | { gateway: "cashfree"; orderId: number; amount: string; cashfree: CashfreeCheckoutSession };
+
+/** Carries PayU's fields too, for app builds that do not know "free" (helpers/freeCartOrder). */
+export type FreeCartOrder = Omit<PayuFields, "gateway"> & { gateway: "free"; orderId: number };
 
 export type PayuFields = {
   gateway?: "payu";

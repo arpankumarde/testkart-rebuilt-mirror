@@ -1,4 +1,4 @@
-import { BellRing, CalendarDays, GraduationCap, Package, PenLine, Presentation, Smartphone, Users, type LucideIcon } from "lucide-react";
+import { BellRing, CalendarDays, GraduationCap, Package, PenLine, Smartphone, Users, type LucideIcon } from "lucide-react";
 
 export type MoreResource = {
   href: string;
@@ -14,7 +14,6 @@ export const MORE_RESOURCES: MoreResource[] = [
   { href: "/current-affairs", label: "Current Affairs", icon: CalendarDays },
   { href: "/exam-news", label: "Exam News", icon: BellRing },
   { href: "/blog", label: "Blogs", icon: PenLine },
-  { href: "/masterclass", label: "Masterclass", icon: Presentation },
   { href: "/app", label: "Testkart App", icon: Smartphone },
 ];
 

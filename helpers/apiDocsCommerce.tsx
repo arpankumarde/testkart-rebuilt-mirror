@@ -151,7 +151,7 @@ export const apiDocsCommerce: ApiEndpoint[] = [
   {
     method: "POST",
     route: "/_api/payment/payu/initiate",
-    description: "Mobile cart checkout: turn the cart into a pending order and return the PayU form fields",
+    description: "Mobile cart checkout: turn the cart into a pending order and return the PayU form fields, or complete it at once when the total is zero",
     auth: "any",
     category: "Payments",
     usedBy: ["mobile"],
@@ -174,6 +174,7 @@ export const apiDocsCommerce: ApiEndpoint[] = [
       { name: "hash", type: "string", description: "SHA-512 request hash" },
       { name: "payuUrl", type: "string", description: "PayU form action URL" },
       { name: "udf1", type: "string", description: "Echo of deepLinkUrl, only when one was sent" },
+      { name: "gateway", type: "'free'", description: "Only when the total is zero, with orderId: the order is already complete and nothing is left to pay" },
     ],
     notes: [
       "The app posts these fields as a form to payuUrl inside a WebView.",
@@ -183,7 +184,24 @@ export const apiDocsCommerce: ApiEndpoint[] = [
       "promoCodeId together with useTcoins returns 400 with details 'Only one offer can be applied per purchase. Choose either a Promo Code or TCoins.' before anything is written.",
       "With a deep link, the callback ends with a 302 to that link carrying status, order_id, txnid, and on success a fresh 30-day token, on failure a reason.",
       "Every failure returns 500 'Failed to initiate payment.' with the reason in details, including an empty cart, a bad promo code and a missing session.",
-      "A 100 percent discount is not special-cased here and produces amount 0.00, while the web redirect completes such orders as free.",
+      "A zero total is completed as a free order straight away: items granted, cart cleared. The PayU fields are then blank except txnid, amount 0.00 and a payuUrl of /_api/payment/free-order/return, so app builds up to 5.8.0, which post them anyway, still end on the success link.",
+    ],
+  },
+  {
+    method: "POST",
+    route: "/_api/payment/free-order/return",
+    description: "Send the app's checkout WebView to its payment success link after a zero-total cart order",
+    auth: "none",
+    category: "Payments",
+    usedBy: ["mobile"],
+    queryParams: [
+      { name: "orderId", type: "number", required: false, description: "The completed order, passed on as order_id" },
+    ],
+    responseFields: [
+      { name: "(redirect)", type: "302", description: "testkart://payment/callback?status=success&order_id=<id>" },
+    ],
+    notes: [
+      "Changes nothing: /_api/payment/payu/initiate has already completed the order. The link is fixed, and posted fields are ignored.",
     ],
   },
   {

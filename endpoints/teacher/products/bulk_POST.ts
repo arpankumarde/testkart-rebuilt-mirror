@@ -28,7 +28,7 @@ export async function handle(request: Request): Promise<Response> {
 
     const products = await db
       .selectFrom("digitalProducts")
-      .select(["id", "teacherId", "pdfUrl", "price", "title", "description", "status", "visibility", "publishedAt"])
+      .select(["id", "teacherId", "pdfUrl", "price", "title", "description", "status", "visibility"])
       .where("id", "in", input.ids)
       .where("teacherId", "=", effectiveTeacherId)
       .execute();
