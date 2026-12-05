@@ -6,6 +6,8 @@ export const schema = z.object({
   uploadId: z.string().min(1, "Upload ID is required"),
   // Parts the client still needs to send; each one not already stored gets a fresh upload URL.
   partNumbers: z.array(z.number().int().min(1).max(10000)).max(10000),
+  // "relay" switches the rest of an upload to Testkart's own upload host; the same upload continues.
+  route: z.enum(["direct", "relay"]).optional(),
 });
 
 export type InputType = z.infer<typeof schema>;
@@ -13,6 +15,8 @@ export type InputType = z.infer<typeof schema>;
 export type OutputType = {
   uploadedParts: Array<{ partNumber: number; size: number }>;
   urls: Array<{ partNumber: number; presignedUrl: string }>;
+  // The route the URLs use: "direct" when the relay was not asked for or is not set up.
+  route: "direct" | "relay";
 };
 
 /** The multipart upload is finished, aborted, expired or was never issued to this uploader. */

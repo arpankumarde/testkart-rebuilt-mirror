@@ -6,6 +6,7 @@ import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
 import { validateUploadSize, validateUploadType } from "../../helpers/uploadSizeValidation";
 import { recordUploadedFile } from "../../helpers/r2FileOwnership";
 import { kycKindForFolder, newKycKey } from "../../helpers/kycImage";
+import { getRelayUploadUrl, resolveUploadRoute } from "../../helpers/uploadRelay";
 
 export async function handle(request: Request) {
   try {
@@ -53,14 +54,19 @@ export async function handle(request: Request) {
           ? `${sanitizedFolder}/${crypto.randomUUID()}.${ext}`
           : `${sanitizedFolder}/${crypto.randomUUID()}`;
 
-    // The presigned PUT URL, and the link to show the file (a short-lived one for private keys)
-    const presignedUrl = await getPresignedUploadUrl(key, validatedInput.contentType);
+    // The PUT URL (straight to R2, or through Testkart's upload relay), and the link to show the file
+    // (a short-lived one for private keys)
+    const route = resolveUploadRoute(validatedInput.route);
+    const presignedUrl =
+      route === "relay"
+        ? getRelayUploadUrl(key, validatedInput.contentType, validatedInput.fileSize)
+        : await getPresignedUploadUrl(key, validatedInput.contentType);
     const publicUrl = await getObjectUrl(key);
 
     // Recorded so only this uploader can later delete the key
     await recordUploadedFile(key, session.kind === "user" ? session.ownerUserId : null);
 
-    return new Response(superjson.stringify({ presignedUrl, key, publicUrl } satisfies OutputType), {
+    return new Response(superjson.stringify({ presignedUrl, key, publicUrl, route } satisfies OutputType), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });

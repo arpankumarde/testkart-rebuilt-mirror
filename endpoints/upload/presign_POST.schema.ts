@@ -6,6 +6,8 @@ export const schema = z.object({
   contentType: z.string().min(1, "Content type is required"),
   folder: z.string().min(1, "Folder is required"),
   fileSize: z.number().int().positive("File size must be positive"),
+  // "relay" asks for an upload URL on Testkart's own upload host, used after direct sends to R2 failed.
+  route: z.enum(["direct", "relay"]).optional(),
 });
 
 export type InputType = z.infer<typeof schema>;
@@ -14,6 +16,8 @@ export type OutputType = {
   presignedUrl: string;
   key: string;
   publicUrl: string;
+  // The route the URL uses: "direct" when the relay was not asked for or is not set up.
+  route: "direct" | "relay";
 };
 
 export const postUploadPresign = async (body: InputType, init?: RequestInit): Promise<OutputType> => {

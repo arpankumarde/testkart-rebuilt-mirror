@@ -120,12 +120,8 @@
     }
   }
 
-  /* Dark mode adjustments */
-  :global(.dark) .link:hover {
-    background-color: var(--muted);
-  }
-
-    :global(.dark) .link:active {
+  /* Dark mode pressed state. Excludes the current page so its fill and label stay paired. */
+  :global(.dark) .link:not(.active):active {
     background-color: color-mix(in srgb, var(--muted) 80%, black);
   }
 }

@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { postUploadPresign } from "../endpoints/upload/presign_POST.schema";
 import { postUploadDelete } from "../endpoints/upload/delete_POST.schema";
+import { postUploadReportFailure } from "../endpoints/upload/report-failure_POST.schema";
 import { postUploadMultipartInitiate } from "../endpoints/upload/multipart/initiate_POST.schema";
 import {
   postUploadMultipartComplete,
@@ -20,6 +21,13 @@ import { isNotAuthenticatedError, reportAuthFailure, SESSION_ENDED_UPLOAD_MESSAG
  * device has left are restarted, failures retry with backoff until nothing has
  * moved for several minutes, and the upload is remembered per file so picking
  * the same file again (even after a reload) continues where it stopped.
+ *
+ * Some networks, VPNs and antivirus web filters break requests to R2's own
+ * domain. When direct sends keep failing, the upload moves to Testkart's upload
+ * relay (a Testkart domain in front of the same bucket) and carries on with the
+ * same multipart upload. Later uploads on this device start on the relay. If
+ * the relay fails too, the upload stops with a clear message instead of
+ * retrying forever.
  */
 
 const MiB = 1024 * 1024;
@@ -37,6 +45,13 @@ const URL_REFRESH_MS = 50 * 60_000;
 const RESUME_TTL_MS = 5 * 24 * 60 * 60_000;
 const RESUME_STORAGE_PREFIX = "tk-r2-upload:v1:";
 const FINGERPRINT_BYTES = 64 * 1024;
+// Sends that fail one after another while the device is online, with no send
+// succeeding in between, point at something other than a dropped connection.
+const DIRECT_FAILURES_BEFORE_RELAY = 3;
+const MAX_FAILED_SENDS_IN_A_ROW = 12;
+// Once direct sends have failed on this device, uploads start on the relay for a week.
+const ROUTE_STORAGE_KEY = "tk-upload-route:v1";
+const PREFER_RELAY_MS = 7 * 24 * 60 * 60_000;
 
 export type UploadStatus = "uploading" | "reconnecting" | "offline";
 
@@ -48,12 +63,78 @@ export interface UploadOptions {
 /** The upload gave up on a dead connection. Uploading the same file again resumes a multipart upload. */
 export class UploadInterruptedError extends Error {}
 
+/** Storage refused the file, or every send failed the same way on every route; retrying on its own will not help. */
+export class UploadRejectedError extends Error {}
+
 type PutFailure = "network" | "stalled" | "interrupted" | "rejected";
 
 class PutError extends Error {
   constructor(public reason: PutFailure, public status = 0) {
     super(`Upload request ${reason}${status ? ` (${status})` : ""}`);
   }
+}
+
+/** "direct" sends to R2's own domain; "relay" sends through Testkart's upload host into the same bucket. */
+type UploadRoute = "direct" | "relay";
+
+let memoryPreferRelayAt = 0;
+
+function relayPreferred(): boolean {
+  let since = memoryPreferRelayAt;
+  try {
+    since = Math.max(since, Number(window.localStorage.getItem(ROUTE_STORAGE_KEY)) || 0);
+  } catch {
+    // The in-memory value still covers this page.
+  }
+  return Date.now() - since < PREFER_RELAY_MS;
+}
+
+function preferRelay() {
+  memoryPreferRelayAt = Date.now();
+  try {
+    window.localStorage.setItem(ROUTE_STORAGE_KEY, String(memoryPreferRelayAt));
+  } catch {
+    // Remembering it across reloads is a bonus.
+  }
+}
+
+/** A 4xx answer from storage, apart from timeouts and rate limits: the same request will fail again. */
+function isHardRejection(error: PutError): boolean {
+  return (
+    error.reason === "rejected" &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    error.status !== 408 &&
+    error.status !== 429
+  );
+}
+
+/** Best effort: tells the server why a send failed, so the reason shows in the logs. Never throws. */
+function reportSendFailure(error: PutError, route: UploadRoute, folder: string, contentType: string, fileSize: number) {
+  try {
+    const connection = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection;
+    void postUploadReportFailure({
+      reason: error.reason,
+      status: error.status,
+      route,
+      folder: folder.slice(0, 200),
+      contentType: contentType.slice(0, 100),
+      fileSize,
+      online: navigator.onLine !== false,
+      connectionType: connection?.effectiveType?.slice(0, 20) ?? null,
+    }).catch(() => {});
+  } catch {
+    // Reporting must never get in the way of the upload's own error.
+  }
+}
+
+function rejectedMessage(error: PutError): string {
+  const code = error.status ? ` (error ${error.status})` : "";
+  return (
+    `Your browser could not send this file to Testkart's storage${code}. ` +
+    "Please try again on a different internet connection or in a different browser, " +
+    "and turn off any VPN, ad blocker or antivirus web protection for testkart.in."
+  );
 }
 
 type NetworkInformationLike = EventTarget & { type?: string };
@@ -63,6 +144,7 @@ function createUploadMonitor(onStatus?: (status: UploadStatus) => void) {
   let connectionType = connection?.type;
   let lastProgressAt = Date.now();
   let failures = 0;
+  let failedSendsInARow = 0;
   let status: UploadStatus = "uploading";
   let wakers: Array<() => void> = [];
   const inflight = new Set<() => void>();
@@ -123,6 +205,15 @@ function createUploadMonitor(onStatus?: (status: UploadStatus) => void) {
       failures++;
       setStatus(navigator.onLine === false ? "offline" : "reconnecting");
     },
+    /** A whole send (one PUT) reached storage, or the upload moved to another route. */
+    resetSends() {
+      failedSendsInARow = 0;
+    },
+    /** Counts a failed send made while online and returns how many have failed in a row (0 while offline). */
+    sendFailed() {
+      if (navigator.onLine === false) return 0;
+      return ++failedSendsInARow;
+    },
     shouldGiveUp() {
       const limit = navigator.onLine === false ? GIVE_UP_OFFLINE_MS : GIVE_UP_ONLINE_MS;
       return Date.now() - lastProgressAt > limit;
@@ -144,6 +235,18 @@ function createUploadMonitor(onStatus?: (status: UploadStatus) => void) {
 }
 
 type UploadMonitor = ReturnType<typeof createUploadMonitor>;
+
+type SendVerdict = "retry" | "switch" | "reject";
+
+/** After a failed send: keep retrying, move to the relay, or stop with a clear error. */
+function judgeFailedSend(error: PutError, monitor: UploadMonitor, canSwitch: boolean): SendVerdict {
+  if (error.reason === "interrupted") return "retry";
+  const inARow = monitor.sendFailed();
+  const hard = isHardRejection(error);
+  if (canSwitch && (hard || inARow >= DIRECT_FAILURES_BEFORE_RELAY)) return "switch";
+  if (hard || inARow >= MAX_FAILED_SENDS_IN_A_ROW) return "reject";
+  return "retry";
+}
 
 function putBlob(
   url: string,
@@ -299,7 +402,20 @@ async function uploadSingle(
   monitor: UploadMonitor,
   onProgress?: (pct: number) => void
 ): Promise<{ url: string; key: string }> {
-  const presign = () => withRetries(monitor, () => postUploadPresign({ fileName, contentType, folder, fileSize: file.size }));
+  let route: UploadRoute = relayPreferred() ? "relay" : "direct";
+  let relayUnavailable = false;
+  const presign = async () => {
+    const asked = route;
+    const result = await withRetries(monitor, () =>
+      postUploadPresign({ fileName, contentType, folder, fileSize: file.size, route: asked })
+    );
+    if (asked === "relay" && result.route !== "relay") {
+      // The relay is not set up on the server; stay on direct sends.
+      relayUnavailable = true;
+      route = "direct";
+    }
+    return result;
+  };
   let presigned = await presign();
   let presignedAt = Date.now();
 
@@ -308,10 +424,25 @@ async function uploadSingle(
       await putBlob(presigned.presignedUrl, file, contentType, monitor, (loaded) =>
         onProgress?.(Math.min(99, Math.floor((loaded / file.size) * 100)))
       );
+      monitor.resetSends();
       onProgress?.(100);
       return { url: presigned.publicUrl, key: presigned.key };
     } catch (error) {
       if (!(error instanceof PutError)) throw error;
+      const verdict = judgeFailedSend(error, monitor, route === "direct" && !relayUnavailable);
+      if (verdict !== "retry") reportSendFailure(error, route, folder, contentType, file.size);
+      if (verdict === "reject") throw new UploadRejectedError(rejectedMessage(error));
+      if (verdict === "switch") {
+        route = "relay";
+        presigned = await presign();
+        presignedAt = Date.now();
+        if (route === "relay") {
+          preferRelay();
+          monitor.resetSends();
+          continue;
+        }
+        if (isHardRejection(error)) throw new UploadRejectedError(rejectedMessage(error));
+      }
       if (monitor.shouldGiveUp()) {
         throw new UploadInterruptedError("The upload stopped because the connection dropped. Check your internet and try again.");
       }
@@ -347,6 +478,17 @@ async function uploadMultipart(
   const urls = new Map<number, string>();
   let urlsAt = 0;
   let percent = 0;
+  let route: UploadRoute = relayPreferred() ? "relay" : "direct";
+  let relayUnavailable = false;
+
+  // Called with the route a request asked for and the route the server answered with.
+  const noteServerRoute = (asked: UploadRoute, answered: UploadRoute | undefined) => {
+    if (asked === "relay" && answered !== "relay") {
+      // The relay is not set up on the server; stay on direct sends.
+      relayUnavailable = true;
+      if (route === "relay") route = "direct";
+    }
+  };
 
   const report = () => {
     let bytes = 0;
@@ -357,12 +499,15 @@ async function uploadMultipart(
   };
 
   // Returns false when R2 holds parts that do not fit this file, so it must start over.
+  // URLs are kept only when they are for the route now in use.
   const applyServerParts = (result: PartsOutput, replaceDone: boolean): boolean => {
     if (result.uploadedParts.some((p) => p.partNumber > partCount || p.size !== sizeOf(p.partNumber))) return false;
     if (replaceDone) done.clear();
     result.uploadedParts.forEach((p) => done.add(p.partNumber));
-    result.urls.forEach((u) => urls.set(u.partNumber, u.presignedUrl));
-    urlsAt = Date.now();
+    if ((result.route ?? "direct") === route) {
+      result.urls.forEach((u) => urls.set(u.partNumber, u.presignedUrl));
+      urlsAt = Date.now();
+    }
     return true;
   };
 
@@ -372,9 +517,11 @@ async function uploadMultipart(
     const stored = resumeKey && fingerprint ? readResumeRecord(resumeKey) : null;
     if (resumeKey && stored && stored.fingerprint === fingerprint && stored.partSize === partSize) {
       try {
+        const asked = route;
         const result = await withRetries(monitor, () =>
-          postUploadMultipartParts({ key: stored.key, uploadId: stored.uploadId, partNumbers: allPartNumbers })
+          postUploadMultipartParts({ key: stored.key, uploadId: stored.uploadId, partNumbers: allPartNumbers, route: asked })
         );
+        noteServerRoute(asked, result.route);
         if (applyServerParts(result, true)) session = stored;
         else clearResumeRecord(resumeKey);
       } catch (error) {
@@ -384,9 +531,11 @@ async function uploadMultipart(
     }
 
     if (!session) {
+      const asked = route;
       const init = await withRetries(monitor, () =>
-        postUploadMultipartInitiate({ fileName, contentType, folder, fileSize: file.size, partSize })
+        postUploadMultipartInitiate({ fileName, contentType, folder, fileSize: file.size, partSize, route: asked })
       );
+      noteServerRoute(asked, init.route);
       if (init.partSize !== partSize || init.parts.length !== partCount) {
         throw new Error("The upload could not be prepared. Please refresh the page and try again.");
       }
@@ -400,22 +549,42 @@ async function uploadMultipart(
     const { key, uploadId, publicUrl } = session;
     report();
 
-    // One lookup at a time, shared by every part waiting on it.
-    let refreshing: Promise<void> | null = null;
-    const refresh = (replaceDone = false) => {
-      if (!refreshing) {
-        const partNumbers = replaceDone ? allPartNumbers : allPartNumbers.filter((n) => !done.has(n));
-        refreshing = withRetries(monitor, () => postUploadMultipartParts({ key, uploadId, partNumbers }))
-          .then((result) => {
-            if (!applyServerParts(result, replaceDone)) {
-              throw new UploadNotFoundError("The saved upload does not match this file.");
-            }
-          })
-          .finally(() => {
-            refreshing = null;
-          });
+    // One lookup at a time, shared by every part waiting on it. A lookup for the old route
+    // still in flight when the route changes is followed by one for the new route.
+    let refreshing: { route: UploadRoute; promise: Promise<void> } | null = null;
+    const refresh = (replaceDone = false): Promise<void> => {
+      if (refreshing && refreshing.route === route) return refreshing.promise;
+      const asked = route;
+      const previous = refreshing ? refreshing.promise.catch(() => {}) : Promise.resolve();
+      const promise = previous
+        .then(() => {
+          const partNumbers = replaceDone ? allPartNumbers : allPartNumbers.filter((n) => !done.has(n));
+          return withRetries(monitor, () => postUploadMultipartParts({ key, uploadId, partNumbers, route: asked }));
+        })
+        .then((result) => {
+          noteServerRoute(asked, result.route);
+          if (!applyServerParts(result, replaceDone)) {
+            throw new UploadNotFoundError("The saved upload does not match this file.");
+          }
+        })
+        .finally(() => {
+          if (refreshing?.promise === promise) refreshing = null;
+        });
+      refreshing = { route: asked, promise };
+      return promise;
+    };
+
+    // Moves the rest of this upload to the relay. The same multipart upload continues, so parts
+    // already stored stay where they are.
+    const switchToRelay = async () => {
+      if (route === "relay" || relayUnavailable) return;
+      route = "relay";
+      urls.clear();
+      await refresh();
+      if (route === "relay") {
+        preferRelay();
+        monitor.resetSends();
       }
-      return refreshing;
     };
 
     const sendMissingParts = async () => {
@@ -426,10 +595,15 @@ async function uploadMultipart(
         for (let partNumber = queue.shift(); partNumber !== undefined && !failure; partNumber = queue.shift()) {
           const current = partNumber;
           while (!done.has(current) && !failure) {
+            // The route this send uses: the URLs held are always for the current route.
+            let sendRoute: UploadRoute = route;
             try {
               if (!urls.has(current) || Date.now() - urlsAt > URL_REFRESH_MS) await refresh();
               const url = urls.get(current);
+              sendRoute = route;
               if (done.has(current) || failure) break;
+              // The route changed while this part waited for its URL; look it up again.
+              if (!url && refreshing) continue;
               if (!url) throw new Error("The upload could not continue. Please try again.");
               const start = (current - 1) * partSize;
               await putBlob(url, file.slice(start, start + sizeOf(current)), contentType, monitor, (loaded) => {
@@ -437,9 +611,20 @@ async function uploadMultipart(
                 report();
               });
               done.add(current);
+              monitor.resetSends();
             } catch (error) {
               if (!(error instanceof PutError)) throw error;
               if (failure) break;
+              // A send on the old route that failed after the route changed says nothing about the new one.
+              if (sendRoute !== route) continue;
+              const verdict = judgeFailedSend(error, monitor, route === "direct" && !relayUnavailable);
+              if (verdict !== "retry") reportSendFailure(error, route, folder, contentType, file.size);
+              if (verdict === "reject") throw new UploadRejectedError(rejectedMessage(error));
+              if (verdict === "switch") {
+                await switchToRelay();
+                if (route === "relay") continue;
+                if (isHardRejection(error)) throw new UploadRejectedError(rejectedMessage(error));
+              }
               if (monitor.shouldGiveUp()) throw error;
               monitor.failed();
               if (error.reason !== "interrupted") {

@@ -4,6 +4,7 @@ import { getUploaderSession } from "../../../helpers/getUploaderSession";
 import { getPresignedPartUrl, listMultipartPartsWithSize } from "../../../helpers/r2Client";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { isUploadIssuedTo } from "../../../helpers/r2FileOwnership";
+import { getRelayPartUrl, resolveUploadRoute } from "../../../helpers/uploadRelay";
 
 const NOT_FOUND_MESSAGE = "This upload is no longer available. Please upload the file again.";
 
@@ -14,7 +15,8 @@ export async function handle(request: Request) {
     const session = await getUploaderSession(request);
 
     const json = superjson.parse(await request.text());
-    const { key, uploadId, partNumbers } = schema.parse(json);
+    const { key, uploadId, partNumbers, route: requestedRoute } = schema.parse(json);
+    const route = resolveUploadRoute(requestedRoute);
 
     const ownerUserId = session.kind === "user" ? session.ownerUserId : null;
     if (!(await isUploadIssuedTo(key, ownerUserId))) {
@@ -36,13 +38,17 @@ export async function handle(request: Request) {
     const urls = await Promise.all(
       missing.map(async (partNumber) => ({
         partNumber,
-        presignedUrl: await getPresignedPartUrl(key, uploadId, partNumber),
+        presignedUrl:
+          route === "relay"
+            ? getRelayPartUrl(key, uploadId, partNumber)
+            : await getPresignedPartUrl(key, uploadId, partNumber),
       }))
     );
 
     const output: OutputType = {
       uploadedParts: stored.map((part) => ({ partNumber: part.PartNumber, size: part.Size })),
       urls,
+      route,
     };
     return new Response(superjson.stringify(output), {
       status: 200,

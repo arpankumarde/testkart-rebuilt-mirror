@@ -13,6 +13,8 @@ export const schema = z.object({
     .min(5 * 1024 * 1024, "Part size must be at least 5 MiB")
     .max(100 * 1024 * 1024, "Part size must be at most 100 MiB")
     .optional(),
+  // "relay" asks for part URLs on Testkart's own upload host, used after direct sends to R2 failed.
+  route: z.enum(["direct", "relay"]).optional(),
 });
 
 export type InputType = z.infer<typeof schema>;
@@ -23,6 +25,8 @@ export type OutputType = {
   publicUrl: string;
   partSize: number;
   parts: Array<{ partNumber: number; presignedUrl: string }>;
+  // The route the part URLs use: "direct" when the relay was not asked for or is not set up.
+  route: "direct" | "relay";
 };
 
 export const postUploadMultipartInitiate = async (body: InputType, init?: RequestInit): Promise<OutputType> => {

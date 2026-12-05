@@ -6,6 +6,7 @@ import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { validateUploadSize, validateUploadType } from "../../../helpers/uploadSizeValidation";
 import { recordUploadedFile } from "../../../helpers/r2FileOwnership";
 import { kycKindForFolder, newKycKey } from "../../../helpers/kycImage";
+import { getRelayPartUrl, resolveUploadRoute } from "../../../helpers/uploadRelay";
 
 const DEFAULT_PART_SIZE = 50 * 1024 * 1024; // 50 MB
 const MAX_PART_COUNT = 10000;
@@ -66,10 +67,12 @@ export async function handle(request: Request) {
     const uploadId = await createMultipartUpload(key, validatedInput.contentType);
 
     const parts: Array<{ partNumber: number; presignedUrl: string }> = [];
+    const route = resolveUploadRoute(validatedInput.route);
 
     // Part numbers must be 1-indexed for S3
     for (let i = 1; i <= numParts; i++) {
-      const presignedUrl = await getPresignedPartUrl(key, uploadId, i);
+      const presignedUrl =
+        route === "relay" ? getRelayPartUrl(key, uploadId, i) : await getPresignedPartUrl(key, uploadId, i);
       parts.push({ partNumber: i, presignedUrl });
     }
 
@@ -78,7 +81,7 @@ export async function handle(request: Request) {
     // Recorded so only this uploader can later delete the key
     await recordUploadedFile(key, session.kind === "user" ? session.ownerUserId : null);
 
-    return new Response(superjson.stringify({ uploadId, key, publicUrl, partSize, parts } satisfies OutputType), {
+    return new Response(superjson.stringify({ uploadId, key, publicUrl, partSize, parts, route } satisfies OutputType), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
