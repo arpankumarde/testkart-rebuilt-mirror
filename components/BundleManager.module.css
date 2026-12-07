@@ -1,3 +1,7 @@
+.capNotice {
+  margin-bottom: var(--spacing-4);
+}
+
 /* The page shell comes from TeacherContentPage, whose list region is the
    container this grid reads. */
 .grid {

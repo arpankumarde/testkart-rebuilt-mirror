@@ -4,7 +4,7 @@ import { db } from "./db";
 import { getServerUserSession } from "./getServerUserSession";
 import type { SpinCampaigns, SpinRecords } from "./schema";
 import { getAdminServerSessionOrThrow } from "./getAdminSession";
-import { claimSpin, couponExpiry, findSpin, readGuestSessionId, spinCouponStatusSql, SpinWinError, type RewardSnapshot } from "./spinWinServer";
+import { claimSpin, couponExpiry, findSpin, readGuestSessionId, spinCouponStatusSql, spinLimitReached, SpinWinError, type RewardSnapshot } from "./spinWinServer";
 import { spinCampaignPhase, type SpinCouponStatus } from "./spinWinRules";
 import type { OutputType as CampaignView } from "../endpoints/spin-win/campaign_GET.schema";
 
@@ -208,6 +208,7 @@ export async function buildCampaignView(campaign: Selectable<SpinCampaigns>, req
   if (phase !== "active") reason = "This campaign is not live right now.";
   else if (!isSpinEligible(viewer)) reason = "Spin & Win is for student accounts.";
   else if (viewer.userId === null && (!campaign.allowGuestSpins || campaign.loginRequiredToSpin)) reason = "Log in to spin.";
+  else if (!spin && (await spinLimitReached(db, campaign))) reason = "All spins for this campaign have been used.";
 
   const segments = await activeSegments(campaign.id);
   return {

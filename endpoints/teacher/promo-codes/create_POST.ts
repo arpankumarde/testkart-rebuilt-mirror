@@ -5,7 +5,7 @@ import superjson from "superjson";
 import { ZodError } from "zod";
 import { Selectable } from "kysely";
 import { PromoCodes } from "../../../helpers/schema";
-import { getPromoCodeAccess, PROMO_CODE_PLAN_REQUIRED_MESSAGE } from "../../../helpers/teacherPlanAccess";
+import { getPromoCodeAccess } from "../../../helpers/teacherPlanAccess";
 
 /** A refusal the teacher can act on; sent with its own message and status. */
 class PromoCodeRefusal extends Error {
@@ -78,12 +78,13 @@ export async function handle(request: Request): Promise<Response> {
       return new Response(superjson.stringify({ error: "Unauthorized" }), { status: 403 });
     }
 
-    if (!(await getPromoCodeAccess(effectiveTeacherId)).allowed) {
-      throw new PromoCodeRefusal(PROMO_CODE_PLAN_REQUIRED_MESSAGE, 403);
-    }
-
     const json = superjson.parse(await request.text());
     const data = schema.parse(json);
+
+    const access = await getPromoCodeAccess(effectiveTeacherId, undefined, { needsSlot: true });
+    if (!access.allowed) {
+      throw new PromoCodeRefusal(access.message ?? "Your plan does not allow this promo code.", 403);
+    }
 
     // Subscription codes discount Testkart's own plans and are made by admins only.
     if (data.appliesTo === "subscription") {

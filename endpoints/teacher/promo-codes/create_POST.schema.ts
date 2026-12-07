@@ -3,6 +3,7 @@ import superjson from "superjson";
 import { DiscountTypeArrayValues, PromoCodeAppliesToArrayValues } from "../../../helpers/schema";
 import { Selectable } from "kysely";
 import { PromoCodes } from "../../../helpers/schema";
+import { isTeacherDiscountAllowed, TEACHER_PERCENT_CAP_MESSAGE } from "../../../helpers/teacherPromoCodeLimits";
 
 export const schema = z.object({
     code: z.string().min(3, "Code must be at least 3 characters").max(50, "Code cannot exceed 50 characters").toUpperCase(),
@@ -17,13 +18,8 @@ export const schema = z.object({
     validFrom: z.coerce.date().optional(),
     validUntil: z.coerce.date().optional().nullable(),
     isPublic: z.boolean().optional(),
-}).refine(data => {
-    if (data.discountType === 'percentage') {
-        return data.discountValue <= 100;
-    }
-    return true;
-}, {
-    message: "Percentage discount cannot exceed 100",
+}).refine(data => isTeacherDiscountAllowed(data), {
+    message: TEACHER_PERCENT_CAP_MESSAGE,
     path: ["discountValue"],
 }).refine(data => {
     if (data.validUntil && data.validFrom) {

@@ -4,9 +4,9 @@ import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
 import { schema, OutputType } from "./report-failure_POST.schema";
 
 /**
- * Logs why a browser could not send a file to storage, and whether it then moved to the
- * upload relay, so support can see the real reason. Signed-in uploaders only; nothing is
- * stored in the database.
+ * Logs why a browser could not send a file to storage (or, with reason "read", could not read
+ * the picked file at all), and whether it then moved to the upload relay, so support can see
+ * the real reason. Signed-in uploaders only; nothing is stored in the database.
  */
 export async function handle(request: Request) {
   try {

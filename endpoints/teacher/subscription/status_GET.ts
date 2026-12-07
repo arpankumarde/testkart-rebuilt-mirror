@@ -33,6 +33,8 @@ export async function handle(request: Request): Promise<Response> {
         "subscriptionPlans.name as planName",
         "subscriptionPlans.price as planPrice",
         "subscriptionPlans.durationDays as planDurationDays",
+        "subscriptionPlans.billingCycle as planBillingCycle",
+        "subscriptionPlans.isActive as planOnSale",
         // Aliased separately from the teacherSubscriptions column of the
         // same underlying concept so neither one silently shadows the
         // other — the effective fee (below) picks whichever actually
@@ -100,6 +102,7 @@ export async function handle(request: Request): Promise<Response> {
     const output: OutputType = {
       ...subscription,
       planPrice: Number(subscription.planPrice),
+      planOnSale: subscription.planOnSale === true,
       platformFeePercentage: effectivePlatformFeePercentage,
       planPlatformFeePercentage: Number(subscription.planPlatformFeePercentage),
       hasAccountFeeOverride: accountFeeOverride !== null,

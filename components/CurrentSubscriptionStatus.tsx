@@ -2,8 +2,10 @@ import React from "react";
 import { ArrowDown, Loader2, RefreshCw, AlertTriangle } from "lucide-react";
 import { Button } from "./Button";
 import { Skeleton } from "./Skeleton";
-import { useSubscriptionStatusQuery } from "../helpers/useTeacherSubscription";
+import { useSubscriptionStatusQuery, useSubscriptionUsageQuery } from "../helpers/useTeacherSubscription";
 import { DEFAULT_TEACHER_PLATFORM_FEE } from "../helpers/teacherPlatformFeeDefault";
+import { CYCLE_UNIT, planBillingCycle } from "../helpers/subscriptionCycle";
+import { PLAN_LIMITS } from "../helpers/planLimits";
 import styles from "./CurrentSubscriptionStatus.module.css";
 
 interface CurrentSubscriptionStatusProps {
@@ -87,6 +89,8 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
   onCancel,
 }) => {
   const subscription = statusQuery.data;
+  const usageQuery = useSubscriptionUsageQuery();
+  const customLimits = !!usageQuery.data?.customLimits;
 
   if (statusQuery.isPending) {
     return (
@@ -131,6 +135,12 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
   const hasSpecialRate = !!subscription && (subscription.hasAccountFeeOverride || hasTrialRate);
 
   const title = isPaid ? shortPlanName(subscription!.planName) : "Free";
+  const cycle = subscription
+    ? planBillingCycle({ billingCycle: subscription.planBillingCycle ?? "", durationDays: subscription.planDurationDays ?? 0 })
+    : "monthly";
+  const period = CYCLE_UNIT[cycle === "none" ? "monthly" : cycle];
+  // Monthly plans are off sale: they renew while autopay stays on, but cannot be restarted once it is off.
+  const isLegacyPlan = isPaid && subscription?.planOnSale === false && cycle === "monthly";
 
   let statusLabel: string;
   if (isPaid && isActive && willRenew) statusLabel = "Active";
@@ -139,24 +149,34 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
   else statusLabel = hasSpecialRate ? "Special rate" : "Standard rate";
 
   let description: string;
-  if (isPaid && willRenew) {
+  if (isLegacyPlan && willRenew) {
+    description = `Your monthly plan keeps renewing at ₹${formatNumber(subscription!.planPrice)}/month while autopay stays on. Monthly billing is no longer offered, so if you switch autopay off you can come back on a quarterly or yearly plan.`;
+  } else if (isPaid && willRenew) {
     description = hasHigherPlan
-      ? "A lower fee on every sale, a verified badge and more AI questions each day."
+      ? "A lower fee on every sale, higher publishing limits, a verified badge and more AI questions each day."
       : "You're on our top plan, with the lowest fee and every tool unlocked.";
   } else if (isPaid) {
     description =
-      paymentMode === "recurring"
+      paymentMode === "recurring" && isLegacyPlan
+        ? `Autopay is off, so you won't be charged again. You keep this plan until ${endDate ?? "the end of this period"}. Monthly billing is no longer offered; pick a quarterly or yearly plan below to continue.`
+        : paymentMode === "recurring"
         ? `Autopay is off, so you won't be charged again. You keep this plan until ${endDate ?? "the end of this period"}, then move to the standard ${DEFAULT_TEACHER_PLATFORM_FEE}% fee. Restart autopay to keep it; the new period starts when this one ends.`
         : `This plan won't renew on its own. You keep it until ${endDate ?? "the end of this period"}, then move to the standard ${DEFAULT_TEACHER_PLATFORM_FEE}% fee.`;
   } else if (hasTrialRate && !subscription?.hasAccountFeeOverride && endDate) {
     description = `You have a special ${formatNumber(fee)}% rate until ${endDate}.`;
   } else if (hasSpecialRate) {
     description = `Your account has a special ${formatNumber(fee)}% rate on every sale.`;
+  } else if (customLimits) {
+    description =
+      "Sell tests, courses and notes for free. Testkart has set custom publishing limits for your account. A paid plan lowers the fee you pay on every sale.";
   } else {
-    description = "Sell tests, courses and notes for free. A paid plan lowers the fee you pay on every sale.";
+    const freeCap = (usageQuery.data?.limits ?? PLAN_LIMITS.Free).publish.testSeries;
+    description =
+      freeCap === null
+        ? "Sell tests, courses and notes for free, with no cap on how many you publish. A paid plan lowers the fee you pay on every sale."
+        : `Sell tests, courses and notes for free, up to ${freeCap} published of each. A paid plan raises those limits and lowers the fee you pay on every sale.`;
   }
 
-  const period = (subscription?.planDurationDays ?? 0) > 31 ? "year" : "month";
   const showPayNow = isPaid && isActive && !!subscription?.renewalFailed;
   const showRestart = isPaid && isActive && canRestartAutopay && !showPayNow;
   const showCancel = isPaid && isActive && willRenew;

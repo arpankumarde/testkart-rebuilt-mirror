@@ -1,18 +1,7 @@
 import { Kysely, Transaction, sql } from "kysely";
 import { db } from "./db";
 import { DB } from "./schema";
-import { getTeacherPlanBaseName } from "./teacherPlanAccess";
-
-/**
- * Daily cap on AI-generated questions, per plan. null = unlimited.
- * Keyed by the plan's base name (getPlanBaseName in teacherPlanAccess).
- */
-const DAILY_QUESTION_LIMITS: Record<string, number | null> = {
-  Free: 50,
-  Starter: 300,
-  Individual: 1000,
-  Business: null,
-};
+import { getTeacherLimits } from "./teacherPlanAccess";
 
 export { getPlanBaseName } from "./teacherPlanAccess";
 
@@ -53,22 +42,24 @@ export type AiQuestionQuotaCheck = {
 
 /**
  * Checks whether a teacher can generate `requestedCount` more AI questions
- * today under their plan's daily cap. Call this BEFORE paying for the AI API
- * call, so a request that would exceed the cap never reaches the provider.
+ * today under their daily cap (the plan's, or an admin override). Call this
+ * BEFORE paying for the AI API call, so a request that would exceed the cap
+ * never reaches the provider.
  */
 export async function checkAiQuestionQuota(
   teacherId: number,
   requestedCount: number,
   trx?: Transaction<DB> | Kysely<DB>
 ): Promise<AiQuestionQuotaCheck> {
-  const planBaseName = await getTeacherPlanBaseName(teacherId, trx);
-  const limit = DAILY_QUESTION_LIMITS[planBaseName] ?? null;
-
-  if (limit === null) {
-    return { allowed: true, limit: null, usedToday: 0, remainingToday: null, planBaseName };
-  }
+  const { planBaseName, limits } = await getTeacherLimits(teacherId, trx);
+  const limit = limits.aiQuestionsPerDay;
 
   const usedToday = await getQuestionsGeneratedToday(teacherId, trx);
+
+  if (limit === null) {
+    return { allowed: true, limit: null, usedToday, remainingToday: null, planBaseName };
+  }
+
   const remainingToday = Math.max(0, limit - usedToday);
 
   return {

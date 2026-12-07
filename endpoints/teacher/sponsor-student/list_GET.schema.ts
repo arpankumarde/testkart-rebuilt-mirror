@@ -21,9 +21,13 @@ export type SponsoredEnrollment = {
 };
 
 export type SponsorshipAccessInfo = {
-  /** False on the Free plan: sponsoring needs Starter or higher. */
+  /** False on the Free plan, or once this month's sponsorship limit is used up. */
   allowed: boolean;
   planBaseName: "Free" | "Starter" | "Individual" | "Business";
+  /** Sponsorships allowed per month on the plan; null is unlimited. */
+  limit?: number | null;
+  usedThisMonth?: number;
+  message?: string;
 };
 
 export type OutputType = {

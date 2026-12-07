@@ -11,6 +11,9 @@ export type OutputType = Selectable<TeacherSubscriptions> & {
   planName: string;
   planPrice: number;
   planDurationDays: number;
+  planBillingCycle: string;
+  /** False for a plan taken off sale (e.g. monthly Starter): it renews while autopay stays on but cannot be bought again. */
+  planOnSale: boolean;
   // The fee percentage actually applied to this teacher's sales right now -
   // matches getTeacherPlatformFee exactly, including falling back to the
   // standard rate once the plan is overdue (see renewalFailed below).

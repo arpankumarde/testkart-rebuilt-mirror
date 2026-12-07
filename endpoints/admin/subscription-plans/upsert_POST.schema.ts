@@ -9,7 +9,7 @@ export const schema = z.object({
   description: z.string().optional().nullable(),
   price: z.string().refine((val) => !isNaN(parseFloat(val)), "Price must be a valid number"),
   durationDays: z.number().int().min(1, "Duration must be at least 1 day"),
-  billingCycle: z.enum(["monthly", "yearly", "none"]),
+  billingCycle: z.enum(["monthly", "quarterly", "yearly", "none"]),
   platformFeePercentage: z.string().refine((val) => !isNaN(parseFloat(val)), "Platform fee must be a valid number"),
   features: z.array(z.string()).optional().nullable(),
   isActive: z.boolean(),

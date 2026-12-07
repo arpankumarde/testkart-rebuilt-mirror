@@ -59,9 +59,10 @@ const CONNECTORS: Record<McpAudience, ConnectorCopy> = {
     can: [
       "Read your tests, courses, study notes, bundles, students, earnings and support threads",
       "Create, edit, publish and delete your content, questions and team",
-      "Request a withdrawal to your verified payout account or switch to a free plan, each only after you confirm",
+      "Read your withdrawal history, or switch to a free plan only after you confirm",
     ],
     cannot: [
+      "Request withdrawals or move money",
       "See or change your bank, UPI or PAN details",
       "Buy, renew or cancel a paid plan or payment mandate",
       "Create or change discount codes, or set up cash prizes on a live test",

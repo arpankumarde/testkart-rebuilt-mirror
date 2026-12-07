@@ -5,6 +5,7 @@ import { schema, OutputType } from "./validate-promo_POST.schema";
 import superjson from "superjson";
 import { validatePromoCodeForPlan, applyPromoDiscount, computePromoDiscountAmount } from "../../../helpers/subscriptionPromoCodes";
 import { INTRO_OFFER_PROMO_CONFLICT, introOfferAppliesToPlan } from "../../../helpers/teacherIntroOffer";
+import { findPurchasablePlan } from "../../../helpers/purchasablePlan";
 
 export async function handle(request: Request) {
   try {
@@ -16,12 +17,7 @@ export async function handle(request: Request) {
     const json = superjson.parse(await request.text());
     const input = schema.parse(json);
 
-    const plan = await db
-      .selectFrom("subscriptionPlans")
-      .selectAll()
-      .where("id", "=", input.planId)
-      .where("isActive", "=", true)
-      .executeTakeFirst();
+    const plan = await findPurchasablePlan(db, input.planId, effectiveTeacherId);
     if (!plan) {
       throw new Error("The selected subscription plan is not available.");
     }

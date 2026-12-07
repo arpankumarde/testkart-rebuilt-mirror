@@ -5,6 +5,7 @@ import { getTeacherSubscriptionHistory } from "../endpoints/teacher/subscription
 import { postTeacherSubscriptionCancel } from "../endpoints/teacher/subscription/cancel_POST.schema";
 import { postTeacherSubscriptionSubscribe } from "../endpoints/teacher/subscription/subscribe_POST.schema";
 import { postTeacherSubscriptionValidatePromo } from "../endpoints/teacher/subscription/validate-promo_POST.schema";
+import { getTeacherSubscriptionUsage } from "../endpoints/teacher/subscription/usage_GET.schema";
 import { toast } from "sonner";
 import { parseErrorMessage } from "./parseErrorMessage";
 
@@ -13,6 +14,17 @@ export const subscriptionQueryKeys = {
   status: () => [...subscriptionQueryKeys.all, "status"] as const,
   plans: () => [...subscriptionQueryKeys.all, "plans"] as const,
   history: () => [...subscriptionQueryKeys.all, "history"] as const,
+  usage: () => [...subscriptionQueryKeys.all, "usage"] as const,
+};
+
+/** The plan's limits and what the account uses against them. */
+export const useSubscriptionUsageQuery = (options?: { refetchOnMount?: boolean | "always"; enabled?: boolean }) => {
+  return useQuery({
+    queryKey: subscriptionQueryKeys.usage(),
+    queryFn: () => getTeacherSubscriptionUsage(),
+    staleTime: 60 * 1000,
+    ...options,
+  });
 };
 
 /**

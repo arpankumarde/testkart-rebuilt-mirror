@@ -4,7 +4,8 @@
  * Every teacher action is its own tool, named teacher_ plus the action path with / and - as _
  * (tests/list is teacher_tests_list), except the few in TOOL_NAMES. Each tool's input schema is the
  * endpoint's own zod schema less any fields the connector holds back, and each carries explicit
- * readOnly, destructive, idempotent and openWorld hints.
+ * readOnly, destructive, idempotent and openWorld hints. Descriptions state what a tool does and never
+ * name another tool or tell the model how to behave; that guidance lives in the server instructions.
  */
 
 import type { ToolDefinition } from "./mcpServer";
@@ -13,7 +14,7 @@ import { teacherConnectorCatalog, type TeacherActionInfo } from "./mcpTeacherAct
 
 // static/.well-known/mcp/server-card.json repeats the name and version; keep them in step.
 export const TEACHER_SERVER_NAME = "testkart-teacher";
-export const TEACHER_SERVER_VERSION = "2.5.0";
+export const TEACHER_SERVER_VERSION = "2.6.0";
 
 export const TEACHER_SERVER_INSTRUCTIONS = `Operates a Testkart teacher account as the signed-in teacher.
 
@@ -44,16 +45,23 @@ Updates differ by tool: some change only the fields you send, others replace who
 options, files or items. Read the record first and check the tool's description and input schema.
 
 Confirmation. Tools with a confirm argument are refused unless confirm is true: deletes,
-unpublishing, bulk study-note changes, team changes, sponsoring a student, requesting a withdrawal
-and switching to a free plan. Show the teacher exactly what will happen - the
-record, the amount, the plan - and pass confirm: true only after they approve it in this
+unpublishing, bulk study-note changes, team changes, deactivating a discount code, sponsoring a
+student and switching to a free plan. Show the teacher exactly what will happen - the record or the
+plan - and pass confirm: true only after they approve it in this
 conversation. Deleted test series and test items stay in trash (teacher_trash_list,
 teacher_trash_restore) until teacher_trash_delete, which is permanent.
 
-Money. Call teacher_earnings_balance before teacher_withdrawal_request. A withdrawal is paid only to
-the payout account the teacher saved and Testkart verified on the website. The connector takes no
-payments: buying or renewing a paid plan happens on testkart.in. Sponsoring a student costs the
-teacher nothing (no platform fee) and needs the Starter plan or above.
+Money. Earnings, withdrawals and subscription payments can be read here but not changed. The
+connector moves no money and takes no payments: withdrawals are requested, and paid plans bought or
+renewed, on testkart.in. Sponsoring a student costs the teacher nothing (no platform fee) and needs
+the Starter plan or above.
+
+Bonuses. teacher_creator_bonus_check shows which bonuses a test series or course can claim. Set
+claimCreatorBonus or examBonusCampaignId on teacher_tests_publish or teacher_courses_publish only when
+the teacher asks to claim a bonus and the check shows it can be claimed.
+
+Support files. Upload each file with teacher_support_attachments_upload and pass the returned
+objects, up to 5, as attachments on teacher_support_thread_create or teacher_support_thread_reply.
 
 Images. Question text, passages, options and explanations are HTML, and a picture in them is an
 <img src="..."> tag. Upload each picture first and use the url it returns rather than linking an
@@ -73,11 +81,11 @@ with \\displaystyle instead. On question and question-bank writes, $...$, \\(...
 refused, with nothing saved, when a formula does not render or a delimiter is left open.
 Successful writes return formatCheck with any warnings; act on them.
 
-Not offered. There is no tool to view or change payout details, buy or renew a paid plan, cancel a
-subscription or autopay mandate, create or change discount codes, or set up cash prizes on a live
-test - the teacher does those on the website. Live tests with cash prizes are also changed, copied
-and published only on the website. PDFs and videos cannot be uploaded, so those fields take
-existing https URLs, and PDF downloads are not supported.
+Not offered. There is no tool to request a withdrawal, view or change payout details, buy or renew a
+paid plan, cancel a subscription or autopay mandate, create or change discount codes, or set up cash
+prizes on a live test - the teacher does those on the website. Live tests with cash prizes are also
+changed, copied and published only on the website. PDFs and videos cannot be uploaded, so those
+fields take existing https URLs, and PDF downloads are not supported.
 
 There are no server-side AI tools: you draft questions, titles, descriptions and other content
 yourself and save them with the ordinary tools.
@@ -106,7 +114,7 @@ const SAVES_NOTHING = new Set([
 /**
  * Tools that reach beyond the teacher's own account: an outside URL, marketplace listings and the
  * public teacher profile students see, content made public or taken down, messages and invites to
- * other people, and payouts.
+ * other people.
  */
 const OPEN_WORLD = new Set([
   "bundles/create",
@@ -142,20 +150,18 @@ const OPEN_WORLD = new Set([
   "tests/publish",
   "tests/unpublish",
   "tests/update",
-  "withdrawal/request",
   "work-experiences/create",
   "work-experiences/delete",
   "work-experiences/update",
 ]);
 
-/** Overwrites or removes existing data, or moves money. */
+/** Overwrites or removes existing data, or changes the teacher's plan. */
 const DESTRUCTIVE =
   /(^|\/)(delete|unpublish|remove|update|reorder|assign-sections|bulk-update-marks|bulk-update-timing)$/;
 const DESTRUCTIVE_EXTRA = new Set([
   "bundles/publish",
   "products/bulk",
   "subscription/subscribe",
-  "withdrawal/request",
 ]);
 
 /** Calling again with the same arguments leaves the account as the first call did. */
@@ -189,31 +195,14 @@ function annotationsFor(entry: TeacherActionInfo): ToolAnnotations {
   };
 }
 
-let actionReference: RegExp | null = null;
-
-/** Summaries name other actions by path (questions/accept-ai); show them as their tool names. */
-function withToolNames(text: string): string {
-  if (!actionReference) {
-    const actions = teacherConnectorCatalog()
-      .map((entry) => entry.action)
-      .filter((action) => action.includes("/"))
-      .sort((a, b) => b.length - a.length)
-      .map((action) => action.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-    actionReference = new RegExp(`(?<![\\w/-])(${actions.join("|")})(?![\\w/-])`, "g");
-  }
-  return text.replace(actionReference, (action) => teacherToolName(action));
-}
-
 function descriptionFor(entry: TeacherActionInfo): string {
-  const parts = [withToolNames(entry.summary)];
+  const parts = [entry.summary];
   if (entry.kind === "read") parts.push("Read-only.");
   if (entry.questionFormat) {
-    parts.push('Fields are rich-text HTML: read teacher_docs topic "question-format" before the first write.');
+    parts.push("Text fields are rich-text HTML, with math as inline-math nodes.");
   }
   if (entry.confirm) {
-    parts.push(
-      "Refused unless confirm is true, which you set only after showing the teacher exactly what will happen and receiving their approval."
-    );
+    parts.push("Requires confirm: true; without it the call is refused and nothing changes.");
   }
   return parts.join(" ");
 }
@@ -228,8 +217,7 @@ function inputSchemaFor(entry: TeacherActionInfo): Record<string, unknown> {
       ...properties,
       confirm: {
         type: "boolean",
-        description:
-          "Set true only after showing the teacher exactly what will happen and receiving explicit approval.",
+        description: "Must be true for the change to run.",
       },
     },
   };
@@ -290,8 +278,8 @@ export function buildTeacherToolDefinitions(): ToolDefinition[] {
       title: "Format reference",
       description:
         'Format reference. "question-format": how question text, options, passages, explanations and ' +
-        "match items are written as HTML, with math as data-latex nodes, plus a worked " +
-        "teacher_questions_create input. Read-only.",
+        "match items are written as HTML, with math as data-latex nodes, plus a worked example of a " +
+        "question input. Read-only.",
       inputSchema: {
         type: "object",
         properties: {

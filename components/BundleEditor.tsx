@@ -7,6 +7,8 @@ import { TeacherFlowTop } from './TeacherFlowTop';
 import { BundleForm, BundleFormValues, bundleFlowSteps } from './BundleForm';
 import { useBundleMutations } from '../helpers/useBundleMutations';
 import { useTeacherBundleDetailsQuery } from '../helpers/useTeacherBundleDetailsQuery';
+import { usePublishCap } from '../helpers/usePublishCap';
+import { PublishCapNotice } from './PublishCapNotice';
 import styles from './BundleEditor.module.css';
 
 interface BundleEditorProps {
@@ -31,6 +33,7 @@ export const BundleEditor = ({ bundleId, exitTo, exitLabel, guided = false, intr
   const { updateBundleMutation, publishBundleMutation } = useBundleMutations();
   const [savedAt, setSavedAt] = useState(0);
   const isAdminEdit = exitTo.startsWith('/admin');
+  const cap = usePublishCap('bundle');
 
   const save = (values: BundleFormValues, onSaved: () => void) => {
     if (!bundle) return;
@@ -152,6 +155,7 @@ export const BundleEditor = ({ bundleId, exitTo, exitLabel, guided = false, intr
       intro={intro}
       onPublish={guided ? handlePublish : undefined}
       isPublishing={publishBundleMutation.isPending}
+      publishBlocked={cap.reached ? <PublishCapNotice cap={cap} /> : undefined}
       savedAt={savedAt}
     />
   );

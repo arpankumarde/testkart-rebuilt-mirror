@@ -8,6 +8,7 @@ import { PAYU_MODE } from "../../../../helpers/_publicConfigs";
 import { NotAuthenticatedError } from "../../../../helpers/getSetServerSession";
 import { assertPlanRenewable } from "../../../../helpers/teacherPlanRenewal";
 import { getOrderClientInfo } from "../../../../helpers/orderClientInfo";
+import { findPurchasablePlan } from "../../../../helpers/purchasablePlan";
 
 export async function handle(request: Request) {
   try {
@@ -40,12 +41,7 @@ export async function handle(request: Request) {
 
     const responsePayload = await db.transaction().execute(async (trx) => {
       // Validate the subscription plan exists and is active
-      const plan = await trx
-        .selectFrom("subscriptionPlans")
-        .selectAll()
-        .where("id", "=", planId)
-        .where("isActive", "=", true)
-        .executeTakeFirst();
+      const plan = await findPurchasablePlan(trx, planId, user.id);
 
       if (!plan) {
         throw new Error("The selected subscription plan is not available. Please choose a different plan.");

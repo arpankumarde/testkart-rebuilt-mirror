@@ -8,7 +8,7 @@ const STEPS = [
     paragraphs: [
       "Start with what you know best. Choose a subject, define your audience, and plan the learning experience you want to create.",
     ],
-    image: "/_cdn/static/9f9bc3b9-a25a-4af3-91f5-1c335a999b77.png",
+    image: "https://cdn.testkart.in/marketing/site/how-to-begin-1-307aafb1.webp",
   },
   {
     id: "create",
@@ -16,7 +16,7 @@ const STEPS = [
     paragraphs: [
       "Build a full test series for an exam or a single practice set. Add your questions and answers, set the timing, and choose how each test is structured. The way you teach is up to you.",
     ],
-    image: "/_cdn/static/674f08b0-5473-4304-99e1-cd8aabd685b0.png",
+    image: "https://cdn.testkart.in/marketing/site/how-to-begin-2-6d3461d5.webp",
   },
   {
     id: "publish",
@@ -24,7 +24,7 @@ const STEPS = [
     paragraphs: [
       "Set your price and publish. When students buy, your earnings collect in your wallet and you withdraw them to your bank.",
     ],
-    image: "/_cdn/static/53e62e81-69c9-4127-aaa4-1cf6b74cb86a.png",
+    image: "https://cdn.testkart.in/marketing/site/how-to-begin-3-ac882b86.webp",
   },
 ];
 

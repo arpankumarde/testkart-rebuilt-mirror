@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Menu, HelpCircle, Headset, BookOpen, LogOut, UserCircle, Plus } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { TeacherSidebar } from './TeacherSidebar';
@@ -104,6 +104,19 @@ export const TeacherDashboardLayout: React.FC<TeacherDashboardLayoutProps> = ({ 
   // The Overview carries guides and support in its own side panel.
   const isOverview = location.pathname === '/teacher/dashboard';
 
+  useEffect(() => {
+    setIsMobileSidebarOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isMobileSidebarOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsMobileSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMobileSidebarOpen]);
+
   const toggleMobileSidebar = () => {
     setIsMobileSidebarOpen(!isMobileSidebarOpen);
   };
@@ -139,7 +152,8 @@ export const TeacherDashboardLayout: React.FC<TeacherDashboardLayoutProps> = ({ 
           size="icon"
           onClick={toggleMobileSidebar}
           className={styles.mobileMenuButton}
-          aria-label="Open menu"
+          aria-label={isMobileSidebarOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={isMobileSidebarOpen}
         >
           <Menu size={22} />
         </Button>

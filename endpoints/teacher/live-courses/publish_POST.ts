@@ -8,6 +8,7 @@ import {
   getManagedCourse,
 } from "../../../helpers/liveCourseServer";
 import { liveCourseMinClasses } from "../../../helpers/liveCourseRules";
+import { publishLimitRefusal } from "../../../helpers/teacherPlanAccess";
 import { schema, type OutputType } from "./publish_POST.schema";
 
 /**
@@ -33,6 +34,8 @@ export async function handle(request: Request) {
 
     if (course.status !== "draft") throw new LiveCourseError(`A ${course.status} live course cannot be published.`);
     await assertApprovedLiveTeacher(user, course.teacherId);
+    const capRefusal = await publishLimitRefusal(course.teacherId, "course", user.role);
+    if (capRefusal) throw new LiveCourseError(capRefusal, 403);
 
     const missing: string[] = [];
     if (course.description.trim().length < 50) missing.push("a description of at least 50 characters");

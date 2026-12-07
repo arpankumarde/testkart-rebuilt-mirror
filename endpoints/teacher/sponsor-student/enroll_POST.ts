@@ -237,11 +237,14 @@ export async function handle(request: Request): Promise<Response> {
       );
     }
 
-    if (user.role !== "admin" && !(await getSponsorshipAccess(effectiveTeacherId)).allowed) {
-      return new Response(
-        superjson.stringify({ error: SPONSORSHIP_PLAN_REQUIRED_MESSAGE }),
-        { status: 403 }
-      );
+    if (user.role !== "admin") {
+      const access = await getSponsorshipAccess(effectiveTeacherId);
+      if (!access.allowed) {
+        return new Response(
+          superjson.stringify({ error: access.message ?? SPONSORSHIP_PLAN_REQUIRED_MESSAGE }),
+          { status: 403 }
+        );
+      }
     }
 
     const json = superjson.parse<InputType>(await request.text());

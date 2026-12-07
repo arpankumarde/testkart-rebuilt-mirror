@@ -10,6 +10,7 @@ import {
   FileText,
   BookOpenCheck,
   Wallet,
+  Gift,
   Receipt,
   Ticket,
   UserCog,
@@ -110,6 +111,7 @@ const NAV_GROUPS: StudentNavGroup[] = [
     label: 'Account',
     items: [
       { href: '/student/wallet', label: 'Wallet', icon: Wallet },
+      { href: '/student/affiliate', label: 'Affiliate Program', icon: Gift },
       { href: '/student/coupons', label: 'My Coupons', icon: Ticket },
       { href: '/student/orders', label: 'Orders', icon: Receipt },
       { href: '/student/profile', label: 'Profile', icon: UserCog },

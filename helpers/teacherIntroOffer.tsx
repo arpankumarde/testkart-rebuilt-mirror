@@ -4,10 +4,10 @@ import { DB } from "./schema";
 
 /**
  * Intro offer: a teacher's first-ever paid autopay sign-up to Starter or
- * Individual (monthly billing only) is charged ₹1 instead of the plan price
- * for the first cycle. The mandate itself is still authorized up to the real
- * plan price, so the second and later cycles renew at the normal rate through
- * the existing autopay renewal job without any special-casing there.
+ * Individual quarterly is charged ₹1 for the first month (INTRO_PERIOD_DAYS in
+ * helpers/subscriptionCycle). The mandate is authorized up to the full
+ * quarterly price, so the renewal job charges that at the end of the month and
+ * every quarter after, without any special-casing there.
  *
  * The offer never stacks with a promo code: when it applies, the first charge
  * is exactly ₹1, any code is ignored and not redeemed, and renewals are the
@@ -21,7 +21,7 @@ export const INTRO_OFFER_PROMO_CONFLICT =
   "Your ₹1 first-month offer already applies to this plan, so a promo code can't be added to it.";
 
 export function planQualifiesForIntroOffer(planName: string, billingCycle: string): boolean {
-  return INTRO_OFFER_PLAN_NAMES.includes(planName) && billingCycle === "monthly";
+  return INTRO_OFFER_PLAN_NAMES.includes(planName) && billingCycle === "quarterly";
 }
 
 /**
@@ -74,7 +74,7 @@ export async function isEligibleForIntroOffer(
   return !priorPaidSubscription;
 }
 
-/** True when this teacher's autopay sign-up to this plan is charged ₹1 for the first cycle. */
+/** True when this teacher's autopay sign-up to this plan is charged ₹1 for the first month. */
 export async function introOfferAppliesToPlan(
   plan: { name: string; billingCycle: string },
   teacherId: number,

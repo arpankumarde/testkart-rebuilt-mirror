@@ -1,3 +1,7 @@
+.capNotice {
+  margin-bottom: var(--spacing-4);
+}
+
 /* The page shell comes from TeacherContentPage. Its list region is the
    container the rows query, so they switch to cards when the sidebar leaves
    too little room on a laptop too. */

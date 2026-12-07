@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet";
 import { openClassroom } from "../helpers/openClassroom";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Clock, Users, IndianRupee, ArrowLeft, Video, CheckCircle, XCircle } from "lucide-react";
+import { CalendarDays, Clock, IndianRupee, ArrowLeft, Video, CheckCircle, XCircle } from "lucide-react";
 import { useAuth } from "../helpers/useAuth";
 import { usePurchaseDetailsGate } from "../helpers/usePurchaseDetailsGate";
 import {
@@ -193,12 +193,6 @@ const GroupLessonDetailPage: React.FC = () => {
           <div className={styles.factCard}>
             <Clock size={16} aria-hidden="true" />
             <span>{lesson.durationMinutes} minutes</span>
-          </div>
-          <div className={styles.factCard}>
-            <Users size={16} aria-hidden="true" />
-            <span>
-              {lesson.enrolledCount}/{lesson.maxCapacity} enrolled
-            </span>
           </div>
           <div className={styles.factCard}>
             <IndianRupee size={16} aria-hidden="true" />

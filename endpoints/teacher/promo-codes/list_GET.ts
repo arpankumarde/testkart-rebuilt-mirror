@@ -75,10 +75,13 @@ export async function handle(request: Request): Promise<Response> {
       .executeTakeFirstOrThrow();
 
     const total = parseInt(totalResult.count, 10);
-    const access = await getPromoCodeAccess(effectiveTeacherId);
+    const [access, slots] = await Promise.all([
+      getPromoCodeAccess(effectiveTeacherId),
+      getPromoCodeAccess(effectiveTeacherId, undefined, { needsSlot: true }),
+    ]);
 
     return new Response(
-      superjson.stringify({ promoCodes, total, access } satisfies OutputType),
+      superjson.stringify({ promoCodes, total, access, slots } satisfies OutputType),
       { status: 200 }
     );
   } catch (error) {

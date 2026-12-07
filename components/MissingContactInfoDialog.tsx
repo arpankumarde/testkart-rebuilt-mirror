@@ -177,6 +177,7 @@ export const MissingContactInfoDialog: React.FC = () => {
   const handleDismiss = () => {
     const dismissalKey = `testkart_contact_info_dismissed_${authState.user.id}`;
     localStorage.setItem(dismissalKey, Date.now().toString());
+    window.dispatchEvent(new Event("testkart-contact-dismissed"));
     setIsOpen(false);
     totalStepsRef.current = null;
     // Reset state for next time

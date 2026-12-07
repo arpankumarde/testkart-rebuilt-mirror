@@ -14,6 +14,7 @@ import {
   queueContentReview,
 } from "../../../helpers/contentReviewQueue";
 import { sendReviewChatAlert, type QueuedReview } from "../../../helpers/reviewChatAlert";
+import { publishLimitRefusal } from "../../../helpers/teacherPlanAccess";
 
 async function validateTestContent(testId: number, trx: Transaction<DB>) {
   // Check for at least one test item
@@ -95,6 +96,11 @@ export async function handle(request: Request) {
       needsReview = !publishSkipsReview(user.role, liveTest.visibility);
       if (user.role !== "admin" && (await hasPendingReview(trx, "live_test", liveTest.id))) {
         throw new Error(alreadyInReviewMessage("live test"));
+      }
+
+      if (!liveTest.isActive) {
+        const capRefusal = await publishLimitRefusal(liveTest.teacherId, "testSeries", user.role, trx);
+        if (capRefusal) throw new Error(capRefusal);
       }
 
       // 4. Validate schedule

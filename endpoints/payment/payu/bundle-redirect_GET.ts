@@ -13,6 +13,7 @@ import { planTcoinsForOrder } from "../../../helpers/tcoins";
 import { ONE_OFFER_MESSAGE } from "../../../helpers/tcoinsMath";
 import { getOrderClientInfo } from "../../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../../helpers/getOrderAttribution";
+import { affiliateOrderVisit } from "../../../helpers/affiliateOrderVisit";
 import { recordFunnelEvent } from "../../../helpers/recordFunnelEvent";
 import { recordOrderOutcome } from "../../../helpers/recordOrderOutcome";
 import { alreadyOwnedMessage, loadAccessState, resolveBundlePlan } from "../../../helpers/accessPlansServer";
@@ -264,6 +265,7 @@ export async function handle(request: Request) {
           userId: user.id,
           ...getOrderClientInfo(request),
           ...getOrderAttribution(request),
+          ...(await affiliateOrderVisit(request,user.id,trx)),
           bundleId: bundle.id,
           totalAmount: finalAmount.toFixed(2),
           ...planColumns,

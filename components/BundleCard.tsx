@@ -25,6 +25,8 @@ interface BundleCardProps {
   onEdit: () => void;
   onDelete: () => void;
   onPublishToggle: () => void;
+  /** At the publish cap: the Publish button is disabled (the list shows why). */
+  publishDisabled?: boolean;
 }
 
 export const BundleCard: React.FC<BundleCardProps> = ({
@@ -32,6 +34,7 @@ export const BundleCard: React.FC<BundleCardProps> = ({
   onEdit,
   onDelete,
   onPublishToggle,
+  publishDisabled = false,
 }) => {
   const [isShareOpen, setShareOpen] = React.useState(false);
   const [isWithdrawOpen, setWithdrawOpen] = React.useState(false);
@@ -178,7 +181,14 @@ export const BundleCard: React.FC<BundleCardProps> = ({
                 <Undo2 size={16} aria-hidden="true" />
               </Button>
             ) : (
-              <Button size="sm" variant="outline" onClick={onPublishToggle} aria-label={`Publish ${bundle.title}`}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={onPublishToggle}
+                disabled={publishDisabled}
+                title={publishDisabled ? 'Publish limit reached' : undefined}
+                aria-label={`Publish ${bundle.title}`}
+              >
                 Publish
               </Button>
             )}

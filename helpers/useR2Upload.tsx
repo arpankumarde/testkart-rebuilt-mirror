@@ -28,6 +28,11 @@ import { isNotAuthenticatedError, reportAuthFailure, SESSION_ENDED_UPLOAD_MESSAG
  * same multipart upload. Later uploads on this device start on the relay. If
  * the relay fails too, the upload stops with a clear message instead of
  * retrying forever.
+ *
+ * Each send is read into memory before it goes out. A file the device cannot
+ * read (common with videos picked from a phone gallery or cloud picker) then
+ * fails as a read, with its own message, instead of looking like a dropped
+ * connection that retries, moves to the relay and never succeeds.
  */
 
 const MiB = 1024 * 1024;
@@ -52,6 +57,10 @@ const MAX_FAILED_SENDS_IN_A_ROW = 12;
 // Once direct sends have failed on this device, uploads start on the relay for a week.
 const ROUTE_STORAGE_KEY = "tk-upload-route:v1";
 const PREFER_RELAY_MS = 7 * 24 * 60 * 60_000;
+const READ_RETRY_DELAY_MS = 1000;
+const UNREADABLE_MESSAGE =
+  "This file could not be read from your device, so it was not uploaded. " +
+  "Save a copy to your phone's storage (for example the Downloads folder) and pick it again from there.";
 
 export type UploadStatus = "uploading" | "reconnecting" | "offline";
 
@@ -65,6 +74,9 @@ export class UploadInterruptedError extends Error {}
 
 /** Storage refused the file, or every send failed the same way on every route; retrying on its own will not help. */
 export class UploadRejectedError extends Error {}
+
+/** The browser could not read the picked file; retrying the same pick will not help. */
+export class UploadUnreadableError extends Error {}
 
 type PutFailure = "network" | "stalled" | "interrupted" | "rejected";
 
@@ -109,13 +121,20 @@ function isHardRejection(error: PutError): boolean {
   );
 }
 
-/** Best effort: tells the server why a send failed, so the reason shows in the logs. Never throws. */
-function reportSendFailure(error: PutError, route: UploadRoute, folder: string, contentType: string, fileSize: number) {
+/** Best effort: tells the server why an upload failed, so the reason shows in the logs. Never throws. */
+function reportUploadFailure(
+  reason: PutFailure | "read",
+  status: number,
+  route: UploadRoute,
+  folder: string,
+  contentType: string,
+  fileSize: number
+) {
   try {
     const connection = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection;
     void postUploadReportFailure({
-      reason: error.reason,
-      status: error.status,
+      reason,
+      status,
       route,
       folder: folder.slice(0, 200),
       contentType: contentType.slice(0, 100),
@@ -248,9 +267,23 @@ function judgeFailedSend(error: PutError, monitor: UploadMonitor, canSwitch: boo
   return "retry";
 }
 
+/** Reads a piece of the file into memory, trying twice. Throws UploadUnreadableError when the device cannot read it. */
+async function readBytes(blob: Blob): Promise<ArrayBuffer> {
+  try {
+    return await blob.arrayBuffer();
+  } catch {
+    await new Promise((resolve) => setTimeout(resolve, READ_RETRY_DELAY_MS));
+    try {
+      return await blob.arrayBuffer();
+    } catch (error) {
+      throw new UploadUnreadableError(UNREADABLE_MESSAGE, { cause: error });
+    }
+  }
+}
+
 function putBlob(
   url: string,
-  body: Blob,
+  body: ArrayBuffer,
   contentType: string,
   monitor: UploadMonitor,
   onBytes: (loaded: number) => void
@@ -416,12 +449,13 @@ async function uploadSingle(
     }
     return result;
   };
+  const body = await readBytes(file);
   let presigned = await presign();
   let presignedAt = Date.now();
 
   for (;;) {
     try {
-      await putBlob(presigned.presignedUrl, file, contentType, monitor, (loaded) =>
+      await putBlob(presigned.presignedUrl, body, contentType, monitor, (loaded) =>
         onProgress?.(Math.min(99, Math.floor((loaded / file.size) * 100)))
       );
       monitor.resetSends();
@@ -430,7 +464,7 @@ async function uploadSingle(
     } catch (error) {
       if (!(error instanceof PutError)) throw error;
       const verdict = judgeFailedSend(error, monitor, route === "direct" && !relayUnavailable);
-      if (verdict !== "retry") reportSendFailure(error, route, folder, contentType, file.size);
+      if (verdict !== "retry") reportUploadFailure(error.reason, error.status, route, folder, contentType, file.size);
       if (verdict === "reject") throw new UploadRejectedError(rejectedMessage(error));
       if (verdict === "switch") {
         route = "relay";
@@ -606,7 +640,9 @@ async function uploadMultipart(
               if (!url && refreshing) continue;
               if (!url) throw new Error("The upload could not continue. Please try again.");
               const start = (current - 1) * partSize;
-              await putBlob(url, file.slice(start, start + sizeOf(current)), contentType, monitor, (loaded) => {
+              const body = await readBytes(file.slice(start, start + sizeOf(current)));
+              if (done.has(current) || failure) break;
+              await putBlob(url, body, contentType, monitor, (loaded) => {
                 inflightBytes.set(current, loaded);
                 report();
               });
@@ -618,7 +654,7 @@ async function uploadMultipart(
               // A send on the old route that failed after the route changed says nothing about the new one.
               if (sendRoute !== route) continue;
               const verdict = judgeFailedSend(error, monitor, route === "direct" && !relayUnavailable);
-              if (verdict !== "retry") reportSendFailure(error, route, folder, contentType, file.size);
+              if (verdict !== "retry") reportUploadFailure(error.reason, error.status, route, folder, contentType, file.size);
               if (verdict === "reject") throw new UploadRejectedError(rejectedMessage(error));
               if (verdict === "switch") {
                 await switchToRelay();
@@ -718,9 +754,16 @@ const uploadWithPresignedUrls = async (
   const releaseScreen = await keepScreenAwake();
 
   try {
+    // A file the device cannot read fails here, before any upload is opened on the server.
+    await readBytes(file.slice(0, Math.min(file.size, FINGERPRINT_BYTES)));
     return file.size > MIN_PART_SIZE
       ? await uploadMultipart(file, folder, actualFileName, contentType, monitor, onProgress)
       : await uploadSingle(file, folder, actualFileName, contentType, monitor, onProgress);
+  } catch (error) {
+    if (error instanceof UploadUnreadableError) {
+      reportUploadFailure("read", 0, relayPreferred() ? "relay" : "direct", folder, contentType, file.size);
+    }
+    throw error;
   } finally {
     monitor.dispose();
     releaseScreen();

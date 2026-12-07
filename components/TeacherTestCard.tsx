@@ -42,6 +42,8 @@ interface TeacherTestCardProps {
   onUnpublish: () => void;
   onConvertToDraft?: () => void;
   className?: string;
+  /** At the publish cap: Submit for review is disabled (the list shows why). */
+  submitBlocked?: boolean;
 }
 
 const priceOf = (test: TeacherTest): number | null => {
@@ -94,6 +96,7 @@ export const TeacherTestCard: React.FC<TeacherTestCardProps> = ({
   onUnpublish,
   onConvertToDraft,
   className,
+  submitBlocked = false,
 }) => {
   const [isShareOpen, setShareOpen] = React.useState(false);
   const [coverFailed, setCoverFailed] = React.useState(false);
@@ -283,14 +286,16 @@ export const TeacherTestCard: React.FC<TeacherTestCardProps> = ({
               {status === 'unpublished' && (
                 <DropdownMenuItem
                   onSelect={() => publishMutation.mutate({ testId: test.id })}
-                  disabled={publishMutation.isPending}
+                  disabled={publishMutation.isPending || submitBlocked}
                   className={styles.menuItem}
                 >
                   <Upload size={16} />
                   <span>
-                    {publishesDirectly
-                      ? (publishMutation.isPending ? 'Publishing...' : 'Publish')
-                      : (publishMutation.isPending ? 'Submitting...' : 'Submit for review')}
+                    {submitBlocked
+                      ? 'Publish limit reached'
+                      : publishesDirectly
+                        ? (publishMutation.isPending ? 'Publishing...' : 'Publish')
+                        : (publishMutation.isPending ? 'Submitting...' : 'Submit for review')}
                   </span>
                 </DropdownMenuItem>
               )}

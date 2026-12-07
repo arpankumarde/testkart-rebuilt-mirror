@@ -5,6 +5,7 @@ import { StudentSidebar } from './StudentSidebar';
 import { MobileBottomNav } from './MobileBottomNav';
 import { Button } from './Button';
 import { MissingContactInfoDialog } from './MissingContactInfoDialog';
+import { AffiliateWelcomeDialog } from './AffiliateWelcomeDialog';
 import { RequiredBillingStateDialog } from './RequiredBillingStateDialog';
 import { useStudentNameRequired } from '../helpers/useStudentNameRequired';
 import { useBillingStateRequired } from '../helpers/useBillingStateRequired';
@@ -38,6 +39,7 @@ export const StudentDashboardLayout: React.FC<{ children: React.ReactNode; class
       ) : (
         <MissingContactInfoDialog />
       )}
+      {!isLocked && <AffiliateWelcomeDialog />}
       <BrandFavicons appManifest />
       
       {/* Mobile-only top bar: hamburger left, brand centred, an equal-width

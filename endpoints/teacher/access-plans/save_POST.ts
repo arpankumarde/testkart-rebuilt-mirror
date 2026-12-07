@@ -6,11 +6,15 @@ import { loadContentState } from "../../../helpers/contentReviewQueue";
 import { AccessPlanError, loadPlansForEditor, saveAccessPlans } from "../../../helpers/accessPlansServer";
 import { schema, OutputType } from "./save_POST.schema";
 import { bundleMinKind, minimumPriceError, type MinPriceKind } from "../../../helpers/minimumPrice";
+import { getExpiryPlansAccess } from "../../../helpers/teacherPlanAccess";
 
 /*
  * Saves an item's access plans: the main plan's length (its price stays in the
  * item's own price fields) and up to two more plans. Plans apply to new
  * purchases only; students who already bought keep their end dates.
+ *
+ * Setting plans up needs Starter or above. An item that already has plans
+ * (from before the plan rule) can still be edited or cleared on any plan.
  */
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -26,6 +30,16 @@ export async function handle(request: Request): Promise<Response> {
     }
 
     const current = await loadPlansForEditor(db, input.contentType, input.contentId);
+
+    const wantsPlans = input.mainMonths !== null || input.extras.length > 0;
+    const hadPlans = current.mainMonths !== null || current.extras.length > 0;
+    if (wantsPlans && !hadPlans && user.role !== "admin") {
+      const access = await getExpiryPlansAccess(state.teacherId);
+      if (!access.allowed) {
+        return new Response(superjson.stringify({ error: access.message }), { status: 403 });
+      }
+    }
+
     if (current.mainPrice <= 0 && (input.extras.length > 0 || input.mainMonths !== null)) {
       return new Response(
         superjson.stringify({ error: "Free items are free for good. Set a price first to sell access for a period." }),

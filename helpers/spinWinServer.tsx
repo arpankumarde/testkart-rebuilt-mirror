@@ -170,6 +170,17 @@ async function chooseReward(trx: Transaction<DB>, campaignId: number): Promise<R
   throw new SpinWinError("No rewards are available right now. Please try again later.", 409);
 }
 
+/** Whether the campaign-wide spin limit is used up; recordSpin re-checks it under a lock. */
+export async function spinLimitReached(executor: Executor, campaign: Pick<Campaign, "id" | "maxTotalSpins">): Promise<boolean> {
+  if (campaign.maxTotalSpins === null) return false;
+  const spun = await executor
+    .selectFrom("spinRecords")
+    .select((eb) => eb.fn.countAll<string>().as("n"))
+    .where("campaignId", "=", campaign.id)
+    .executeTakeFirstOrThrow();
+  return Number(spun.n) >= campaign.maxTotalSpins;
+}
+
 export async function findSpin(
   executor: Executor,
   campaignId: number,
@@ -192,12 +203,7 @@ export async function recordSpin(
   return db.transaction().execute(async (trx) => {
     if (campaign.maxTotalSpins !== null) {
       await trx.selectFrom("spinCampaigns").select("id").where("id", "=", campaign.id).forUpdate().execute();
-      const spun = await trx
-        .selectFrom("spinRecords")
-        .select((eb) => eb.fn.countAll<string>().as("n"))
-        .where("campaignId", "=", campaign.id)
-        .executeTakeFirstOrThrow();
-      if (Number(spun.n) >= campaign.maxTotalSpins) {
+      if (await spinLimitReached(trx, campaign)) {
         throw new SpinWinError("All spins for this campaign have been used.", 409);
       }
     }

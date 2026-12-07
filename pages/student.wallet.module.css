@@ -1,3 +1,26 @@
+.affiliateCredit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface, var(--background));
+}
+.affiliateCredit h2 {
+  font-size: 1rem;
+  margin: 0 0 .4rem;
+}
+.affiliateCredit strong {
+  font-size: 1.5rem;
+}
+.affiliateCredit p {
+  font-size: .85rem;
+  color: var(--muted-foreground);
+  margin: .3rem 0 0;
+}
 /*
  * 64rem, not the 1440 workspace measure: wallet is a balance and two short
  * lists. It is also the container the summary row sizes itself against. The

@@ -15,7 +15,8 @@ export type AdminNotificationType =
   | "teacher_withdrawal"
   | "student_withdrawal"
   | "teacher_withdrawal_cancelled"
-  | "student_withdrawal_cancelled";
+  | "student_withdrawal_cancelled"
+  | "business_application";
 
 export interface AdminNotificationDetails {
   userName: string;
@@ -85,6 +86,14 @@ const COPY: Record<AdminNotificationType, NotificationCopy> = {
     line: (name, amount) =>
       `${name} cancelled their withdrawal request of ${amount}. Do not pay it out.`,
     link: "/admin/students/withdrawals",
+  },
+  business_application: {
+    subject: "New Business plan application",
+    eyebrow: "Business plan",
+    tone: "blue",
+    heading: "A teacher applied for the Business plan",
+    line: (name) => `${name} applied for the Business plan. Their account details are in the application.`,
+    link: "/admin/subscriptions?tab=business",
   },
 };
 

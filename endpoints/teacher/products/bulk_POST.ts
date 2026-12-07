@@ -11,6 +11,7 @@ import {
   unpublishBundles,
   type AffectedBundle,
 } from "../../../helpers/bundleDependencies";
+import { publishRoomLeft } from "../../../helpers/teacherPlanAccess";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -89,6 +90,14 @@ export async function handle(request: Request): Promise<Response> {
           continue;
         }
         succeeded.push(p.id);
+      }
+      // Notes past the plan's publish cap fail with the reason; the rest go ahead.
+      const { room, message: capMessage } = await publishRoomLeft(effectiveTeacherId, "studyNote", user.role);
+      if (succeeded.length > room) {
+        for (const id of succeeded.splice(room)) {
+          const p = products.find((row) => row.id === id);
+          failed.push({ id, title: p?.title, reason: capMessage ?? "Over your plan's limit" });
+        }
       }
       // Unlisted notes go live at once; public ones wait for review unless an admin publishes them.
       const reviewIds = products

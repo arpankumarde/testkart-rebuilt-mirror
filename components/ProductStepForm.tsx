@@ -22,6 +22,8 @@ import { addSuggestedExam, getItemExamNames, MAX_ITEM_EXAMS } from '../helpers/i
 import { Skeleton } from './Skeleton';
 import { useTeacherProductMutations } from '../helpers/useTeacherProductsQuery';
 import { usePublishGoesLive } from '../helpers/usePublishGoesLive';
+import { usePublishCap } from '../helpers/usePublishCap';
+import { PublishCapNotice } from './PublishCapNotice';
 import { useTeacherProductDetailsQuery } from '../helpers/useTeacherProductDetailsQuery';
 import { useTeacherProductAnalyzePdf } from '../helpers/useTeacherProductAnalyzePdf';
 import { useUploadLimits } from '../helpers/useUploadLimits';
@@ -272,6 +274,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
 
   const { createProductMutation, updateProductMutation, publishProductMutation } = useTeacherProductMutations({ silent: true });
   const publishesDirectly = usePublishGoesLive('digital_product', productId, isEditMode ? undefined : visibility ?? 'public');
+  const publishCap = usePublishCap('studyNote');
   const analyzePdfMutation = useTeacherProductAnalyzePdf();
   const limits = useUploadLimits();
   const pdfMaxMb = Math.min(limits.digitalProductPdfMaxMb, STUDY_NOTES_PDF_MAX_MB);
@@ -1921,6 +1924,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
             {isEditMode && <AccessPlansPanel contentType="digital_product" contentId={productId} />}
 
             <div className={styles.actionsCard} ref={actionsRef}>
+              {!isPublished && !isInReview && !adminEdit && <PublishCapNotice cap={publishCap} />}
               {isPublished && (
                 <p className={styles.liveNote}>This product is live. Saving updates it for students straight away.</p>
               )}
@@ -1974,7 +1978,9 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                   <Button
                     type="button"
                     onClick={() => handleSave('publish')}
-                    disabled={!readiness.isReadyToPublish || isSubmitting || replacing !== null || isUploadingNew}
+                    disabled={
+                      !readiness.isReadyToPublish || isSubmitting || replacing !== null || isUploadingNew || publishCap.reached
+                    }
                     title={readiness.fileIssue || undefined}
                   >
                     {isSubmittingAction === 'publish' && <Spinner size="sm" />}

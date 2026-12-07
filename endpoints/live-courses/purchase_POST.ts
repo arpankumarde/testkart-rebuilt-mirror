@@ -6,6 +6,7 @@ import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
 import { getTeacherPlatformFee, DEFAULT_TEACHER_PLATFORM_FEE } from "../../helpers/getTeacherPlatformFee";
 import { getOrderClientInfo } from "../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
+import { affiliateOrderVisit } from "../../helpers/affiliateOrderVisit";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
 import { openCashfreeSession, settleCashfreeOrder } from "../../helpers/cashfreeOrders";
 import { cashfreeGatewayEnv, terminateCashfreeOrder } from "../../helpers/cashfree";
@@ -95,6 +96,7 @@ export async function handle(request: Request) {
           userId: user.id,
           ...getOrderClientInfo(request),
           ...getOrderAttribution(request),
+          ...(await affiliateOrderVisit(request,user.id,trx)),
           totalAmount: amount,
           status: "pending",
           paymentMethod: gateway,

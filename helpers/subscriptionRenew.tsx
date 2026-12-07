@@ -18,6 +18,7 @@ import {
   newChargeTxnid,
   refreshMandateBeforeRenewal,
   revokeLeftoverMandates,
+  syncLiveMandates,
 } from "./teacherMandate";
 import { effectiveRenewalAmount } from "./subscriptionPromoCodes";
 import { inheritedSubscriptionClient } from "./subscriptionClientInfo";
@@ -703,6 +704,14 @@ export async function subscriptionRenew(): Promise<void> {
     mandatesRevoked = await revokeLeftoverMandates();
   } catch (err) {
     console.error("[subscriptionRenew] Failed during Phase 3b:", err);
+  }
+
+  // Phase 3c: pick up mandates the payer revoked or paused in their UPI or bank app.
+  try {
+    const checked = await syncLiveMandates();
+    console.log(`[subscriptionRenew] Phase 3c: checked ${checked} live mandates at PayU`);
+  } catch (err) {
+    console.error("[subscriptionRenew] Failed during Phase 3c:", err);
   }
 
   // =========================================================================

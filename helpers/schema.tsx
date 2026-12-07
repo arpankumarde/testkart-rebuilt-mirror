@@ -269,6 +269,33 @@ export interface AdminSessions {
   userAgent: string | null;
 }
 
+export interface AffiliateLinks {
+  code: string;
+  createdAt: Generated<Timestamp>;
+  productId: string;
+  productKind: string;
+  studentId: number;
+  title: string;
+}
+
+export interface AffiliateRewardLedger {
+  amount: Numeric | null;
+  eligiblePlatformShare: Numeric | null;
+  linkCode: string | null;
+  orderId: number | null;
+  paidAt: Timestamp | null;
+  productKind: string | null;
+  status: string | null;
+  studentId: number | null;
+  title: string | null;
+}
+
+export interface AffiliateVisits {
+  clickedAt: Generated<Timestamp>;
+  linkCode: string;
+  token: string;
+}
+
 export interface AiGenerationLogs {
   completedAt: Timestamp | null;
   createdAt: Generated<Timestamp>;
@@ -396,6 +423,20 @@ export interface BundleEnrollments {
   id: Generated<number>;
   orderId: number | null;
   studentId: number;
+}
+
+export interface BusinessApplications {
+  adminNote: string | null;
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  note: string | null;
+  planId: number | null;
+  reviewedAt: Timestamp | null;
+  reviewedBy: number | null;
+  snapshot: Generated<Json>;
+  status: Generated<string>;
+  teacherId: number;
+  updatedAt: Generated<Timestamp>;
 }
 
 export interface CareerApplications {
@@ -2081,6 +2122,7 @@ export interface OrderPaymentAttempts {
 
 export interface Orders {
   accessAppliedAt: Timestamp | null;
+  affiliateVisitToken: string | null;
   attributedIntentId: Int8 | null;
   attributedMessageId: Int8 | null;
   bundleAccessMonths: number | null;
@@ -2855,6 +2897,10 @@ export interface SubscriptionTransactions {
   paymentMethod: string | null;
   planId: number;
   promoCodeId: number | null;
+  refundedAt: Timestamp | null;
+  refundedBy: string | null;
+  refundGatewayId: string | null;
+  refundReason: string | null;
   status: Generated<TransactionStatus>;
   subscriptionId: number | null;
   teacherId: number;
@@ -3013,6 +3059,14 @@ export interface TeacherInquiries {
   phone: string;
   status: Generated<InquiryStatus>;
   updatedAt: Generated<Timestamp>;
+}
+
+export interface TeacherLimitOverrides {
+  note: string | null;
+  overrides: Generated<Json>;
+  teacherId: number;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: number | null;
 }
 
 export interface TeacherOnboarding {
@@ -3375,6 +3429,9 @@ export interface DB {
   adminPasswordResets: AdminPasswordResets;
   admins: Admins;
   adminSessions: AdminSessions;
+  affiliateLinks: AffiliateLinks;
+  affiliateRewardLedger: AffiliateRewardLedger;
+  affiliateVisits: AffiliateVisits;
   aiGenerationLogs: AiGenerationLogs;
   aisheCollegeStaging: AisheCollegeStaging;
   autopilotChecks: AutopilotChecks;
@@ -3386,6 +3443,7 @@ export interface DB {
   blogPostTags: BlogPostTags;
   blogTags: BlogTags;
   bundleEnrollments: BundleEnrollments;
+  businessApplications: BusinessApplications;
   careerApplications: CareerApplications;
   careerPostings: CareerPostings;
   cartItems: CartItems;
@@ -3558,6 +3616,7 @@ export interface DB {
   teacherFeaturedResources: TeacherFeaturedResources;
   teacherFollows: TeacherFollows;
   teacherInquiries: TeacherInquiries;
+  teacherLimitOverrides: TeacherLimitOverrides;
   teacherOnboarding: TeacherOnboarding;
   teacherOnboardingEmails: TeacherOnboardingEmails;
   teacherPostLikes: TeacherPostLikes;

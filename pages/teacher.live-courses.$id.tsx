@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Helmet } from "react-helmet";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { parseErrorMessage } from "../helpers/parseErrorMessage";
 import { ArrowLeft, CalendarDays, Clock, ExternalLink, IndianRupee, Radio, Send, Undo2, Users } from "lucide-react";
 import {
   usePublishLiveCourseMutation,
@@ -10,6 +11,8 @@ import {
   useUpsertLiveCourseMutation,
 } from "../helpers/useLiveCourses";
 import { formatRupees, liveCoursePath, teacherLiveCoursePath, teacherLiveCoursesPath } from "../helpers/liveCourseRules";
+import { usePublishCap } from "../helpers/usePublishCap";
+import { PublishCapNotice } from "../components/PublishCapNotice";
 import { ConsolePageHeader } from "../components/ConsolePageHeader";
 import { ConsoleListEmpty } from "../components/ConsoleListEmpty";
 import { Button } from "../components/Button";
@@ -100,6 +103,7 @@ const EditLiveCourse: React.FC<{ id: string }> = ({ id }) => {
   const upsert = useUpsertLiveCourseMutation();
   const publish = usePublishLiveCourseMutation();
   const [confirm, setConfirm] = useState<"publish" | "unpublish" | null>(null);
+  const publishCap = usePublishCap("course");
 
   if (isLoading) return <LoadingState />;
   if (error || !data) {
@@ -163,7 +167,7 @@ const EditLiveCourse: React.FC<{ id: string }> = ({ id }) => {
                 </Button>
               )}
               {course.status === "draft" && (
-                <Button onClick={() => setConfirm("publish")}>
+                <Button onClick={() => setConfirm("publish")} disabled={publishCap.reached}>
                   <Send size={16} aria-hidden="true" /> Publish
                 </Button>
               )}
@@ -205,6 +209,8 @@ const EditLiveCourse: React.FC<{ id: string }> = ({ id }) => {
             </div>
           </dl>
         </header>
+
+        {course.status === "draft" && <PublishCapNotice cap={publishCap} />}
 
         {course.status === "cancelled" && (
           <p className={styles.banner} role="status">
@@ -296,7 +302,7 @@ const EditLiveCourse: React.FC<{ id: string }> = ({ id }) => {
                 setConfirm(null);
               },
               onError: (e) => {
-                toast.error(e instanceof Error ? e.message : "Could not update the course.");
+                toast.error(e instanceof Error ? parseErrorMessage(e) : "Could not update the course.");
                 setConfirm(null);
               },
             }

@@ -113,3 +113,31 @@
   font-weight: 600;
   color: var(--error-text);
 }
+
+.locked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--muted);
+}
+
+.lockedIcon {
+  flex-shrink: 0;
+  color: var(--foreground);
+}
+
+.lockedText {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+
+.lockedAction {
+  flex-shrink: 0;
+}

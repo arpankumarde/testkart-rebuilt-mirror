@@ -17,6 +17,8 @@ export type OutputType = {
   total: number;
   /** Plan gate: when not allowed the page hides create, edit and reactivate. */
   access: PlanFeatureAccess;
+  /** Active-code slots: limit (null = unlimited), used, and whether one more can be switched on. */
+  slots: PlanFeatureAccess;
 };
 
 export const getTeacherPromoCodesList = async (

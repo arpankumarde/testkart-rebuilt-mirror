@@ -451,8 +451,17 @@
 
   .toggleBtn {
     flex: 1 1 0;
+    min-width: 0;
     justify-content: center;
-    height: 2.75rem;
+    flex-wrap: wrap;
+    gap: 0.25rem var(--spacing-2);
+    height: auto;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.75rem;
+  }
+
+  .feeRow {
+    flex-wrap: wrap;
   }
 
   .walletToggle {

@@ -85,7 +85,6 @@ export const VideoUploader: React.FC<VideoUploaderProps> = ({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const uploadInFlightRef = useRef(false);
 
@@ -162,13 +161,12 @@ export const VideoUploader: React.FC<VideoUploaderProps> = ({
     }
 
     // The saved file is never deleted here: a failed or abandoned replacement must
-    // leave the saved record pointing at a file that still exists.
+    // leave the saved record pointing at a file that still exists. The picked file is
+    // not previewed while it uploads, so the upload is the only thing reading it.
     uploadInFlightRef.current = true;
     onUploadStart?.();
     setIsUploading(true);
     setUploadProgress(0);
-    const objectUrl = URL.createObjectURL(file);
-    setPreviewUrl(objectUrl);
 
     try {
       const result = await uploadFileToR2(file, folder, file.name, (pct) => setUploadProgress(pct));
@@ -186,8 +184,6 @@ export const VideoUploader: React.FC<VideoUploaderProps> = ({
       if (onError) onError(new Error(errorMessage));
     } finally {
       uploadInFlightRef.current = false;
-      setPreviewUrl(null);
-      URL.revokeObjectURL(objectUrl);
     }
   }, [maxSizeInMB, folder, onUploadStart, onSuccess, onError]);
 
@@ -252,7 +248,7 @@ export const VideoUploader: React.FC<VideoUploaderProps> = ({
     }
   }, [processFile]);
 
-  const effectiveVideoUrl = previewUrl || currentVideoUrl;
+  const effectiveVideoUrl = currentVideoUrl;
 
   const renderUploader = () => (
     <div

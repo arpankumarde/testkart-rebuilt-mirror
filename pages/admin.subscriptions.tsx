@@ -9,16 +9,20 @@ import { AdminActiveTrials } from "../components/AdminActiveTrials";
 import { AdminTrialHistory } from "../components/AdminTrialHistory";
 import { AdminSubscriptionPlansManager } from "../components/AdminSubscriptionPlansManager";
 import { AdminPromoCodesManager } from "../components/AdminPromoCodesManager";
+import { AdminBusinessApplications } from "../components/AdminBusinessApplications";
 import { useListUrlParams } from "../helpers/useListUrlParams";
 import styles from "./admin.subscriptions.module.css";
 
 const LIST_FILTERS = ["expiring-7d"] as const;
+const TABS = ["people", "trials", "plans", "promo-codes", "business"] as const;
 
 const AdminSubscriptionsPage: React.FC = () => {
   const [isStartTrialOpen, setIsStartTrialOpen] = useState(false);
   const { read } = useListUrlParams();
   /* The Overview's "expiring soon" tile links here with ?filter=expiring-7d. */
   const expiringLink = read<(typeof LIST_FILTERS)[number] | "none">("filter", LIST_FILTERS, "none") === "expiring-7d";
+  /* The Business application email links here with ?tab=business. */
+  const initialTab = read<(typeof TABS)[number]>("tab", TABS, "people");
 
   return (
     <>
@@ -35,12 +39,13 @@ const AdminSubscriptionsPage: React.FC = () => {
 
         <StartTrialDialog open={isStartTrialOpen} onOpenChange={setIsStartTrialOpen} />
 
-        <Tabs defaultValue="people" className={styles.tabsContainer}>
+        <Tabs defaultValue={initialTab} className={styles.tabsContainer}>
           <TabsList className={styles.tabsList}>
             <TabsTrigger value="people">People</TabsTrigger>
             <TabsTrigger value="trials">Trials</TabsTrigger>
             <TabsTrigger value="plans">Plans</TabsTrigger>
             <TabsTrigger value="promo-codes">Promo codes</TabsTrigger>
+            <TabsTrigger value="business">Business applications</TabsTrigger>
           </TabsList>
 
           <TabsContent value="people" className={styles.tabContent}>
@@ -58,6 +63,10 @@ const AdminSubscriptionsPage: React.FC = () => {
 
           <TabsContent value="promo-codes" className={styles.tabContent}>
             <AdminPromoCodesManager />
+          </TabsContent>
+
+          <TabsContent value="business" className={styles.tabContent}>
+            <AdminBusinessApplications />
           </TabsContent>
         </Tabs>
       </div>

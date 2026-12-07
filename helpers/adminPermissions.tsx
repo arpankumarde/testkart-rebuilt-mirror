@@ -140,6 +140,7 @@ const API_RULES: Record<string, ApiRule> = {
   "admin/autopilot": ["autopilot"],
 
   "admin/finance": ["finance"],
+  "admin/affiliates": ["finance"],
   "admin/orders": ["transactions"],
   "admin/payments": ["transactions"],
   "admin/subscriptions": ["subscriptions"],
@@ -148,6 +149,7 @@ const API_RULES: Record<string, ApiRule> = {
   "admin/settings/subscription": ["subscriptions"],
   "admin/promo-codes": ["subscriptions"],
   "admin/mandates": ["subscriptions"],
+  "admin/business-applications": ["subscriptions"],
   "admin/earnings": ["teacher_earnings"],
   "admin/withdrawals": ["teacher_withdrawals"],
   "admin/bank-details": ["teacher_bank_details"],

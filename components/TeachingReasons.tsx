@@ -4,17 +4,17 @@ const REASONS = [
   {
     title: "Teach your way",
     body: "Create tests, notes and courses your way, and set your own price for each one.",
-    image: "/_cdn/static/c2c3cb38-0611-49df-83b9-77a06ae18700.png",
+    image: "https://cdn.testkart.in/marketing/site/teaching-reasons-create-d6dd0116.webp",
   },
   {
     title: "Inspire learners",
     body: "Help aspirants prepare with timed mock tests, instant results and live leaderboards.",
-    image: "/_cdn/static/ff7837ce-9ca2-4445-a5f2-e59487ef705b.png",
+    image: "https://cdn.testkart.in/marketing/site/teaching-reasons-prepare-a45b1b7e.webp",
   },
   {
     title: "Get rewarded",
     body: "Earn on every sale. Earnings collect in your wallet and you withdraw them to your bank.",
-    image: "/_cdn/static/907a7c08-4325-4faf-97c6-a834cc54783e.png",
+    image: "https://cdn.testkart.in/marketing/site/teaching-reasons-earn-12f2664b.webp",
   },
 ];
 

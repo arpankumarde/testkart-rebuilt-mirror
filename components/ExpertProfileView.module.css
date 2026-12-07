@@ -76,7 +76,7 @@
   min-height: 16rem;
   padding: 0 var(--bn-art-room) 0 3rem;
   overflow: hidden;
-  background: var(--bn-cream) url("/_cdn/static/7019e351-b92e-40b5-86e4-82cbf77a8942.png") right bottom /
+  background: var(--bn-cream) url("https://cdn.testkart.in/marketing/site/expert-profile-banner-e6b0af78.webp") right bottom /
     auto var(--bn-art-height) no-repeat;
   border-bottom: 1px solid hsl(38 34% 84%);
 }

@@ -1,3 +1,7 @@
+.capNotice {
+  margin-bottom: var(--spacing-4);
+}
+
 /* The page shell comes from TeacherContentPage, whose list region is the
    container these queries read. Cards are never wider than 360px: three
    columns at most, two below 52rem of list width, one below 30rem. */

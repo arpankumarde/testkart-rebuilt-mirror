@@ -1,37 +1,52 @@
 import { db } from "../../../../helpers/db";
 import { getServerUserSession } from "../../../../helpers/getServerUserSession";
+import { refreshMandateBeforeRenewal } from "../../../../helpers/teacherMandate";
 import { OutputType } from "./status_GET.schema";
 import superjson from "superjson";
 import { NotAuthenticatedError } from "../../../../helpers/getSetServerSession";
 
+const readMandate = (teacherId: number) =>
+  db
+    .selectFrom("teacherSubscriptions")
+    .where("teacherId", "=", teacherId)
+    .where("status", "=", "active")
+    .where("mandateId", "is not", null)
+    .orderBy("createdAt", "desc")
+    .select(["id", "mandateId", "mandateStatus", "mandatePaymentMode", "nextChargeDate", "mandateMaxAmount"])
+    .executeTakeFirst();
+
 export async function handle(request: Request) {
   try {
-    const { user, effectiveTeacherId, teacherRole } = await getServerUserSession(request);
+    const { effectiveTeacherId, teacherRole } = await getServerUserSession(request);
 
     // Block managers from owner-only features
     if (teacherRole === 'manager') {
       return new Response(superjson.stringify({ error: "Only account owners can access this feature" }), { status: 403 });
     }
 
-    const mandateStatus = await db
-      .selectFrom("teacherSubscriptions")
-      .where("teacherId", "=", effectiveTeacherId)
-      .where("status", "=", "active")
-      .where("mandateId", "is not", null)
-      .select([
-        "mandateId",
-        "mandateStatus",
-        "nextChargeDate",
-        "mandateMaxAmount",
-      ])
-      .executeTakeFirst();
+    let mandate = await readMandate(effectiveTeacherId);
 
-    const output: OutputType = mandateStatus
+    // The payer can revoke or pause the mandate in their UPI or bank app, and PayU sends no notice of it.
+    if (mandate?.mandateId && (mandate.mandateStatus === "active" || mandate.mandateStatus === "paused")) {
+      try {
+        await refreshMandateBeforeRenewal({
+          id: mandate.id,
+          mandateId: mandate.mandateId,
+          mandateStatus: mandate.mandateStatus,
+          mandatePaymentMode: mandate.mandatePaymentMode,
+        });
+        mandate = await readMandate(effectiveTeacherId);
+      } catch (err) {
+        console.error(`[mandate/status] Checking mandate ${mandate?.mandateId} at PayU failed:`, err);
+      }
+    }
+
+    const output: OutputType = mandate
       ? {
-          mandateId: mandateStatus.mandateId,
-          mandateStatus: mandateStatus.mandateStatus,
-          nextChargeDate: mandateStatus.nextChargeDate,
-          mandateMaxAmount: mandateStatus.mandateMaxAmount,
+          mandateId: mandate.mandateId,
+          mandateStatus: mandate.mandateStatus,
+          nextChargeDate: mandate.nextChargeDate,
+          mandateMaxAmount: mandate.mandateMaxAmount,
         }
       : null;
 

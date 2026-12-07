@@ -52,7 +52,7 @@ const planFormSchema = z.object({
   description: z.string().optional(),
   price: z.string().refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0, "Price must be a valid number >= 0"),
   durationDays: z.number().int().min(1, "Duration must be at least 1 day"),
-  billingCycle: z.enum(["monthly", "yearly", "none"]),
+  billingCycle: z.enum(["monthly", "quarterly", "yearly", "none"]),
   platformFeePercentage: z.string().refine((val) => {
     const num = parseFloat(val);
     return !isNaN(num) && num >= 0 && num <= 100;
@@ -522,7 +522,8 @@ const PlanEditorDialog: React.FC<PlanEditorDialogProps> = ({ open, onOpenChange,
                       </SelectTrigger>
                       <SelectContent>
                         <SelectGroup>
-                          <SelectItem value="monthly">Monthly</SelectItem>
+                          <SelectItem value="monthly">Monthly (legacy)</SelectItem>
+                          <SelectItem value="quarterly">Quarterly</SelectItem>
                           <SelectItem value="yearly">Yearly</SelectItem>
                           <SelectItem value="none">None (one-time)</SelectItem>
                         </SelectGroup>

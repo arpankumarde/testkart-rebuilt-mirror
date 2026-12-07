@@ -86,7 +86,7 @@ const SectionHead: React.FC<{ icon: React.ReactNode; tone: Tone; title: string; 
 );
 
 export const LiveCourseView: React.FC<{ data: LiveCourseViewData }> = ({ data }) => {
-  const { course, viewer, closedReason, seatsLeft, refundClosesAt } = data;
+  const { course, viewer, closedReason, refundClosesAt } = data;
   const { authState } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -281,27 +281,10 @@ export const LiveCourseView: React.FC<{ data: LiveCourseViewData }> = ({ data })
             </div>
             {discount > 0 && !enrolled && <p className={styles.save}>You save {formatRupees(course.originalPrice! - course.price)}</p>}
 
-            {!enrolled && !closedReason && (
-              <div className={styles.seats}>
-                <div className={styles.seatsTop}>
-                  <span className={styles.seatsText}>
-                    <Users size={14} aria-hidden="true" />
-                    <span>
-                      <strong>{seatsLeft}</strong> of {course.seatLimit} {course.seatLimit === 1 ? "seat" : "seats"} left
-                    </span>
-                  </span>
-                </div>
-                {course.enrolledCount > 0 && (
-                  <span className={styles.meter} aria-hidden="true">
-                    <span style={{ width: `${Math.min(100, (course.enrolledCount / Math.max(1, course.seatLimit)) * 100)}%` }} />
-                  </span>
-                )}
-                {course.registrationDeadline && (
-                  <span className={styles.deadline}>
-                    <Clock size={14} aria-hidden="true" /> Enrol by {formatIstShort(course.registrationDeadline)} IST
-                  </span>
-                )}
-              </div>
+            {!enrolled && !closedReason && course.registrationDeadline && (
+              <span className={styles.deadline}>
+                <Clock size={14} aria-hidden="true" /> Enrol by {formatIstShort(course.registrationDeadline)} IST
+              </span>
             )}
 
             <div ref={ctaRef} className={styles.ctaSlot}>

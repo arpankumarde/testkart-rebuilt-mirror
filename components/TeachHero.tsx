@@ -3,7 +3,7 @@ import { TeachCtaButton } from "./TeachCtaButton";
 import styles from "./TeachHero.module.css";
 
 /** Generated studio portrait (a fictional teacher), 768x1024 on a warm off-white backdrop. */
-const HERO_PHOTO = "/_cdn/static/23871ed3-cffd-49d7-b00a-47b5c2ea40c8.png";
+const HERO_PHOTO = "https://cdn.testkart.in/marketing/site/teach-hero-portrait-3f981474.webp";
 
 /**
  * /teach hero: headline and CTA on the left, a large teacher portrait on the right.

@@ -7,6 +7,7 @@ import { useTeacherTestMutations } from '../helpers/useTeacherTestMutations';
 import { usePublishesWithoutReview } from '../helpers/usePublishesWithoutReview';
 import { useInvalidateCreatorBonus } from '../helpers/useCreatorBonus';
 import { useTeacherLiveTestsQuery } from '../helpers/useTeacherLiveTestsQuery';
+import { usePublishCap } from '../helpers/usePublishCap';
 import { Skeleton } from '../components/Skeleton';
 import { Badge } from '../components/Badge';
 import { WithdrawReviewButton } from '../components/WithdrawReviewButton';
@@ -123,6 +124,7 @@ const Page = () => {
   const [testsOpen, setTestsOpen] = useState(false);
   const [examCampaignId, setExamCampaignId] = useState<number | null>(null);
   const publishesDirectly = usePublishesWithoutReview();
+  const publishCap = usePublishCap("testSeries");
   const invalidateCreatorBonus = useInvalidateCreatorBonus();
   const pickExamBonus = useCallback((campaignId: number | null) => {
     setExamCampaignId(campaignId);
@@ -327,7 +329,22 @@ const Page = () => {
   // Admins and unlisted items publish directly; a bonus claim always goes through review, even for an admin.
   const claimsBonus = (claimBonus || examCampaignId !== null) && !isLiveTest;
   const goesLiveNow = (publishesDirectly || isUnlisted) && !claimsBonus;
-  const verdict = isAlreadyLive ? "live" : isInReview ? "inReview" : isReadyToPublish ? "ready" : "blocked";
+
+  // At the publish cap (live tests count as test series) the teacher sees it
+  // before pressing submit, with the way to upgrade.
+  const capReached = publishCap.reached;
+  const canUpgrade = publishCap.canUpgrade;
+  const capMessage = publishCap.message;
+
+  const verdict = isAlreadyLive
+    ? "live"
+    : isInReview
+      ? "inReview"
+      : !isReadyToPublish
+        ? "blocked"
+        : capReached
+          ? "capped"
+          : "ready";
 
   const totalQuestions = orderedItems.reduce((sum, item) => sum + item.questionsCount, 0);
   const durations = orderedItems.map(effectiveDuration);
@@ -380,7 +397,7 @@ const Page = () => {
           <aside className={styles.rail} aria-labelledby="review-verdict">
             <div className={styles.railCard}>
               <div
-                className={`${styles.verdict} ${verdict === "blocked" ? styles.verdictBlocked : styles.verdictBrand}`}
+                className={`${styles.verdict} ${verdict === "blocked" || verdict === "capped" ? styles.verdictBlocked : styles.verdictBrand}`}
                 aria-live="polite"
               >
                 {verdict === "live" && (
@@ -476,6 +493,27 @@ const Page = () => {
                     <p className={styles.verdictBody}>
                       You can {goesLiveNow ? "publish" : "submit for review"} once every required check below passes.
                     </p>
+                  </>
+                )}
+                {verdict === "capped" && (
+                  <>
+                    <h2 id="review-verdict" className={styles.verdictTitle}>
+                      Publish limit reached
+                    </h2>
+                    <p className={styles.verdictBody}>
+                      This {kindLabel} passes every check, but{" "}
+                      {capMessage ? capMessage.charAt(0).toLowerCase() + capMessage.slice(1) : ""}
+                    </p>
+                    <div className={styles.verdictActions}>
+                      {canUpgrade && (
+                        <Button asChild size="lg">
+                          <Link to="/teacher/subscription">Upgrade plan</Link>
+                        </Button>
+                      )}
+                      <Button size="lg" variant="outline" disabled>
+                        {goesLiveNow ? "Publish" : "Submit for review"}
+                      </Button>
+                    </div>
                   </>
                 )}
               </div>

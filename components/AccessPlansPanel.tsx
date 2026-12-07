@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CalendarClock, Plus, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { CalendarClock, Lock, Plus, Trash2 } from "lucide-react";
 import { Button } from "./Button";
 import { Input } from "./Input";
 import { MIN_PRICE } from "../helpers/minimumPrice";
@@ -32,7 +33,8 @@ let nextKey = 1;
  * Period pricing for a saved test series, course, study note or bundle: how
  * long the item's own price buys, plus up to two more plans with their own
  * length and price (helpers/accessPlans). Saves on Save; changes apply to new
- * purchases only.
+ * purchases only. Locked with an upgrade note when the teacher's plan does
+ * not allow access plans and the item has none yet.
  */
 export const AccessPlansPanel: React.FC<AccessPlansPanelProps> = ({ contentType, contentId, variant = "card", className }) => {
   const { data, isFetching } = useAccessPlans(contentType, contentId);
@@ -133,6 +135,18 @@ export const AccessPlansPanel: React.FC<AccessPlansPanelProps> = ({ contentType,
 
       {freeItem ? (
         <p className={styles.help}>Free items stay open for good. Set a price to sell access for a period.</p>
+      ) : !data.canAddPlans ? (
+        <div className={styles.locked}>
+          <Lock size={16} aria-hidden="true" className={styles.lockedIcon} />
+          <p className={styles.lockedText}>
+            {data.lockedMessage ??
+              "Selling access for a set period, and extra price plans, are available on the Starter plan and above."}{" "}
+            Students get lifetime access to this item at its price.
+          </p>
+          <Button asChild size="sm" variant="outline" className={styles.lockedAction}>
+            <Link to="/teacher/subscription">See plans</Link>
+          </Button>
+        </div>
       ) : (
         <>
           <p className={styles.help}>

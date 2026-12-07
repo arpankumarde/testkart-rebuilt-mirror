@@ -5,6 +5,7 @@ import superjson from "superjson";
 import { computeBundlePricing, loadBundleItemPrices, type BundleItemIds } from "../../../helpers/bundlePricing";
 import { clearOpenReviews } from "../../../helpers/contentReviewQueue";
 import { countUnavailableBundleItems } from "../../../helpers/bundleDependencies";
+import { publishLimitRefusal } from "../../../helpers/teacherPlanAccess";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -22,7 +23,7 @@ export async function handle(request: Request): Promise<Response> {
 
     const bundle = await db
       .selectFrom("courseBundles")
-      .select(["id", "teacherId", "price", "visibility"])
+      .select(["id", "teacherId", "price", "visibility", "isPublished"])
       .where("id", "=", input.bundleId)
       .where("teacherId", "=", effectiveTeacherId)
       .executeTakeFirst();
@@ -50,6 +51,13 @@ export async function handle(request: Request): Promise<Response> {
         message: "Course bundle unpublished successfully.",
       };
       return new Response(superjson.stringify(output));
+    }
+
+    if (!bundle.isPublished) {
+      const capRefusal = await publishLimitRefusal(bundle.teacherId, "bundle", user.role);
+      if (capRefusal) {
+        return new Response(superjson.stringify({ error: capRefusal }), { status: 403 });
+      }
     }
 
     const items = await db

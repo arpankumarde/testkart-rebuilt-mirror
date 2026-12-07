@@ -3,6 +3,7 @@ import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { schema, OutputType } from "./restore_POST.schema";
 import superjson from "superjson";
 import { syncMockTestAggregates } from "../../../helpers/syncMockTestAggregates";
+import { publishLimitRefusal } from "../../../helpers/teacherPlanAccess";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -22,7 +23,7 @@ export async function handle(request: Request): Promise<Response> {
 
       const existingTest = await db
         .selectFrom("mockTests")
-        .select(["teacherId", "deletedAt"])
+        .select(["teacherId", "deletedAt", "isPublished"])
         .where("id", "=", testId)
         .executeTakeFirst();
 
@@ -47,15 +48,22 @@ export async function handle(request: Request): Promise<Response> {
         );
       }
 
+      // A published series comes back unpublished when the plan's publish cap is already full.
+      const overCap = existingTest.isPublished
+        ? await publishLimitRefusal(existingTest.teacherId, "testSeries", user.role)
+        : null;
+
       await db
         .updateTable("mockTests")
-        .set({ deletedAt: null })
+        .set(overCap ? { deletedAt: null, isPublished: false } : { deletedAt: null })
         .where("id", "=", testId)
         .execute();
 
-      const output: OutputType = { 
-        success: true, 
-        message: "Test restored successfully" 
+      const output: OutputType = {
+        success: true,
+        message: overCap
+          ? "Test restored as unpublished, because your plan's limit on published test series is full."
+          : "Test restored successfully",
       };
 
       return new Response(superjson.stringify(output));

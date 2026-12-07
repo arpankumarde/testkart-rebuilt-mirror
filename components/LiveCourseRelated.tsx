@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarDays, Users, Video } from "lucide-react";
+import { ArrowRight, CalendarDays, Video } from "lucide-react";
 import type { LiveCourseSummary } from "../helpers/liveCourseData";
 import { LIVE_COURSE_LIST_PATH, formatIstDate, formatRupees, liveCoursePath } from "../helpers/liveCourseRules";
 import { useLiveCoursesQuery } from "../helpers/useLiveCourses";
@@ -9,7 +9,6 @@ import styles from "./LiveCourseRelated.module.css";
 const SHOW = 4;
 
 const RelatedCard: React.FC<{ course: LiveCourseSummary }> = ({ course }) => {
-  const seatsLeft = Math.max(0, course.seatLimit - course.enrolledCount);
   const off =
     course.originalPrice && course.originalPrice > course.price ? Math.round((1 - course.price / course.originalPrice) * 100) : 0;
   return (
@@ -40,9 +39,6 @@ const RelatedCard: React.FC<{ course: LiveCourseSummary }> = ({ course }) => {
           <span className={styles.price}>
             <strong>{formatRupees(course.price)}</strong>
             {off > 0 && <s>{formatRupees(course.originalPrice!)}</s>}
-          </span>
-          <span className={styles.seats}>
-            <Users size={12} aria-hidden="true" /> {seatsLeft} left
           </span>
         </span>
       </span>

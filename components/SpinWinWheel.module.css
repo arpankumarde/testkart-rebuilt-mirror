@@ -8,6 +8,14 @@
   will-change: transform;
 }
 
+/* The hub sits at (100, 110) of the 200 x 210 view box. */
+.center {
+  position: absolute;
+  left: 50%;
+  top: 52.38%;
+  transform: translate(-50%, -50%);
+}
+
 .svg {
   display: block;
   width: 100%;

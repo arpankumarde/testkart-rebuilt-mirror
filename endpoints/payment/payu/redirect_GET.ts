@@ -18,6 +18,7 @@ import { planTcoinsForOrder } from "../../../helpers/tcoins";
 import { ONE_OFFER_MESSAGE } from "../../../helpers/tcoinsMath";
 import { getOrderClientInfo } from "../../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../../helpers/getOrderAttribution";
+import { affiliateOrderVisit } from "../../../helpers/affiliateOrderVisit";
 import { recordFunnelEvent } from "../../../helpers/recordFunnelEvent";
 import { assertAutoOffersUnchanged } from "../../../helpers/courseCouponOffersServer";
 import {
@@ -439,6 +440,7 @@ export async function handle(request: Request) {
           userId: user.id,
           ...getOrderClientInfo(request),
           ...getOrderAttribution(request),
+          ...(await affiliateOrderVisit(request,user.id,trx)),
           totalAmount: finalAmount.toFixed(2),
           ...coupons,
           status: "pending",

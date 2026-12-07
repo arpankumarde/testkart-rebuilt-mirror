@@ -1,7 +1,7 @@
 import { db } from "../../../helpers/db";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { countPromoCodeUses } from "../../../helpers/promoCodeUsage";
-import { getPromoCodeAccess, PROMO_CODE_PLAN_REQUIRED_MESSAGE } from "../../../helpers/teacherPlanAccess";
+import { getPromoCodeAccess } from "../../../helpers/teacherPlanAccess";
 import { schema, OutputType } from "./reactivate_POST.schema";
 import superjson from "superjson";
 import { ZodError } from "zod";
@@ -34,8 +34,9 @@ export async function handle(request: Request): Promise<Response> {
       return new Response(superjson.stringify({ error: "Unauthorized" }), { status: 403 });
     }
 
-    if (!(await getPromoCodeAccess(effectiveTeacherId)).allowed) {
-      throw new PromoCodeRefusal(PROMO_CODE_PLAN_REQUIRED_MESSAGE, 403);
+    const access = await getPromoCodeAccess(effectiveTeacherId, undefined, { needsSlot: true });
+    if (!access.allowed) {
+      throw new PromoCodeRefusal(access.message ?? "Your plan does not allow this promo code.", 403);
     }
 
     const json = superjson.parse(await request.text());

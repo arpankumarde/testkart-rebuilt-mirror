@@ -14,7 +14,7 @@ const tools = [
   { name: "teacher_courses_*, teacher_course_sections_*, teacher_course_lessons_*", description: "Build courses, their sections and lessons." },
   { name: "teacher_products_*, teacher_bundles_*", description: "Manage study notes and bundles." },
   { name: "teacher_students_list, teacher_reviews_latest, teacher_certificates_issued", description: "Read enrolled students, reviews and issued certificates." },
-  { name: "teacher_earnings_*, teacher_withdrawal_*, teacher_subscription_*", description: "Read earnings, payouts and plan status, and request a withdrawal with confirmation." },
+  { name: "teacher_earnings_*, teacher_withdrawal_list, teacher_subscription_*", description: "Read earnings, withdrawal history and plan status. Nothing here moves money." },
 ];
 
 const MCPPage: React.FC = () => (
@@ -71,7 +71,7 @@ const MCPPage: React.FC = () => (
             <article className={styles.card}>
               <CircleDollarSign className={styles.cardIcon} size={22} aria-hidden="true" />
               <h3>Check teacher account details</h3>
-              <p>Review earnings and payouts, check subscription options, request a wallet withdrawal, and manage supported account actions.</p>
+              <p>Review earnings, withdrawal history and subscription options, and manage supported account actions.</p>
             </article>
           </div>
         </section>
@@ -105,10 +105,10 @@ const MCPPage: React.FC = () => (
             <ul>
               <li>Connect by signing in to Testkart and authorizing access for the MCP client. The connection acts within the signed-in teacher account's permissions.</li>
               <li>Responses leave out student and team contact details, sign-in details, payment data and device data. They can still include student names and activity, so use a trusted client and request only the data needed for the task.</li>
-              <li>The MCP connection never asks for, shows or changes passwords, card, bank or UPI details, tax numbers or government ID details. Teachers manage payout and identity details on Testkart, and withdrawals are paid only to the payout account Testkart has verified.</li>
-              <li>Deletes, unpublishing, withdrawals, switching to a free plan, sponsorship, and other sensitive actions require the teacher's explicit confirmation.</li>
+              <li>The MCP connection never asks for, shows or changes passwords, card, bank or UPI details, tax numbers or government ID details. Teachers manage payout and identity details on Testkart.</li>
+              <li>Deletes, unpublishing, switching to a free plan, sponsorship, and other sensitive actions require the teacher's explicit confirmation.</li>
               <li>Publishing eligible content can submit it for Testkart review; it is not live until the result confirms publication or an administrator approves it.</li>
-              <li>Teachers sell notes, mock tests, and courses on Testkart, where students complete checkout. Teachers can request a wallet withdrawal and switch to a free plan. Buying or renewing a paid plan, any online payment and subscription cancellation happen on Testkart, not through the MCP connection.</li>
+              <li>The MCP connection moves no money and takes no payments. Teachers sell notes, mock tests, and courses on Testkart, where students complete checkout. Withdrawals, buying or renewing a paid plan, any online payment and subscription cancellation happen on Testkart, not through the MCP connection.</li>
             </ul>
           </div>
         </section>

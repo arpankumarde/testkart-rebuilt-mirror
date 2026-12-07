@@ -2,6 +2,8 @@ import { Transaction } from "kysely";
 import { DB } from "./schema";
 import { checkMandateStatus } from "./payuSIApi";
 import { recordPromoRedemption } from "./subscriptionPromoCodes";
+import { INTRO_PERIOD_DAYS, mandateLimit, mandateSchedule, planBillingCycle } from "./subscriptionCycle";
+import { INTRO_OFFER_PRICE } from "./teacherIntroOffer";
 
 /**
  * Whether a successful autopay sign-up registered a PayU standing instruction.
@@ -40,6 +42,9 @@ export type PaidSubscriptionActivation = {
  * completes and links the transaction and verifies the teacher. Returns null
  * when the transaction is no longer pending, so a callback and a reconciliation
  * racing on the same payment create only one plan.
+ *
+ * A Rs 1 intro sign-up covers INTRO_PERIOD_DAYS; the first full charge then
+ * comes from the renewal job and each later period is the plan's own length.
  */
 export async function activatePaidSubscription(
   trx: Transaction<DB>,
@@ -47,7 +52,7 @@ export async function activatePaidSubscription(
 ): Promise<{ subscriptionId: number; startDate: Date; endDate: Date } | null> {
   const locked = await trx
     .selectFrom("subscriptionTransactions")
-    .select(["status", "promoCodeId", "discountAmount"])
+    .select(["status", "promoCodeId", "discountAmount", "amount"])
     .where("id", "=", params.transactionId)
     .forUpdate()
     .executeTakeFirst();
@@ -56,6 +61,16 @@ export async function activatePaidSubscription(
   }
   const promoCodeId = locked.promoCodeId;
   const promoDiscountAmount = locked.discountAmount;
+
+  const plan = await trx
+    .selectFrom("subscriptionPlans")
+    .select(["name", "billingCycle", "durationDays"])
+    .where("id", "=", params.planId)
+    .executeTakeFirst();
+  const cycle = planBillingCycle(plan ?? { billingCycle: "monthly", durationDays: params.durationDays });
+  const isIntroCharge =
+    !promoCodeId && Number(locked.amount) === INTRO_OFFER_PRICE && Number(params.planPrice) > INTRO_OFFER_PRICE;
+  const periodDays = isIntroCharge ? Math.min(INTRO_PERIOD_DAYS, params.durationDays) : params.durationDays;
 
   const current = await trx
     .selectFrom("teacherSubscriptions")
@@ -73,7 +88,7 @@ export async function activatePaidSubscription(
       ? new Date(current.endDate)
       : startDate;
   const endDate = new Date(periodStart);
-  endDate.setDate(periodStart.getDate() + params.durationDays);
+  endDate.setDate(periodStart.getDate() + periodDays);
 
   await trx
     .updateTable("teacherSubscriptions")
@@ -101,10 +116,12 @@ export async function activatePaidSubscription(
         ? {
             mandateId: mandate.mandateId,
             mandateStatus: "active",
-            mandateMaxAmount: params.planPrice,
+            mandateMaxAmount: plan
+              ? mandateLimit({ ...plan, price: params.planPrice }).toFixed(2)
+              : params.planPrice,
             mandateStartDate: startDate,
             mandateEndDate,
-            mandateFrequency: params.durationDays > 31 ? "YEARLY" : "MONTHLY",
+            mandateFrequency: mandateSchedule(cycle).frequency,
             mandatePaymentMode: mandate.paymentMode,
             nextChargeDate: endDate,
           } as const

@@ -10,6 +10,7 @@ import { PAYU_MODE } from "../../../helpers/_publicConfigs";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { assertPlanRenewable } from "../../../helpers/teacherPlanRenewal";
 import { getOrderClientInfo } from "../../../helpers/orderClientInfo";
+import { findPurchasablePlan } from "../../../helpers/purchasablePlan";
 import {
   validatePromoCodeForPlan,
   computePromoDiscountAmount,
@@ -44,12 +45,7 @@ export async function handle(request: Request) {
     }
 
     // b. Get plan
-    const plan = await db
-      .selectFrom("subscriptionPlans")
-      .selectAll()
-      .where("id", "=", planId)
-      .where("isActive", "=", true)
-      .executeTakeFirst();
+    const plan = await findPurchasablePlan(db, planId, effectiveTeacherId);
 
     if (!plan) {
       throw new Error("Invalid or inactive subscription plan.");

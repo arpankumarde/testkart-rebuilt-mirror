@@ -1,0 +1,26 @@
+import { sql } from "kysely";
+import { db } from "../../../helpers/db";
+import { getServerUserSession } from "../../../helpers/getServerUserSession";
+import { affiliateCatalogue } from "../../../helpers/affiliateCatalogue";
+import superjson from "superjson";
+import { schema } from "./dashboard_GET.schema";
+export async function handle(request:Request):Promise<Response>{
+ try{
+  const {user}=await getServerUserSession(request);
+  if(user.role!=="student") return new Response(superjson.stringify({error:"Student account required"}),{status:403});
+  const {q,kind,page}=schema.parse(Object.fromEntries(new URL(request.url).searchParams.entries()));
+  const [catalogue,stats]=await Promise.all([
+   affiliateCatalogue.search(q,kind,page),
+   sql<{code:string;title:string;kind:string;clicks:string;orders:string;estimatedReward:string}>`
+    WITH owned AS (SELECT * FROM affiliate_links WHERE student_id=${user.id}),
+    visits AS (SELECT v.* FROM affiliate_visits v JOIN owned l ON l.code=v.link_code),
+    hits AS (SELECT link_code,count(*) clicks FROM visits GROUP BY link_code),
+    sales AS (SELECT link_code,count(*) orders,sum(amount) estimated_reward FROM affiliate_reward_ledger WHERE student_id=${user.id} AND status IN ('pending','credited') GROUP BY link_code)
+    SELECT l.code,l.title,l.product_kind kind,coalesce(h.clicks,0) clicks,coalesce(s.orders,0) orders,coalesce(s.estimated_reward,0) AS "estimatedReward"
+    FROM owned l LEFT JOIN hits h ON h.link_code=l.code LEFT JOIN sales s ON s.link_code=l.code ORDER BY l.created_at DESC`.execute(db)
+  ]);
+  const links=stats.rows.map(r=>({code:r.code,title:r.title,kind:r.kind,url:affiliateCatalogue.linkUrl(r.code),clicks:Number(r.clicks),orders:Number(r.orders),estimatedReward:Number(r.estimatedReward)}));
+  const totals=links.reduce((a,l)=>({clicks:a.clicks+l.clicks,orders:a.orders+l.orders,estimatedReward:a.estimatedReward+l.estimatedReward,activeLinks:a.activeLinks+1}),{clicks:0,orders:0,estimatedReward:0,activeLinks:0});
+  return new Response(superjson.stringify({...catalogue,links,totals}),{headers:{"Cache-Control":"private, no-store"}});
+ }catch(e){console.error("Affiliate dashboard failed",e);return new Response(superjson.stringify({error:"Unable to load affiliate dashboard"}),{status:400});}
+}

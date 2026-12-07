@@ -45,6 +45,7 @@ import {
   Handshake,
   Link2,
   Users,
+  SlidersHorizontal,
 } from "lucide-react";
 import { VerifiedBadge } from "../components/VerifiedBadge";
 import { useAdminOptionsQuery } from "../helpers/useAdminOptions";
@@ -58,6 +59,7 @@ import { TeacherProfileDialog } from "../components/TeacherProfileDialog";
 import { AdminAccountStatusDialog, AccountStatusTarget } from "../components/AdminAccountStatusDialog";
 import { AdminLoginLinkDialog, LoginLinkTarget } from "../components/AdminLoginLinkDialog";
 import { AdminTeacherFollowersDialog, FollowersCountTarget } from "../components/AdminTeacherFollowersDialog";
+import { AdminTeacherPlanLimitsDialog, PlanLimitsTarget } from "../components/AdminTeacherPlanLimitsDialog";
 import { formatIstDateTime } from "../helpers/accountStatus";
 import { TeacherAdminView } from "../endpoints/admin/teachers/list_GET.schema";
 import styles from "./admin.teachers.module.css";
@@ -208,6 +210,7 @@ const AdminTeachersPage: React.FC = () => {
   const [managerFilter, setManagerFilter] = useState("all");
   const [managerTarget, setManagerTarget] = useState<RelationshipManagerTarget | null>(null);
   const [followersTarget, setFollowersTarget] = useState<FollowersCountTarget | null>(null);
+  const [planLimitsTarget, setPlanLimitsTarget] = useState<PlanLimitsTarget | null>(null);
 
   const { data, isFetching, isError, error, refetch } = useAdminTeachersQuery({
     page,
@@ -393,6 +396,12 @@ const AdminTeachersPage: React.FC = () => {
             onSelect={() => setFollowersTarget({ teacherId: teacher.id, teacherName: teacher.fullName })}
           >
             <Users size={16} /> Edit followers count
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className={styles.menuItem}
+            onSelect={() => setPlanLimitsTarget({ teacherId: teacher.id, teacherName: teacher.fullName })}
+          >
+            <SlidersHorizontal size={16} /> Plan limits
           </DropdownMenuItem>
           <DropdownMenuItem
             className={styles.menuItem}
@@ -653,6 +662,7 @@ const AdminTeachersPage: React.FC = () => {
       />
 
       <AdminTeacherFollowersDialog target={followersTarget} onClose={() => setFollowersTarget(null)} />
+      <AdminTeacherPlanLimitsDialog target={planLimitsTarget} onClose={() => setPlanLimitsTarget(null)} />
 
       <AdminAccountStatusDialog target={statusTarget} onClose={() => setStatusTarget(null)} />
       <AdminLoginLinkDialog target={linkTarget} onClose={() => setLinkTarget(null)} />

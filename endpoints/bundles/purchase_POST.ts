@@ -12,6 +12,7 @@ import { followTeacher } from "../../helpers/ensureTeacherFollow";
 import { planTcoinsForOrder } from "../../helpers/tcoins";
 import { getOrderClientInfo } from "../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
+import { affiliateOrderVisit } from "../../helpers/affiliateOrderVisit";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
 import { checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../helpers/checkoutGateway";
 
@@ -232,6 +233,7 @@ export async function handle(request: Request): Promise<Response> {
           userId: user.id,
           ...getOrderClientInfo(request),
           ...getOrderAttribution(request),
+          ...(await affiliateOrderVisit(request,user.id,trx)),
           bundleId: bundle.id,
           totalAmount: tcoins.amountToPay.toFixed(2),
           status: "pending",

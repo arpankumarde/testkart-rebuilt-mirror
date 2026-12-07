@@ -17,14 +17,17 @@ export const mandateQueryKeys = {
 };
 
 /**
- * Fetches the current status of the teacher's recurring payment mandate.
+ * Fetches the current status of the teacher's recurring payment mandate. The
+ * server re-reads it from PayU, so a mandate the teacher revoked in their UPI
+ * or bank app shows as cancelled. fresh re-fetches on every mount (the plan page).
  */
-export const useMandateStatusQuery = (options?: { enabled?: boolean }) => {
+export const useMandateStatusQuery = (options?: { enabled?: boolean; fresh?: boolean }) => {
   return useQuery({
     queryKey: mandateQueryKeys.status(),
     queryFn: () => getTeacherSubscriptionMandateStatus(),
     enabled: options?.enabled,
-    staleTime: 30 * 60 * 1000, // 30 minutes - mandate status changes infrequently
+    staleTime: 30 * 60 * 1000,
+    ...(options?.fresh ? { refetchOnMount: "always" as const } : {}),
   });
 };
 

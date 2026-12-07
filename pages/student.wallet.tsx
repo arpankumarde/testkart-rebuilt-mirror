@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Helmet } from "react-helmet";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { getStudentAffiliateRewards } from "../endpoints/student/affiliate/rewards_GET.schema";
 import { AlertCircle, Banknote, CheckCircle, Clock, Landmark, type LucideIcon } from "lucide-react";
 import { Button } from "../components/Button";
 import { Skeleton } from "../components/Skeleton";
@@ -36,6 +38,7 @@ const LedgerRow = ({ label, value, isLoading }: { label: string; value: string; 
 );
 
 const StudentWalletPage: React.FC = () => {
+  const affiliateRewards = useQuery({queryKey:["student-affiliate-rewards"],queryFn:getStudentAffiliateRewards,staleTime:15000});
   const { data: balanceData, isFetching: isFetchingBalance, refetch: refetchBalance } = useStudentWalletBalance();
   const { data: withdrawalData, isFetching: isFetchingWithdrawals, refetch: refetchWithdrawals } = useStudentWithdrawalsList();
   const { data: bankDetails, isFetching: isFetchingBank } = useStudentBankDetailsQuery();
@@ -160,6 +163,12 @@ const StudentWalletPage: React.FC = () => {
         <StudentTcoinsSummary />
       </div>
 
+      <section className={styles.affiliateCredit} aria-label="Affiliate educational credits">
+        <div><h2>Affiliate rewards</h2><strong>{affiliateRewards.data ? rupees.format(affiliateRewards.data.credited) : "—"}</strong>
+        <p>{affiliateRewards.isError ? "Unable to load affiliate rewards." : "Separate educational credit balance. Not included in cash withdrawals; redemption is not yet available."}</p>
+        {affiliateRewards.data && <p>Approved, awaiting credit: {rupees.format(affiliateRewards.data.pending)}. Credits become available after 7 days if no refund request is recorded; live courses credit 7 days after completion.</p>}</div>
+        <Button variant="outline" asChild><Link to="/student/affiliate">Affiliate dashboard</Link></Button>
+      </section>
       <ConsoleListToolbar
         tabs={tabs}
         value={tab ?? "transactions"}

@@ -18,6 +18,9 @@ export type OutputType = {
   mainPrice: number;
   /** Up to two more plans. */
   extras: AccessPlan[];
+  /** False when the teacher's plan does not allow access plans and this item has none yet; lockedMessage says why. */
+  canAddPlans: boolean;
+  lockedMessage: string | null;
 };
 
 export const getTeacherAccessPlans = async (params: InputType, init?: RequestInit): Promise<OutputType> => {

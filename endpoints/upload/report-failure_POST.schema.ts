@@ -2,7 +2,7 @@ import { z } from "zod";
 import superjson from "superjson";
 
 export const schema = z.object({
-  reason: z.enum(["network", "stalled", "interrupted", "rejected"]),
+  reason: z.enum(["network", "stalled", "interrupted", "rejected", "read"]),
   status: z.number().int().min(0).max(999),
   route: z.enum(["direct", "relay"]),
   folder: z.string().max(200),

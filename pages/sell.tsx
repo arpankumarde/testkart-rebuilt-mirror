@@ -22,6 +22,7 @@ import { SellLandingHeading } from "../components/SellLandingHeading";
 import { SellDemoButton, TEACHER_SIGNUP_PATH } from "../components/SellLandingCta";
 import { WhatsAppBubble } from "../components/WhatsAppBubble";
 import { DEFAULT_TEACHER_PLATFORM_FEE } from "../helpers/teacherPlatformFeeDefault";
+import { PLAN_LIMITS } from "../helpers/planLimits";
 import styles from "./sell.module.css";
 
 const PAGE_TITLE =
@@ -31,8 +32,9 @@ const PAGE_DESCRIPTION = `Create and sell mock tests, courses, study notes and b
 
 /*
  * Answers follow the live product: review before publishing, the platform fee
- * from teacherPlatformFeeDefault, paid plan fees from subscription_plans
- * (19-11-2026), and the ₹100 / once-a-day withdrawal rules on teacher.earnings.
+ * from teacherPlatformFeeDefault, paid plan fees and limits from
+ * subscription_plans and helpers/planLimits (16-12-2026), and the ₹100 /
+ * once-a-day withdrawal rules on teacher.earnings.
  */
 const FAQS = [
   {
@@ -45,7 +47,7 @@ const FAQS = [
   },
   {
     q: "Is registration free?",
-    a: `Yes. Signing up and publishing cost nothing. On the Free plan, Testkart keeps a ${DEFAULT_TEACHER_PLATFORM_FEE}% platform fee only when you make a sale, so you keep ${SELLER_SHARE}%. Optional paid plans lower the fee to 25%, 23% or 18%.`,
+    a: `Yes. Signing up and publishing cost nothing, and the Free plan lets you publish up to ${PLAN_LIMITS.Free.publish.testSeries} each of test series, courses, study notes and bundles. Testkart keeps a ${DEFAULT_TEACHER_PLATFORM_FEE}% platform fee only when you make a sale, so you keep ${SELLER_SHARE}%. Optional paid plans raise those limits and lower the fee to 25%, 20% or 10%.`,
   },
   {
     q: "How do I receive payments?",

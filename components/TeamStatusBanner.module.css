@@ -4,7 +4,7 @@
   gap: var(--spacing-3);
 }
 
-/* Same panel as the dashboard cards, with a solid brand edge so it reads as
+/* Same panel as the dashboard cards; the solid brand icon tile marks it as
    something to act on rather than another figure. */
 .banner {
   display: flex;
@@ -43,6 +43,7 @@
   font-size: 0.9375rem;
   font-weight: 700;
   color: var(--foreground);
+  overflow-wrap: anywhere;
 }
 
 .text {

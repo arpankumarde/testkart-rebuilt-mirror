@@ -151,7 +151,6 @@ export const TeacherLiveTeachingCard: React.FC<TeacherLiveTeachingCardProps> = (
 
             <ul className={styles.lessons}>
               {groupLessons.map((course, i) => {
-                const seatsLeft = Math.max(course.seatLimit - course.enrolledCount, 0);
                 return (
                   <li key={course.id}>
                     <Link to={liveCoursePath(course.slug)} className={styles.lesson}>
@@ -160,7 +159,7 @@ export const TeacherLiveTeachingCard: React.FC<TeacherLiveTeachingCardProps> = (
                         <span className={styles.lessonTitle}>{course.title}</span>
                         <span className={styles.lessonMeta}>
                           {course.startsOn ? `Starts ${formatIstDate(course.startsOn)} · ` : ""}
-                          {course.classCount} classes &middot; {seatsLeft > 0 ? `${seatsLeft} seats left` : "Full"}
+                          {course.classCount} classes{course.enrolledCount >= course.seatLimit ? " · Full" : ""}
                         </span>
                       </span>
                       <span className={styles.lessonPrice}>{formatPrice(course.price)}</span>

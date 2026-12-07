@@ -1,0 +1,1 @@
+.content{max-width:min(460px,calc(100vw - 2rem))}.icon{width:3.25rem;height:3.25rem;display:grid;place-items:center;background:var(--pastel-blue,var(--muted));color:var(--primary);border-radius:.9rem;margin-bottom:.8rem}.body{display:flex;flex-direction:column;gap:.65rem;color:var(--muted-foreground);font-size:.92rem}.body p{margin:0;line-height:1.5}

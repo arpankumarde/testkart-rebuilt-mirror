@@ -1,0 +1,38 @@
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  background-color: var(--fc-peach-tint, var(--muted));
+  border: 1px solid var(--fc-peach-line, var(--border));
+  border-radius: var(--radius-md);
+  color: var(--foreground);
+}
+
+.icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.body {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.title {
+  margin: 0 0 0.125rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.text {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.action {
+  flex-shrink: 0;
+  align-self: center;
+}

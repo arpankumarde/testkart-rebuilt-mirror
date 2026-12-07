@@ -15,6 +15,7 @@ import {
   seriesQuestionsShortMessage,
 } from "../../../helpers/testSeriesMinimum";
 import { countSeriesQuestions, hasTestAvailableNow } from "../../../helpers/testSeriesMinimumServer";
+import { publishLimitRefusal } from "../../../helpers/teacherPlanAccess";
 import { schema, OutputType } from "./publish_POST.schema";
 import superjson from "superjson";
 
@@ -91,6 +92,11 @@ export async function handle(request: Request): Promise<Response> {
         superjson.stringify({ error: alreadyInReviewMessage("test series") }),
         { status: 400 }
       );
+    }
+
+    const capRefusal = await publishLimitRefusal(test.teacherId, "testSeries", user.role);
+    if (capRefusal) {
+      return new Response(superjson.stringify({ error: capRefusal }), { status: 403 });
     }
 
     // A live test's schedule/prize record (liveTests) is backed by its own

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet";
 import { toast } from "sonner";
+import { parseErrorMessage } from "../helpers/parseErrorMessage";
 import {
   AlertTriangle,
   Calendar as CalendarIcon,
@@ -16,6 +17,8 @@ import { Button } from "../components/Button";
 import { Skeleton } from "../components/Skeleton";
 import { LiveTestQuestionsEditor } from "../components/LiveTestQuestionsEditor";
 import { LiveTestSteps } from "../components/LiveTestGuidedForm";
+import { usePublishCap } from "../helpers/usePublishCap";
+import { PublishCapNotice } from "../components/PublishCapNotice";
 import {
   Dialog,
   DialogContent,
@@ -56,6 +59,7 @@ const Page = () => {
   const isUnlisted = visibilityStatus?.visibility === "unlisted";
   // Admins and unlisted tests go live at once; a public test is reviewed first.
   const publishesDirectly = isAdmin || isUnlisted;
+  const publishCap = usePublishCap("testSeries");
 
   const testItemId = liveTestDetails?.mockTestItem?.id ?? null;
 
@@ -79,7 +83,7 @@ const Page = () => {
         },
         error: (err) =>
           err instanceof Error
-            ? err.message
+            ? parseErrorMessage(err)
             : publishesDirectly ? "Failed to publish live test" : "Failed to submit live test for review",
       }
     );
@@ -215,8 +219,9 @@ const Page = () => {
           liveTestId={id}
           submitted={isSubmitted}
           back="/teacher/live-tests"
-          onPublish={isReadyToPublish ? () => setIsPublishDialogOpen(true) : undefined}
+          onPublish={isReadyToPublish && !publishCap.reached ? () => setIsPublishDialogOpen(true) : undefined}
         />
+        {!isSubmitted && <PublishCapNotice cap={publishCap} />}
         {liveTestDetails && <TeacherRejectionBanner contentType="live_test" contentId={liveTestDetails.id} />}
         {renderHeader()}
         <LiveTestQuestionsEditor liveTestId={id} />
@@ -253,7 +258,7 @@ const Page = () => {
             <DialogClose asChild>
               <Button variant="ghost">Cancel</Button>
             </DialogClose>
-            <Button onClick={handlePublish} disabled={publishMutation.isPending}>
+            <Button onClick={handlePublish} disabled={publishMutation.isPending || publishCap.reached}>
               {publishesDirectly
                 ? (publishMutation.isPending ? "Publishing..." : "Publish")
                 : (publishMutation.isPending ? "Submitting..." : "Submit for review")}

@@ -22,6 +22,8 @@ import { useTeacherProductsQuery, useTeacherProductMutations } from '../helpers/
 import { useBundleUnpublishGuard } from '../helpers/useBundleUnpublishGuard';
 import { useListUrlParams } from '../helpers/useListUrlParams';
 import { usePublishesWithoutReview } from '../helpers/usePublishesWithoutReview';
+import { usePublishCap } from '../helpers/usePublishCap';
+import { PublishCapNotice } from './PublishCapNotice';
 import { useRefetchOnLinkArrival } from '../helpers/useRefetchOnLinkArrival';
 import { Button } from './Button';
 import { Checkbox } from './Checkbox';
@@ -133,6 +135,8 @@ interface ProductRowProps {
   onDelete: () => void;
   isSubmitting: boolean;
   isUnpublishing: boolean;
+  /** At the publish cap: Submit is disabled (the list shows why). */
+  submitBlocked: boolean;
 }
 
 const ProductRow: React.FC<ProductRowProps> = ({
@@ -145,6 +149,7 @@ const ProductRow: React.FC<ProductRowProps> = ({
   onDelete,
   isSubmitting,
   isUnpublishing,
+  submitBlocked,
 }) => {
   const state = rowStateOf(product);
   const meta = STATE_META[state];
@@ -221,7 +226,8 @@ const ProductRow: React.FC<ProductRowProps> = ({
             type="button"
             className={styles.nextStep}
             onClick={onSubmit}
-            disabled={isSubmitting}
+            disabled={isSubmitting || submitBlocked}
+            title={submitBlocked ? 'Publish limit reached' : undefined}
           >
             {publishesDirectly
               ? (isSubmitting ? 'Publishing...' : 'Publish')
@@ -340,6 +346,7 @@ export const TeacherProductManager: React.FC = () => {
   // starts again from page 1.
   const { read, write, searchParams } = useListUrlParams();
   const publishesDirectly = usePublishesWithoutReview();
+  const cap = usePublishCap('studyNote');
   const statusFilter = read<StatusTab>('status', STATUS_VALUES, 'all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -551,6 +558,8 @@ export const TeacherProductManager: React.FC = () => {
         products.every((p) => !selectedIds.has(p.id) || p.visibility === 'unlisted'));
 
     return (
+      <>
+      <PublishCapNotice cap={cap} className={styles.capNotice} />
       <div className={styles.panel}>
         <div className={`${styles.listHead} ${selectedIds.size > 0 ? styles.listHeadActive : ''}`}>
           <label className={styles.selectCell}>
@@ -572,7 +581,8 @@ export const TeacherProductManager: React.FC = () => {
                   type="button"
                   className={styles.rowButton}
                   onClick={() => runBulk('publish')}
-                  disabled={bulkPending}
+                  disabled={bulkPending || cap.reached}
+                  title={cap.reached ? 'Publish limit reached' : undefined}
                 >
                   <Upload size={15} aria-hidden="true" />
                   {bulkGoesLive ? 'Publish' : 'Submit for review'}
@@ -640,10 +650,12 @@ export const TeacherProductManager: React.FC = () => {
               isUnpublishing={
                 unpublishProductMutation.isPending && unpublishProductMutation.variables?.id === product.id
               }
+              submitBlocked={cap.reached}
             />
           ))}
         </ul>
       </div>
+      </>
     );
   };
 

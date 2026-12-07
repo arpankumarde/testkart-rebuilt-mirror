@@ -1,13 +1,12 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Users, Video } from "lucide-react";
+import { CalendarDays, Video } from "lucide-react";
 import type { LiveCourseSummary } from "../helpers/liveCourseData";
 import { formatIstDate, formatRupees, liveCoursePath } from "../helpers/liveCourseRules";
 import { useLiveCoursesQuery } from "../helpers/useLiveCourses";
 import styles from "./LiveCourseCard.module.css";
 
 export const LiveCourseCard: React.FC<{ course: LiveCourseSummary }> = ({ course }) => {
-  const seatsLeft = Math.max(0, course.seatLimit - course.enrolledCount);
   return (
     <Link to={liveCoursePath(course.slug)} className={styles.card}>
       {course.thumbnailUrl ? (
@@ -28,9 +27,6 @@ export const LiveCourseCard: React.FC<{ course: LiveCourseSummary }> = ({ course
           <li>
             <CalendarDays size={13} aria-hidden="true" />
             {course.startsOn ? `Starts ${formatIstDate(course.startsOn)}` : "Dates soon"} &middot; {course.classCount} classes
-          </li>
-          <li>
-            <Users size={13} aria-hidden="true" /> {seatsLeft} {seatsLeft === 1 ? "seat" : "seats"} left
           </li>
         </ul>
         <div className={styles.price}>

@@ -12,6 +12,7 @@ import {
   queueContentReview,
 } from "../../../helpers/contentReviewQueue";
 import { sendReviewChatAlert } from "../../../helpers/reviewChatAlert";
+import { publishLimitRefusal } from "../../../helpers/teacherPlanAccess";
 
 export async function handle(request: Request) {
   try {
@@ -53,6 +54,11 @@ export async function handle(request: Request) {
     const needsReview = !publishSkipsReview(user.role, liveTest.visibility);
     if (user.role !== "admin" && (await hasPendingReview(db, "live_test", liveTest.id))) {
       return new Response(superjson.stringify({ error: alreadyInReviewMessage("live test") }), { status: 400 });
+    }
+
+    const capRefusal = await publishLimitRefusal(liveTest.teacherId, "testSeries", user.role);
+    if (capRefusal) {
+      return new Response(superjson.stringify({ error: capRefusal }), { status: 403 });
     }
 
     const now = new Date();

@@ -1,0 +1,166 @@
+.content {
+  max-width: 44rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  color: var(--foreground);
+  background-color: var(--muted);
+  border-radius: var(--radius-full);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.help {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1.3fr) 5.5rem minmax(13rem, 1.6fr) 4.5rem;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-height: 3rem;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8125rem;
+  color: var(--foreground);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.rowHead {
+  min-height: 2.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  background-color: var(--muted);
+}
+
+.rowChanged {
+  background-color: var(--tk-brand-tint);
+}
+
+.label {
+  font-weight: 600;
+}
+
+.planValue {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.control {
+  display: flex;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+.select {
+  flex: 1 1 8.5rem;
+  min-width: 0;
+}
+
+.number {
+  flex: 0 0 5.5rem;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.fieldError {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--error-text);
+}
+
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: 0.875rem;
+  color: var(--error-text);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+
+.footerActions {
+  display: flex;
+  gap: var(--spacing-2);
+}
+
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: 1fr auto;
+    row-gap: var(--spacing-2);
+  }
+
+  .rowHead {
+    display: none;
+  }
+
+  .label {
+    grid-column: 1 / -1;
+  }
+
+  .planValue {
+    text-align: left;
+  }
+
+  .control {
+    grid-column: 1 / -1;
+  }
+
+  .planValue[data-label]::before,
+  .num[data-label]::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+}

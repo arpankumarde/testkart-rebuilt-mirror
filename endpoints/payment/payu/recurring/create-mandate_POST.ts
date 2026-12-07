@@ -9,12 +9,15 @@ import { newMandateTxnid } from "../../../../helpers/teacherMandate";
 import { INTRO_OFFER_PRICE, introOfferAppliesToPlan } from "../../../../helpers/teacherIntroOffer";
 import { validatePromoCodeForPlan, applyPromoDiscount, computePromoDiscountAmount } from "../../../../helpers/subscriptionPromoCodes";
 import { getOrderClientInfo } from "../../../../helpers/orderClientInfo";
+import { mandateLimit, mandateSchedule, planBillingCycle } from "../../../../helpers/subscriptionCycle";
+import { findPurchasablePlan } from "../../../../helpers/purchasablePlan";
 
-function formatDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+// The mandate's dates in IST. The server runs on UTC, so between 00:00 and 05:30 IST its date is
+// still yesterday, and PayU hides UPI for a mandate whose start date has passed.
+function istDate(offsetYears = 0): string {
+  const d = new Date(Date.now() + 330 * 60000);
+  d.setUTCFullYear(d.getUTCFullYear() + offsetYears);
+  return d.toISOString().slice(0, 10);
 }
 
 export async function handle(request: Request) {
@@ -46,12 +49,7 @@ export async function handle(request: Request) {
     }
 
     const responsePayload = await db.transaction().execute(async (trx) => {
-      const plan = await trx
-        .selectFrom("subscriptionPlans")
-        .selectAll()
-        .where("id", "=", planId)
-        .where("isActive", "=", true)
-        .executeTakeFirst();
+      const plan = await findPurchasablePlan(trx, planId, user.id);
 
       if (!plan) {
         throw new Error("The selected subscription plan is not available.");
@@ -66,6 +64,8 @@ export async function handle(request: Request) {
 
       const txnid = newMandateTxnid();
       const fullPrice = parseFloat(plan.price).toFixed(2);
+      const mandateAmount = mandateLimit(plan).toFixed(2);
+      const schedule = mandateSchedule(planBillingCycle(plan));
 
       // The ₹1 intro offer wins and never stacks: when it applies, a promo code
       // sent with the request is ignored, so it is neither validated nor redeemed.
@@ -98,16 +98,12 @@ export async function handle(request: Request) {
         const firstname = (user.displayName || "Teacher").replace(/\|/g, " ");
         const email = user.email || `${user.mobileNumber}@mail.testkart.in`;
 
-        const siStartDate = new Date();
-        const siEndDate = new Date();
-        siEndDate.setFullYear(siEndDate.getFullYear() + 5);
-
         const siDetails = {
-          billingAmount: fullPrice,
-          billingCycle: plan.durationDays > 31 ? "YEARLY" : "MONTHLY",
-          billingInterval: 1,
-          paymentStartDate: formatDate(siStartDate),
-          paymentEndDate: formatDate(siEndDate),
+          billingAmount: mandateAmount,
+          billingCycle: schedule.billingCycle,
+          billingInterval: schedule.billingInterval,
+          paymentStartDate: istDate(),
+          paymentEndDate: istDate(5),
           billingCurrency: "INR",
         };
         const siDetailsJson = JSON.stringify(siDetails);
@@ -138,9 +134,9 @@ export async function handle(request: Request) {
         } satisfies OutputType;
       }
 
-      // An intro sign-up is charged ₹1 for this cycle; the mandate is still
-      // authorized up to the full plan price, so the second cycle renews at the
-      // normal rate automatically.
+      // An intro sign-up is charged ₹1 for its first month; the mandate is still
+      // authorized up to the plan's mandate limit, so the renewal job charges the
+      // full price when the month ends.
       const amount = introOffer ? INTRO_OFFER_PRICE.toFixed(2) : fullPrice;
 
       await trx
@@ -161,18 +157,14 @@ export async function handle(request: Request) {
       const firstname = (user.displayName || "Teacher").replace(/\|/g, " ");
       const email = user.email || `${user.mobileNumber}@mail.testkart.in`;
 
-      const siStartDate = new Date();
-      const siEndDate = new Date();
-      siEndDate.setFullYear(siEndDate.getFullYear() + 5); // 5 years for flexibility
-
       const siDetails = {
-        // Always the full plan price: this is what the mandate authorizes PayU
-        // to collect on later cycles, regardless of what today's charge is.
-        billingAmount: fullPrice,
-        billingCycle: plan.durationDays > 31 ? "YEARLY" : "MONTHLY",
-        billingInterval: 1,
-        paymentStartDate: formatDate(siStartDate),
-        paymentEndDate: formatDate(siEndDate),
+        // The plan's mandate limit (at least its price): the most PayU may
+        // collect in one debit on later cycles, whatever today's charge is.
+        billingAmount: mandateAmount,
+        billingCycle: schedule.billingCycle,
+        billingInterval: schedule.billingInterval,
+        paymentStartDate: istDate(),
+        paymentEndDate: istDate(5), // 5 years for flexibility
         billingCurrency: "INR",
       };
 

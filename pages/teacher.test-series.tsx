@@ -6,6 +6,8 @@ import { useTeacherTestsQuery } from '../helpers/useTeacherTestsQuery';
 import { useTeacherLiveTestsQuery } from '../helpers/useTeacherLiveTestsQuery';
 import { useListUrlParams } from '../helpers/useListUrlParams';
 import { useRefetchOnLinkArrival } from '../helpers/useRefetchOnLinkArrival';
+import { usePublishCap } from '../helpers/usePublishCap';
+import { PublishCapNotice } from '../components/PublishCapNotice';
 import { TeacherTest } from '../endpoints/teacher/tests/list_GET.schema';
 import { Button } from '../components/Button';
 import { TeacherTestCard } from '../components/TeacherTestCard';
@@ -52,6 +54,7 @@ const TeacherTestSeriesPage: React.FC = () => {
   const { requestUnpublish, bundleUnpublishDialog } = useBundleUnpublishGuard();
   const { useUnpublishTestMutation } = useTeacherTestMutations();
   const unpublishMutation = useUnpublishTestMutation();
+  const cap = usePublishCap('testSeries');
 
   const guardedUnpublish = (
     test: TeacherTest,
@@ -201,23 +204,27 @@ const TeacherTestSeriesPage: React.FC = () => {
     }
 
     return (
-      <div className={styles.grid}>
-        {visibleTests.map((test) => (
-          <TeacherTestCard
-            key={test.id}
-            test={test}
-            onDelete={() => setTestToDelete(test)}
-            onUnpublish={() => guardedUnpublish(test, () => setTestToUnpublish(test))}
-            onConvertToDraft={() =>
-              guardedUnpublish(
-                test,
-                () => setTestToConvertToDraft(test),
-                () => setActiveTab('unpublished')
-              )
-            }
-          />
-        ))}
-      </div>
+      <>
+        <PublishCapNotice cap={cap} className={styles.capNotice} />
+        <div className={styles.grid}>
+          {visibleTests.map((test) => (
+            <TeacherTestCard
+              key={test.id}
+              test={test}
+              submitBlocked={cap.reached}
+              onDelete={() => setTestToDelete(test)}
+              onUnpublish={() => guardedUnpublish(test, () => setTestToUnpublish(test))}
+              onConvertToDraft={() =>
+                guardedUnpublish(
+                  test,
+                  () => setTestToConvertToDraft(test),
+                  () => setActiveTab('unpublished')
+                )
+              }
+            />
+          ))}
+        </div>
+      </>
     );
   };
 

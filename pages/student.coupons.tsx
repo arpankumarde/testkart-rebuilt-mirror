@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet";
+import { Link } from "react-router-dom";
 import { Gift, PiggyBank, Ticket, TicketPercent } from "lucide-react";
 import { ConsoleListEmpty } from "../components/ConsoleListEmpty";
 import { Button } from "../components/Button";
 import { Skeleton } from "../components/Skeleton";
 import { StudentCouponCard } from "../components/StudentCouponCard";
 import { StudentCouponDetailsDialog } from "../components/StudentCouponDetailsDialog";
-import { useMySpinCoupons } from "../helpers/useSpinWin";
+import { useActiveSpinCampaign, useMySpinCoupons } from "../helpers/useSpinWin";
 import { parseErrorMessage } from "../helpers/parseErrorMessage";
 import { couponRupees, studentCouponStatus } from "../helpers/studentCoupons";
 import type { MySpinCoupon } from "../endpoints/spin-win/my-coupons_GET.schema";
@@ -26,6 +27,7 @@ const inTab = (coupon: MySpinCoupon, tab: Tab) => {
 
 const StudentCouponsPage: React.FC = () => {
   const { data, isError, error, refetch, isFetching } = useMySpinCoupons();
+  const canSpin = useActiveSpinCampaign().data?.active?.viewer.canSpin ?? false;
   const [tab, setTab] = useState<Tab>("all");
   const [open, setOpen] = useState<MySpinCoupon | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -101,7 +103,13 @@ const StudentCouponsPage: React.FC = () => {
           icon={<Gift size={20} />}
           title="No coupons yet"
           description="Coupons you win show up here."
-        />
+        >
+          {canSpin ? (
+            <Button asChild>
+              <Link to="/?spin=open">Win a coupon</Link>
+            </Button>
+          ) : null}
+        </ConsoleListEmpty>
       ) : (
         <>
           <dl className={styles.stats} aria-label="Coupon summary">

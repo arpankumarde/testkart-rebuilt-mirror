@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import styles from "./InstructorSupport.module.css";
 
-const ART_LEFT = "/_cdn/static/44694329-307d-4136-a467-03c08fa0ed6d.png";
-const ART_RIGHT = "/_cdn/static/b6909452-80c0-463e-a71b-075e81260ba7.png";
+const ART_LEFT = "https://cdn.testkart.in/marketing/site/instructor-support-left-9d936691.webp";
+const ART_RIGHT = "https://cdn.testkart.in/marketing/site/instructor-support-right-ac4ae3ac.webp";
 
 /** /teach: centred support message between two illustrations that run to the page edges. */
 export const InstructorSupport = () => (

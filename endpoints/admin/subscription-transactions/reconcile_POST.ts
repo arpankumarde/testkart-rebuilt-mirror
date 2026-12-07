@@ -5,6 +5,7 @@ import { schema, OutputType } from "./reconcile_POST.schema";
 import superjson from "superjson";
 import { sendEmail } from "../../../helpers/sendEmail";
 import { subscriptionActivated } from "../../../helpers/emailTemplates";
+import { mandateLimit, mandateSchedule, planBillingCycle } from "../../../helpers/subscriptionCycle";
 
 export async function handle(request: Request) {
   try {
@@ -104,7 +105,7 @@ export async function handle(request: Request) {
         // Fetch plan details to create the subscription
         const plan = await trx
           .selectFrom("subscriptionPlans")
-          .select(["durationDays", "price"])
+          .select(["name", "durationDays", "price", "billingCycle"])
           .where("id", "=", lockedTransaction.planId)
           .executeTakeFirst();
 
@@ -142,10 +143,10 @@ export async function handle(request: Request) {
             autoRenew: true,
             mandateId: lockedTransaction.payuTxnId, // fallback to txnid for missing explicit mandate id
             mandateStatus: "active",
-            mandateMaxAmount: plan.price,
+            mandateMaxAmount: mandateLimit(plan).toFixed(2),
             mandateStartDate: startDate,
             mandateEndDate: new Date(new Date().setFullYear(new Date().getFullYear() + 5)),
-            mandateFrequency: plan.durationDays > 31 ? "YEARLY" : "MONTHLY",
+            mandateFrequency: mandateSchedule(planBillingCycle(plan)).frequency,
             lastChargeDate: startDate,
             nextChargeDate: endDate,
             updatedAt: new Date(),

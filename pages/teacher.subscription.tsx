@@ -25,6 +25,9 @@ import { CurrentSubscriptionStatus } from "../components/CurrentSubscriptionStat
 import { TeacherPageHeader } from "../components/TeacherPageHeader";
 import { TeacherSubscriptionAvailablePlans, hasPlanAbove, getPlanBaseName } from "../components/TeacherSubscriptionAvailablePlans";
 import { TeacherSubscriptionTransactionHistory } from "../components/TeacherSubscriptionTransactionHistory";
+import { TeacherPlanUsage } from "../components/TeacherPlanUsage";
+import { useBusinessApplicationQuery, useApplyForBusinessMutation } from "../helpers/useBusinessApplication";
+import { CYCLE_UNIT, INTRO_PERIOD_DAYS, planBillingCycle } from "../helpers/subscriptionCycle";
 import {
   Dialog,
   DialogContent,
@@ -88,12 +91,14 @@ const SubscriptionPage: React.FC = () => {
   const [useWalletBalance, setUseWalletBalance] = useState(true);
 
   const statusQuery = useSubscriptionStatusQuery();
-  const mandateQuery = useMandateStatusQuery({ enabled: paymentMode === "recurring" });
+  const mandateQuery = useMandateStatusQuery({ enabled: paymentMode === "recurring", fresh: true });
   const plansQuery = useSubscriptionPlansQuery();
   const walletSubscribeMutation = useTeacherWalletSubscribeMutation();
   const historyQuery = useSubscriptionHistoryQuery(historyPage, 10);
   const cancelMutation = useCancelSubscriptionMutation();
   const subscribeMutation = useSubscribeToPlanMutation();
+  const businessQuery = useBusinessApplicationQuery();
+  const applyBusinessMutation = useApplyForBusinessMutation();
 
   // Auto-renewal check on page load
   useAutoRenewalCheck(statusQuery.data?.id);
@@ -294,7 +299,7 @@ const SubscriptionPage: React.FC = () => {
         setPendingPlan(null);
       } else if (result.status === "payment_required") {
         if (result.walletDeducted > 0) {
-          toast.loading(`₹${result.walletDeducted} taken from your balance. Opening the payment page for the remaining ₹${result.payuData.amount}...`, { id: loadingToast });
+          toast.loading(`₹${formatInr(Number(result.walletDeducted))} taken from your balance. Opening the payment page for the remaining ₹${formatInr(Number(result.payuData.amount))}...`, { id: loadingToast });
         } else {
           toast.success("Redirecting to payment gateway...", { id: loadingToast });
         }
@@ -325,17 +330,23 @@ const SubscriptionPage: React.FC = () => {
     ? new Date(currentSub.endDate).toLocaleDateString("en-IN", { year: "numeric", month: "long", day: "numeric" })
     : null;
   const autopayActive = paymentMode === "recurring" && mandateQuery.data?.mandateStatus === "active";
-  // A paid plan whose autopay was cancelled can be bought again to restart it.
+  // A paid plan whose autopay was cancelled can be bought again to restart it,
+  // unless it is off sale (monthly Starter): then the teacher picks a current plan.
+  const currentPlanBuyable =
+    (currentSub?.planOnSale ?? true) || businessQuery.data?.application?.offer?.id === currentSub?.planId;
   const canRenewCurrentPlan =
     paymentMode === "recurring" &&
     (currentSub?.planPrice ?? 0) > 0 &&
+    currentPlanBuyable &&
     !(currentSub?.autoRenew && autopayActive);
   const hasHigherPlan = !hasPaidSub || hasPlanAbove(currentSub?.planName);
 
   // One price model for the confirm dialog, built from the same server data the plan cards use.
   const introApplies = !!pendingPlan && paymentMode === "recurring" && introOfferPlanIds.includes(pendingPlan.id);
   const pendingBaseName = pendingPlan ? getPlanBaseName(pendingPlan.name) ?? pendingPlan.name : "";
-  const pendingPeriod = pendingPlan && pendingPlan.durationDays > 31 ? "year" : "month";
+  const pendingCycle = pendingPlan ? planBillingCycle({ billingCycle: "", durationDays: pendingPlan.durationDays }) : "monthly";
+  const pendingPeriod = CYCLE_UNIT[pendingCycle === "none" ? "monthly" : pendingCycle];
+  const pendingPeriodly = pendingPeriod === "year" ? "yearly" : pendingPeriod === "quarter" ? "quarterly" : "monthly";
   const regularPrice = pendingPlan?.price ?? 0;
   const payableToday = introApplies ? introOfferPrice : appliedPromo?.finalPrice ?? regularPrice;
   const renewalPrice =
@@ -348,7 +359,7 @@ const SubscriptionPage: React.FC = () => {
     const currentEnd = currentSub?.endDate ? new Date(currentSub.endDate) : null;
     const start = currentSub?.planId === pendingPlan.id && currentEnd && currentEnd > now ? currentEnd : now;
     const next = new Date(start);
-    next.setDate(next.getDate() + pendingPlan.durationDays);
+    next.setDate(next.getDate() + (introApplies ? Math.min(INTRO_PERIOD_DAYS, pendingPlan.durationDays) : pendingPlan.durationDays));
     return next;
   })();
 
@@ -398,11 +409,14 @@ const SubscriptionPage: React.FC = () => {
           onCancel={() => setConfirmCancelOpen(true)}
         />
 
+        <TeacherPlanUsage onViewPlans={scrollToPlans} />
+
         <TeacherSubscriptionAvailablePlans
           id="plans"
           plansQuery={plansQuery}
           hasActiveSub={hasActiveSub}
           currentPlanId={statusQuery.data?.planId}
+          currentPlanName={statusQuery.data?.planName}
           isInitiatingPayment={isInitiatingPayment}
           onSelectPlan={handleSelectPlan}
           paymentMode={paymentMode}
@@ -411,6 +425,9 @@ const SubscriptionPage: React.FC = () => {
           setUseWalletBalance={setUseWalletBalance}
           introOfferPlanIds={introOfferPlanIds}
           introOfferPrice={introOfferPrice}
+          businessApplication={businessQuery.data?.application ?? null}
+          isApplyingBusiness={applyBusinessMutation.isPending}
+          onApplyBusiness={() => applyBusinessMutation.mutate(undefined)}
         />
 
         <TeacherSubscriptionTransactionHistory
@@ -465,7 +482,7 @@ const SubscriptionPage: React.FC = () => {
             <DialogDescription>
               {introApplies
                 ? `Start ${pendingBaseName} with your first month for ₹${formatInr(introOfferPrice)}.`
-                : `You are about to subscribe to the ${pendingBaseName} plan for ${pendingPlan?.durationDays} days.`}
+                : `You are about to subscribe to the ${pendingBaseName} plan, billed ${pendingPeriodly}.`}
             </DialogDescription>
           </DialogHeader>
 
@@ -483,7 +500,7 @@ const SubscriptionPage: React.FC = () => {
                   </div>
                 )}
                 <div className={styles.breakdownRow}>
-                  <span>Regular {pendingPeriod === "year" ? "yearly" : "monthly"} price</span>
+                  <span>Regular {pendingPeriodly} price</span>
                   <strong>₹{formatInr(regularPrice)}/{pendingPeriod}</strong>
                 </div>
 
@@ -615,7 +632,7 @@ const SubscriptionPage: React.FC = () => {
 
               {paymentMode === "normal" && walletBalance > 0 && (
                 <div className={styles.walletToggleRow}>
-                  <label htmlFor="dialog-use-wallet">Use Wallet Balance (Available: ₹{formatInr(walletBalance)})</label>
+                  <label htmlFor="dialog-use-wallet">Use wallet balance (available: ₹{formatInr(walletBalance)})</label>
                   <Switch 
                     id="dialog-use-wallet" 
                     className={styles.walletSwitch}
@@ -628,7 +645,7 @@ const SubscriptionPage: React.FC = () => {
               {paymentMode === "recurring" ? (
                 <p className={styles.warningNote}>
                   {introApplies
-                    ? `You'll pay just ₹${formatInr(introOfferPrice)} for your first ${pendingPeriod}. Your subscription will automatically renew at ₹${formatInr(regularPrice)}/${pendingPeriod} from the second ${pendingPeriod} onward.`
+                    ? `You'll pay just ₹${formatInr(introOfferPrice)} for your first month. After that, autopay charges ₹${formatInr(regularPrice)} every ${pendingPeriod}.`
                     : `You'll pay ₹${formatInr(payableToday)} today and set up autopay. Your subscription will automatically renew at ₹${formatInr(renewalPrice)}/${pendingPeriod}${
                         appliedPromo?.recurringScope === "every_month" ? " with your promo discount" : ""
                       } from the next billing date.`}{" "}
@@ -639,13 +656,13 @@ const SubscriptionPage: React.FC = () => {
               ) : useWalletBalance && walletBalance > 0 ? (
                 <>
                   <div className={styles.breakdownRow}>
-                    <span>Wallet Deduction:</span>
+                    <span>Wallet deduction</span>
                     <strong className={styles.successText}>
                       -₹{formatInr(Math.min(walletBalance, appliedPromo?.finalPrice ?? pendingPlan.price))}
                     </strong>
                   </div>
                   <div className={styles.breakdownRow}>
-                    <span>To pay online:</span>
+                    <span>To pay online</span>
                     {walletBalance >= (appliedPromo?.finalPrice ?? pendingPlan.price) ? (
                       <strong className={styles.successText}>No additional payment needed</strong>
                     ) : (
@@ -655,7 +672,7 @@ const SubscriptionPage: React.FC = () => {
                 </>
               ) : (
                 <div className={styles.breakdownRow}>
-                  <span>Pay online in full:</span>
+                  <span>Pay online in full</span>
                   <strong>₹{formatInr(appliedPromo?.finalPrice ?? pendingPlan.price)}</strong>
                 </div>
               )}

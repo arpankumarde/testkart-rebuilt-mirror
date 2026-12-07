@@ -17,6 +17,7 @@ import { useTeacherTestsQuery } from '../helpers/useTeacherTestsQuery';
 import { useTeacherLiveTestsQuery } from '../helpers/useTeacherLiveTestsQuery';
 import { useTeacherBundlesQuery } from '../helpers/useTeacherBundlesQuery';
 import { useTeacherProductsQuery } from '../helpers/useTeacherProductsQuery';
+import { isTeacherDiscountAllowed, TEACHER_PERCENT_CAP_MESSAGE } from '../helpers/teacherPromoCodeLimits';
 import { ChevronDown, Check, Search } from 'lucide-react';
 import styles from './PromoCodeFormDialog.module.css';
 
@@ -199,6 +200,11 @@ export const PromoCodeFormDialog: React.FC<PromoCodeFormDialogProps> = ({ isOpen
         onOpenChange(false);
       },
     };
+
+    if (!isTeacherDiscountAllowed(values, isEditMode ? promoCode : null)) {
+      form.setFieldError('discountValue', TEACHER_PERCENT_CAP_MESSAGE);
+      return;
+    }
 
     const payload = {
       ...values,

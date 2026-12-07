@@ -12,6 +12,8 @@ type Props = {
   rotation?: number;
   /** How long a change of rotation animates for; 0 jumps straight there. */
   spinMs?: number;
+  /** Rendered over the hub, e.g. the student wheel's Spin button. */
+  center?: React.ReactNode;
 };
 
 /* A quick start held at an even pace, then a long, gradual slowdown into the winning slice. */
@@ -54,9 +56,10 @@ export function rotationForSlice(index: number, count: number, from: number, tur
 
 /*
  * Equal slices in reward order, as students see them. Slice size says nothing about odds, which
- * are disclosed separately. Used as the admin wheel preview.
+ * are disclosed separately. Used both as the admin preview and, with `rotation` and `center`,
+ * as the student wheel.
  */
-export const SpinWinWheel: React.FC<Props> = ({ segments, size = 280, className, rotation = 0, spinMs = 0 }) => {
+export const SpinWinWheel: React.FC<Props> = ({ segments, size = 280, className, rotation = 0, spinMs = 0, center }) => {
   const count = segments.length;
   const slice = count > 0 ? (2 * Math.PI) / count : 0;
   const start = -Math.PI / 2 - slice / 2;
@@ -129,10 +132,15 @@ export const SpinWinWheel: React.FC<Props> = ({ segments, size = 280, className,
           const bulb = point(RADIUS + 3, (i / 16) * 2 * Math.PI);
           return <circle key={`bulb-${i}`} cx={bulb.x} cy={bulb.y} r={1.6} className={styles.bulb} />;
         })}
-        <circle cx={CX} cy={CY} r={14} className={styles.hub} />
-        <circle cx={CX} cy={CY} r={5} className={styles.hubDot} />
+        {center ? null : (
+          <>
+            <circle cx={CX} cy={CY} r={14} className={styles.hub} />
+            <circle cx={CX} cy={CY} r={5} className={styles.hubDot} />
+          </>
+        )}
         <path d={`M ${CX - 8} 2 L ${CX + 8} 2 L ${CX} 20 Z`} className={styles.pointer} />
       </svg>
+      {center ? <div className={styles.center}>{center}</div> : null}
     </figure>
   );
 };

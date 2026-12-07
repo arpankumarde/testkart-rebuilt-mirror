@@ -267,8 +267,6 @@ import { handle as trashDelete } from "../endpoints/teacher/trash/delete_POST";
 import * as trashDeleteSchema from "../endpoints/teacher/trash/delete_POST.schema";
 import { handle as trashRestore } from "../endpoints/teacher/trash/restore_POST";
 import * as trashRestoreSchema from "../endpoints/teacher/trash/restore_POST.schema";
-import { handle as withdrawalRequest } from "../endpoints/teacher/withdrawal/request_POST";
-import * as withdrawalRequestSchema from "../endpoints/teacher/withdrawal/request_POST.schema";
 import { handle as workExperiencesCreate } from "../endpoints/teacher/work-experiences/create_POST";
 import * as workExperiencesCreateSchema from "../endpoints/teacher/work-experiences/create_POST.schema";
 import { handle as workExperiencesDelete } from "../endpoints/teacher/work-experiences/delete_POST";
@@ -382,11 +380,11 @@ const ACTIONS: Record<string, TeacherAction> = {
   "course-sections/update": write(courseSectionsUpdate, courseSectionsUpdateSchema, "Update a course section."),
   "courses/create": write(coursesCreate, coursesCreateSchema, "Create a course."),
   "courses/delete": write(coursesDelete, coursesDeleteSchema, "Delete a course.", CONFIRM),
-  "courses/publish": write(coursesPublish, coursesPublishSchema, "Publish a course. A public course goes to review and goes live once an admin approves it; an unlisted one goes live at once. Set claimCreatorBonus only when the teacher asks to claim it and creator-bonus/check reports active and canClaim; otherwise leave it unset."),
+  "courses/publish": write(coursesPublish, coursesPublishSchema, "Publish a course. A public course goes to review and goes live once an admin approves it; an unlisted one goes live at once. The optional claimCreatorBonus adds a Creator Bonus claim to the review; unlisted courses cannot claim it."),
   "courses/unpublish": write(coursesUnpublish, coursesUnpublishSchema, "Take a course off sale.", CONFIRM),
   "courses/update": write(coursesUpdate, coursesUpdateSchema, "Update a course. Only the fields sent are changed."),
   "editor-images/upload": write(editorImagesUpload, editorImagesUploadSchema, "Upload an image for rich text such as question text, from a public https link or base64. Returns the url for an <img> tag."),
-  "editor-images/upload-url": write(editorImagesUploadUrl, editorImagesUploadUrlSchema, "Get a 15-minute link to PUT one image file to, for clients that can run code with internet access. Use the returned url only after the PUT succeeds."),
+  "editor-images/upload-url": write(editorImagesUploadUrl, editorImagesUploadUrlSchema, "Get a 15-minute link to PUT one image file to. Returns uploadUrl, the headers the PUT needs, and the url the image is served from once the PUT has succeeded."),
   inquiry: write(inquiry, inquirySchema, "Send an inquiry to the Testkart team."),
   "live-test/publish": write(liveTestPublish, liveTestPublishSchema, "Publish a live test by liveTestId. A public one goes to review and goes live once an admin approves it; an unlisted one goes live at once."),
   "live-tests/create": write(liveTestsCreate, liveTestsCreateSchema, "Create a live test: a paper students register for and take in one scheduled window, with price, seats and optional cash prize tiers (hasPrizes, prizeTiers). Prizes go to the top-ranked students. A paid live test pays them from its own entry revenue, scaled down if revenue falls short; a free one reserves the prize pool from the teacher's earnings balance when it is published."),
@@ -427,7 +425,7 @@ const ACTIONS: Record<string, TeacherAction> = {
   "subject-sections/reorder": write(subjectSectionsReorder, subjectSectionsReorderSchema, "Reorder sections in a test subject."),
   "subject-sections/update": write(subjectSectionsUpdate, subjectSectionsUpdateSchema, "Update a test subject section."),
   "subscription/subscribe": write(subscriptionSubscribe, subscriptionSubscribeSchema, "Switch to a free plan. Paid plans are bought and renewed on the Testkart website.", CONFIRM),
-  "support/attachments/upload": write(supportAttachmentsUpload, supportAttachmentsUploadSchema, "Upload one file (base64, 4 MB at most: images, PDF, Word, Excel, PowerPoint, CSV or text) to attach to a support message. Pass the returned objects, up to 5, as attachments on support/thread/create or support/thread/reply."),
+  "support/attachments/upload": write(supportAttachmentsUpload, supportAttachmentsUploadSchema, "Upload one file (base64, 4 MB at most: images, PDF, Word, Excel, PowerPoint, CSV or text) for a support message. Returns an attachment object; a support message carries up to 5."),
   "support/thread/create": write(supportThreadCreate, supportThreadCreateSchema, "Open a support thread with the Testkart team."),
   "support/thread/reply": write(supportThreadReply, supportThreadReplySchema, "Reply in a support thread."),
   "team/invite": write(teamInvite, teamInviteSchema, "Invite a team manager by name and 10-digit phone number (up to 2 managers besides the owner). A new number gets a manager account at once; a number that already has a teacher account gets an invite they accept from their dashboard; student accounts cannot be added.", CONFIRM),
@@ -445,12 +443,11 @@ const ACTIONS: Record<string, TeacherAction> = {
   "tests/create": write(testsCreate, testsCreateSchema, "Create a test series."),
   "tests/create-with-items": write(testsCreateWithItems, testsCreateWithItemsSchema, "Create a test series together with up to 50 empty test items."),
   "tests/delete": write(testsDelete, testsDeleteSchema, "Delete a test series.", CONFIRM),
-  "tests/publish": write(testsPublish, testsPublishSchema, "Publish a test series. A public series goes to review and goes live once an admin approves it; an unlisted one goes live at once. Set claimCreatorBonus only when the teacher asks to claim it and creator-bonus/check reports active and canClaim, or examBonusCampaignId (from creator-bonus/check) when they ask to claim an Exam Bonus; a series earns one bonus, and the submission is refused if it does not qualify."),
+  "tests/publish": write(testsPublish, testsPublishSchema, "Publish a test series. A public series goes to review and goes live once an admin approves it; an unlisted one goes live at once. The optional claimCreatorBonus, or examBonusCampaignId for an Exam Bonus, adds a bonus claim to the review; a series earns one bonus, and the submission is refused if it does not qualify."),
   "tests/unpublish": write(testsUnpublish, testsUnpublishSchema, "Take a test series off sale.", CONFIRM),
   "tests/update": write(testsUpdate, testsUpdateSchema, "Update a test series."),
   "trash/delete": write(trashDelete, trashDeleteSchema, "Permanently delete a trashed test series or test item. Cannot be undone.", CONFIRM),
   "trash/restore": write(trashRestore, trashRestoreSchema, "Restore a trashed test series or test item."),
-  "withdrawal/request": write(withdrawalRequest, withdrawalRequestSchema, "Request a withdrawal of your available earnings. One request per calendar day (IST), whatever its status; withdrawal/list returns dailyLimit.nextAvailableAt when today's is used.", CONFIRM),
   "work-experiences/create": write(workExperiencesCreate, workExperiencesCreateSchema, "Add a work experience entry to your profile."),
   "work-experiences/delete": write(workExperiencesDelete, workExperiencesDeleteSchema, "Delete a work experience entry.", CONFIRM),
   "work-experiences/update": write(workExperiencesUpdate, workExperiencesUpdateSchema, "Update a work experience entry."),
@@ -468,6 +465,8 @@ export const BLOCKED_ACTIONS: Readonly<Record<string, string>> = {
     "Cancelling a subscription is only available on the Testkart website.",
   "subscription/mandate/cancel":
     "Cancelling the autopay mandate is only available on the Testkart website.",
+  "withdrawal/request":
+    "Withdrawals move money, so they are only requested on the Testkart website.",
   "promo-codes/create":
     "Promo codes discount sales, so they are only created on the Testkart website.",
   "promo-codes/update":

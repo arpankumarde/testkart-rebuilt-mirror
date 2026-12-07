@@ -346,8 +346,9 @@ const PromoCodeManagerSkeleton: React.FC = () => (
 );
 
 /* Free plan: existing codes still work at checkout and can be deactivated,
-   but creating, editing and reactivating need Starter or above. The
-   promo-codes endpoints enforce the same rule. */
+   but creating, editing and reactivating need Starter or above. Paid plans
+   cap the number of active codes (helpers/planLimits). The promo-codes
+   endpoints enforce the same rules. */
 const PlanUpgradeNotice: React.FC<{ isManager: boolean }> = ({ isManager }) => (
   <div className={styles.upgradePanel} role="note">
     <span className={styles.upgradeIcon} aria-hidden="true">
@@ -363,6 +364,28 @@ const PlanUpgradeNotice: React.FC<{ isManager: boolean }> = ({ isManager }) => (
     </div>
     {!isManager && (
       <Button asChild className={styles.upgradeAction}>
+        <Link to="/teacher/subscription">See plans</Link>
+      </Button>
+    )}
+  </div>
+);
+
+const SlotLimitNotice: React.FC<{ used: number; limit: number; isManager: boolean }> = ({ used, limit, isManager }) => (
+  <div className={styles.upgradePanel} role="note">
+    <span className={styles.upgradeIcon} aria-hidden="true">
+      <Lock size={18} />
+    </span>
+    <div className={styles.upgradeBody}>
+      <p className={styles.upgradeTitle}>
+        {used} of {limit} active promo codes in use
+      </p>
+      <p className={styles.upgradeText}>
+        Deactivate a code to make room for a new one
+        {isManager ? ', or ask the account owner to upgrade for more.' : ', or upgrade your plan for more.'}
+      </p>
+    </div>
+    {!isManager && (
+      <Button asChild variant="outline" className={styles.upgradeAction}>
         <Link to="/teacher/subscription">See plans</Link>
       </Button>
     )}
@@ -393,6 +416,8 @@ export const PromoCodeManager: React.FC<{ className?: string }> = ({ className }
   const { authState } = useAuth();
   const isManager = authState.type === 'authenticated' && authState.user.teacherRole === 'manager';
   const canChange = data?.access.allowed ?? true;
+  const slots = data?.slots;
+  const canCreate = canChange && (slots?.allowed ?? true);
 
   // One clock per fetch, so every row is judged against the same moment.
   const now = useMemo(() => new Date(), [data]);
@@ -418,6 +443,10 @@ export const PromoCodeManager: React.FC<{ className?: string }> = ({ className }
 
   const handleCreate = () => {
     if (!canChange) return;
+    if (!canCreate) {
+      toast.error(slots?.message ?? 'Your plan\'s active promo code limit is full.');
+      return;
+    }
     setEditingPromoCode(null);
     setIsFormOpen(true);
   };
@@ -529,6 +558,9 @@ export const PromoCodeManager: React.FC<{ className?: string }> = ({ className }
       </TeacherPageHeader>
 
       {!canChange && <PlanUpgradeNotice isManager={isManager} />}
+      {canChange && !canCreate && slots?.limit != null && (
+        <SlotLimitNotice used={slots.used ?? slots.limit} limit={slots.limit} isManager={isManager} />
+      )}
 
       <TeacherListToolbar
         tabs={STATUS_TABS}

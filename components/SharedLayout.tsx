@@ -15,6 +15,7 @@ import { Footer } from "./Footer";
 import { useCartItemsQuery } from "../helpers/useCartQuery";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { MoreResourcesMenu } from "./MoreResourcesMenu";
+import { SpinWinLauncher } from "./SpinWinLauncher";
 import { GuestCartSync } from "./GuestCartSync";
 import { ContentReportBar } from "./ContentReportBar";
 import { useDarkModeObserver } from "../helpers/useDarkModeObserver";
@@ -373,6 +374,7 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
       {showWinter && <WinterFooterSnow />}
       <Footer />
       <MobileBottomNav />
+      <SpinWinLauncher />
       <GuestCartSync />
       </div>
     </>

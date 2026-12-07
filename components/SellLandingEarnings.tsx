@@ -11,14 +11,14 @@ const exampleShare = (EXAMPLE_PRICE * FREE_SHARE) / 100;
 const exampleFee = EXAMPLE_PRICE - exampleShare;
 
 /*
- * Paid plan fees as set in subscription_plans on 19-11-2026 (Starter 25%,
- * Individual 23%, Business 18%). Update here if the plans change.
+ * Paid plan fees as set in subscription_plans on 16-12-2026 (Starter 25%,
+ * Individual 20%, Business 10%). Update here if the plans change.
  */
 const PLAN_SHARES = [
   { plan: "Free", share: FREE_SHARE, tone: styles.peach },
   { plan: "Starter", share: 75, tone: styles.lavender },
-  { plan: "Individual", share: 77, tone: styles.blue },
-  { plan: "Business", share: 82, tone: styles.mint },
+  { plan: "Individual", share: 80, tone: styles.blue },
+  { plan: "Business", share: 90, tone: styles.mint },
 ];
 
 const POINTS = [
@@ -38,7 +38,7 @@ export const SellLandingEarnings = () => (
           align="start"
           eyebrow="Revenue share"
           title="Clear Earnings, No Surprises."
-          lead={`Joining is free. On the Free plan, Testkart keeps a ${FREE_FEE}% platform fee on each sale and the other ${FREE_SHARE}% is yours. Paid plans lower the fee to as little as 18%.`}
+          lead={`Joining is free. On the Free plan, Testkart keeps a ${FREE_FEE}% platform fee on each sale and the other ${FREE_SHARE}% is yours. Paid plans lower the fee to as little as 10%.`}
           className={styles.heading}
         />
 

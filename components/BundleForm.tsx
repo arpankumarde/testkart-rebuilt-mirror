@@ -60,6 +60,8 @@ export interface BundleFormProps {
   // Guided only: publishes after saving. hasChanges says whether a save is needed first.
   onPublish?: (values: BundleFormValues, hasChanges: boolean) => void;
   isPublishing?: boolean;
+  // Guided only: when set, Publish is disabled and this notice (the publish cap) shows above the buttons.
+  publishBlocked?: React.ReactNode;
   // Bump after a successful save so the form treats the saved values as clean.
   savedAt?: number;
 }
@@ -127,6 +129,7 @@ export const BundleForm: React.FC<BundleFormProps> = ({
   intro,
   onPublish,
   isPublishing = false,
+  publishBlocked,
   savedAt,
 }) => {
   const { data: courses, isLoading: isLoadingCourses } = useTeacherCoursesQuery();
@@ -594,6 +597,7 @@ export const BundleForm: React.FC<BundleFormProps> = ({
           </TeacherFoldedPanel>
 
           <div ref={actionsRef} className={styles.guidedActions}>
+            {publishBlocked && !isPublished ? publishBlocked : null}
             {readiness && <p className={styles.readiness} data-ready={canPublish || isPublished}>{readiness}</p>}
             <div className={styles.actionButtons}>
               {onPublish && !isPublished ? (
@@ -604,7 +608,7 @@ export const BundleForm: React.FC<BundleFormProps> = ({
                   </Button>
                   <Button
                     type="button"
-                    disabled={!canPublish || isBusy || isUploading}
+                    disabled={!canPublish || isBusy || isUploading || !!publishBlocked}
                     onClick={(e) => form.handleSubmit(handlePublishSubmit)(e as unknown as React.FormEvent)}
                   >
                     {isPublishing ? <Spinner /> : <Send size={16} aria-hidden="true" />}

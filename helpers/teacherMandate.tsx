@@ -177,9 +177,12 @@ export async function revokeLeftoverMandates(teacherId?: number): Promise<number
 }
 
 /**
- * Re-reads a mandate from PayU before a renewal. One the payer ended outside
- * Testkart stops auto-renewal, so the plan runs out on its end date; a paused
- * one skips renewal until it is resumed. True when the renewal can go ahead.
+ * Re-reads a mandate from PayU and stores what PayU says. PayU sends no notice
+ * when the payer revokes or pauses a mandate in their UPI or bank app, so this
+ * runs before every renewal, daily for every live mandate, and when the teacher
+ * opens their plan. One the payer ended stops auto-renewal, so the plan runs
+ * out on its end date; a paused one skips renewal until it is resumed. True
+ * when the mandate can be charged.
  */
 export async function refreshMandateBeforeRenewal(sub: {
   id: number;
@@ -207,4 +210,28 @@ export async function refreshMandateBeforeRenewal(sub: {
       .execute();
   }
   return state === "active";
+}
+
+/**
+ * Re-reads every active or paused mandate on an active subscription from PayU,
+ * so the admin list and the teacher's plan show a mandate the payer revoked
+ * outside Testkart. Returns how many were checked.
+ */
+export async function syncLiveMandates(): Promise<number> {
+  const rows = await db
+    .selectFrom("teacherSubscriptions")
+    .select(["id", "mandateId", "mandateStatus", "mandatePaymentMode"])
+    .where("status", "=", "active")
+    .where("mandateId", "is not", null)
+    .where("mandateStatus", "in", ["active", "paused"])
+    .execute();
+
+  for (const row of rows) {
+    try {
+      await refreshMandateBeforeRenewal({ ...row, mandateId: row.mandateId as string });
+    } catch (err) {
+      console.error(`[teacherMandate] Checking the mandate of subscription ${row.id} at PayU failed:`, err);
+    }
+  }
+  return rows.length;
 }

@@ -104,9 +104,15 @@ describe("teacher MCP tool definitions", () => {
     expect(tool("teacher_trash_delete").annotations).toEqual(
       jasmine.objectContaining({ readOnlyHint: false, destructiveHint: true })
     );
-    expect(tool("teacher_withdrawal_request").annotations).toEqual(
-      jasmine.objectContaining({ readOnlyHint: false, destructiveHint: true, openWorldHint: true })
-    );
+  });
+
+  it("moves no money: withdrawals are read-only", () => {
+    expect(defs.teacherActionForTool("teacher_withdrawal_request")).toBeNull();
+    expect(actions.BLOCKED_ACTIONS["withdrawal/request"]).toBeDefined();
+    const moneyTools = tools().filter((definition) => /withdraw|payout|wallet/.test(definition.name));
+    expect(moneyTools.map((definition) => definition.name)).toEqual(["teacher_withdrawal_list"]);
+    expect(tool("teacher_withdrawal_list").annotations?.readOnlyHint).toBe(true);
+    expect(defs.TEACHER_SERVER_INSTRUCTIONS).not.toContain("teacher_withdrawal_request");
   });
 
   it("never exposes bank account, UPI or PAN details", () => {
@@ -168,19 +174,23 @@ describe("teacher MCP tool definitions", () => {
     }
   });
 
-  it("refers to other tools by tool name, not action path", () => {
-    expect(tool("teacher_support_attachments_upload").description).toContain("teacher_support_thread_create");
+  it("keeps tool descriptions to what the tool does", () => {
     for (const definition of tools()) {
-      expect(/(?<![\w/-])[a-z-]+\/[a-z-]+(?![\w/-])/.test(definition.description))
-        .withContext(definition.name)
+      const text = definition.description;
+      expect(/teacher_[a-z]/.test(text)).withContext(`${definition.name} names a tool`).toBe(false);
+      expect(/(?<![\w/-])[a-z-]+\/[a-z-]+(?![\w/-])/.test(text)).withContext(`${definition.name} names an action`).toBe(false);
+      expect(/\b(only after|only when|you set|before the first|should call|call again|use the returned)\b/i.test(text))
+        .withContext(`${definition.name} instructs the model`)
         .toBe(false);
+      const confirm = (definition.inputSchema.properties as Record<string, { description?: string }> | undefined)?.confirm;
+      if (confirm) expect(confirm.description).withContext(definition.name).toBe("Must be true for the change to run.");
     }
   });
 
   it("adds a confirm argument only to tools that need it", () => {
     const properties = (name: string) => tool(name).inputSchema.properties as Record<string, unknown>;
     expect(properties("teacher_courses_delete").confirm).toBeDefined();
-    expect(properties("teacher_withdrawal_request").confirm).toBeDefined();
+    expect(properties("teacher_subscription_subscribe").confirm).toBeDefined();
     expect(properties("teacher_courses_update").confirm).toBeUndefined();
   });
 

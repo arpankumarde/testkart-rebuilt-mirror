@@ -11,6 +11,7 @@ import {
   publishSkipsReview,
   queueContentReview,
 } from "../../../helpers/contentReviewQueue";
+import { publishLimitRefusal } from "../../../helpers/teacherPlanAccess";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -54,6 +55,11 @@ export async function handle(request: Request): Promise<Response> {
         superjson.stringify({ error: alreadyInReviewMessage("study note") }),
         { status: 400 }
       );
+    }
+
+    const capRefusal = await publishLimitRefusal(product.teacherId, "studyNote", user.role);
+    if (capRefusal) {
+      return new Response(superjson.stringify({ error: capRefusal }), { status: 403 });
     }
 
     const files = await db

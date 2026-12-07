@@ -5,6 +5,8 @@ import { AlertCircle, ArrowLeft, CheckCircle2, Circle, ExternalLink, EyeOff, Mor
 import { useTeacherCourseDetailsQuery, useTeacherCourseMutations } from "../helpers/useTeacherCoursesQuery";
 import { useAuth } from "../helpers/useAuth";
 import { usePublishesWithoutReview } from "../helpers/usePublishesWithoutReview";
+import { usePublishCap } from "../helpers/usePublishCap";
+import { PublishCapNotice } from "./PublishCapNotice";
 import { useBundleUnpublishGuard } from "../helpers/useBundleUnpublishGuard";
 import { useAdminContentEdit } from "../helpers/useAdminContentEdit";
 import { useContentRejection } from "../helpers/useContentRejection";
@@ -71,6 +73,7 @@ export const CourseEditorWorkspace = ({ courseId }: { courseId: number }) => {
 
   const { authState } = useAuth();
   const publishesDirectly = usePublishesWithoutReview();
+  const publishCap = usePublishCap("course");
   const teacherName = adminEdit
     ? adminEdit.teacherName
     : authState.type === "authenticated"
@@ -237,7 +240,7 @@ export const CourseEditorWorkspace = ({ courseId }: { courseId: number }) => {
   const isSubmitted = isPublished || isInReview;
   const readinessDone = (...keys: CourseReadinessKey[]) =>
     readiness.filter((item) => keys.includes(item.key)).every((item) => item.done);
-  const canStartSubmit = !isSubmitted && !publishCourseMutation.isPending && !detailsUploading;
+  const canStartSubmit = !isSubmitted && !publishCourseMutation.isPending && !detailsUploading && !publishCap.reached;
   const flowSteps: TeacherFlowStep[] = [
     {
       key: "lessons",
@@ -331,7 +334,7 @@ export const CourseEditorWorkspace = ({ courseId }: { courseId: number }) => {
               ) : isInReview ? (
                 <WithdrawReviewButton contentType="course" contentId={courseId} title={course.title} />
               ) : (
-                <Button onClick={startSubmit} disabled={publishCourseMutation.isPending || detailsUploading}>
+                <Button onClick={startSubmit} disabled={publishCourseMutation.isPending || detailsUploading || publishCap.reached}>
                   <Send size={16} />
                   {goesLiveNow
                     ? (publishCourseMutation.isPending ? "Publishing..." : isUnlisted ? "Publish as unlisted" : "Publish")
@@ -343,6 +346,8 @@ export const CourseEditorWorkspace = ({ courseId }: { courseId: number }) => {
         </header>
 
         {!adminEdit && <TeacherFlowSteps label="Course steps" steps={flowSteps} />}
+
+        {!adminEdit && !isSubmitted && <PublishCapNotice cap={publishCap} />}
 
         {rejection && !isPublished && !isInReview && <TeacherRejectionNote rejection={rejection} size="large" />}
 

@@ -3,9 +3,13 @@ import { db } from "../../../helpers/db";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { loadContentState } from "../../../helpers/contentReviewQueue";
 import { AccessPlanError, loadPlansForEditor } from "../../../helpers/accessPlansServer";
+import { getExpiryPlansAccess } from "../../../helpers/teacherPlanAccess";
 import { schema, OutputType } from "./get_GET.schema";
 
-/* One item's access plans, for its editor (rules in helpers/accessPlans). */
+/*
+ * One item's access plans, for its editor (rules in helpers/accessPlans), and
+ * whether the teacher may add plans: the same rule save_POST enforces.
+ */
 export async function handle(request: Request): Promise<Response> {
   try {
     const { user, effectiveTeacherId } = await getServerUserSession(request);
@@ -20,7 +24,14 @@ export async function handle(request: Request): Promise<Response> {
       return new Response(superjson.stringify({ error: "This item was not found in your account." }), { status: 404 });
     }
 
-    const output: OutputType = await loadPlansForEditor(db, input.contentType, input.contentId);
+    const plans = await loadPlansForEditor(db, input.contentType, input.contentId);
+    const hasPlans = plans.mainMonths !== null || plans.extras.length > 0;
+    const access = user.role === "admin" || hasPlans ? null : await getExpiryPlansAccess(state.teacherId);
+    const output: OutputType = {
+      ...plans,
+      canAddPlans: !access || access.allowed,
+      lockedMessage: access && !access.allowed ? access.message ?? null : null,
+    };
     return new Response(superjson.stringify(output));
   } catch (error) {
     if (error instanceof AccessPlanError) {

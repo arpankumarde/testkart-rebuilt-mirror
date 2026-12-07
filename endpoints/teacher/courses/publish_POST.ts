@@ -10,6 +10,7 @@ import {
 import { COURSE_VIDEO_REQUIRED_MESSAGE, hasCourseDescription } from "../../../helpers/courseDraft";
 import { courseHasVideoLesson } from "../../../helpers/courseVideoRequirement";
 import { submitForReview } from "../../../helpers/teacherCampaignSubmit";
+import { publishLimitRefusal } from "../../../helpers/teacherPlanAccess";
 import { schema, OutputType } from "./publish_POST.schema";
 import superjson from "superjson";
 
@@ -68,6 +69,11 @@ export async function handle(request: Request): Promise<Response> {
         superjson.stringify({ error: alreadyInReviewMessage("course") }),
         { status: 400 }
       );
+    }
+
+    const capRefusal = await publishLimitRefusal(course.teacherId, "course", user.role);
+    if (capRefusal) {
+      return new Response(superjson.stringify({ error: capRefusal }), { status: 403 });
     }
 
     if (!course.thumbnailImageUrl && !course.introVideoUrl) {

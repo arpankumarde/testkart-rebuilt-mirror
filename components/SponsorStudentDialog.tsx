@@ -32,6 +32,7 @@ import { Link } from "react-router-dom";
 import { CheckCircle2, XCircle, Info, RefreshCw, Users, Lock } from "lucide-react";
 import type { SponsorshipAccessInfo } from "../endpoints/teacher/sponsor-student/list_GET.schema";
 import { toast } from "sonner";
+import { parseErrorMessage } from "../helpers/parseErrorMessage";
 import { SponsorCostBreakdown } from "./SponsorCostBreakdown";
 import { SponsorSuccessView } from "./SponsorSuccessView";
 import styles from "./SponsorStudentDialog.module.css";
@@ -263,7 +264,7 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
         }
       },
       onError: (error) => {
-        toast.error(error.message || "Failed to enroll student");
+        toast.error(parseErrorMessage(error) || "Failed to enroll student");
       },
     });
   };
@@ -306,14 +307,27 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
             <span className={styles.upgradeIcon} aria-hidden="true">
               <Lock size={18} />
             </span>
-            <div className={styles.upgradeBody}>
-              <p className={styles.upgradeTitle}>Available on the Starter plan and above</p>
-              <p className={styles.upgradeText}>
-                {isManager
-                  ? "Sponsoring and directly enrolling students is not included in the Free plan. Ask the account owner to upgrade to Starter, Individual or Business."
-                  : "Sponsoring and directly enrolling students is not included in the Free plan. Upgrade to Starter, Individual or Business to enroll students yourself."}
-              </p>
-            </div>
+            {access?.limit ? (
+              <div className={styles.upgradeBody}>
+                <p className={styles.upgradeTitle}>
+                  {access.usedThisMonth ?? access.limit} of {access.limit} sponsorships used this month
+                </p>
+                <p className={styles.upgradeText}>
+                  {isManager
+                    ? "The count resets on the 1st. Ask the account owner to upgrade for a higher monthly limit."
+                    : "The count resets on the 1st. Upgrade your plan for a higher monthly limit."}
+                </p>
+              </div>
+            ) : (
+              <div className={styles.upgradeBody}>
+                <p className={styles.upgradeTitle}>Available on the Starter plan and above</p>
+                <p className={styles.upgradeText}>
+                  {isManager
+                    ? "Sponsoring and directly enrolling students is not included in the Free plan. Ask the account owner to upgrade to Starter, Individual or Business."
+                    : "Sponsoring and directly enrolling students is not included in the Free plan. Upgrade to Starter, Individual or Business to enroll students yourself."}
+                </p>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="secondary" onClick={() => onOpenChange(false)}>

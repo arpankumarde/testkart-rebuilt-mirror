@@ -60,6 +60,9 @@ export async function handle(request: Request): Promise<Response> {
       sponsorship: {
         allowed: user.role === "admin" || access.allowed,
         planBaseName: access.planBaseName,
+        limit: access.limit ?? null,
+        usedThisMonth: access.used,
+        message: access.message,
       },
       sponsoredEnrollments: enrollments.map((e) => ({
         id: e.id,

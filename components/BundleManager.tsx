@@ -4,6 +4,8 @@ import { useTeacherBundlesQuery } from '../helpers/useTeacherBundlesQuery';
 import { useBundleMutations } from '../helpers/useBundleMutations';
 import { useListUrlParams } from '../helpers/useListUrlParams';
 import { useRefetchOnLinkArrival } from '../helpers/useRefetchOnLinkArrival';
+import { usePublishCap } from '../helpers/usePublishCap';
+import { PublishCapNotice } from './PublishCapNotice';
 import { BundleCard } from './BundleCard';
 import { Button } from './Button';
 import { TeacherListEmpty } from './TeacherListEmpty';
@@ -49,6 +51,7 @@ export const BundleManager: React.FC = () => {
   useRefetchOnLinkArrival(status !== 'all', isFetching, refetch);
 
   const { deleteBundleMutation, publishBundleMutation } = useBundleMutations();
+  const cap = usePublishCap('bundle');
 
   const handleTabChange = (next: StatusTab) => {
     write({ status: next === 'all' ? null : next, page: null });
@@ -138,17 +141,21 @@ export const BundleManager: React.FC = () => {
     }
 
     return (
-      <div className={styles.grid}>
-        {bundles.map((bundle) => (
-          <BundleCard
-            key={bundle.id}
-            bundle={bundle}
-            onEdit={() => handleEdit(bundle)}
-            onDelete={() => setBundleToDelete(bundle)}
-            onPublishToggle={() => handlePublishToggle(bundle)}
-          />
-        ))}
-      </div>
+      <>
+        <PublishCapNotice cap={cap} className={styles.capNotice} />
+        <div className={styles.grid}>
+          {bundles.map((bundle) => (
+            <BundleCard
+              key={bundle.id}
+              bundle={bundle}
+              onEdit={() => handleEdit(bundle)}
+              onDelete={() => setBundleToDelete(bundle)}
+              onPublishToggle={() => handlePublishToggle(bundle)}
+              publishDisabled={cap.reached}
+            />
+          ))}
+        </div>
+      </>
     );
   };
 

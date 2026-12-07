@@ -5,7 +5,8 @@ import superjson from "superjson";
 import { ZodError } from "zod";
 import { Selectable } from "kysely";
 import { PromoCodes } from "../../../helpers/schema";
-import { getPromoCodeAccess, PROMO_CODE_PLAN_REQUIRED_MESSAGE } from "../../../helpers/teacherPlanAccess";
+import { getPromoCodeAccess } from "../../../helpers/teacherPlanAccess";
+import { isTeacherDiscountAllowed, TEACHER_PERCENT_CAP_MESSAGE } from "../../../helpers/teacherPromoCodeLimits";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -14,16 +15,12 @@ export async function handle(request: Request): Promise<Response> {
       return new Response(superjson.stringify({ error: "Unauthorized" }), { status: 403 });
     }
 
-    if (!(await getPromoCodeAccess(effectiveTeacherId)).allowed) {
-      return new Response(superjson.stringify({ error: PROMO_CODE_PLAN_REQUIRED_MESSAGE }), { status: 403 });
-    }
-
     const json = superjson.parse(await request.text());
     const { promoCodeId, ...updates } = schema.parse(json);
 
     const promoCode = await db
       .selectFrom("promoCodes")
-      .select(["id", "createdByTeacherId"])
+      .select(["id", "createdByTeacherId", "isActive", "discountType", "discountValue"])
       .where("id", "=", promoCodeId)
       .executeTakeFirst();
 
@@ -33,6 +30,22 @@ export async function handle(request: Request): Promise<Response> {
 
     if (promoCode.createdByTeacherId !== effectiveTeacherId) {
       return new Response(superjson.stringify({ error: "You do not own this promo code" }), { status: 403 });
+    }
+
+    const nextDiscount = {
+      discountType: updates.discountType ?? promoCode.discountType,
+      discountValue: updates.discountValue ?? promoCode.discountValue,
+    };
+    if (!isTeacherDiscountAllowed(nextDiscount, promoCode)) {
+      return new Response(superjson.stringify({ error: TEACHER_PERCENT_CAP_MESSAGE }), { status: 400 });
+    }
+
+    // Switching a code on needs a free slot; other edits only need a plan with promo codes.
+    const access = await getPromoCodeAccess(effectiveTeacherId, undefined, {
+      needsSlot: updates.isActive === true && !promoCode.isActive,
+    });
+    if (!access.allowed) {
+      return new Response(superjson.stringify({ error: access.message ?? "Your plan does not allow this promo code." }), { status: 403 });
     }
 
     const updatedPromoCode = await db
