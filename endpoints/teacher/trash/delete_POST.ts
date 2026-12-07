@@ -4,6 +4,7 @@ import { schema, OutputType } from "./delete_POST.schema";
 import superjson from "superjson";
 import { deleteOwnedR2Files } from "../../../helpers/r2FileOwnership";
 import { syncMockTestAggregates } from "../../../helpers/syncMockTestAggregates";
+import { releaseBankRowsFromSource } from "../../../helpers/releaseBankRowsFromSource";
 import { clearOpenReviews } from "../../../helpers/contentReviewQueue";
 import { withdrawClaimsForDeletedContent } from "../../../helpers/teacherCampaign";
 
@@ -122,10 +123,7 @@ export async function handle(request: Request): Promise<Response> {
           .where("mockTestId", "=", testId)
           .execute();
 
-        await trx
-          .deleteFrom("questionBank")
-          .where("sourceMockTestId", "=", testId)
-          .execute();
+        await releaseBankRowsFromSource(trx, { mockTestId: testId });
 
         await clearOpenReviews(trx, "mock_test", testId);
         await withdrawClaimsForDeletedContent(trx, "mock_test", testId);
@@ -203,10 +201,7 @@ export async function handle(request: Request): Promise<Response> {
           .where("testId", "=", testItemId)
           .execute();
 
-        await trx
-          .deleteFrom("questionBank")
-          .where("sourceTestItemId", "=", testItemId)
-          .execute();
+        await releaseBankRowsFromSource(trx, { testItemId });
 
         await trx
           .deleteFrom("mockTestItems")

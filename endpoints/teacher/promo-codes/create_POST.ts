@@ -5,6 +5,7 @@ import superjson from "superjson";
 import { ZodError } from "zod";
 import { Selectable } from "kysely";
 import { PromoCodes } from "../../../helpers/schema";
+import { getPromoCodeAccess, PROMO_CODE_PLAN_REQUIRED_MESSAGE } from "../../../helpers/teacherPlanAccess";
 
 /** A refusal the teacher can act on; sent with its own message and status. */
 class PromoCodeRefusal extends Error {
@@ -75,6 +76,10 @@ export async function handle(request: Request): Promise<Response> {
     const { user, effectiveTeacherId, teacherRole } = await getServerUserSession(request);
     if (user.role !== "teacher") {
       return new Response(superjson.stringify({ error: "Unauthorized" }), { status: 403 });
+    }
+
+    if (!(await getPromoCodeAccess(effectiveTeacherId)).allowed) {
+      throw new PromoCodeRefusal(PROMO_CODE_PLAN_REQUIRED_MESSAGE, 403);
     }
 
     const json = superjson.parse(await request.text());

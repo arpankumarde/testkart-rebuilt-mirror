@@ -4,6 +4,7 @@ import { schema, OutputType } from "./list_GET.schema";
 import superjson from "superjson";
 import { ZodError } from "zod";
 import { promoCodeUsesSql } from "../../../helpers/promoCodeUsage";
+import { getPromoCodeAccess } from "../../../helpers/teacherPlanAccess";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -74,9 +75,10 @@ export async function handle(request: Request): Promise<Response> {
       .executeTakeFirstOrThrow();
 
     const total = parseInt(totalResult.count, 10);
+    const access = await getPromoCodeAccess(effectiveTeacherId);
 
     return new Response(
-      superjson.stringify({ promoCodes, total } satisfies OutputType),
+      superjson.stringify({ promoCodes, total, access } satisfies OutputType),
       { status: 200 }
     );
   } catch (error) {

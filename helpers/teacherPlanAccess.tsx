@@ -38,18 +38,42 @@ export async function getTeacherPlanBaseName(
   return getPlanBaseName(result?.name ?? "Free Plan");
 }
 
-const SPONSORSHIP_TIERS: PlanBaseName[] = ["Starter", "Individual", "Business"];
+const STARTER_AND_ABOVE: PlanBaseName[] = ["Starter", "Individual", "Business"];
+
+export type PlanFeatureAccess = { allowed: boolean; planBaseName: PlanBaseName };
+
+async function getStarterFeatureAccess(
+  teacherId: number,
+  trx?: Transaction<DB> | Kysely<DB>
+): Promise<PlanFeatureAccess> {
+  const planBaseName = await getTeacherPlanBaseName(teacherId, trx);
+  return { allowed: STARTER_AND_ABOVE.includes(planBaseName), planBaseName };
+}
 
 export const SPONSORSHIP_PLAN_REQUIRED_MESSAGE =
   "Sponsoring and directly enrolling students is available on the Starter plan and above. Upgrade your plan to use it.";
 
-export type SponsorshipAccess = { allowed: boolean; planBaseName: PlanBaseName };
+export type SponsorshipAccess = PlanFeatureAccess;
 
 /** Student sponsorship / direct enrollment needs Starter or higher; Free teachers are blocked. */
 export async function getSponsorshipAccess(
   teacherId: number,
   trx?: Transaction<DB> | Kysely<DB>
 ): Promise<SponsorshipAccess> {
-  const planBaseName = await getTeacherPlanBaseName(teacherId, trx);
-  return { allowed: SPONSORSHIP_TIERS.includes(planBaseName), planBaseName };
+  return getStarterFeatureAccess(teacherId, trx);
+}
+
+export const PROMO_CODE_PLAN_REQUIRED_MESSAGE =
+  "Creating and changing promo codes is available on the Starter plan and above. Upgrade your plan to use it.";
+
+/*
+ * Creating, editing and reactivating promo codes needs Starter or higher.
+ * Deactivating is open to every plan, and codes a Free teacher made earlier
+ * still apply at checkout until they end or are switched off.
+ */
+export async function getPromoCodeAccess(
+  teacherId: number,
+  trx?: Transaction<DB> | Kysely<DB>
+): Promise<PlanFeatureAccess> {
+  return getStarterFeatureAccess(teacherId, trx);
 }

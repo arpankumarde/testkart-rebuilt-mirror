@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useId } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Plus,
   Pencil,
@@ -14,11 +14,13 @@ import {
   Eye,
   EyeOff,
   RotateCcw,
+  Lock,
 } from 'lucide-react';
 import { Selectable } from 'kysely';
 import { PromoCodes, PromoCodeAppliesTo } from '../helpers/schema';
 import { useTeacherPromoCodesQuery } from '../helpers/useTeacherPromoCodes';
 import { useDeletePromoCodeMutation, useReactivatePromoCodeMutation } from '../helpers/usePromoCodeMutations';
+import { useAuth } from '../helpers/useAuth';
 import { Button } from './Button';
 import { Skeleton } from './Skeleton';
 import { PromoCodeFormDialog } from './PromoCodeFormDialog';
@@ -174,6 +176,7 @@ const STUB_CLASS: Record<RowState, string> = {
 interface PromoRowProps {
   promoCode: PromoCode;
   now: Date;
+  canChange: boolean;
   isReactivating: boolean;
   onCopy: () => void;
   onEdit: () => void;
@@ -184,6 +187,7 @@ interface PromoRowProps {
 const PromoRow: React.FC<PromoRowProps> = ({
   promoCode: pc,
   now,
+  canChange,
   isReactivating,
   onCopy,
   onEdit,
@@ -197,7 +201,7 @@ const PromoRow: React.FC<PromoRowProps> = ({
   const limit = pc.usageLimit;
   const usedShare = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
   const canDeactivate = state === 'active' || state === 'scheduled';
-  const canReactivate = state === 'off' && reactivateBlockOf(pc, now) === null;
+  const canReactivate = canChange && state === 'off' && reactivateBlockOf(pc, now) === null;
   const stubValue = stubValueOf(pc);
 
   return (
@@ -269,10 +273,12 @@ const PromoRow: React.FC<PromoRowProps> = ({
       </div>
 
       <div className={styles.actionsCell}>
-        <button type="button" className={styles.rowButton} onClick={onEdit} aria-label={`Edit ${pc.code}`} data-card-primary>
-          <Pencil size={15} aria-hidden="true" />
-          Edit
-        </button>
+        {canChange && (
+          <button type="button" className={styles.rowButton} onClick={onEdit} aria-label={`Edit ${pc.code}`} data-card-primary>
+            <Pencil size={15} aria-hidden="true" />
+            Edit
+          </button>
+        )}
         {/* Non-modal so the dialog it opens does not inherit its pointer lock. */}
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
@@ -339,6 +345,30 @@ const PromoCodeManagerSkeleton: React.FC = () => (
   </div>
 );
 
+/* Free plan: existing codes still work at checkout and can be deactivated,
+   but creating, editing and reactivating need Starter or above. The
+   promo-codes endpoints enforce the same rule. */
+const PlanUpgradeNotice: React.FC<{ isManager: boolean }> = ({ isManager }) => (
+  <div className={styles.upgradePanel} role="note">
+    <span className={styles.upgradeIcon} aria-hidden="true">
+      <Lock size={18} />
+    </span>
+    <div className={styles.upgradeBody}>
+      <p className={styles.upgradeTitle}>Promo codes are available on the Starter plan and above</p>
+      <p className={styles.upgradeText}>
+        {isManager
+          ? 'Codes you already made keep working at checkout, and you can still deactivate them. Ask the account owner to upgrade to Starter, Individual or Business to create or change codes.'
+          : 'Codes you already made keep working at checkout, and you can still deactivate them. Upgrade to Starter, Individual or Business to create or change codes.'}
+      </p>
+    </div>
+    {!isManager && (
+      <Button asChild className={styles.upgradeAction}>
+        <Link to="/teacher/subscription">See plans</Link>
+      </Button>
+    )}
+  </div>
+);
+
 export const PromoCodeManager: React.FC<{ className?: string }> = ({ className }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -360,6 +390,9 @@ export const PromoCodeManager: React.FC<{ className?: string }> = ({ className }
     limit: PAGE_SIZE,
     status: statusFilter,
   });
+  const { authState } = useAuth();
+  const isManager = authState.type === 'authenticated' && authState.user.teacherRole === 'manager';
+  const canChange = data?.access.allowed ?? true;
 
   // One clock per fetch, so every row is judged against the same moment.
   const now = useMemo(() => new Date(), [data]);
@@ -384,11 +417,13 @@ export const PromoCodeManager: React.FC<{ className?: string }> = ({ className }
   };
 
   const handleCreate = () => {
+    if (!canChange) return;
     setEditingPromoCode(null);
     setIsFormOpen(true);
   };
 
   const handleEdit = (promoCode: Selectable<PromoCodes>) => {
+    if (!canChange) return;
     setEditingPromoCode(promoCode);
     setIsFormOpen(true);
   };
@@ -427,19 +462,27 @@ export const PromoCodeManager: React.FC<{ className?: string }> = ({ className }
           <Button variant="outline" onClick={() => handleSetFilter('all')}>
             Show all codes
           </Button>
-          <Button onClick={handleCreate}>
-            <Plus size={16} /> Create promo code
-          </Button>
+          {canChange && (
+            <Button onClick={handleCreate}>
+              <Plus size={16} /> Create promo code
+            </Button>
+          )}
         </TeacherListEmpty>
       ) : (
         <TeacherListEmpty
           icon={<Tag size={26} />}
           title="No promo codes yet"
-          description="A promo code takes money off at checkout. Students type it in, or copy it from your product pages if you choose to show it there."
+          description={
+            canChange
+              ? 'A promo code takes money off at checkout. Students type it in, or copy it from your product pages if you choose to show it there.'
+              : 'A promo code takes money off at checkout. Creating codes is part of the Starter plan and above.'
+          }
         >
-          <Button onClick={handleCreate}>
-            <Plus size={16} /> Create promo code
-          </Button>
+          {canChange && (
+            <Button onClick={handleCreate}>
+              <Plus size={16} /> Create promo code
+            </Button>
+          )}
         </TeacherListEmpty>
       );
     }
@@ -454,6 +497,7 @@ export const PromoCodeManager: React.FC<{ className?: string }> = ({ className }
                 key={pc.id}
                 promoCode={pc}
                 now={now}
+                canChange={canChange}
                 isReactivating={isReactivatePending && reactivateVariables?.promoCodeId === pc.id}
                 onCopy={() => handleCopy(pc.code)}
                 onEdit={() => handleEdit(pc)}
@@ -477,10 +521,14 @@ export const PromoCodeManager: React.FC<{ className?: string }> = ({ className }
   return (
     <div className={`${styles.container} ${className || ''}`}>
       <TeacherPageHeader title="Promo Codes">
-        <Button onClick={handleCreate}>
-          <Plus size={16} /> Create promo code
-        </Button>
+        {canChange && (
+          <Button onClick={handleCreate}>
+            <Plus size={16} /> Create promo code
+          </Button>
+        )}
       </TeacherPageHeader>
+
+      {!canChange && <PlanUpgradeNotice isManager={isManager} />}
 
       <TeacherListToolbar
         tabs={STATUS_TABS}

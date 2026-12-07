@@ -5,6 +5,7 @@ import { deleteFromR2 } from "./r2Client";
 import { releaseGumletAssets } from "./syncLessonVideoToGumlet";
 import { clearOpenReviews } from "./contentReviewQueue";
 import { withdrawClaimsForDeletedContent } from "./teacherCampaign";
+import { releaseBankRowsFromSource } from "./releaseBankRowsFromSource";
 
 export async function dbCleanup(): Promise<void> {
   console.log("Starting database cleanup job...");
@@ -116,10 +117,7 @@ export async function dbCleanup(): Promise<void> {
           .where("mockTestId", "=", mt.id)
           .execute();
 
-        await trx
-          .deleteFrom("questionBank")
-          .where("sourceMockTestId", "=", mt.id)
-          .execute();
+        await releaseBankRowsFromSource(trx, { mockTestId: mt.id });
 
         await clearOpenReviews(trx, "mock_test", mt.id);
         await withdrawClaimsForDeletedContent(trx, "mock_test", mt.id);
@@ -260,10 +258,7 @@ export async function dbCleanup(): Promise<void> {
           .where("testId", "=", item.id)
           .execute();
 
-        await trx
-          .deleteFrom("questionBank")
-          .where("sourceTestItemId", "=", item.id)
-          .execute();
+        await releaseBankRowsFromSource(trx, { testItemId: item.id });
 
         await trx
           .deleteFrom("mockTestItems")
@@ -336,10 +331,7 @@ export async function dbCleanup(): Promise<void> {
           .where("mockTestId", "=", mt.id)
           .execute();
 
-        await trx
-          .deleteFrom("questionBank")
-          .where("sourceMockTestId", "=", mt.id)
-          .execute();
+        await releaseBankRowsFromSource(trx, { mockTestId: mt.id });
 
         await clearOpenReviews(trx, "mock_test", mt.id);
         await withdrawClaimsForDeletedContent(trx, "mock_test", mt.id);

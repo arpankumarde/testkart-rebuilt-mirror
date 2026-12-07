@@ -1,6 +1,7 @@
 import { db } from "../../../helpers/db";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { countPromoCodeUses } from "../../../helpers/promoCodeUsage";
+import { getPromoCodeAccess, PROMO_CODE_PLAN_REQUIRED_MESSAGE } from "../../../helpers/teacherPlanAccess";
 import { schema, OutputType } from "./reactivate_POST.schema";
 import superjson from "superjson";
 import { ZodError } from "zod";
@@ -31,6 +32,10 @@ export async function handle(request: Request): Promise<Response> {
     const { user, effectiveTeacherId } = await getServerUserSession(request);
     if (user.role !== "teacher") {
       return new Response(superjson.stringify({ error: "Unauthorized" }), { status: 403 });
+    }
+
+    if (!(await getPromoCodeAccess(effectiveTeacherId)).allowed) {
+      throw new PromoCodeRefusal(PROMO_CODE_PLAN_REQUIRED_MESSAGE, 403);
     }
 
     const json = superjson.parse(await request.text());

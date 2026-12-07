@@ -4,6 +4,37 @@ import { schema, OutputType, QuestionBankWithMeta } from "./list_GET.schema";
 import superjson from "superjson";
 import { sql } from "kysely";
 
+// A bank question belongs to a series or test when it was written there
+// (source_test_question_id, or source_* on unmigrated rows) or when it was
+// imported into it (test_questions.source_bank_question_id).
+function inSeries(mockTestId: number) {
+  return sql<boolean>`(question_bank.source_test_question_id IN (
+    SELECT tq.id FROM test_questions tq
+    JOIN test_item_subjects tis ON tq.subject_id = tis.id
+    JOIN mock_test_items mti ON tis.test_item_id = mti.id
+    WHERE mti.package_id = ${mockTestId}
+  ) OR question_bank.source_mock_test_id = ${mockTestId}
+  OR question_bank.id IN (
+    SELECT tq.source_bank_question_id FROM test_questions tq
+    JOIN test_item_subjects tis ON tq.subject_id = tis.id
+    JOIN mock_test_items mti ON tis.test_item_id = mti.id
+    WHERE mti.package_id = ${mockTestId} AND tq.source_bank_question_id IS NOT NULL
+  ))`;
+}
+
+function inTestItem(testItemId: number) {
+  return sql<boolean>`(question_bank.source_test_question_id IN (
+    SELECT tq.id FROM test_questions tq
+    JOIN test_item_subjects tis ON tq.subject_id = tis.id
+    WHERE tis.test_item_id = ${testItemId}
+  ) OR question_bank.source_test_item_id = ${testItemId}
+  OR question_bank.id IN (
+    SELECT tq.source_bank_question_id FROM test_questions tq
+    JOIN test_item_subjects tis ON tq.subject_id = tis.id
+    WHERE tis.test_item_id = ${testItemId} AND tq.source_bank_question_id IS NOT NULL
+  ))`;
+}
+
 export async function handle(request: Request): Promise<Response> {
   try {
     const { user, effectiveTeacherId, teacherRole } = await getServerUserSession(request);
@@ -29,27 +60,10 @@ export async function handle(request: Request): Promise<Response> {
       query = query.where("questionBank.questionText", "ilike", `%${input.search}%`);
     }
     if (input.sourceMockTestId !== undefined) {
-      // Filter by source_test_question_id matching test questions in the mock test series,
-      // with fallback OR on source_mock_test_id for backward compatibility with unmigrated entries
-            query = query.where(
-        sql`(question_bank.source_test_question_id IN (
-          SELECT tq.id FROM test_questions tq
-          JOIN test_item_subjects tis ON tq.subject_id = tis.id
-          JOIN mock_test_items mti ON tis.test_item_id = mti.id
-          WHERE mti.package_id = ${input.sourceMockTestId}
-        ) OR question_bank.source_mock_test_id = ${input.sourceMockTestId})`
-      );
+      query = query.where(inSeries(input.sourceMockTestId));
     }
     if (input.sourceTestItemId !== undefined) {
-      // Filter by source_test_question_id matching test questions in the test item,
-      // with fallback OR on source_test_item_id for backward compatibility with unmigrated entries
-      query = query.where(
-        sql`(question_bank.source_test_question_id IN (
-          SELECT tq.id FROM test_questions tq
-          JOIN test_item_subjects tis ON tq.subject_id = tis.id
-          WHERE tis.test_item_id = ${input.sourceTestItemId}
-        ) OR question_bank.source_test_item_id = ${input.sourceTestItemId})`
-      );
+      query = query.where(inTestItem(input.sourceTestItemId));
     }
     if (input.directlyUploaded === true) {
       query = query.where("questionBank.sourceMockTestId", "is", null);
@@ -152,25 +166,10 @@ export async function handle(request: Request): Promise<Response> {
       .where("questionBank.subjectName", "is not", null);
 
     if (input.sourceMockTestId !== undefined) {
-      // Use the same source_test_question_id-based filtering for subjects
-            subjectsQuery = subjectsQuery.where(
-        sql`(question_bank.source_test_question_id IN (
-          SELECT tq.id FROM test_questions tq
-          JOIN test_item_subjects tis ON tq.subject_id = tis.id
-          JOIN mock_test_items mti ON tis.test_item_id = mti.id
-          WHERE mti.package_id = ${input.sourceMockTestId}
-        ) OR question_bank.source_mock_test_id = ${input.sourceMockTestId})`
-      );
+      subjectsQuery = subjectsQuery.where(inSeries(input.sourceMockTestId));
     }
     if (input.sourceTestItemId !== undefined) {
-      // Use the same source_test_question_id-based filtering for subjects
-      subjectsQuery = subjectsQuery.where(
-        sql`(question_bank.source_test_question_id IN (
-          SELECT tq.id FROM test_questions tq
-          JOIN test_item_subjects tis ON tq.subject_id = tis.id
-          WHERE tis.test_item_id = ${input.sourceTestItemId}
-        ) OR question_bank.source_test_item_id = ${input.sourceTestItemId})`
-      );
+      subjectsQuery = subjectsQuery.where(inTestItem(input.sourceTestItemId));
     }
     if (input.directlyUploaded === true) {
       subjectsQuery = subjectsQuery.where("questionBank.sourceMockTestId", "is", null);

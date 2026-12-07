@@ -1,6 +1,7 @@
 import { db } from "../../../helpers/db";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { syncMockTestAggregates } from "../../../helpers/syncMockTestAggregates";
+import { releaseBankRowsFromSource } from "../../../helpers/releaseBankRowsFromSource";
 import { schema, OutputType } from "./delete_POST.schema";
 import superjson from "superjson";
 
@@ -44,12 +45,10 @@ export async function handle(request: Request): Promise<Response> {
       );
     }
 
-    // Delete corresponding question bank entry before test question deletion
-    // (FK ON DELETE SET NULL would null out the reference after test question is deleted)
+    // Before the question goes: FK ON DELETE SET NULL would null source_test_question_id
+    // and leave its bank entry unmatched.
     try {
-      await db.deleteFrom("questionBank")
-        .where("sourceTestQuestionId", "=", input.questionId)
-        .execute();
+      await releaseBankRowsFromSource(db, { testQuestionId: input.questionId });
     } catch (err) {
       console.error(
         "[delete_POST] Failed to delete question bank entry:",

@@ -5,12 +5,17 @@ import superjson from "superjson";
 import { ZodError } from "zod";
 import { Selectable } from "kysely";
 import { PromoCodes } from "../../../helpers/schema";
+import { getPromoCodeAccess, PROMO_CODE_PLAN_REQUIRED_MESSAGE } from "../../../helpers/teacherPlanAccess";
 
 export async function handle(request: Request): Promise<Response> {
   try {
     const { user, effectiveTeacherId, teacherRole } = await getServerUserSession(request);
     if (user.role !== "teacher") {
       return new Response(superjson.stringify({ error: "Unauthorized" }), { status: 403 });
+    }
+
+    if (!(await getPromoCodeAccess(effectiveTeacherId)).allowed) {
+      return new Response(superjson.stringify({ error: PROMO_CODE_PLAN_REQUIRED_MESSAGE }), { status: 403 });
     }
 
     const json = superjson.parse(await request.text());

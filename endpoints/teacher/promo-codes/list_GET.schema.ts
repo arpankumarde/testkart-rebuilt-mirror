@@ -2,6 +2,7 @@ import { z } from "zod";
 import superjson from "superjson";
 import { Selectable } from "kysely";
 import { PromoCodes } from "../../../helpers/schema";
+import type { PlanFeatureAccess } from "../../../helpers/teacherPlanAccess";
 
 export const schema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -14,6 +15,8 @@ export type InputType = z.infer<typeof schema>;
 export type OutputType = {
   promoCodes: Selectable<PromoCodes>[];
   total: number;
+  /** Plan gate: when not allowed the page hides create, edit and reactivate. */
+  access: PlanFeatureAccess;
 };
 
 export const getTeacherPromoCodesList = async (
