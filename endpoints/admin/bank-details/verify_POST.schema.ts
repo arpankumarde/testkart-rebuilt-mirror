@@ -8,6 +8,7 @@ export const schema = z
     teacherId: z.number().int().positive(),
     status: z.enum(["verified", "rejected"]),
     rejectionReason: z.string().optional(),
+    affiliateAdultVerified: z.boolean().optional(),
   })
   .refine(
     (data) => {

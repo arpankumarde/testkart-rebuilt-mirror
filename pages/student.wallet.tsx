@@ -71,9 +71,10 @@ const StudentWalletPage: React.FC = () => {
   const pendingWithdrawal = withdrawals.find((w) => w.status === "pending");
   const hasMinimum = availableBalance >= STUDENT_MIN_WITHDRAWAL;
   const bankStatusName = bankDetails?.verificationStatus ?? "none";
+  const payoutEligible = bankDetails?.ageDeclaration !== "minor" && bankDetails?.payoutEligibility === "adult_verified" && !!bankDetails?.payoutReviewedAt && bankDetails?.payoutReviewedBy != null;
   const dailyLock = useWithdrawalDailyLock(withdrawalData?.dailyLimit);
   const canWithdraw =
-    !isStatusLoading && hasMinimum && bankStatusName === "verified" && !pendingWithdrawal && !dailyLock.isLocked;
+    !isStatusLoading && hasMinimum && bankStatusName === "verified" && payoutEligible && !pendingWithdrawal && !dailyLock.isLocked;
 
   const status: { Icon: LucideIcon; text: string; detail?: string } = dailyLock.isLocked
     ? {
@@ -83,10 +84,14 @@ const StudentWalletPage: React.FC = () => {
       }
     : pendingWithdrawal
     ? { Icon: Clock, text: `Your withdrawal of ${rupees.format(pendingWithdrawal.amount)} is being processed. You can request another once it is paid.` }
+    : bankDetails?.ageDeclaration === "minor"
+      ? { Icon: AlertCircle, text: "Guardian information submitted. Withdrawals remain on hold." }
+    : bankStatusName === "verified" && !payoutEligible
+      ? { Icon: AlertCircle, text: "Bank details verified. Payout eligibility is not approved. Contact Testkart support for manual review." }
     : bankStatusName === "verified"
       ? { Icon: CheckCircle, text: hasMinimum ? "Bank details verified. Ready to withdraw." : "Bank details verified. Withdrawals open at ₹50." }
       : bankStatusName === "pending"
-        ? { Icon: Clock, text: "Your bank details are being checked. Withdrawals open once they are verified." }
+        ? { Icon: Clock, text: "Your bank details and payout eligibility are being checked manually." }
         : bankStatusName === "rejected"
           ? { Icon: AlertCircle, text: "Your bank details were rejected. Open Bank details to see why and fix them." }
           : hasMinimum

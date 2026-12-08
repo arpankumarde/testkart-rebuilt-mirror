@@ -4,7 +4,7 @@ import { getTeacherAvailableBalance } from "../../../helpers/getTeacherAvailable
 import superjson from "superjson";
 import { schema, OutputType } from "./payment-info_GET.schema";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
-import { INTRO_OFFER_PRICE, getIntroOfferPlanIds } from "../../../helpers/teacherIntroOffer";
+import { getIntroOffers } from "../../../helpers/teacherIntroOffer";
 
 export async function handle(request: Request) {
   try {
@@ -27,14 +27,14 @@ export async function handle(request: Request) {
     const paymentMode = (setting?.settingValue === "recurring") ? "recurring" : "normal";
 
     const balanceInfo = await getTeacherAvailableBalance(effectiveTeacherId);
-    const introOfferPlanIds = await getIntroOfferPlanIds(effectiveTeacherId, paymentMode);
+    const introOffers = await getIntroOffers(effectiveTeacherId, paymentMode);
 
     return new Response(superjson.stringify({
       paymentMode,
       walletBalance: balanceInfo.availableBalance,
-      introOfferEligible: introOfferPlanIds.length > 0,
-      introOfferPlanIds,
-      introOfferPrice: INTRO_OFFER_PRICE,
+      introOfferEligible: introOffers.length > 0,
+      introOfferPlanIds: introOffers.map((offer) => offer.planId),
+      introOffers,
     } satisfies OutputType));
   } catch(error) {
      if (error instanceof NotAuthenticatedError) {

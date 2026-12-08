@@ -25,7 +25,7 @@ function ProductThumbnail({product}:{product:AffiliateProduct}){
   {product.kind!=="notes"&&product.thumbnail&&!failed?<img src={product.thumbnail} alt="" loading="lazy" onError={()=>setFailed(true)}/>:<Icon size={23}/>}
  </div>;
 }
-export default function AffiliatePage(){
+export function AffiliateDashboard({role}:{role:"student"|"teacher"}){
  const client=useQueryClient();
  const [search,setSearch]=useState("");
  const [q,setQ]=useState("");
@@ -36,9 +36,9 @@ export default function AffiliatePage(){
  const [copied,setCopied]=useState("");
  const [fallback,setFallback]=useState("");
  useEffect(()=>{const timer=setTimeout(()=>{setQ(search.trim());setPage(1)},250);return()=>clearTimeout(timer)},[search]);
- const query=useQuery({queryKey:["student-affiliate",q,kind,page],queryFn:()=>getStudentAffiliateDashboard({q,kind,page}),staleTime:15000});
+ const query=useQuery({queryKey:[role+"-affiliate",q,kind,page],queryFn:()=>getStudentAffiliateDashboard({q,kind,page}),staleTime:15000});
  const data=query.data;
- const rewardQuery=useQuery({queryKey:["student-affiliate-rewards"],queryFn:getStudentAffiliateRewards,staleTime:15000});
+ const rewardQuery=useQuery({queryKey:[role+"-affiliate-rewards"],queryFn:getStudentAffiliateRewards,staleTime:15000});
  const rewards=rewardQuery.data;
  const totals=data?.totals;
  const conversion=totals?.clicks?((totals.orders/totals.clicks)*100).toFixed(1)+"%":"0%";
@@ -59,7 +59,7 @@ export default function AffiliatePage(){
      try{await navigator.clipboard.writeText(result.url);setCopied(key);toast.success("Affiliate link copied!");}
      catch{setFallback(result.url);toast.info("Link generated. Copy it below.");}
     }
-    await client.invalidateQueries({queryKey:["student-affiliate"]});
+    await client.invalidateQueries({queryKey:[role+"-affiliate"]});
    }catch(e){toast.error(e instanceof Error?e.message:"Could not generate link");}
    finally{setCopying("");}
  }
@@ -67,14 +67,14 @@ export default function AffiliatePage(){
  const cards=[{label:"Link clicks",value:totals?.clicks,icon:MousePointerClick},{label:"Qualifying orders",value:totals?.orders,icon:ShoppingBag},{label:"Conversion rate",value:totals?conversion:undefined,icon:Check},{label:"Active links",value:totals?.activeLinks,icon:Link2},{label:"Approved rewards",value:rewards?money(rewards.pending):undefined,icon:Clock},{label:"Credited rewards",value:rewards?money(rewards.credited):undefined,icon:Gift}];
  return <div className={styles.page}>
   <Helmet><title>Affiliate Program | Testkart</title></Helmet>
-  <ConsolePageHeader title="Affiliate Program" description="Share educational products with friends and track your referrals."/>
-  <section className={styles.hero}><div className={styles.heroIcon}><Gift size={26}/></div><div><h2>Refer educational products, earn learning credits</h2><p>Receive {AFFILIATE_RATE_PERCENT}% of Testkart's platform share on qualifying paid purchases made through your links. You don't need to buy anything to participate.</p><small>Participation is optional. Rewards are non-transferable education credits, not cash. Approved rewards credit after 7 days if no refund request is raised by the student or teacher. Live courses credit 7 days after completion.</small></div><Button variant="secondary" onClick={()=>{setTab("explore");document.getElementById("affiliate-catalogue")?.scrollIntoView({behavior:"smooth"})}}>Explore products</Button></section>
+  <ConsolePageHeader title="Affiliate Program" description={role==="teacher"?"Recommend other teachers’ educational materials and track referrals.":"Share educational products with friends and track your referrals."}/>
+  <section className={styles.hero}><div className={styles.heroIcon}><Gift size={26}/></div><div><h2>{role==="teacher"?"Recommend educational products from other teachers":"Refer educational products, earn learning credits"}</h2><p>Receive {AFFILIATE_RATE_PERCENT}% of Testkart's platform share on qualifying paid purchases made through your links. You don't need to buy anything to participate.</p><small>{role==="teacher"?"Your own products are excluded. Credited affiliate earnings are shown separately in your teacher wallet and can be withdrawn after adult eligibility and bank verification; they cannot fund prizes.":"Participation is optional. Rewards are non-transferable education credits, not cash."} Approved rewards credit after 7 days if no refund request is raised by the student or teacher. Live courses credit 7 days after completion.</small></div><Button variant="secondary" onClick={()=>{setTab("explore");document.getElementById("affiliate-catalogue")?.scrollIntoView({behavior:"smooth"})}}>Explore products</Button></section>
   <Collapsible className={styles.guide}><CollapsibleTrigger className={styles.guideTrigger}><span>How you can earn</span><ChevronDown size={18} aria-hidden="true"/></CollapsibleTrigger><CollapsibleContent className={styles.guideContent}><div className={styles.guideHead}><p>Recommend products when they are genuinely useful to the person receiving your link.</p></div>
    <div className={styles.steps}>
-    <div className={styles.step}><BookOpen size={22}/><h3>Choose a product</h3><p>Search paid courses, notes, mock tests and more. No purchase required.</p></div>
-    <div className={styles.step}><Copy size={22}/><h3>Copy your affiliate link</h3><p>Your unique referral link is copied automatically. Share it with interested friends and disclose your reward.</p></div>
-    <div className={styles.step}><ShoppingBag size={22}/><h3>Qualifying purchase</h3><p>When another student buys that product through your link within 30 days, we track the order. Your own purchases do not qualify.</p></div>
-    <div className={styles.step}><Gift size={22}/><h3>Receive learning credits</h3><p>After a qualifying payment, your reward is approved. It credits automatically after 7 days, or 7 days after live course completion, provided no refund request is recorded.</p></div>
+    <div className={styles.step}><BookOpen size={22}/><h3>Choose a product</h3><p>{role==="teacher"?"Search other teachers’ paid courses, notes, mock tests and more. Your products are excluded.":"Search paid courses, notes, mock tests and more. No purchase required."}</p></div>
+    <div className={styles.step}><Copy size={22}/><h3>Copy your affiliate link</h3><p>Your unique referral link is copied automatically. Share it with interested learners and disclose your reward.</p></div>
+    <div className={styles.step}><ShoppingBag size={22}/><h3>Qualifying purchase</h3><p>When a student buys that product through your link within 30 days, we track the order. Self-referrals do not qualify.</p></div>
+    <div className={styles.step}><Gift size={22}/><h3>{role==="teacher"?"Track approved rewards":"Receive learning credits"}</h3><p>After a qualifying payment, your reward is approved. It credits automatically after 7 days, or 7 days after live course completion, provided no refund request is recorded.</p></div>
    </div>
    <div className={styles.example}><div><h3>Example reward</h3><p>Illustrative calculation; actual platform fees and discounts vary.</p></div><dl><div><dt>Paid order</dt><dd>₹1,000</dd></div><div><dt>Testkart share (example 20%)</dt><dd>₹200</dd></div><div><dt>Your reward ({AFFILIATE_RATE_PERCENT}% of ₹200)</dt><dd className={styles.rewardAmount}>{money(200*AFFILIATE_RATE_PERCENT/100)}</dd></div></dl></div>
   </CollapsibleContent></Collapsible>
@@ -94,9 +94,10 @@ export default function AffiliatePage(){
     <div className={styles.pagination}><Button variant="outline" size="sm" disabled={page===1||query.isFetching} onClick={()=>setPage(v=>v-1)}><ChevronLeft size={16}/> Previous</Button><span>Page {page}</span><Button variant="outline" size="sm" disabled={!data?.hasMore||query.isFetching} onClick={()=>setPage(v=>v+1)}>Next <ChevronRight size={16}/></Button></div>
    </TabsContent>
    <TabsContent value="links"><h2>My referral links</h2>{data?.links.length?<div className={styles.tableWrap}><table><thead><tr><th>Product</th><th>Clicks</th><th>Orders</th><th>Estimated reward</th><th>Link</th></tr></thead><tbody>{data.links.map(l=><tr key={l.code}><td><strong>{l.title}</strong><small>{labels[l.kind]}</small></td><td>{l.clicks}</td><td>{l.orders}</td><td>{money(l.estimatedReward)}</td><td><Button size="sm" variant="outline" onClick={()=>copyExisting(l.url)}><Copy size={15}/> Copy</Button></td></tr>)}</tbody></table></div>:<div className={styles.empty}>Your links will appear here once you copy a product link.<br/><Button variant="outline" onClick={()=>setTab("explore")}>Find products</Button></div>}</TabsContent>
-   <TabsContent value="rewards"><h2>Affiliate rewards</h2><div className={styles.rewardBox}><strong>{rewards?money(rewards.credited):"—"}</strong><span>Credited education rewards</span><p>Approved, awaiting credit: {rewards?money(rewards.pending):"—"} · Reversed: {rewards?money(rewards.reversed):"—"}. Approved rewards are credited to your educational wallet after 7 days if no refund request is raised by the purchasing student or teacher. For live courses, the 7-day period starts after completion. Refunds or recorded refund requests void associated rewards. These credits are shown separately in your wallet; redemption is not yet available and credits cannot be transferred or withdrawn.</p><Button variant="outline" asChild><Link to="/student/wallet">View wallet</Link></Button></div>
+   <TabsContent value="rewards"><h2>Affiliate rewards</h2><div className={styles.rewardBox}><strong>{rewards?money(rewards.credited):"—"}</strong><span>{role==="teacher"?"Credited affiliate rewards":"Credited education rewards"}</span><p>Approved, awaiting credit: {rewards?money(rewards.pending):"—"} · Reversed: {rewards?money(rewards.reversed):"—"}. Approved rewards are recorded after 7 days if no refund request is raised by the purchasing student or teacher. For live courses, the 7-day period starts after completion. Refunds or recorded refund requests void associated rewards. {role==="teacher"?"Credited affiliate earnings appear separately in the existing teacher wallet. Verified adult teachers may withdraw them through the existing manual payout process. They cannot fund prizes.":"These credits are shown separately in your wallet; redemption is not yet available and credits cannot be transferred or withdrawn."}</p><Button variant="outline" asChild><Link to={role==="teacher"?"/teacher/earnings":"/student/wallet"}>{role==="teacher"?"View earnings":"View wallet"}</Link></Button></div>
     {rewardQuery.isError?<p role="alert">Unable to load rewards. <Button variant="outline" onClick={()=>rewardQuery.refetch()}>Retry</Button></p>:rewards?.history.length?<div className={styles.tableWrap}><table><thead><tr><th>Product</th><th>Purchase date</th><th>Reward</th><th>Status</th></tr></thead><tbody>{rewards.history.map(r=><tr key={r.orderId}><td>{r.title}</td><td>{new Date(r.paidAt).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})}</td><td>{money(r.amount)}</td><td><span className={styles.rewardStatus} data-status={r.status}>{r.status==="pending"?"Approved":r.status==="credited"?"Credited":"Reversed"}</span></td></tr>)}</tbody></table></div>:<p className={styles.empty}>{rewardQuery.isLoading?"Loading rewards…":"No qualifying purchases yet."}</p>}
    </TabsContent>
   </Tabs></div>
  </div>;
 }
+export default function AffiliatePage(){return <AffiliateDashboard role="student"/>;}

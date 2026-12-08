@@ -18,6 +18,8 @@ import {
 } from "../helpers/themeMode";
 import styles from "./ThemeModeSwitch.module.css";
 
+const THEME_MODE_EVENT = "tk-theme-mode-change";
+
 export interface ThemeModeSwitchProps {
   /**
    * Optional CSS class to apply to the component
@@ -32,10 +34,13 @@ export const ThemeModeSwitch = ({
 }: ThemeModeSwitchProps) => {
   const [currentMode, setCurrentMode] = useState<ThemeMode>("light");
 
-  // Reflect the mode restoreThemeMode already applied at app load
+  // Reflect the mode restoreThemeMode already applied at app load, and stay in
+  // step with any other switch on the page.
   useEffect(() => {
-    const initialMode = getCurrentThemeMode();
-    setCurrentMode(initialMode);
+    setCurrentMode(getCurrentThemeMode());
+    const sync = (event: Event) => setCurrentMode((event as CustomEvent<ThemeMode>).detail);
+    window.addEventListener(THEME_MODE_EVENT, sync);
+    return () => window.removeEventListener(THEME_MODE_EVENT, sync);
   }, []);
 
   const applyThemeMode = (mode: ThemeMode) => {
@@ -50,8 +55,9 @@ export const ThemeModeSwitch = ({
         switchToAutoMode();
         break;
     }
-    
+
     setCurrentMode(mode);
+    window.dispatchEvent(new CustomEvent<ThemeMode>(THEME_MODE_EVENT, { detail: mode }));
   };
 
   const getThemeIcon = () => {

@@ -17,6 +17,8 @@ import { DateRange } from 'react-day-picker';
 import { addDays, format } from 'date-fns';
 import Papa from 'papaparse';
 import { useTeacherEarningsQuery } from '../helpers/useTeacherEarningsQuery';
+import { useQuery } from '@tanstack/react-query';
+import { getStudentAffiliateRewards } from '../endpoints/student/affiliate/rewards_GET.schema';
 import { useTeacherBankDetailsQuery } from '../helpers/useTeacherBankDetails';
 import { useEarningsBalance } from '../helpers/useTeacherSponsoredEnrollments';
 import { useTeacherWithdrawals } from '../helpers/useTeacherWithdrawalQuery';
@@ -89,6 +91,7 @@ const FirstEarningSteps = () => (
 const TeacherEarningsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: transactions, isFetching, error } = useTeacherEarningsQuery();
+  const affiliateRewards = useQuery({queryKey:["teacher-affiliate-rewards"],queryFn:getStudentAffiliateRewards,staleTime:15000});
   const { data: bankDetails, isFetching: isFetchingBankDetails } = useTeacherBankDetailsQuery();
   const { data: balanceData, isFetching: isFetchingBalance, refetch: refetchBalance } = useEarningsBalance();
   const { data: withdrawalData, isFetching: isFetchingWithdrawals, refetch: refetchWithdrawals } = useTeacherWithdrawals();
@@ -183,10 +186,10 @@ const TeacherEarningsPage: React.FC = () => {
       .reduce((acc, t) => acc + t.amountEarned, 0);
 
     return {
-      availableBalance: balanceData?.availableBalance ?? 0,
+      availableBalance: balanceData?.withdrawableBalance ?? balanceData?.availableBalance ?? 0,
       totalEarnings: balanceData?.totalEarned ?? 0,
       totalBonuses: balanceData?.totalCampaignBonuses ?? 0,
-      totalWithdrawn: balanceData?.totalWithdrawn ?? 0,
+      totalWithdrawn: (balanceData?.totalWithdrawn ?? 0) + (balanceData?.affiliateWithdrawn ?? 0),
       totalSales: balanceData?.breakdown.sales.count ?? 0,
       sponsoredCount: balanceData?.breakdown.sponsored.count ?? 0,
       thisMonthEarnings,
@@ -200,7 +203,7 @@ const TeacherEarningsPage: React.FC = () => {
   // No money has ever moved. Free enrolments still list as ₹0 sales, so the
   // transactions table stays whenever it has rows.
   const neverEarned =
-    !!balanceData && summary.totalEarnings === 0 && summary.availableBalance === 0 && summary.totalWithdrawn === 0;
+    !!balanceData && summary.totalEarnings === 0 && summary.availableBalance === 0 && summary.totalWithdrawn === 0 && !balanceData.affiliateCredited && !balanceData.affiliatePending;
   const showWallet = !neverEarned || (transactions?.length ?? 0) > 0;
 
   const hasMinimum = summary.availableBalance >= MIN_WITHDRAWAL;
@@ -336,14 +339,14 @@ const TeacherEarningsPage: React.FC = () => {
         <div className={styles.summary}>
           <section className={styles.balance} aria-labelledby="balance-label">
             <div className={styles.balanceHead}>
-              <h2 id="balance-label" className={styles.balanceLabel}>Available balance</h2>
+              <h2 id="balance-label" className={styles.balanceLabel}>Available to withdraw</h2>
               {isBalanceLoading ? (
                 <Skeleton className={styles.balanceSkeleton} />
               ) : (
                 <p className={styles.balanceValue}>{rupees.format(summary.availableBalance)}</p>
               )}
               <p className={styles.balanceNote}>
-                What is left after sales, bonuses, withdrawals, sponsorships and subscription payments.
+                Includes eligible credited affiliate earnings. Affiliate earnings are available for withdrawals only.
               </p>
             </div>
 
@@ -389,6 +392,7 @@ const TeacherEarningsPage: React.FC = () => {
               {summary.totalBonuses > 0 && (
                 <LedgerRow label="Bonuses" value={rupees.format(summary.totalBonuses)} isLoading={isBalanceLoading} />
               )}
+              <LedgerRow label="Affiliate balance available" value={rupees.format(balanceData?.affiliateAvailable ?? 0)} isLoading={isBalanceLoading} />
               <LedgerRow label="Withdrawn in total" value={rupees.format(summary.totalWithdrawn)} isLoading={isBalanceLoading} />
               <LedgerRow label="Sales" value={summary.totalSales.toLocaleString('en-IN')} isLoading={isBalanceLoading} />
               <LedgerRow label="Sponsored students" value={summary.sponsoredCount.toLocaleString('en-IN')} isLoading={isBalanceLoading} />
@@ -399,6 +403,12 @@ const TeacherEarningsPage: React.FC = () => {
         </>
         )}
 
+        <section className={styles.panel} aria-label="Affiliate rewards">
+          <div className={styles.panelHead}><h2 className={styles.panelTitle}>Affiliate earnings</h2><p className={styles.intro}>Qualifying educational referrals are credited after the seven-day refund protection period. Verified adult teachers can withdraw credited commissions using the existing wallet process. They cannot be spent on prize funding.</p></div>
+          <dl className={styles.ledger}><LedgerRow label="Approved, awaiting credit" value={affiliateRewards.data?rupees.format(affiliateRewards.data.pending):"—"} isLoading={affiliateRewards.isLoading}/><LedgerRow label="Credited referral rewards (lifetime)" value={affiliateRewards.data?rupees.format(affiliateRewards.data.credited):"—"} isLoading={affiliateRewards.isLoading}/><LedgerRow label="Affiliate balance" value={rupees.format(Math.max(0,(balanceData?.affiliateCredited ?? 0)-(balanceData?.affiliateWithdrawn ?? 0)-(balanceData?.affiliateReserved ?? 0)))} isLoading={isBalanceLoading}/><LedgerRow label="Available to withdraw" value={rupees.format(balanceData?.affiliateAvailable ?? 0)} isLoading={isBalanceLoading}/><LedgerRow label="Pending withdrawals" value={rupees.format(balanceData?.affiliateReserved ?? 0)} isLoading={isBalanceLoading}/></dl>
+          {balanceData && !balanceData.affiliateEligible && balanceData.affiliateCredited > 0 && <p className={styles.intro}>Affiliate withdrawals are on hold until an admin confirms adult eligibility and verifies your bank details.</p>}
+          <Button variant="outline" asChild><Link to="/teacher/affiliate">View affiliate dashboard</Link></Button>
+        </section>
         {showWallet && (
         <section className={styles.panel} aria-labelledby="wallet-title">
           <div className={styles.panelHead}>

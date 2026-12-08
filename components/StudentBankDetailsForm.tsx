@@ -9,7 +9,7 @@ import { BankIfscFields } from "./BankIfscFields";
 import { useStudentBankDetailsQuery, useAddStudentBankDetails } from "../helpers/useStudentBankDetails";
 import { useStudentWalletBalance } from "../helpers/useStudentWallet";
 import { useUploadLimits } from "../helpers/useUploadLimits";
-import { schema as bankDetailsSchema, type InputType as BankDetailsInput } from "../endpoints/student/bank-details/add_POST.schema";
+import { adultBankDetailsSchema as bankDetailsSchema, type InputType as BankDetailsInput } from "../endpoints/student/bank-details/add_POST.schema";
 import { AlertCircle, CheckCircle, Info, Lock } from "lucide-react";
 import { toast } from "sonner";
 import styles from "./StudentBankDetailsForm.module.css";
@@ -42,6 +42,9 @@ export const StudentBankDetailsForm: React.FC<StudentBankDetailsFormProps> = ({ 
   const isFieldsDisabled = isSaving || isLoadingBalance || !isEligible;
 
   const [isEditing, setIsEditing] = useState(false);
+  const [ageDeclaration,setAgeDeclaration] = useState<""|"adult"|"minor">("");
+  const [guardianName,setGuardianName] = useState("");
+  const [guardianRelationship,setGuardianRelationship] = useState<""|"mother"|"father"|"legal_guardian">("");
   const [panFileId, setPanFileId] = useState<string>("");
 
   const form = useForm({
@@ -60,14 +63,17 @@ export const StudentBankDetailsForm: React.FC<StudentBankDetailsFormProps> = ({ 
   useEffect(() => {
     if (existingDetails) {
       form.setValues({
-        bankAccountHolderName: existingDetails.bankAccountHolderName,
-        bankAccountNumber: existingDetails.bankAccountNumber,
-        bankIfscCode: existingDetails.bankIfscCode,
-        bankName: existingDetails.bankName,
+        bankAccountHolderName: existingDetails.bankAccountHolderName ?? "",
+        bankAccountNumber: existingDetails.bankAccountNumber ?? "",
+        bankIfscCode: existingDetails.bankIfscCode ?? "",
+        bankName: existingDetails.bankName ?? "",
         upiId: existingDetails.upiId || "",
-        panNumber: existingDetails.panNumber,
-        panCardImageBase64: existingDetails.panCardImageBase64,
+        panNumber: existingDetails.panNumber ?? "",
+        panCardImageBase64: existingDetails.panCardImageBase64 ?? "",
       });
+      setGuardianName(existingDetails.guardianName ?? "");
+      setGuardianRelationship(existingDetails.guardianRelationship === "mother" || existingDetails.guardianRelationship === "father" || existingDetails.guardianRelationship === "legal_guardian" ? existingDetails.guardianRelationship : "");
+      setAgeDeclaration("");
       // Lock form if already verified and not actively editing
       if (existingDetails.verificationStatus === "verified") {
         setIsEditing(false);
@@ -79,14 +85,27 @@ export const StudentBankDetailsForm: React.FC<StudentBankDetailsFormProps> = ({ 
     }
   }, [existingDetails, form.setValues]);
 
-  const onSubmit = async (values: BankDetailsInput) => {
+  const onSubmit = async (values: Omit<Extract<BankDetailsInput,{ageDeclaration:"adult"}>,"ageDeclaration">) => {
     try {
-      await saveBankDetails(values);
+      if (ageDeclaration !== "adult") return;
+      await saveBankDetails({...values,ageDeclaration:"adult"});
       toast.success("Bank details submitted for verification.");
       setIsEditing(false);
       onDone?.();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save your bank details. Try again.");
+    }
+  };
+
+  const submitGuardian = async () => {
+    if (!guardianRelationship || guardianName.trim().length < 2 || ageDeclaration !== "minor") return;
+    try {
+      await saveBankDetails({ageDeclaration:"minor",guardianName:guardianName.trim(),guardianRelationship});
+      toast.success("Guardian information submitted for manual review.");
+      setIsEditing(false);
+      onDone?.();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not submit guardian information.");
     }
   };
 
@@ -112,7 +131,7 @@ export const StudentBankDetailsForm: React.FC<StudentBankDetailsFormProps> = ({ 
             {isPending && <Badge variant="warning"><Info size={14} className={styles.badgeIcon} /> In review</Badge>}
             {isRejected && <Badge variant="destructive"><AlertCircle size={14} className={styles.badgeIcon} /> Rejected</Badge>}
             <span className={styles.statusHint}>
-              {isVerified && "Withdrawals are paid to this account."}
+              {isVerified && (existingDetails.payoutEligibility === "adult_verified" ? "Bank and adult eligibility reviewed." : "Payout remains on hold until eligibility is approved.")}
               {isPending && "Your details are with our team for review."}
               {isRejected && "Update the details below and submit them again."}
             </span>
@@ -132,17 +151,32 @@ export const StudentBankDetailsForm: React.FC<StudentBankDetailsFormProps> = ({ 
           <div className={styles.lockedIconContainer}>
             <Lock size={32} className={styles.lockedIcon} />
           </div>
-          <h3 className={styles.lockedTitle}>Your bank details are verified</h3>
+          <h3 className={styles.lockedTitle}>{existingDetails?.ageDeclaration === "minor" ? "Guardian information reviewed" : "Your bank details are verified"}</h3>
           <p className={styles.lockedText}>
             If you change these details they go back for review, and you cannot request a withdrawal until that finishes.
           </p>
-          <Button variant="outline" onClick={() => setIsEditing(true)}>
+          <Button variant="outline" onClick={() => {setAgeDeclaration("");setIsEditing(true)}}>
             Edit details
           </Button>
         </div>
       )}
 
-      {isEditing && (
+      {isEditing && <fieldset className={styles.ageChoices} disabled={isSaving}>
+        <legend>Are you 18 years or older?</legend>
+        <label className={styles.ageChoice}><input type="radio" name="ageDeclaration" value="adult" checked={ageDeclaration==="adult"} onChange={()=>setAgeDeclaration("adult")}/> I am 18 or older</label>
+        <label className={styles.ageChoice}><input type="radio" name="ageDeclaration" value="minor" checked={ageDeclaration==="minor"} onChange={()=>setAgeDeclaration("minor")}/> I am below 18</label>
+      </fieldset>}
+      {isEditing && ageDeclaration === "minor" && <div className={styles.form}>
+        <div className={styles.ineligibleAlert}><Info size={16}/><span>Ask your parent or legal guardian before submitting their name. This is for manual review only. Withdrawals remain on hold. Do not submit their bank or identity documents here.</span></div>
+        <label htmlFor="guardian-name">Parent or guardian name</label>
+        <Input id="guardian-name" value={guardianName} onChange={e=>setGuardianName(e.target.value)} maxLength={120} disabled={isSaving}/>
+        <label htmlFor="guardian-relationship">Relationship to you</label>
+        <select id="guardian-relationship" className={styles.guardianSelect} value={guardianRelationship} onChange={e=>setGuardianRelationship(e.target.value as typeof guardianRelationship)} disabled={isSaving}>
+          <option value="">Select relationship</option><option value="mother">Mother</option><option value="father">Father</option><option value="legal_guardian">Legal guardian</option>
+        </select>
+        <div className={styles.formActions}><Button type="button" disabled={isSaving||!guardianRelationship||guardianName.trim().length<2} onClick={submitGuardian}>{isSaving?"Submitting…":"Submit for guardian review"}</Button></div>
+      </div>}
+      {isEditing && ageDeclaration === "adult" && (
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className={styles.form}>
             {isVerified && (

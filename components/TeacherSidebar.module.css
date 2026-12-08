@@ -111,6 +111,25 @@
   flex-shrink: 0;
 }
 
+/* The theme switch sits in the header beside the brand; in the rail the header
+   only has room for the brand mark, so the footer copy takes over. */
+.sidebarHeader .headerThemeSwitch {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.rail .sidebarHeader .headerThemeSwitch {
+  display: none;
+}
+
+.sidebarFooter .footerThemeSwitch {
+  display: none;
+}
+
+.rail .sidebarFooter .footerThemeSwitch {
+  display: inline-flex;
+}
+
 .createRow {
   flex-shrink: 0;
   padding: var(--spacing-3) var(--spacing-3) var(--spacing-1);
@@ -498,9 +517,10 @@ a.sidebarUser:hover {
   background-color: var(--tc-bg);
 }
 
-/* In the rail only the collapse control remains; identity and sign-out return
-   with the labels. */
+/* In the rail only the theme switch and the collapse control remain, stacked;
+   identity and sign-out return with the labels. */
 .rail .sidebarFooter {
+  flex-direction: column;
   justify-content: center;
   padding: var(--spacing-2);
 }
@@ -614,8 +634,17 @@ a.sidebarUser:hover {
   }
 
   .rail .sidebarFooter {
+    flex-direction: row;
     justify-content: flex-start;
     padding: var(--spacing-2) var(--spacing-3);
+  }
+
+  .rail .sidebarHeader .headerThemeSwitch {
+    display: inline-flex;
+  }
+
+  .rail .sidebarFooter .footerThemeSwitch {
+    display: none;
   }
 }
 

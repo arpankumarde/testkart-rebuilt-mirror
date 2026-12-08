@@ -51,9 +51,9 @@ const popularity=sql`
      count(DISTINCT order_id) lifetime FROM paid_products WHERE kind IS NOT NULL GROUP BY kind,id
  )`;
 export const affiliateCatalogue = {
- async search(q: string, kind: string, page: number) {
+ async search(q: string, kind: string, page: number, excludeTeacherId?: number) {
    const term = "%" + q.replace(/[%_\\]/g, c => "\\"+c) + "%";
-   const filters = sql`AND (${kind}='all' OR p.kind=${kind}) AND (p.title ILIKE ${term} OR p.teacher ILIKE ${term} OR p.exam ILIKE ${term})`;
+   const filters = sql`AND (${kind}='all' OR p.kind=${kind}) AND (p.title ILIKE ${term} OR p.teacher ILIKE ${term} OR p.exam ILIKE ${term}) ${excludeTeacherId === undefined ? sql`` : sql`AND NOT affiliate_product_owned_by(p.kind,p.id,${excludeTeacherId})`}`;
    const rows = await sql<AffiliateProduct>`${popularity}, eligible AS (SELECT p.* ${base} ${filters})
      SELECT e.* FROM eligible e LEFT JOIN ranks r ON r.kind=e.kind AND r.id=e.id
      ORDER BY CASE WHEN ${q}<>'' AND e.title ILIKE ${term} THEN 0 ELSE 1 END,
@@ -61,8 +61,8 @@ export const affiliateCatalogue = {
      LIMIT ${PAGE_SIZE+1} OFFSET ${(page-1)*PAGE_SIZE}`.execute(db);
    return { products: rows.rows.slice(0,PAGE_SIZE).map(map), hasMore:rows.rows.length>PAGE_SIZE };
  },
- async find(kind: string, id: string) {
-   const result = await sql<AffiliateProduct>`SELECT p.* ${base} AND p.kind=${kind} AND p.id=${id} LIMIT 1`.execute(db);
+ async find(kind: string, id: string, excludeTeacherId?: number) {
+   const result = await sql<AffiliateProduct>`SELECT p.* ${base} AND p.kind=${kind} AND p.id=${id} ${excludeTeacherId === undefined ? sql`` : sql`AND NOT affiliate_product_owned_by(p.kind,p.id,${excludeTeacherId})`} LIMIT 1`.execute(db);
    return result.rows[0] ? map(result.rows[0]) : null;
  },
  path(product: AffiliateProduct) {

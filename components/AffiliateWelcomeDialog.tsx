@@ -6,11 +6,12 @@ import { AFFILIATE_RATE_PERCENT } from "../helpers/affiliateRate";
 import { Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription,DialogFooter } from "./Dialog";
 import { Button } from "./Button";
 import styles from "./AffiliateWelcomeDialog.module.css";
-export function AffiliateWelcomeDialog(){
+export function AffiliateWelcomeDialog({role="student"}:{role?:"student"|"teacher"}){
  const {authState}=useAuth();
  const navigate=useNavigate();
  const location=useLocation();
- const id=authState.type==="authenticated"&&authState.user.role==="student"&&!authState.impersonatorAdminId?authState.user.id:null;
+ const id=authState.type==="authenticated"&&authState.user.role===role&&!authState.impersonatorAdminId&&(role==="student"||authState.user.teacherRole==="owner")?authState.user.id:null;
+ const affiliatePath=role==="teacher"?"/teacher/affiliate":"/student/affiliate";
  const contactReady=authState.type==="authenticated"&&!!authState.user.email&&!!authState.user.mobileNumber&&!authState.user.examFocusPromptDue;
  const seen=useRef(new Set<number>());
  const [open,setOpen]=useState(false);
@@ -26,10 +27,10 @@ export function AffiliateWelcomeDialog(){
  useEffect(()=>{
    if(id===null||(!contactReady&&!contactDismissed)||seen.current.has(id))return;
    try{if(localStorage.getItem("testkart-affiliate-intro-v1:"+id))return}catch{}
-   if(location.pathname==="/student/affiliate"){seen.current.add(id);try{localStorage.setItem("testkart-affiliate-intro-v1:"+id,"1")}catch{};return}
+   if(location.pathname===affiliatePath){seen.current.add(id);try{localStorage.setItem("testkart-affiliate-intro-v1:"+id,"1")}catch{};return}
    const timer=setTimeout(()=>setOpen(true),700);
    return()=>clearTimeout(timer);
- },[id,contactReady,contactDismissed,location.pathname]);
+ },[id,contactReady,contactDismissed,location.pathname,affiliatePath]);
  if(id===null)return null;
  const close=()=>{markSeen();setOpen(false)};
  return <Dialog open={open} onOpenChange={value=>{if(!value)close()}}>
@@ -37,8 +38,8 @@ export function AffiliateWelcomeDialog(){
    <div className={styles.icon}><Gift size={28}/></div>
    <DialogTitle>Introducing Testkart Affiliate</DialogTitle>
    <DialogDescription>Discover how optional educational product referrals work. No purchase or sign-up fee is required.</DialogDescription>
-  </DialogHeader><div className={styles.body}><p>Choose a paid study product, copy your unique link and share it with someone who wants it. Qualifying purchases can earn a reward of {AFFILIATE_RATE_PERCENT}% of Testkart's platform share.</p><p>Rewards are educational credits only. Approved rewards credit after 7 days if no refund request is recorded (7 days after completion for live courses). Participation is optional; disclose the referral and respect recipients' privacy.</p></div>
-  <DialogFooter><Button variant="outline" onClick={close}>Not now</Button><Button onClick={()=>{close();navigate("/student/affiliate")}}>Learn more</Button></DialogFooter>
+  </DialogHeader><div className={styles.body}><p>{role==="teacher"?"Choose another teacher’s paid educational product":"Choose a paid study product"}, copy your unique link and share it with someone who wants it. Qualifying purchases can earn a reward of {AFFILIATE_RATE_PERCENT}% of Testkart's platform share.</p><p>{role==="teacher"?"Credited earnings are itemised in the teacher wallet and eligible adult teachers may withdraw them after bank verification.":"Rewards are educational credits only."} Approved rewards credit after 7 days if no refund request is recorded (7 days after completion for live courses). Participation is optional; disclose the referral and respect recipients' privacy.</p></div>
+  <DialogFooter><Button variant="outline" onClick={close}>Not now</Button><Button onClick={()=>{close();navigate(affiliatePath)}}>Learn more</Button></DialogFooter>
   </DialogContent>
  </Dialog>;
 }

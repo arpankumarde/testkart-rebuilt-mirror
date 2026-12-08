@@ -31,19 +31,21 @@ export const CYCLE_MONTHS: Record<Exclude<PlanBillingCycle, "none">, number> = {
 };
 
 /*
- * How the PayU autopay mandate is registered for each period. Quarterly uses
- * ADHOC (debits whenever presented, up to the mandate amount, each announced
- * by a pre-debit notice), as live class orders already do. A fixed quarterly
- * mandate would refuse the full charge 30 days after a Rs 1 intro debit,
- * since both fall in the same quarter.
+ * How the PayU autopay mandate is registered for each period. Quarterly and
+ * yearly use ADHOC (debits whenever presented, up to the mandate amount, each
+ * announced by a pre-debit notice), as live class orders already do. A fixed
+ * quarterly or yearly mandate would refuse the full charge 30 days after a
+ * first-month debit, since both fall in the same period. `frequency` is the
+ * label stored on the subscription; only MONTHLY mandates keep the
+ * one-debit-a-month rule (helpers/mandateDebitMonths).
  */
 export function mandateSchedule(cycle: PlanBillingCycle): { billingCycle: "MONTHLY" | "YEARLY" | "ADHOC"; billingInterval: 1; frequency: string } {
-  if (cycle === "yearly") return { billingCycle: "YEARLY", billingInterval: 1, frequency: "YEARLY" };
+  if (cycle === "yearly") return { billingCycle: "ADHOC", billingInterval: 1, frequency: "YEARLY" };
   if (cycle === "quarterly") return { billingCycle: "ADHOC", billingInterval: 1, frequency: "QUARTERLY" };
   return { billingCycle: "MONTHLY", billingInterval: 1, frequency: "MONTHLY" };
 }
 
-/** The Rs 1 intro offer covers this many days; renewals then follow the plan's own period. */
+/** A first-month offer (intro or admin) covers this many days; renewals then follow the plan's own period. */
 export const INTRO_PERIOD_DAYS = 30;
 
 /** PayU caps a UPI autopay mandate at this amount; a larger mandate is set up by card autopay or paid each time. */

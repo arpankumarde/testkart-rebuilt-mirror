@@ -37,6 +37,7 @@ import { useCreatorBonusActive } from '../helpers/useCreatorBonus';
 import type { LiveTeachingStatus } from '../helpers/liveTeachingRules';
 import { Button } from './Button';
 import { LogoutConfirmDialog } from './LogoutConfirmDialog';
+import { ThemeModeSwitch } from './ThemeModeSwitch';
 import { Tooltip, TooltipContent, TooltipTrigger } from './Tooltip';
 import { TeacherKindTile } from './TeacherKindTile';
 import { useTeacherCreateChooser } from './TeacherCreateChooser';
@@ -187,6 +188,7 @@ const NAV_GROUPS: TeacherNavGroup[] = [
     label: 'Money',
     items: [
       { href: '/teacher/earnings', label: 'Earnings', icon: BarChart3, ownerOnly: true },
+      { href: '/teacher/affiliate', label: 'Affiliate Program', icon: Gift, ownerOnly: true },
       { href: '/teacher/subscription', label: 'Fees and billing', icon: CreditCard, ownerOnly: true },
     ],
   },
@@ -429,6 +431,7 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
           <img src={BRAND_FAVICON} alt="" className={styles.brandMark} />
           <span className={styles.chip}>Teacher</span>
         </Link>
+        <ThemeModeSwitch className={styles.headerThemeSwitch} />
         <Button
           variant="ghost"
           size="icon"
@@ -539,6 +542,7 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
         >
           <LogOut size={18} />
         </Button>
+        <ThemeModeSwitch className={styles.footerThemeSwitch} />
         <Tooltip>
           <TooltipTrigger asChild>
             <Button

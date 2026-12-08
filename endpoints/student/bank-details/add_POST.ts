@@ -19,16 +19,26 @@ export async function handle(request: Request) {
       );
     }
 
+    const json = superjson.parse(await request.text());
+    const validatedInput = schema.parse(json);
     const balanceData = await getStudentAvailableBalance(user.id);
-    if (balanceData.availableBalance < 50) {
+    if (validatedInput.ageDeclaration === "adult" && balanceData.availableBalance < 50) {
       return new Response(
         superjson.stringify({ error: "You need at least ₹50 in prize money before you can add bank details." }),
         { status: 400 }
       );
     }
 
-    const json = superjson.parse(await request.text());
-    const validatedInput = schema.parse(json);
+    if (validatedInput.ageDeclaration === "minor") {
+      const details = {
+        studentId:user.id, ageDeclaration:"minor",guardianName:validatedInput.guardianName,guardianRelationship:validatedInput.guardianRelationship,
+        bankAccountHolderName:null,bankAccountNumber:null,bankIfscCode:null,bankName:null,upiId:null,panNumber:null,panCardImageBase64:null,
+        verificationStatus:"pending" as const,payoutEligibility:"minor_guardian_unverified",payoutReviewedAt:null,payoutReviewedBy:null,rejectionReason:null,updatedAt:new Date(),
+      };
+      const result=await db.insertInto("studentBankDetails").values(details).onConflict(oc=>oc.column("studentId").doUpdateSet(details)).returningAll().executeTakeFirstOrThrow();
+      await sendAdminNotification("student_verification",{userName:user.displayName,userEmail:user.email,userId:user.id});
+      return new Response(superjson.stringify(result satisfies OutputType));
+    }
 
     const existing = await db
       .selectFrom("studentBankDetails")
@@ -51,9 +61,14 @@ export async function handle(request: Request) {
 
     const newDetails: Insertable<StudentBankDetails> = {
       ...validatedInput,
+      guardianName: null,
+      guardianRelationship: null,
       panCardImageBase64: panCardImage,
       studentId: user.id,
       verificationStatus: "pending",
+      payoutEligibility: "unreviewed",
+      payoutReviewedAt: null,
+      payoutReviewedBy: null,
       rejectionReason: null,
     };
 
@@ -63,8 +78,13 @@ export async function handle(request: Request) {
       .onConflict((oc) =>
         oc.column("studentId").doUpdateSet({
           ...validatedInput,
+          guardianName: null,
+          guardianRelationship: null,
           panCardImageBase64: panCardImage,
           verificationStatus: "pending",
+          payoutEligibility: "unreviewed",
+          payoutReviewedAt: null,
+          payoutReviewedBy: null,
           rejectionReason: null,
           updatedAt: new Date(),
         })

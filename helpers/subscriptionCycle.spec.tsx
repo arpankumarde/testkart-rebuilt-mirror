@@ -9,11 +9,12 @@ describe("subscriptionCycle", () => {
     expect(planBillingCycle({ billingCycle: "none", durationDays: 36500 })).toBe("none");
   });
 
-  it("registers quarterly autopay as ADHOC and keeps monthly and yearly as before", () => {
+  it("registers quarterly and yearly autopay as ADHOC and keeps monthly fixed", () => {
     expect(mandateSchedule("quarterly").billingCycle).toBe("ADHOC");
     expect(mandateSchedule("quarterly").frequency).toBe("QUARTERLY");
     expect(mandateSchedule("monthly").billingCycle).toBe("MONTHLY");
-    expect(mandateSchedule("yearly").billingCycle).toBe("YEARLY");
+    expect(mandateSchedule("yearly").billingCycle).toBe("ADHOC");
+    expect(mandateSchedule("yearly").frequency).toBe("YEARLY");
   });
 
   it("flags plans above the UPI autopay cap", () => {

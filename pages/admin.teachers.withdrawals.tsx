@@ -162,6 +162,9 @@ const bankStatusBadgeVariant = (
 
 /* The payee's account, unmasked, for the admin to check before paying. */
 const PayoutBankDetails = ({ withdrawal }: { withdrawal: AdminWithdrawalRecord }) => {
+  if (withdrawal.status === "pending" && withdrawal.affiliateAmount > 0 && !withdrawal.affiliatePayoutEligible) {
+    return <p className={styles.bankMissing}>Affiliate payout on hold pending eligibility or balance review.</p>;
+  }
   if (!withdrawal.bankAccountNumber && !withdrawal.bankUpiId) {
     return <p className={styles.bankMissing}>No bank details added</p>;
   }
@@ -363,6 +366,7 @@ const AdminWithdrawalsPage: React.FC = () => {
               size="icon-md"
               className={styles.iconButton}
               aria-label={`Approve payout to ${withdrawal.teacherName}`}
+              disabled={withdrawal.affiliateAmount > 0 && !withdrawal.affiliatePayoutEligible}
               onClick={() => handleOpenProcessDialog(withdrawal, "approve")}
             >
               <CheckCircle2 />
@@ -463,6 +467,7 @@ const AdminWithdrawalsPage: React.FC = () => {
                       <span className={`${styles.valueLine} ${styles.amountLine}`} title={formatCurrency(withdrawal.amount)}>
                         {formatCurrency(withdrawal.amount)}
                       </span>
+                      {withdrawal.affiliateAmount > 0 && <span className={styles.secondaryLine}>Affiliate: {formatCurrency(withdrawal.affiliateAmount)}{withdrawal.status === "pending" && !withdrawal.affiliatePayoutEligible ? " · On hold" : ""}</span>}
                       <span className={styles.secondaryLine} title={`Requested ${formatDate(withdrawal.requestedDate)}`}>
                         {formatDate(withdrawal.requestedDate)}
                       </span>
@@ -630,6 +635,7 @@ const AdminWithdrawalsPage: React.FC = () => {
                         <dt>Amount</dt>
                         <dd className={styles.infoAmount}>{formatCurrency(selectedWithdrawal.amount)}</dd>
                       </div>
+                      {selectedWithdrawal.affiliateAmount > 0 && <div className={styles.infoItem}><dt>Includes affiliate earnings</dt><dd>{formatCurrency(selectedWithdrawal.affiliateAmount)}</dd></div>}
                       {actionType === "approve" && (
                         <div className={styles.infoItem}>
                           <dt>Balance at request</dt>

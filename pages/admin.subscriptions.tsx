@@ -10,11 +10,12 @@ import { AdminTrialHistory } from "../components/AdminTrialHistory";
 import { AdminSubscriptionPlansManager } from "../components/AdminSubscriptionPlansManager";
 import { AdminPromoCodesManager } from "../components/AdminPromoCodesManager";
 import { AdminBusinessApplications } from "../components/AdminBusinessApplications";
+import { AdminIntroOffers } from "../components/AdminIntroOffers";
 import { useListUrlParams } from "../helpers/useListUrlParams";
 import styles from "./admin.subscriptions.module.css";
 
 const LIST_FILTERS = ["expiring-7d"] as const;
-const TABS = ["people", "trials", "plans", "promo-codes", "business"] as const;
+const TABS = ["people", "trials", "offers", "plans", "promo-codes", "business"] as const;
 
 const AdminSubscriptionsPage: React.FC = () => {
   const [isStartTrialOpen, setIsStartTrialOpen] = useState(false);
@@ -43,6 +44,7 @@ const AdminSubscriptionsPage: React.FC = () => {
           <TabsList className={styles.tabsList}>
             <TabsTrigger value="people">People</TabsTrigger>
             <TabsTrigger value="trials">Trials</TabsTrigger>
+            <TabsTrigger value="offers">First-month offers</TabsTrigger>
             <TabsTrigger value="plans">Plans</TabsTrigger>
             <TabsTrigger value="promo-codes">Promo codes</TabsTrigger>
             <TabsTrigger value="business">Business applications</TabsTrigger>
@@ -55,6 +57,10 @@ const AdminSubscriptionsPage: React.FC = () => {
           <TabsContent value="trials" className={styles.tabContent}>
             <AdminActiveTrials />
             <AdminTrialHistory />
+          </TabsContent>
+
+          <TabsContent value="offers" className={styles.tabContent}>
+            <AdminIntroOffers />
           </TabsContent>
 
           <TabsContent value="plans" className={styles.tabContent}>

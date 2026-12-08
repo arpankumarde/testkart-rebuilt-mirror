@@ -255,12 +255,14 @@ const AdminStudentWithdrawalsPage: React.FC = () => {
   }, [selectedWithdrawal, form]);
 
   const handleOpenProcessDialog = (withdrawal: AdminStudentWithdrawalRecord, action: "approve" | "reject") => {
+    if (action === "approve" && !withdrawal.payoutEligible) { toast.error("Payout eligibility review required."); return; }
     setSelectedWithdrawal(withdrawal);
     setActionType(action);
   };
 
   const handleProcessSubmit = (values: ProcessFormValues) => {
     if (!selectedWithdrawal || !actionType) return;
+    if (actionType === "approve" && !selectedWithdrawal.payoutEligible) { toast.error("Payout eligibility review required."); return; }
 
     if (actionType === "reject" && !values.notes?.trim()) {
       form.setError("notes", { message: "Give a reason - the student sees it." });
@@ -354,12 +356,13 @@ const AdminStudentWithdrawalsPage: React.FC = () => {
               size="icon-md"
               className={styles.iconButton}
               aria-label={`Approve payout to ${withdrawal.studentName}`}
+              disabled={!withdrawal.payoutEligible}
               onClick={() => handleOpenProcessDialog(withdrawal, "approve")}
             >
               <CheckCircle2 />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Approve</TooltipContent>
+          <TooltipContent>{withdrawal.payoutEligible ? "Approve" : "Payout eligibility review required"}</TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -467,7 +470,7 @@ const AdminStudentWithdrawalsPage: React.FC = () => {
                   </td>
                   <td className={styles.num}>{renderWalletBalance(withdrawal)}</td>
                   <td>
-                    <AdminBankDetails {...withdrawal} variant="table" />
+                    {withdrawal.status === "pending" && !withdrawal.payoutEligible ? <span className={styles.secondaryLine}>Payout held — manual eligibility review required</span> : <AdminBankDetails {...withdrawal} variant="table" />}
                   </td>
                   <td>
                     <div className={styles.stack}>
@@ -559,7 +562,7 @@ const AdminStudentWithdrawalsPage: React.FC = () => {
                 <div className={`${styles.cardStat} ${styles.cardStatWide}`}>
                   <dt>Bank details</dt>
                   <dd>
-                    <AdminBankDetails {...withdrawal} variant="card" />
+                    {withdrawal.status === "pending" && !withdrawal.payoutEligible ? <span className={styles.secondaryLine}>Payout held — manual eligibility review required</span> : <AdminBankDetails {...withdrawal} variant="card" />}
                   </dd>
                 </div>
               </dl>
@@ -694,7 +697,7 @@ const AdminStudentWithdrawalsPage: React.FC = () => {
               <Button
                 type="submit"
                 variant={actionType === "reject" ? "destructive" : "primary"}
-                disabled={processMutation.isPending}
+                disabled={processMutation.isPending || (actionType === "approve" && !selectedWithdrawal?.payoutEligible)}
               >
                 {processMutation.isPending
                   ? (actionType === "approve" ? "Approving..." : "Rejecting...")

@@ -3,10 +3,11 @@ import { OutputType } from "./balance_GET.schema";
 import superjson from "superjson";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { getTeacherAvailableBalance } from "../../../helpers/getTeacherAvailableBalance";
+import { getTeacherAffiliatePayoutBalance } from "../../../helpers/getTeacherAffiliatePayoutBalance";
 
 export async function handle(request: Request): Promise<Response> {
   try {
-    const { user, effectiveTeacherId, teacherRole } = await getServerUserSession(request);
+    const { user, effectiveTeacherId, teacherRole, impersonatorAdminId } = await getServerUserSession(request);
 
     // Block managers from owner-only features
     if (teacherRole === 'manager') {
@@ -21,6 +22,8 @@ export async function handle(request: Request): Promise<Response> {
     }
 
     const balance = await getTeacherAvailableBalance(effectiveTeacherId);
+    const affiliate = await getTeacherAffiliatePayoutBalance(effectiveTeacherId);
+    const affiliateAvailable = user.role === "teacher" && teacherRole === "owner" && user.id === effectiveTeacherId && !impersonatorAdminId ? affiliate.available : 0;
 
     const output: OutputType = {
       totalEarned: balance.totalEarned,
@@ -30,6 +33,13 @@ export async function handle(request: Request): Promise<Response> {
       totalPrizeDeductions: balance.totalPrizeDeductions,
       totalSubscriptionWalletPayments: balance.totalSubscriptionWalletPayments,
       availableBalance: balance.availableBalance,
+      affiliateCredited: affiliate.credited,
+      affiliatePending: affiliate.awaiting,
+      affiliateWithdrawn: affiliate.withdrawn,
+      affiliateReserved: affiliate.reserved,
+      affiliateAvailable,
+      affiliateEligible: affiliate.eligible,
+      withdrawableBalance: Math.round((balance.availableBalance + affiliateAvailable)*100)/100,
       breakdown: {
         sales: balance.breakdown.sales,
         withdrawals: balance.breakdown.withdrawals,

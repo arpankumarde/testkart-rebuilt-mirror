@@ -6,7 +6,7 @@ import { type StudentBankDetails } from "../../../helpers/schema";
 const MAX_BASE64_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 const MAX_IMAGE_SIZE_BYTES = 20 * 1024 * 1024; // 20MB
 
-export const schema = z.object({
+export const adultBankDetailsSchema = z.object({
   bankAccountHolderName: z.string().min(2, "Account holder name is required."),
   bankAccountNumber: z.string().min(5, "Valid account number is required."),
   bankIfscCode: z
@@ -45,6 +45,11 @@ export const schema = z.object({
       `PAN card image must be a valid URL or a base64 string less than 5MB.`
     ),
 });
+
+export const schema = z.discriminatedUnion("ageDeclaration", [
+  adultBankDetailsSchema.extend({ageDeclaration:z.literal("adult")}),
+  z.object({ageDeclaration:z.literal("minor"),guardianName:z.string().trim().min(2).max(120),guardianRelationship:z.enum(["mother","father","legal_guardian"])}),
+]);
 
 export type InputType = z.infer<typeof schema>;
 

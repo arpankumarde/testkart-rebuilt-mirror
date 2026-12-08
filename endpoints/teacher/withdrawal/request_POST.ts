@@ -6,6 +6,7 @@ import { sendEmail } from "../../../helpers/sendEmail";
 import { withdrawalRequested } from "../../../helpers/emailTemplates";
 import { sendAdminNotification } from "../../../helpers/sendAdminNotification";
 import { getTeacherAvailableBalance } from "../../../helpers/getTeacherAvailableBalance";
+import { getTeacherAffiliatePayoutBalance } from "../../../helpers/getTeacherAffiliatePayoutBalance";
 import { lockWallet } from "../../../helpers/walletLock";
 import { setWithdrawalActor, withdrawalUserActor } from "../../../helpers/withdrawalCancelServer";
 import {
@@ -59,7 +60,12 @@ export async function handle(request: Request): Promise<Response> {
       await assertNoWithdrawalToday(trx, { table: "teacherWithdrawals", teacherId: effectiveTeacherId });
 
       // availableBalance already subtracts pending withdrawal requests
-      const { availableBalance } = await getTeacherAvailableBalance(effectiveTeacherId, trx);
+      const regular = await getTeacherAvailableBalance(effectiveTeacherId, trx);
+      const affiliate = await getTeacherAffiliatePayoutBalance(effectiveTeacherId, trx, true);
+      const affiliateAvailable = teacherRole === "owner" && effectiveTeacherId === user.id && !impersonatorAdminId ? affiliate.available : 0;
+      const regularCents = Math.max(0, Math.round(regular.availableBalance * 100));
+      const availableBalance = (regularCents + Math.round(affiliateAvailable * 100)) / 100;
+      const affiliateAmount = Math.max(0, Math.round(input.amount*100) - regularCents) / 100;
 
       console.log(
         `Teacher ${user.id} withdrawal check: withdrawable=${availableBalance}, requested=${input.amount}`
@@ -74,6 +80,7 @@ export async function handle(request: Request): Promise<Response> {
         .values({
           teacherId: effectiveTeacherId,
           amount: input.amount.toFixed(2),
+          affiliateAmount: affiliateAmount.toFixed(2),
           status: "pending",
           requestedDate: new Date(),
           notes: input.notes,

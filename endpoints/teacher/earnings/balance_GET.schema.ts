@@ -19,6 +19,13 @@ export type OutputType = {
   totalPrizeDeductions: number;
   totalSubscriptionWalletPayments: number;
   availableBalance: number;
+  affiliateCredited: number;
+  affiliatePending: number;
+  affiliateWithdrawn: number;
+  affiliateReserved: number;
+  affiliateAvailable: number;
+  affiliateEligible: boolean;
+  withdrawableBalance: number;
   breakdown: {
     sales: BalanceBreakdownItem;
     withdrawals: BalanceBreakdownItem;

@@ -6,16 +6,16 @@ import superjson from "superjson";
 import { schema } from "./dashboard_GET.schema";
 export async function handle(request:Request):Promise<Response>{
  try{
-  const {user}=await getServerUserSession(request);
-  if(user.role!=="student") return new Response(superjson.stringify({error:"Student account required"}),{status:403});
+  const {user,teacherRole,effectiveTeacherId}=await getServerUserSession(request);
+  if(user.role!=="student" && (user.role!=="teacher" || teacherRole!=="owner" || effectiveTeacherId!==user.id)) return new Response(superjson.stringify({error:"Student or teacher owner account required"}),{status:403});
   const {q,kind,page}=schema.parse(Object.fromEntries(new URL(request.url).searchParams.entries()));
   const [catalogue,stats]=await Promise.all([
-   affiliateCatalogue.search(q,kind,page),
+   affiliateCatalogue.search(q,kind,page,user.role==="teacher"?user.id:undefined),
    sql<{code:string;title:string;kind:string;clicks:string;orders:string;estimatedReward:string}>`
-    WITH owned AS (SELECT * FROM affiliate_links WHERE student_id=${user.id}),
+    WITH owned AS (SELECT * FROM affiliate_links WHERE student_id=${user.id} AND owner_role=${user.role} AND (owner_role='student' OR NOT affiliate_product_owned_by(product_kind,product_id,student_id))),
     visits AS (SELECT v.* FROM affiliate_visits v JOIN owned l ON l.code=v.link_code),
     hits AS (SELECT link_code,count(*) clicks FROM visits GROUP BY link_code),
-    sales AS (SELECT link_code,count(*) orders,sum(amount) estimated_reward FROM affiliate_reward_ledger WHERE student_id=${user.id} AND status IN ('pending','credited') GROUP BY link_code)
+    sales AS (SELECT link_code,count(*) orders,sum(amount) estimated_reward FROM affiliate_reward_ledger WHERE student_id=${user.id} AND owner_role=${user.role} AND status IN ('pending','credited') GROUP BY link_code)
     SELECT l.code,l.title,l.product_kind kind,coalesce(h.clicks,0) clicks,coalesce(s.orders,0) orders,coalesce(s.estimated_reward,0) AS "estimatedReward"
     FROM owned l LEFT JOIN hits h ON h.link_code=l.code LEFT JOIN sales s ON s.link_code=l.code ORDER BY l.created_at DESC`.execute(db)
   ]);

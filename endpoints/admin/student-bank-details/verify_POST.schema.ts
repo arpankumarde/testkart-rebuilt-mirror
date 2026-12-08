@@ -7,6 +7,7 @@ export const schema = z
   .object({
     bankDetailsId: z.number().int().positive(),
     action: z.enum(["verify", "reject"]),
+    payoutEligibility: z.enum(["unreviewed", "adult_verified", "minor_guardian_unverified", "minor_guardian_reviewed"]).optional(),
     rejectionReason: z.string().optional(),
   })
   .refine(
@@ -14,10 +15,10 @@ export const schema = z
       if (data.action === "reject") {
         return data.rejectionReason && data.rejectionReason.trim().length > 0;
       }
-      return true;
+      return data.payoutEligibility !== undefined;
     },
     {
-      message: "Rejection reason is required when rejecting bank details.",
+      message: "A rejection reason or manual payout eligibility review is required.",
       path: ["rejectionReason"],
     }
   );

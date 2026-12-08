@@ -458,10 +458,11 @@ export function buildTopSellingTeachersSql(window: TeacherEarningsWindow, limit:
 /** Total completed (or pending, if specified) withdrawals paid out. */
 export function buildTeacherWithdrawalsSql(
   teacherIdExpr?: TeacherIdExpr,
-  status: "completed" | "pending" = "completed"
+  status: "completed" | "pending" = "completed",
+  regularOnly = false
 ) {
   return sql<{ total: string }>`(
-    SELECT COALESCE(SUM(tw.amount), 0) AS total
+    SELECT COALESCE(SUM(${regularOnly ? sql`tw.amount - tw.affiliate_amount` : sql`tw.amount`}), 0) AS total
     FROM teacher_withdrawals tw
     WHERE tw.status = ${status}
       ${teacherFilter("tw.teacher_id", teacherIdExpr)}
@@ -560,8 +561,8 @@ export function buildTeacherAvailableBalanceSql(teacherIdExpr?: TeacherIdExpr) {
   return sql<{ total: string }>`(
     ${buildTeacherNetEarningsSql(teacherIdExpr)}
     + ${buildTeacherCampaignCreditsSql(teacherIdExpr)}
-    - ${buildTeacherWithdrawalsSql(teacherIdExpr, "completed")}
-    - ${buildTeacherWithdrawalsSql(teacherIdExpr, "pending")}
+    - ${buildTeacherWithdrawalsSql(teacherIdExpr, "completed", true)}
+    - ${buildTeacherWithdrawalsSql(teacherIdExpr, "pending", true)}
     - ${buildTeacherSponsoredDeductionsSql(teacherIdExpr)}
     - ${buildTeacherPrizeDeductionsSql(teacherIdExpr)}
     - ${buildTeacherSubscriptionWalletPaymentsSql(teacherIdExpr)}

@@ -7,10 +7,12 @@ import { withdrawalProcessed } from "../../../helpers/emailTemplates";
 import { getStudentAvailableBalance } from "../../../helpers/getStudentAvailableBalance";
 import { lockWallet } from "../../../helpers/walletLock";
 import { setWithdrawalActor } from "../../../helpers/withdrawalCancelServer";
+import { hasAdminModule } from "../../../helpers/adminPermissions";
 
 export async function handle(request: Request): Promise<Response> {
   try {
     const admin = await getAdminServerSessionOrThrow(request);
+    if (!hasAdminModule(admin.permissions, ["student_withdrawals"])) return new Response(superjson.stringify({error:"Forbidden"}),{status:403});
 
     const json = superjson.parse(await request.text());
     const input = schema.parse(json);
@@ -35,6 +37,11 @@ export async function handle(request: Request): Promise<Response> {
 
       if (input.action === "approve") {
         await lockWallet(trx, withdrawal.studentId);
+        const eligible = await trx.selectFrom("studentBankDetails").select("id")
+          .where("studentId","=",withdrawal.studentId).where("verificationStatus","=","verified")
+          .where("payoutEligibility","=","adult_verified").where("payoutReviewedAt","is not",null)
+          .where("payoutReviewedBy","is not",null).forUpdate().executeTakeFirst();
+        if (!eligible) return {status:400,error:"Payout eligibility has not been verified. Do not process payment."} as const;
         // Pending requests are already deducted from the balance, so a
         // negative raw balance means this one is no longer covered.
         const { rawBalance } = await getStudentAvailableBalance(withdrawal.studentId, trx);

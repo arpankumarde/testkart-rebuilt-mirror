@@ -1,6 +1,7 @@
 import { db } from "../../../helpers/db";
 import { allAccounts } from "../../../helpers/allAccounts";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
+import { hasAdminModule } from "../../../helpers/adminPermissions";
 import { schema, OutputType } from "./list_GET.schema";
 import { cancelledByLabel } from "../../../helpers/withdrawalCancelLabel";
 import superjson from "superjson";
@@ -8,7 +9,8 @@ import { sql } from "kysely";
 
 export async function handle(request: Request): Promise<Response> {
   try {
-    await getAdminServerSessionOrThrow(request);
+    const admin = await getAdminServerSessionOrThrow(request);
+    if (!hasAdminModule(admin.permissions, ["teacher_withdrawals"])) return new Response(superjson.stringify({error:"Forbidden"}),{status:403});
 
     const url = new URL(request.url);
     const queryParams = {
@@ -32,6 +34,7 @@ export async function handle(request: Request): Promise<Response> {
       .select([
         "teacherWithdrawals.id",
         "teacherWithdrawals.amount",
+        "teacherWithdrawals.affiliateAmount",
         "teacherWithdrawals.status",
         "teacherWithdrawals.requestedDate",
         "teacherWithdrawals.processedDate",
@@ -52,7 +55,11 @@ export async function handle(request: Request): Promise<Response> {
         "teacherBankDetails.bankAccountNumber as bankAccountNumber",
         "teacherBankDetails.bankIfscCode as bankIfscCode",
         "teacherBankDetails.upiId as bankUpiId",
-      ]);
+      ]).select(sql<boolean>`COALESCE(teacher_bank_details.verification_status = 'verified'
+        AND teacher_bank_details.affiliate_adult_verified_at IS NOT NULL
+        AND teacher_bank_details.affiliate_adult_verified_by IS NOT NULL
+        AND (SELECT COALESCE(SUM(amount),0) FROM affiliate_reward_ledger WHERE student_id=teacher_withdrawals.teacher_id AND owner_role='teacher' AND status='credited')
+          >= (SELECT COALESCE(SUM(affiliate_amount),0) FROM teacher_withdrawals t WHERE t.teacher_id=teacher_withdrawals.teacher_id AND t.status IN ('pending','completed')), false)`.as("affiliatePayoutEligible"));
 
     if (input.status) {
       query = query.where("teacherWithdrawals.status", "=", input.status);
@@ -102,6 +109,8 @@ export async function handle(request: Request): Promise<Response> {
         ...w,
         cancelledByName: cancelledByLabel(w.cancelledByUserId, cancellerName, w.cancelledByAdminId, cancellerAdminName),
         amount: Number(w.amount),
+        affiliateAmount: Number(w.affiliateAmount),
+        ...(w.status === "pending" && Number(w.affiliateAmount)>0 && !w.affiliatePayoutEligible ? {bankAccountNumber:null,bankIfscCode:null,bankUpiId:null,bankAccountHolderName:null,bankName:null} : {}),
         balanceAtRequest: w.balanceAtRequest === null ? null : Number(w.balanceAtRequest),
       })),
       totalCount,

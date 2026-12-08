@@ -6,10 +6,12 @@ import { cancelledByLabel } from "../../../helpers/withdrawalCancelLabel";
 import { getStudentsAvailableBalances } from "../../../helpers/getStudentAvailableBalance";
 import superjson from "superjson";
 import { sql } from "kysely";
+import { hasAdminModule } from "../../../helpers/adminPermissions";
 
 export async function handle(request: Request): Promise<Response> {
   try {
-    await getAdminServerSessionOrThrow(request);
+    const admin = await getAdminServerSessionOrThrow(request);
+    if (!hasAdminModule(admin.permissions, ["student_withdrawals"])) return new Response(superjson.stringify({error:"Forbidden"}),{status:403});
 
     const url = new URL(request.url);
     const queryParams = {
@@ -48,6 +50,7 @@ export async function handle(request: Request): Promise<Response> {
         "students.email as studentEmail",
         "students.mobileNumber as studentMobile",
         "studentBankDetails.verificationStatus as bankVerificationStatus",
+        sql<boolean>`coalesce(student_bank_details.verification_status = 'verified' AND student_bank_details.payout_eligibility = 'adult_verified' AND student_bank_details.payout_reviewed_at IS NOT NULL AND student_bank_details.payout_reviewed_by IS NOT NULL,false)`.as("payoutEligible"),
         "studentBankDetails.bankName as bankName",
         "studentBankDetails.bankAccountHolderName as bankAccountHolderName",
         "studentBankDetails.bankAccountNumber as bankAccountNumber",
@@ -107,6 +110,7 @@ export async function handle(request: Request): Promise<Response> {
     const output: OutputType = {
       withdrawals: withdrawals.map(({ cancellerName, cancellerAdminName, ...w }) => ({
         ...w,
+        ...(w.status === "pending" && !w.payoutEligible ? {bankName:null,bankAccountHolderName:null,bankAccountNumber:null,bankIfscCode:null,bankUpiId:null}:{}),
         cancelledByName: cancelledByLabel(w.cancelledByUserId, cancellerName, w.cancelledByAdminId, cancellerAdminName),
         amount: Number(w.amount),
         currentWalletBalance: studentBalanceMap.get(w.studentId) ?? 0,

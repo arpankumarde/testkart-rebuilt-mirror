@@ -1,12 +1,14 @@
 import { schema, OutputType } from "./verify_POST.schema";
 import { db } from "../../../helpers/db";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
+import { hasAdminModule } from "../../../helpers/adminPermissions";
 import { sendTemplateEmail } from "../../../helpers/sendTemplateEmail";
 import superjson from "superjson";
 
 export async function handle(request: Request) {
   try {
-    await getAdminServerSessionOrThrow(request);
+    const admin = await getAdminServerSessionOrThrow(request);
+    if (!hasAdminModule(admin.permissions, ["teacher_bank_details"])) return new Response(superjson.stringify({error:"Forbidden"}),{status:403});
 
     const json = superjson.parse(await request.text());
     const validatedInput = schema.parse(json);
@@ -17,6 +19,8 @@ export async function handle(request: Request) {
       .updateTable("teacherBankDetails")
       .set({
         verificationStatus: status,
+        affiliateAdultVerifiedAt: status === "verified" && validatedInput.affiliateAdultVerified === true ? new Date() : null,
+        affiliateAdultVerifiedBy: status === "verified" && validatedInput.affiliateAdultVerified === true ? admin.id : null,
         rejectionReason: status === "rejected" ? rejectionReason : null,
         updatedAt: new Date(),
       })

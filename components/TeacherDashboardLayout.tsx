@@ -5,6 +5,7 @@ import { TeacherSidebar } from './TeacherSidebar';
 import { TeacherMasterclassBanner } from './TeacherMasterclassBanner';
 import { Button } from './Button';
 import { MissingContactInfoDialog } from './MissingContactInfoDialog';
+import { AffiliateWelcomeDialog } from './AffiliateWelcomeDialog';
 import { RequiredBillingStateDialog } from './RequiredBillingStateDialog';
 import { RequiredOccupationDialog } from './RequiredOccupationDialog';
 import { LogoutConfirmDialog } from './LogoutConfirmDialog';
@@ -141,6 +142,7 @@ export const TeacherDashboardLayout: React.FC<TeacherDashboardLayoutProps> = ({ 
       ) : (
         !isFocusedRoute && <MissingContactInfoDialog />
       )}
+      {!billingStateRequired && !occupationRequired && !isFocusedRoute && !isManager && <AffiliateWelcomeDialog role="teacher"/>}
       <BrandFavicons />
 
       {/* Mobile-only top bar: hamburger and brand on the left, Create and the

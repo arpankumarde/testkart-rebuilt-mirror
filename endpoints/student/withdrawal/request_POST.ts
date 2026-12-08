@@ -39,12 +39,15 @@ export async function handle(request: Request): Promise<Response> {
       .selectFrom("studentBankDetails")
       .where("studentId", "=", user.id)
       .where("verificationStatus", "=", "verified")
+      .where("payoutEligibility", "=", "adult_verified")
+      .where("payoutReviewedAt", "is not", null)
+      .where("payoutReviewedBy", "is not", null)
       .select("id")
       .executeTakeFirst();
 
     if (!bankDetails) {
       return new Response(
-        superjson.stringify({ error: "You must have a verified bank account to request a withdrawal." }),
+        superjson.stringify({ error: "Withdrawals require verified bank details and manual adult eligibility approval." }),
         { status: 400 }
       );
     }
@@ -55,6 +58,11 @@ export async function handle(request: Request): Promise<Response> {
     const newWithdrawal = await db.transaction().execute(async (trx) => {
       await setWithdrawalActor(trx, withdrawalUserActor(user.id, impersonatorAdminId));
       await lockWallet(trx, user.id);
+      const eligible = await trx.selectFrom("studentBankDetails").select("id")
+        .where("studentId","=",user.id).where("verificationStatus","=","verified")
+        .where("payoutEligibility","=","adult_verified").where("payoutReviewedAt","is not",null)
+        .where("payoutReviewedBy","is not",null).forUpdate().executeTakeFirst();
+      if (!eligible) throw new Error("Payout eligibility is not verified.");
       await assertNoWithdrawalToday(trx, { table: "studentWithdrawals", studentId: user.id });
 
       const pendingWithdrawal = await trx

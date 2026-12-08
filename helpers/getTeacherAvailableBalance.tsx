@@ -66,8 +66,8 @@ export async function getTeacherAvailableBalance(
   ] = await Promise.all([
     buildTeacherNetEarningsSql(teacherId).execute(queryBuilder),
     buildTeacherSalesCountSql(teacherId).execute(queryBuilder),
-    buildTeacherWithdrawalsSql(teacherId, "completed").execute(queryBuilder),
-    buildTeacherWithdrawalsSql(teacherId, "pending").execute(queryBuilder),
+    buildTeacherWithdrawalsSql(teacherId, "completed", true).execute(queryBuilder),
+    buildTeacherWithdrawalsSql(teacherId, "pending", true).execute(queryBuilder),
     buildTeacherSponsoredDeductionsSql(teacherId).execute(queryBuilder),
     buildTeacherPrizeDeductionsSql(teacherId).execute(queryBuilder),
     buildTeacherSubscriptionWalletPaymentsSql(teacherId).execute(queryBuilder),

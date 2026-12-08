@@ -5,10 +5,12 @@ import superjson from "superjson";
 import { ExpressionBuilder, sql } from "kysely";
 import { DB } from "../../../helpers/schema";
 import { adminKycImagePath } from "../../../helpers/kycImage";
+import { hasAdminModule } from "../../../helpers/adminPermissions";
 
 export async function handle(request: Request): Promise<Response> {
   try {
-    await getAdminServerSessionOrThrow(request);
+    const admin = await getAdminServerSessionOrThrow(request);
+    if (!hasAdminModule(admin.permissions,["student_bank_details"])) return new Response(superjson.stringify({error:"Forbidden"}),{status:403});
 
     const url = new URL(request.url);
     const params = Object.fromEntries(url.searchParams.entries());
@@ -85,7 +87,7 @@ export async function handle(request: Request): Promise<Response> {
     const output: OutputType = {
       bankDetails: details.map(d => ({
         ...d,
-        panCardImageBase64: adminKycImagePath("student", d.id, d.panCardImageBase64, d.updatedAt),
+        panCardImageBase64: d.panCardImageBase64 ? adminKycImagePath("student", d.id, d.panCardImageBase64, d.updatedAt) : null,
         studentName: d.studentName,
         studentEmail: d.studentEmail ?? 'N/A',
       })),

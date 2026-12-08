@@ -5,12 +5,15 @@ import superjson from "superjson";
 import { sendEmail } from "../../../helpers/sendEmail";
 import { withdrawalProcessed } from "../../../helpers/emailTemplates";
 import { getTeacherAvailableBalance } from "../../../helpers/getTeacherAvailableBalance";
+import { getTeacherAffiliatePayoutBalance } from "../../../helpers/getTeacherAffiliatePayoutBalance";
+import { hasAdminModule } from "../../../helpers/adminPermissions";
 import { lockWallet } from "../../../helpers/walletLock";
 import { setWithdrawalActor } from "../../../helpers/withdrawalCancelServer";
 
 export async function handle(request: Request): Promise<Response> {
   try {
     const admin = await getAdminServerSessionOrThrow(request);
+    if (!hasAdminModule(admin.permissions, ["teacher_withdrawals"])) return new Response(superjson.stringify({error:"Forbidden"}),{status:403});
 
     const json = superjson.parse(await request.text());
     const input = schema.parse(json);
@@ -38,11 +41,16 @@ export async function handle(request: Request): Promise<Response> {
         // This request is still pending, so the balance already has it
         // subtracted: a negative raw balance means it is no longer covered.
         const { rawBalance } = await getTeacherAvailableBalance(withdrawal.teacherId, trx);
-        if (rawBalance < 0) {
+        const affiliateAmount = Number(withdrawal.affiliateAmount);
+        if (Number(withdrawal.amount) - affiliateAmount > 0 && rawBalance < 0) {
           return {
             status: 400,
             error: `The teacher's balance no longer covers this withdrawal. It is short by ₹${(-rawBalance).toFixed(2)}.`,
           } as const;
+        }
+        if (affiliateAmount > 0) {
+          const affiliate = await getTeacherAffiliatePayoutBalance(withdrawal.teacherId, trx, true);
+          if (!affiliate.eligible || affiliate.raw < 0) return {status:400,error:"Affiliate payout is on hold: verified adult bank details and sufficient credited commissions are required."} as const;
         }
 
         const updated = await trx

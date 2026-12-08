@@ -3,7 +3,7 @@ import { DB } from "./schema";
 import { checkMandateStatus } from "./payuSIApi";
 import { recordPromoRedemption } from "./subscriptionPromoCodes";
 import { INTRO_PERIOD_DAYS, mandateLimit, mandateSchedule, planBillingCycle } from "./subscriptionCycle";
-import { INTRO_OFFER_PRICE } from "./teacherIntroOffer";
+import { markAdminIntroOfferUsed } from "./teacherIntroOffer";
 
 /**
  * Whether a successful autopay sign-up registered a PayU standing instruction.
@@ -43,8 +43,10 @@ export type PaidSubscriptionActivation = {
  * when the transaction is no longer pending, so a callback and a reconciliation
  * racing on the same payment create only one plan.
  *
- * A Rs 1 intro sign-up covers INTRO_PERIOD_DAYS; the first full charge then
- * comes from the renewal job and each later period is the plan's own length.
+ * An intro sign-up (first month at the plan's intro price, see
+ * helpers/teacherIntroOffer) covers INTRO_PERIOD_DAYS; the first full charge
+ * then comes from the renewal job and each later period is the plan's own length.
+ * An admin first-month offer is the same kind of sign-up and is closed here.
  */
 export async function activatePaidSubscription(
   trx: Transaction<DB>,
@@ -68,8 +70,14 @@ export async function activatePaidSubscription(
     .where("id", "=", params.planId)
     .executeTakeFirst();
   const cycle = planBillingCycle(plan ?? { billingCycle: "monthly", durationDays: params.durationDays });
+  // create-mandate charges either the full plan price, a promo price or the
+  // plan's intro price, so an autopay sign-up with no promo that charged less
+  // than the plan price is an intro sign-up. Matching on that instead of one
+  // fixed intro amount keeps checkouts started before an intro price change right.
   const isIntroCharge =
-    !promoCodeId && Number(locked.amount) === INTRO_OFFER_PRICE && Number(params.planPrice) > INTRO_OFFER_PRICE;
+    params.paymentMethod === "payu_recurring" &&
+    !promoCodeId &&
+    Number(locked.amount) < Number(params.planPrice);
   const periodDays = isIntroCharge ? Math.min(INTRO_PERIOD_DAYS, params.durationDays) : params.durationDays;
 
   const current = await trx
@@ -150,6 +158,15 @@ export async function activatePaidSubscription(
     .set({ isVerified: true })
     .where("id", "=", params.teacherId)
     .execute();
+
+  if (isIntroCharge) {
+    await markAdminIntroOfferUsed(trx, {
+      teacherId: params.teacherId,
+      planId: params.planId,
+      transactionId: params.transactionId,
+      amount: locked.amount,
+    });
+  }
 
   if (promoCodeId) {
     const promo = await trx

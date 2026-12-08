@@ -272,6 +272,7 @@ export interface AdminSessions {
 export interface AffiliateLinks {
   code: string;
   createdAt: Generated<Timestamp>;
+  ownerRole: Generated<string>;
   productId: string;
   productKind: string;
   studentId: number;
@@ -283,6 +284,7 @@ export interface AffiliateRewardLedger {
   eligiblePlatformShare: Numeric | null;
   linkCode: string | null;
   orderId: number | null;
+  ownerRole: string | null;
   paidAt: Timestamp | null;
   productKind: string | null;
   status: string | null;
@@ -2778,14 +2780,20 @@ export interface StorefrontEvents {
 }
 
 export interface StudentBankDetails {
-  bankAccountHolderName: string;
-  bankAccountNumber: string;
-  bankIfscCode: string;
-  bankName: string;
+  ageDeclaration: Generated<string>;
+  bankAccountHolderName: string | null;
+  bankAccountNumber: string | null;
+  bankIfscCode: string | null;
+  bankName: string | null;
   createdAt: Generated<Timestamp>;
+  guardianName: string | null;
+  guardianRelationship: string | null;
   id: Generated<number>;
-  panCardImageBase64: string;
-  panNumber: string;
+  panCardImageBase64: string | null;
+  panNumber: string | null;
+  payoutEligibility: Generated<string>;
+  payoutReviewedAt: Timestamp | null;
+  payoutReviewedBy: number | null;
   rejectionReason: string | null;
   studentId: number;
   updatedAt: Generated<Timestamp>;
@@ -2964,6 +2972,8 @@ export interface TeacherAssets {
 }
 
 export interface TeacherBankDetails {
+  affiliateAdultVerifiedAt: Timestamp | null;
+  affiliateAdultVerifiedBy: number | null;
   bankAccountHolderName: string;
   bankAccountNumber: string;
   bankIfscCode: string;
@@ -3059,6 +3069,21 @@ export interface TeacherInquiries {
   phone: string;
   status: Generated<InquiryStatus>;
   updatedAt: Generated<Timestamp>;
+}
+
+export interface TeacherIntroOffers {
+  createdAt: Generated<Timestamp>;
+  expiresAt: Timestamp;
+  grantedBy: string;
+  id: Generated<number>;
+  note: string | null;
+  planId: number;
+  price: Numeric;
+  revokedAt: Timestamp | null;
+  revokedBy: string | null;
+  teacherId: number;
+  usedAt: Timestamp | null;
+  usedTransactionId: number | null;
 }
 
 export interface TeacherLimitOverrides {
@@ -3235,6 +3260,7 @@ export interface TeacherUnfollows {
 }
 
 export interface TeacherWithdrawals {
+  affiliateAmount: Generated<Numeric>;
   amount: Numeric;
   balanceAtRequest: Numeric | null;
   cancelledAt: Timestamp | null;
@@ -3616,6 +3642,7 @@ export interface DB {
   teacherFeaturedResources: TeacherFeaturedResources;
   teacherFollows: TeacherFollows;
   teacherInquiries: TeacherInquiries;
+  teacherIntroOffers: TeacherIntroOffers;
   teacherLimitOverrides: TeacherLimitOverrides;
   teacherOnboarding: TeacherOnboarding;
   teacherOnboardingEmails: TeacherOnboardingEmails;

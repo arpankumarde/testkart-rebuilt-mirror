@@ -7,7 +7,7 @@ export async function handle(request: Request): Promise<Response> {
  if (!/^[A-Za-z0-9_-]{16,64}$/.test(ref)) return new Response("Invalid referral link",{status:404});
  const link = await db.selectFrom("affiliateLinks").selectAll().where("code","=",ref).executeTakeFirst();
  if (!link) return new Response("Referral link not found",{status:404});
- const product = await affiliateCatalogue.find(link.productKind,link.productId);
+ const product = await affiliateCatalogue.find(link.productKind,link.productId,link.ownerRole==="teacher"?link.studentId:undefined);
  if (!product) return new Response("This product is no longer available for referral.",{status:404});
  // Signed-in owners may open the product normally, but never register their own click.
  // Anonymous visitors are checked against the link owner again when they sign in and buy.

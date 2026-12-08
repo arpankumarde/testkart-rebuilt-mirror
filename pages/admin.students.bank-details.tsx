@@ -23,7 +23,6 @@ import {
   ConsoleDialogBody,
   ConsoleDialogFooter,
 } from "../components/ConsoleDialog";
-import { ConsoleConfirmDialog } from "../components/ConsoleConfirmDialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../components/Tooltip";
 import { Landmark, XCircle, BadgeCheck, AlertCircle, Eye } from "lucide-react";
 import { toast } from "sonner";
@@ -101,6 +100,7 @@ const AdminStudentBankDetailsPage: React.FC = () => {
   const statusFilter = read("status", BankDetailsVerificationStatusFilterArray, "all");
   const [selectedDetail, setSelectedDetail] = useState<StudentBankDetailsAdminView | null>(null);
   const [dialogState, setDialogState] = useState<'view' | 'verify' | 'reject' | null>(null);
+  const [eligibility, setEligibility] = useState<""|"unreviewed"|"adult_verified"|"minor_guardian_unverified"|"minor_guardian_reviewed">("");
   const [sortBy, setSortBy] = useState<StudentBankDetailsSortColumn | null>(null);
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
 
@@ -138,6 +138,7 @@ const AdminStudentBankDetailsPage: React.FC = () => {
   const openDialog = (state: 'view' | 'verify' | 'reject', detail: StudentBankDetailsAdminView) => {
     setSelectedDetail(detail);
     setDialogState(state);
+    setEligibility("");
     if (state === 'reject') {
       reset({ rejectionReason: '' });
     }
@@ -149,12 +150,12 @@ const AdminStudentBankDetailsPage: React.FC = () => {
   };
 
   const handleVerify = () => {
-    if (!selectedDetail) return;
+    if (!selectedDetail || !eligibility) return;
     verifyMutation.mutate(
-      { bankDetailsId: selectedDetail.id, action: 'verify' },
+      { bankDetailsId: selectedDetail.id, action: 'verify', payoutEligibility: eligibility },
       {
         onSuccess: () => {
-          toast.success("Bank details verified.");
+          toast.success("Manual review saved.");
           closeDialog();
         },
         onError: (err) => {
@@ -187,7 +188,7 @@ const AdminStudentBankDetailsPage: React.FC = () => {
     });
   };
 
-  const maskAccountNumber = (accountNumber: string) => `****${accountNumber.slice(-4)}`;
+  const maskAccountNumber = (accountNumber: string | null) => accountNumber ? `****${accountNumber.slice(-4)}` : "—";
 
   const getStatusBadgeVariant = (status: BankVerificationStatus) => {
     switch (status) {
@@ -211,9 +212,9 @@ const AdminStudentBankDetailsPage: React.FC = () => {
   };
 
   const renderStatusFlag = (detail: StudentBankDetailsAdminView) => (
-    <Badge variant={getStatusBadgeVariant(detail.verificationStatus)} className={styles.flag}>
+    <div className={styles.stack}><Badge variant={getStatusBadgeVariant(detail.verificationStatus)} className={styles.flag}>
       {sentenceCase(detail.verificationStatus)}
-    </Badge>
+    </Badge><small>{detail.payoutEligibility === "adult_verified" ? "Adult verified" : detail.payoutEligibility === "minor_guardian_reviewed" ? "Guardian reviewed · payout held" : detail.payoutEligibility === "minor_guardian_unverified" ? "Guardian not verified · payout held" : "Eligibility not reviewed"}</small></div>
   );
 
   const renderPanThumb = (detail: StudentBankDetailsAdminView) =>
@@ -246,7 +247,7 @@ const AdminStudentBankDetailsPage: React.FC = () => {
         </TooltipTrigger>
         <TooltipContent>View details</TooltipContent>
       </Tooltip>
-      {(detail.verificationStatus === 'pending' || detail.verificationStatus === 'rejected') && (
+      {(
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -358,9 +359,9 @@ const AdminStudentBankDetailsPage: React.FC = () => {
                   </td>
                   <td>
                     <div className={styles.stack}>
-                      <span className={styles.valueLine} title={detail.bankName}>{detail.bankName}</span>
+                      <span className={styles.valueLine} title={detail.bankName ?? undefined}>{detail.ageDeclaration === "minor" ? "Guardian review" : detail.bankName}</span>
                       <span className={styles.secondaryLine}>
-                        {maskAccountNumber(detail.bankAccountNumber)}, {detail.bankIfscCode}
+                        {detail.ageDeclaration === "minor" ? "Below 18 · no bank details" : `${maskAccountNumber(detail.bankAccountNumber)}, ${detail.bankIfscCode ?? "—"}`}
                       </span>
                     </div>
                   </td>
@@ -407,7 +408,7 @@ const AdminStudentBankDetailsPage: React.FC = () => {
                 <p className={styles.cardReason}>Reason: {detail.rejectionReason}</p>
               )}
               <dl className={styles.cardStats}>
-                <div className={styles.cardStat}><dt>Bank</dt><dd>{detail.bankName}</dd></div>
+                <div className={styles.cardStat}><dt>{detail.ageDeclaration === "minor" ? "Review" : "Bank"}</dt><dd>{detail.ageDeclaration === "minor" ? "Guardian review" : detail.bankName}</dd></div>
                 <div className={styles.cardStat}><dt>Account</dt><dd>{maskAccountNumber(detail.bankAccountNumber)}</dd></div>
                 <div className={styles.cardStat}><dt>IFSC</dt><dd>{detail.bankIfscCode}</dd></div>
                 <div className={styles.cardStat}><dt>PAN</dt><dd>{detail.panNumber}</dd></div>
@@ -478,6 +479,13 @@ const AdminStudentBankDetailsPage: React.FC = () => {
               )}
               <div className={styles.viewLayout}>
                 <section className={styles.dialogBlock}>
+                  <h3 className={styles.dialogBlockTitle}>Age and guardian information</h3>
+                  <dl className={styles.detailsGrid}>
+                    <div className={styles.detailItem}><dt>Age declaration</dt><dd>{selectedDetail.ageDeclaration==="adult"?"18 or older":selectedDetail.ageDeclaration==="minor"?"Below 18":"Not declared"}</dd></div>
+                    {selectedDetail.ageDeclaration==="minor"&&<><div className={styles.detailItem}><dt>Guardian name</dt><dd>{selectedDetail.guardianName}</dd></div><div className={styles.detailItem}><dt>Relationship</dt><dd>{selectedDetail.guardianRelationship?.replace("_"," ")}</dd></div></>}
+                  </dl>
+                </section>
+                <section className={styles.dialogBlock}>
                   <h3 className={styles.dialogBlockTitle}>Account</h3>
                   <dl className={styles.detailsGrid}>
                     <div className={styles.detailItem}>
@@ -524,21 +532,26 @@ const AdminStudentBankDetailsPage: React.FC = () => {
         </ConsoleDialogContent>
       </Dialog>
 
-      <ConsoleConfirmDialog
-        open={dialogState === 'verify' && !!selectedDetail}
-        onOpenChange={(open) => !open && closeDialog()}
-        title="Verify these bank details?"
-        description={
-          selectedDetail ? (
-            <>Payouts to <strong>{selectedDetail.studentName}</strong> will be enabled once verified.</>
-          ) : undefined
-        }
-        icon={<BadgeCheck size={20} />}
-        confirmLabel="Verify bank details"
-        pendingLabel="Verifying..."
-        isPending={verifyMutation.isPending}
-        onConfirm={handleVerify}
-      />
+      <Dialog open={dialogState === 'verify' && !!selectedDetail} onOpenChange={(open) => !open && closeDialog()}>
+        <ConsoleDialogContent size="sm">
+          <ConsoleDialogHeader title="Manual bank and eligibility review" description="Review the identity and bank evidence before recording a decision. A guardian review alone does not authorize a payout." />
+          <ConsoleDialogBody>
+            <label htmlFor="payout-eligibility">Payout eligibility decision</label>
+            <select id="payout-eligibility" value={eligibility} onChange={e=>setEligibility(e.target.value as typeof eligibility)} style={{width:"100%",padding:"0.65rem",border:"1px solid var(--border)",borderRadius:"0.5rem",background:"var(--surface)",color:"inherit"}}>
+              <option value="">Choose review outcome</option>
+              {selectedDetail?.ageDeclaration!=="minor"&&<><option value="unreviewed">Age not confirmed — hold payout</option>
+              <option value="adult_verified">Adult identity and account ownership manually verified</option></>}
+              <option value="minor_guardian_unverified">Minor — guardian eligibility not verified</option>
+              <option value="minor_guardian_reviewed">Minor — guardian evidence reviewed; payout held</option>
+            </select>
+            {selectedDetail?.ageDeclaration==="minor"?<p>Guardian: {selectedDetail.guardianName} ({selectedDetail.guardianRelationship?.replace("_"," ")}). This information is self-declared and does not establish guardian consent. Payout remains held.</p>:<p>Only choose adult verified if the evidence confirms age and account ownership. No extra identity documents are collected by this screen.</p>}
+          </ConsoleDialogBody>
+          <ConsoleDialogFooter>
+            <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+            <Button disabled={!eligibility||verifyMutation.isPending} onClick={handleVerify}>{verifyMutation.isPending?"Saving…":"Save manual review"}</Button>
+          </ConsoleDialogFooter>
+        </ConsoleDialogContent>
+      </Dialog>
 
       <Dialog open={dialogState === 'reject' && !!selectedDetail} onOpenChange={(open) => !open && closeDialog()}>
         <ConsoleDialogContent size="sm">

@@ -134,6 +134,11 @@
   gap: var(--spacing-6);
 }
 
+.ageChoices { display:flex;flex-direction:column;gap:0.65rem;border:0;margin:0;padding:0; }
+.ageChoices legend { font-weight:600;margin-bottom:0.5rem; }
+.ageChoice {display:flex;align-items:center;gap:0.65rem;padding:0.8rem;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;}
+.guardianSelect {width:100%;padding:0.75rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--foreground);}
+
 .editWarning {
   display: flex;
   align-items: center;

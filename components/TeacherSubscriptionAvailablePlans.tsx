@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { Check, Info, Loader2, Wallet } from "lucide-react";
+import { Check, Eye, EyeOff, Info, Loader2, Scale, Sparkles, Wallet } from "lucide-react";
 import { Skeleton } from "./Skeleton";
 import { Switch } from "./Switch";
 import { Button } from "./Button";
+import { TeacherPlanCompareDialog, type PlanCompareColumn } from "./TeacherPlanCompareDialog";
 import { useSubscriptionPlansQuery } from "../helpers/useTeacherSubscription";
 import { PLAN_LIMITS } from "../helpers/planLimits";
 import { CYCLE_MONTHS, CYCLE_UNIT, exceedsUpiAutopay, mandateLimit, planBillingCycle, type SellableCycle } from "../helpers/subscriptionCycle";
@@ -43,9 +44,8 @@ export interface AvailablePlansProps {
   walletBalance: number;
   useWalletBalance: boolean;
   setUseWalletBalance: (val: boolean) => void;
-  // Plans the server charges introOfferPrice for in the first month (payment-info); the only source of the offer here.
-  introOfferPlanIds?: number[];
-  introOfferPrice?: number;
+  // Plan id to the price the server charges for its first month (payment-info introOffers); the only source of the offer here.
+  introOfferPrices?: Record<number, number>;
   businessApplication?: BusinessApplicationState;
   isApplyingBusiness?: boolean;
   onApplyBusiness?: () => void;
@@ -94,14 +94,15 @@ export const TeacherSubscriptionAvailablePlans: React.FC<AvailablePlansProps> = 
   walletBalance,
   useWalletBalance,
   setUseWalletBalance,
-  introOfferPlanIds = [],
-  introOfferPrice = 1,
+  introOfferPrices = {},
   businessApplication = null,
   isApplyingBusiness = false,
   onApplyBusiness,
   onSelectPlan,
 }) => {
   const [cycle, setCycle] = useState<SellableCycle>("quarterly");
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
 
   type PlanRow = NonNullable<typeof plansQuery.data>[number];
   const byTier: Record<string, Partial<Record<SellableCycle | "none", PlanRow>>> = {
@@ -137,6 +138,13 @@ export const TeacherSubscriptionAvailablePlans: React.FC<AvailablePlansProps> = 
 
   const unit = CYCLE_UNIT[cycle];
 
+  const introOfferSummary = (plansQuery.data ?? []).flatMap((plan) => {
+    const introPrice = introOfferPrices[plan.id];
+    const baseName = getPlanBaseName(plan.name);
+    const period = planBillingCycle(plan) === "yearly" ? "yearly" : "quarterly";
+    return introPrice !== undefined && baseName ? [`${baseName} ${period} ₹${formatInr(introPrice)}`] : [];
+  });
+
   const businessOffer = businessApplication?.status === "approved" ? businessApplication.offer : null;
   const offerCycle = businessOffer ? planBillingCycle(businessOffer) : null;
   const offerUnit = offerCycle && offerCycle !== "none" ? CYCLE_UNIT[offerCycle] : "period";
@@ -158,6 +166,62 @@ export const TeacherSubscriptionAvailablePlans: React.FC<AvailablePlansProps> = 
     };
   })();
 
+  // Shared by the plan cards and the compare modal so both show the same prices.
+  const describePlan = (plan: PlanRow) => {
+    const baseName = getPlanBaseName(plan.name) || "";
+    const isFree = baseName === "Free";
+    const isCurrentPlan = currentPlanId === plan.id;
+    const price = Number(plan.price);
+    const fee = Number(plan.platformFeePercentage);
+    const introOfferPrice = isCurrentPlan ? undefined : introOfferPrices[plan.id];
+    const showIntroOffer = introOfferPrice !== undefined;
+    /* Display only: the headline is the monthly equivalent; the charge is still the full period price. */
+    const monthlyPrice = Math.round(price / CYCLE_MONTHS[cycle]);
+    const actionLabel = isCurrentPlan
+      ? "Your current plan"
+      : isFree
+        ? "Start free"
+        : showIntroOffer
+          ? `Start for ₹${formatInr(introOfferPrice)}`
+          : isPaidActive
+            ? `Upgrade to ${baseName}`
+            : `Choose ${baseName}`;
+    return {
+      baseName,
+      isFree,
+      isCurrentPlan,
+      price,
+      fee,
+      introOfferPrice,
+      showIntroOffer,
+      isFeatured: !isCurrentPlan && baseName === "Starter",
+      monthlyPrice,
+      payable: introOfferPrice ?? price,
+      actionLabel,
+      select: () => onSelectPlan({ id: plan.id, name: plan.name, price, durationDays: plan.durationDays }),
+    };
+  };
+
+  const compareColumns: PlanCompareColumn[] = (["Free", "Starter", "Individual"] as const).map((tier) => {
+    const plan = tier === "Free" ? freePlan : byTier[tier][cycle];
+    const isPaidTier = isPaidActive && currentBaseName === tier;
+    if (!plan) return { tier, price: "-", fee: null, isCurrent: isPaidTier };
+    const info = describePlan(plan);
+    return {
+      tier,
+      price: info.isFree ? "Free" : `₹${formatInr(info.monthlyPrice)}`,
+      priceNote: info.showIntroOffer ? `First month ₹${formatInr(info.introOfferPrice ?? 0)}` : undefined,
+      fee: info.fee,
+      isCurrent: info.isCurrentPlan || isPaidTier,
+    };
+  });
+  compareColumns.push({
+    tier: "Business",
+    price: businessOffer ? `₹${formatInr(businessOffer.price)}/${offerUnit}` : "Custom",
+    fee: businessOffer ? businessOffer.platformFeePercentage : null,
+    isCurrent: !showBusiness,
+  });
+
   return (
     <section id={id} className={styles.plansSection} aria-labelledby="plans-title">
       <div className={styles.sectionHead}>
@@ -171,25 +235,48 @@ export const TeacherSubscriptionAvailablePlans: React.FC<AvailablePlansProps> = 
           </p>
         </div>
 
-        <div className={styles.billingToggle} role="group" aria-label="Billing period">
-          <button
-            type="button"
-            aria-pressed={cycle === "quarterly"}
-            className={styles.toggleBtn}
-            onClick={() => setCycle("quarterly")}
-          >
-            Quarterly
-          </button>
-          <button
-            type="button"
-            aria-pressed={cycle === "yearly"}
-            className={styles.toggleBtn}
-            onClick={() => setCycle("yearly")}
-          >
-            Yearly <span className={styles.saveBadge}>2 months free</span>
-          </button>
+        <div className={styles.headActions}>
+          {plansQuery.data && (
+            <button
+              type="button"
+              className={styles.compareBtn}
+              aria-haspopup="dialog"
+              onClick={() => setCompareOpen(true)}
+            >
+              <Scale size={16} aria-hidden />
+              Compare plans
+            </button>
+          )}
+          <div className={styles.billingToggle} role="group" aria-label="Billing period">
+            <button
+              type="button"
+              aria-pressed={cycle === "quarterly"}
+              className={styles.toggleBtn}
+              onClick={() => setCycle("quarterly")}
+            >
+              Quarterly
+            </button>
+            <button
+              type="button"
+              aria-pressed={cycle === "yearly"}
+              className={styles.toggleBtn}
+              onClick={() => setCycle("yearly")}
+            >
+              Yearly <span className={styles.saveBadge}>2 months free</span>
+            </button>
+          </div>
         </div>
       </div>
+
+      {plansQuery.data && (
+        <TeacherPlanCompareDialog
+          open={compareOpen}
+          onOpenChange={setCompareOpen}
+          columns={compareColumns}
+          cycle={cycle}
+          onCycleChange={setCycle}
+        />
+      )}
 
       {paymentMode === "normal" && walletBalance > 0 && (
         <div className={styles.walletBar}>
@@ -221,27 +308,32 @@ export const TeacherSubscriptionAvailablePlans: React.FC<AvailablePlansProps> = 
       {plansQuery.data && (
         <div className={styles.plansGrid}>
           {tierCards.map((plan) => {
-            const baseName = getPlanBaseName(plan.name) || "";
-            const isFree = baseName === "Free";
-            const isCurrentPlan = currentPlanId === plan.id;
-            const price = Number(plan.price);
-            const fee = Number(plan.platformFeePercentage);
-            const showIntroOffer = !isCurrentPlan && introOfferPlanIds.includes(plan.id);
-            const isFeatured = !isCurrentPlan && (showIntroOffer || baseName === "Starter");
+            const {
+              baseName,
+              isFree,
+              isCurrentPlan,
+              price,
+              fee,
+              introOfferPrice,
+              showIntroOffer,
+              isFeatured,
+              monthlyPrice,
+              payable,
+              actionLabel,
+              select,
+            } = describePlan(plan);
             const overUpi = !isFree && paymentMode === "recurring" && exceedsUpiAutopay(mandateLimit(plan));
 
             const tag = isCurrentPlan
               ? "Your plan"
               : showIntroOffer
-                ? `First month ₹${formatInr(introOfferPrice)}`
+                ? `First month ₹${formatInr(introOfferPrice ?? 0)}`
                 : baseName === "Starter"
                   ? "Recommended"
                   : baseName === "Individual"
                     ? "Best value"
                     : null;
 
-            /* Display only: the headline is the monthly equivalent; the charge is still the full period price. */
-            const monthlyPrice = Math.round(price / CYCLE_MONTHS[cycle]);
             const priceNote = isFree
               ? "No card needed"
               : showIntroOffer
@@ -252,18 +344,7 @@ export const TeacherSubscriptionAvailablePlans: React.FC<AvailablePlansProps> = 
               .map((feature) => String(feature))
               .filter((feature) => !/platform fee/i.test(feature));
 
-            const payable = showIntroOffer ? introOfferPrice : price;
             const showWalletSplit = useWalletBalance && paymentMode === "normal" && !isFree && walletBalance > 0;
-
-            const actionLabel = isCurrentPlan
-              ? "Your current plan"
-              : isFree
-                ? "Start free"
-                : showIntroOffer
-                  ? `Start for ₹${formatInr(introOfferPrice)}`
-                  : isPaidActive
-                    ? `Upgrade to ${baseName}`
-                    : `Choose ${baseName}`;
 
             return (
               <article
@@ -271,10 +352,16 @@ export const TeacherSubscriptionAvailablePlans: React.FC<AvailablePlansProps> = 
                 className={`${styles.planCard} ${isFeatured ? styles.featured : ""} ${isCurrentPlan ? styles.current : ""}`}
                 aria-label={`${baseName} plan`}
               >
+                {isFeatured && tag && (
+                  <span className={styles.ribbon}>
+                    <Sparkles size={14} strokeWidth={2.25} aria-hidden />
+                    {tag}
+                  </span>
+                )}
                 <div className={styles.planHeader}>
                   <h3 className={styles.planName}>{baseName}</h3>
-                  {tag && (
-                    <span className={`${styles.tag} ${isFeatured ? styles.tagFeatured : ""} ${isCurrentPlan ? styles.tagCurrent : ""}`}>
+                  {tag && !isFeatured && (
+                    <span className={`${styles.tag} ${isCurrentPlan ? styles.tagCurrent : showIntroOffer ? styles.tagOffer : ""}`}>
                       {tag}
                     </span>
                   )}
@@ -317,7 +404,9 @@ export const TeacherSubscriptionAvailablePlans: React.FC<AvailablePlansProps> = 
                   <ul className={styles.features}>
                     {features.map((feature, idx) => (
                       <li key={idx}>
-                        <Check size={16} strokeWidth={2.5} aria-hidden />
+                        <span className={styles.check} aria-hidden>
+                          <Check size={12} strokeWidth={3} />
+                        </span>
                         <span>{feature}</span>
                       </li>
                     ))}
@@ -326,7 +415,7 @@ export const TeacherSubscriptionAvailablePlans: React.FC<AvailablePlansProps> = 
 
                 <Button
                   className={`${styles.planButton} ${isFeatured ? styles.planButtonPrimary : ""}`}
-                  onClick={() => onSelectPlan({ id: plan.id, name: plan.name, price, durationDays: plan.durationDays })}
+                  onClick={select}
                   disabled={isCurrentPlan || isInitiatingPayment}
                   aria-busy={isInitiatingPayment || undefined}
                 >
@@ -343,7 +432,7 @@ export const TeacherSubscriptionAvailablePlans: React.FC<AvailablePlansProps> = 
           })}
 
           {showBusiness && (
-            <article className={styles.planCard} aria-label="Business plan">
+            <article className={`${styles.planCard} ${styles.business}`} aria-label="Business plan">
               <div className={styles.planHeader}>
                 <h3 className={styles.planName}>Business</h3>
                 <span className={styles.tag}>For institutes</span>
@@ -373,7 +462,9 @@ export const TeacherSubscriptionAvailablePlans: React.FC<AvailablePlansProps> = 
               <ul className={styles.features}>
                 {BUSINESS_FEATURES.map((feature) => (
                   <li key={feature}>
-                    <Check size={16} strokeWidth={2.5} aria-hidden />
+                    <span className={styles.check} aria-hidden>
+                      <Check size={12} strokeWidth={3} />
+                    </span>
                     <span>{feature}</span>
                   </li>
                 ))}
@@ -392,14 +483,27 @@ export const TeacherSubscriptionAvailablePlans: React.FC<AvailablePlansProps> = 
       )}
 
       {plansQuery.data && (
-        <div className={styles.note}>
+        <button
+          type="button"
+          className={styles.termsToggle}
+          aria-expanded={termsOpen}
+          aria-controls="plan-terms"
+          onClick={() => setTermsOpen((open) => !open)}
+        >
+          {termsOpen ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+          {termsOpen ? "Hide plan terms" : "View plan terms"}
+        </button>
+      )}
+
+      {plansQuery.data && termsOpen && (
+        <div id="plan-terms" className={styles.note}>
           <Info size={18} aria-hidden />
           <div>
-            {introOfferPlanIds.length > 0 && (
+            {introOfferSummary.length > 0 && (
               <p>
-                Starter and Individual (quarterly) are ₹{formatInr(introOfferPrice)} for the first month on autopay.
-                Autopay is set up for the plan's full quarterly price, charged when the first month ends and every
-                quarter after that unless you cancel first. Promo codes can't be combined with this offer.
+                First month on autopay: {introOfferSummary.join(", ")}. Autopay then charges the plan's full price when
+                the first month ends and again each quarter or year, as the plan renews, unless you cancel first. Promo
+                codes can't be combined with this offer.
               </p>
             )}
             <p>

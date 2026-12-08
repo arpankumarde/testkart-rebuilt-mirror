@@ -29,6 +29,7 @@ export type AdminStudentWithdrawalRecord = {
   studentEmail: string | null;
   studentMobile: string | null;
   bankVerificationStatus: BankVerificationStatus | null;
+  payoutEligible: boolean;
   bankName: string | null;
   bankAccountHolderName: string | null;
   bankAccountNumber: string | null;

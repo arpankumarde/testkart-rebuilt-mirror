@@ -6,6 +6,7 @@ import { Insertable } from "kysely";
 import { TeacherBankDetails } from "../../../helpers/schema";
 import { sendAdminNotification } from "../../../helpers/sendAdminNotification";
 import { getTeacherAvailableBalance } from "../../../helpers/getTeacherAvailableBalance";
+import { getTeacherAffiliatePayoutBalance } from "../../../helpers/getTeacherAffiliatePayoutBalance";
 import { kycImageUrl, resolveKycImage } from "../../../helpers/kycImage";
 
 export async function handle(request: Request) {
@@ -26,7 +27,8 @@ export async function handle(request: Request) {
 
     // Check if teacher has at least ₹100 in available balance
     const balanceData = await getTeacherAvailableBalance(effectiveTeacherId);
-    if (balanceData.availableBalance < 100) {
+    const affiliate = await getTeacherAffiliatePayoutBalance(effectiveTeacherId);
+    if (balanceData.availableBalance + Math.max(0,affiliate.raw) < 100) {
       return new Response(
         superjson.stringify({ error: "You need at least ₹100 in earnings before you can add bank details." }),
         { status: 400 }
@@ -60,6 +62,8 @@ export async function handle(request: Request) {
       panCardImageBase64: panCardImage,
       teacherId: effectiveTeacherId,
       verificationStatus: "pending",
+      affiliateAdultVerifiedAt: null,
+      affiliateAdultVerifiedBy: null,
       rejectionReason: null,
     };
 
@@ -71,6 +75,8 @@ export async function handle(request: Request) {
           ...validatedInput,
           panCardImageBase64: panCardImage,
           verificationStatus: "pending", // Reset on update
+          affiliateAdultVerifiedAt: null,
+          affiliateAdultVerifiedBy: null,
           rejectionReason: null, // Clear on update
           updatedAt: new Date(),
         })

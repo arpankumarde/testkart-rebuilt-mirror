@@ -334,7 +334,7 @@ export const apiDocsCommerce: ApiEndpoint[] = [
     responseFields: [
       { name: "key, txnid, amount, productinfo, firstname, email, phone, surl, furl, hash, payuUrl", type: "string", description: "PayU form fields. surl and furl are /_api/payment/payu/recurring/mandate-callback" },
       { name: "si", type: "string", description: "Always '1', marking a standing instruction" },
-      { name: "si_details", type: "string", description: "JSON with billingAmount, billingCycle (MONTHLY, or YEARLY for plans over 31 days), billingInterval, paymentStartDate, paymentEndDate (5 years out) and billingCurrency INR" },
+      { name: "si_details", type: "string", description: "JSON with billingAmount (the plan's mandate limit), billingCycle (ADHOC for quarterly and yearly plans, MONTHLY for older monthly plans), billingInterval, paymentStartDate, paymentEndDate (5 years out) and billingCurrency INR" },
       { name: "api_version", type: "string", description: "Always '7'" },
     ],
     notes: [

@@ -21,6 +21,8 @@ export type AdminWithdrawalRecord = {
   id: number;
   teacherId: number;
   amount: number;
+  affiliateAmount: number;
+  affiliatePayoutEligible: boolean;
   status: WithdrawalStatus;
   requestedDate: Date | null;
   processedDate: Date | null;

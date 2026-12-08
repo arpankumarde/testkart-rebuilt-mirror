@@ -4,6 +4,9 @@ import { postEndTrial } from "../endpoints/admin/subscriptions/end-trial_POST.sc
 import { getSearchTeachers } from "../endpoints/admin/subscriptions/search-teachers_GET.schema";
 import { getActiveAdminTrials } from "../endpoints/admin/subscriptions/active-trials_GET.schema";
 import { getAdminTrialHistory } from "../endpoints/admin/subscriptions/trial-history_GET.schema";
+import { getAdminIntroOffers } from "../endpoints/admin/subscriptions/intro-offers_GET.schema";
+import { postGrantIntroOffer } from "../endpoints/admin/subscriptions/intro-offer-grant_POST.schema";
+import { postRevokeIntroOffer } from "../endpoints/admin/subscriptions/intro-offer-revoke_POST.schema";
 
 export const useAdminStartTrial = () => {
   const queryClient = useQueryClient();
@@ -50,5 +53,30 @@ export const useAdminSearchTeachers = (q: string) => {
     queryKey: ["admin", "teachers", "search", q],
     queryFn: () => getSearchTeachers({ q }),
     enabled: q.length >= 2,
+  });
+};
+
+const INTRO_OFFERS_KEY = ["admin", "subscriptions", "intro-offers"] as const;
+
+export const useAdminIntroOffers = () =>
+  useQuery({
+    queryKey: INTRO_OFFERS_KEY,
+    queryFn: () => getAdminIntroOffers(),
+    refetchOnMount: "always",
+  });
+
+export const useAdminGrantIntroOffer = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: postGrantIntroOffer,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: INTRO_OFFERS_KEY }),
+  });
+};
+
+export const useAdminRevokeIntroOffer = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: postRevokeIntroOffer,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: INTRO_OFFERS_KEY }),
   });
 };

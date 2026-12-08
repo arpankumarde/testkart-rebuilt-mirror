@@ -6,7 +6,7 @@ import { createHash } from "crypto";
 import { PAYU_MODE } from "../../../../helpers/_publicConfigs";
 import { NotAuthenticatedError } from "../../../../helpers/getSetServerSession";
 import { newMandateTxnid } from "../../../../helpers/teacherMandate";
-import { INTRO_OFFER_PRICE, introOfferAppliesToPlan } from "../../../../helpers/teacherIntroOffer";
+import { introOfferPriceForTeacher } from "../../../../helpers/teacherIntroOffer";
 import { validatePromoCodeForPlan, applyPromoDiscount, computePromoDiscountAmount } from "../../../../helpers/subscriptionPromoCodes";
 import { getOrderClientInfo } from "../../../../helpers/orderClientInfo";
 import { mandateLimit, mandateSchedule, planBillingCycle } from "../../../../helpers/subscriptionCycle";
@@ -67,10 +67,11 @@ export async function handle(request: Request) {
       const mandateAmount = mandateLimit(plan).toFixed(2);
       const schedule = mandateSchedule(planBillingCycle(plan));
 
-      // The ₹1 intro offer wins and never stacks: when it applies, a promo code
+      // The intro offer wins and never stacks: when it applies, a promo code
       // sent with the request is ignored, so it is neither validated nor redeemed.
-      const introOffer = await introOfferAppliesToPlan(plan, user.id, trx);
-      const promo = promoCode && !introOffer
+      const introPrice = await introOfferPriceForTeacher(plan, user.id, trx);
+      const introAmount = introPrice !== null && introPrice < Number(plan.price) ? introPrice.toFixed(2) : null;
+      const promo = promoCode && introAmount === null
         ? await validatePromoCodeForPlan(trx, promoCode, plan.id, user.id)
         : null;
 
@@ -134,10 +135,10 @@ export async function handle(request: Request) {
         } satisfies OutputType;
       }
 
-      // An intro sign-up is charged ₹1 for its first month; the mandate is still
-      // authorized up to the plan's mandate limit, so the renewal job charges the
-      // full price when the month ends.
-      const amount = introOffer ? INTRO_OFFER_PRICE.toFixed(2) : fullPrice;
+      // An intro sign-up is charged the plan's intro price for its first month; the
+      // mandate is still authorized up to the plan's mandate limit, so the renewal
+      // job charges the full price when the month ends.
+      const amount = introAmount ?? fullPrice;
 
       await trx
         .insertInto("subscriptionTransactions")
@@ -148,7 +149,7 @@ export async function handle(request: Request) {
           status: "pending",
           paymentMethod: "payu_recurring",
           transactionId: txnid,
-          ...(introOffer ? { notes: `Intro offer: first cycle at ₹${amount}, renews at ₹${fullPrice}` } : {}),
+          ...(introAmount !== null ? { notes: `Intro offer: first cycle at ₹${amount}, renews at ₹${fullPrice}` } : {}),
           ...getOrderClientInfo(request),
         })
         .execute();

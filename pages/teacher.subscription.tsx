@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Helmet } from "react-helmet";
 import { useSearchParams } from "react-router-dom";
 import { postPaymentPayuSubscriptionVerifyAndComplete } from "../endpoints/payment/payu/subscription/verify-and-complete_POST.schema";
@@ -86,8 +86,10 @@ const SubscriptionPage: React.FC = () => {
   const paymentInfoQuery = useTeacherSubscriptionPaymentInfoQuery();
   const paymentMode = paymentInfoQuery.data?.paymentMode || "normal";
   const walletBalance = paymentInfoQuery.data?.walletBalance || 0;
-  const introOfferPlanIds = paymentInfoQuery.data?.introOfferPlanIds ?? [];
-  const introOfferPrice = paymentInfoQuery.data?.introOfferPrice ?? 1;
+  const introOfferPrices = useMemo(
+    () => Object.fromEntries((paymentInfoQuery.data?.introOffers ?? []).map((offer) => [offer.planId, offer.price])) as Record<number, number>,
+    [paymentInfoQuery.data?.introOffers]
+  );
   const [useWalletBalance, setUseWalletBalance] = useState(true);
 
   const statusQuery = useSubscriptionStatusQuery();
@@ -342,7 +344,8 @@ const SubscriptionPage: React.FC = () => {
   const hasHigherPlan = !hasPaidSub || hasPlanAbove(currentSub?.planName);
 
   // One price model for the confirm dialog, built from the same server data the plan cards use.
-  const introApplies = !!pendingPlan && paymentMode === "recurring" && introOfferPlanIds.includes(pendingPlan.id);
+  const introOfferPrice = pendingPlan && paymentMode === "recurring" ? introOfferPrices[pendingPlan.id] : undefined;
+  const introApplies = introOfferPrice !== undefined;
   const pendingBaseName = pendingPlan ? getPlanBaseName(pendingPlan.name) ?? pendingPlan.name : "";
   const pendingCycle = pendingPlan ? planBillingCycle({ billingCycle: "", durationDays: pendingPlan.durationDays }) : "monthly";
   const pendingPeriod = CYCLE_UNIT[pendingCycle === "none" ? "monthly" : pendingCycle];
@@ -423,8 +426,7 @@ const SubscriptionPage: React.FC = () => {
           walletBalance={walletBalance}
           useWalletBalance={useWalletBalance}
           setUseWalletBalance={setUseWalletBalance}
-          introOfferPlanIds={introOfferPlanIds}
-          introOfferPrice={introOfferPrice}
+          introOfferPrices={introOfferPrices}
           businessApplication={businessQuery.data?.application ?? null}
           isApplyingBusiness={applyBusinessMutation.isPending}
           onApplyBusiness={() => applyBusinessMutation.mutate(undefined)}

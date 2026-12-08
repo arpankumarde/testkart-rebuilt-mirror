@@ -100,6 +100,7 @@ const AdminBankDetailsPage: React.FC = () => {
   const { read, write } = useListUrlParams();
   const statusFilter = read("status", BankDetailsVerificationStatusFilterArray, "all");
   const [selectedDetail, setSelectedDetail] = useState<BankDetailsAdminView | null>(null);
+  const [adultConfirmed, setAdultConfirmed] = useState(false);
   const [dialogState, setDialogState] = useState<'view' | 'verify' | 'reject' | null>(null);
   const [sortBy, setSortBy] = useState<TeacherBankDetailsSortColumn | null>(null);
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
@@ -136,6 +137,7 @@ const AdminBankDetailsPage: React.FC = () => {
   }, [searchTerm, statusFilter]);
 
   const openDialog = (state: 'view' | 'verify' | 'reject', detail: BankDetailsAdminView) => {
+    setAdultConfirmed(false);
     setSelectedDetail(detail);
     setDialogState(state);
     if (state === 'reject') {
@@ -151,7 +153,7 @@ const AdminBankDetailsPage: React.FC = () => {
   const handleVerify = () => {
     if (!selectedDetail) return;
     verifyMutation.mutate(
-      { teacherId: selectedDetail.teacherId, status: 'verified' },
+      { teacherId: selectedDetail.teacherId, status: 'verified', affiliateAdultVerified: adultConfirmed },
       {
         onSuccess: () => {
           toast.success("Bank details verified.");
@@ -246,7 +248,7 @@ const AdminBankDetailsPage: React.FC = () => {
         </TooltipTrigger>
         <TooltipContent>View details</TooltipContent>
       </Tooltip>
-      {(detail.verificationStatus === 'pending' || detail.verificationStatus === 'rejected') && (
+      {(detail.verificationStatus === 'pending' || detail.verificationStatus === 'rejected' || (detail.verificationStatus === 'verified' && !detail.affiliateAdultVerifiedAt)) && (
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -466,6 +468,9 @@ const AdminBankDetailsPage: React.FC = () => {
                 <Badge variant={getStatusBadgeVariant(selectedDetail.verificationStatus)}>
                   {sentenceCase(selectedDetail.verificationStatus)}
                 </Badge>
+                <Badge variant={selectedDetail.verificationStatus === "verified" && selectedDetail.affiliateAdultVerifiedAt ? "success" : "warning"}>
+                  {selectedDetail.verificationStatus === "verified" && selectedDetail.affiliateAdultVerifiedAt ? "Affiliate adult review verified" : "Affiliate payouts on hold"}
+                </Badge>
               </div>
             )}
           </ConsoleDialogHeader>
@@ -530,7 +535,7 @@ const AdminBankDetailsPage: React.FC = () => {
         title="Verify these bank details?"
         description={
           selectedDetail ? (
-            <>Payouts to <strong>{selectedDetail.teacherName}</strong> will be enabled once verified.</>
+            <>Review bank details for <strong>{selectedDetail.teacherName}</strong>. Affiliate payouts remain on hold unless adult eligibility is confirmed. <label style={{display:"block",marginTop:12}}><input type="checkbox" checked={adultConfirmed} onChange={e=>setAdultConfirmed(e.target.checked)}/> I have manually checked identity evidence and verified that the teacher is aged 18 or older and is the bank account holder.</label></>
           ) : undefined
         }
         icon={<BadgeCheck size={20} />}
