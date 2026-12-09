@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { z } from 'zod';
 import { useForm, Form, FormItem, FormLabel, FormControl, FormMessage } from '../components/Form';
@@ -8,9 +8,11 @@ import { Button } from '../components/Button';
 import { Spinner } from '../components/Spinner';
 import { useContactFormMutation } from '../helpers/useContactForm';
 import { parseErrorMessage } from '../helpers/parseErrorMessage';
+import { sanitizeMobileInput } from '../helpers/normalizePhoneNumber';
 import { schema as contactFormSchema } from '../endpoints/contact/submit_POST.schema';
 import { AlertCircle, CheckCircle2, ExternalLink, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { WhatsAppBubble } from '../components/WhatsAppBubble';
+import { TurnstileWidget, type TurnstileWidgetHandle } from '../components/TurnstileWidget';
 import styles from './contact.module.css';
 
 type ContactFormValues = z.infer<typeof contactFormSchema>;
@@ -22,7 +24,7 @@ const OFFICE_ADDRESS_LINES = ['1st Floor, C-16, Block C, Sector 6,', 'Noida, Utt
 const OFFICE_MAP_URL = 'https://maps.app.goo.gl/N8WRNcAgkLkmeghj7';
 const MESSAGE_MAX = 5000;
 
-const EMPTY_VALUES: ContactFormValues = { name: '', email: '', subject: '', message: '' };
+const EMPTY_VALUES: ContactFormValues = { name: '', email: '', phone: '', subject: '', message: '' };
 
 const ContactPage: React.FC = () => {
   const form = useForm({
@@ -31,8 +33,10 @@ const ContactPage: React.FC = () => {
   });
 
   const contactMutation = useContactFormMutation();
+  const captchaRef = useRef<TurnstileWidgetHandle>(null);
+  const [captchaPending, setCaptchaPending] = useState(false);
   const [sentTo, setSentTo] = useState<{ name: string; email: string } | null>(null);
-  const isSending = contactMutation.isPending;
+  const isSending = contactMutation.isPending || captchaPending;
 
   // Editing after a result clears the success or error banner.
   const update = (field: keyof ContactFormValues, value: string) => {
@@ -40,8 +44,11 @@ const ContactPage: React.FC = () => {
     form.setValues((prev) => ({ ...prev, [field]: value }));
   };
 
-  const onSubmit = (values: ContactFormValues) => {
-    contactMutation.mutate(values, {
+  const onSubmit = async (values: ContactFormValues) => {
+    setCaptchaPending(true);
+    const turnstileToken = await captchaRef.current?.getToken();
+    setCaptchaPending(false);
+    contactMutation.mutate({ ...values, turnstileToken: turnstileToken ?? undefined }, {
       onSuccess: () => {
         setSentTo({ name: values.name.trim(), email: values.email.trim() });
         form.setValues(EMPTY_VALUES);
@@ -182,21 +189,42 @@ const ContactPage: React.FC = () => {
                   </FormItem>
                 </div>
 
-                <FormItem name="subject" className={styles.field}>
-                  <FormLabel>
-                    Subject <span className={styles.optional}>(optional)</span>
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      className={styles.input}
-                      placeholder="e.g. Question about a test series"
-                      value={form.values.subject}
-                      onChange={(e) => update('subject', e.target.value)}
-                      disabled={isSending}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                <div className={styles.fieldRow}>
+                  <FormItem name="phone" className={styles.field}>
+                    <FormLabel>
+                      Phone number <span className={styles.optional}>(optional)</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        className={styles.input}
+                        type="tel"
+                        inputMode="numeric"
+                        placeholder="10-digit mobile number"
+                        autoComplete="tel-national"
+                        maxLength={10}
+                        value={form.values.phone}
+                        onChange={(e) => update('phone', sanitizeMobileInput(e.target.value))}
+                        disabled={isSending}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                  <FormItem name="subject" className={styles.field}>
+                    <FormLabel>
+                      Subject <span className={styles.optional}>(optional)</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        className={styles.input}
+                        placeholder="e.g. Question about a test series"
+                        value={form.values.subject}
+                        onChange={(e) => update('subject', e.target.value)}
+                        disabled={isSending}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                </div>
 
                 <FormItem name="message" className={styles.field}>
                   <FormLabel>Message</FormLabel>
@@ -218,6 +246,14 @@ const ContactPage: React.FC = () => {
                     </span>
                   </div>
                 </FormItem>
+
+                <TurnstileWidget
+                  ref={captchaRef}
+                  appearance="always"
+                  size="flexible"
+                  theme="light"
+                  className={styles.captcha}
+                />
 
                 <Button type="submit" size="lg" className={styles.submitButton} disabled={isSending}>
                   {isSending ? (

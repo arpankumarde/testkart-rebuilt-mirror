@@ -18,7 +18,8 @@ import type { OnboardingEmailKey } from "./teacherOnboardingSchedule";
  * Every testkart.in link carries the CRM UTMs with its own utm_content;
  * YouTube links carry none.
  *
- * Hero images are JPGs; the two video thumbnails in email 8 stay PNG. Creator
+ * Hero images are JPGs. Email 8 closes with two teacher quotes as text lines,
+ * each linking the academy's name to its testimonial short. Creator
  * Bonus lines appear only while an admin has the bonus switched on
  * (ctx.creatorBonusOn), and email 7, which is about it, is skipped otherwise
  * (helpers/teacherOnboardingSchedule).
@@ -41,7 +42,7 @@ type OnboardingEmail = {
   paragraphs: string[];
   bullets: string[];
   cta: { label: string; url: string };
-  shorts?: { image: string; alt: string; label: string; url: string; width: number }[];
+  testimonials?: { quote: string; academy: string; url: string }[];
 };
 
 const SITE_URL = "https://testkart.in";
@@ -214,20 +215,16 @@ const EMAILS = (ctx: OnboardingRenderContext): Record<OnboardingEmailKey, Onboar
       label: "Connect my AI assistant",
       url: site("/help/connect-ai-assistant-testkart", "e8_btn_ai_help"),
     },
-    shorts: [
+    testimonials: [
       {
-        image: image(9, "png"),
-        alt: "Play video: what teachers say about Testkart.",
-        label: "What teachers say about Testkart",
+        quote: "So far my experience has been great.",
+        academy: "Deep's Physics Classes",
         url: "https://www.youtube.com/shorts/1TtssJbN6mo",
-        width: 266,
       },
       {
-        image: image(10, "png"),
-        alt: "Play video: real experiences with Testkart.",
-        label: "Real experiences with Testkart",
+        quote: "With the support of Testkart, we are able to conduct tests for NATA aspirants with a real exam experience.",
+        academy: "NATA ACE Tutorial",
         url: "https://www.youtube.com/shorts/C_rlxVEm1cY",
-        width: 261,
       },
     ],
   },
@@ -303,19 +300,18 @@ const buttonHtml = (label: string, url: string) => {
           </table>`;
 };
 
-const shortsHtml = (shorts: NonNullable<OnboardingEmail["shorts"]>) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;">
-            <tr>${shorts
-              .map(
-                (short, index) => `
-              <td width="50%" valign="top" align="${index === 0 ? "left" : "right"}" style="padding:0 ${index === 0 ? "6px" : "0"} 0 ${index === 0 ? "0" : "6px"};">
-                <a href="${short.url}" target="_blank" style="text-decoration:none;"><img src="${short.image}" alt="${escapeHtml(short.alt)}" width="${short.width}" style="display:block;width:100%;max-width:${short.width}px;height:auto;border:0;outline:none;${TEXT_STYLE}"></a>
-                <p style="margin:8px 0 0;font-family:${FONT};font-size:14px;line-height:20px;"><a href="${short.url}" target="_blank" style="color:${COLOR.link};text-decoration:underline;">${escapeHtml(short.label)}</a></p>
-              </td>`
-              )
-              .join("")}
-            </tr>
-          </table>`;
+const TESTIMONIALS_INTRO = "What other teachers say about Testkart:";
+
+const testimonialsHtml = (items: NonNullable<OnboardingEmail["testimonials"]>) =>
+  [
+    paragraphHtml(`<strong style="font-weight:700;">${TESTIMONIALS_INTRO}</strong>`, 12),
+    ...items.map((item, index) =>
+      paragraphHtml(
+        `&quot;${escapeHtml(item.quote)}&quot; - <a href="${item.url}" target="_blank" style="color:${COLOR.link};text-decoration:underline;font-weight:700;">${escapeHtml(item.academy)}</a>`,
+        index === items.length - 1 ? 28 : 12
+      )
+    ),
+  ].join("\n          ");
 
 // Keeps the opening lines of the body out of the inbox preview after the preheader.
 const PREHEADER_SPACER = "&#847;&zwnj;&nbsp;".repeat(80);
@@ -367,7 +363,7 @@ export function renderTeacherOnboardingEmail(key: OnboardingEmailKey, ctx: Onboa
           ${email.paragraphs.map((value) => paragraphHtml(inlineHtml(value))).join("\n          ")}
           ${bulletsHtml(email.bullets)}
           ${buttonHtml(email.cta.label, email.cta.url)}
-          ${email.shorts ? shortsHtml(email.shorts) : ""}
+          ${email.testimonials ? testimonialsHtml(email.testimonials) : ""}
           ${paragraphHtml("Warm regards,")}
           ${paragraphHtml(`<strong style="font-weight:700;">Hamraj Kumar</strong>,<br>Founder &amp; CEO<br>Testkart`, 0)}
             </td>
@@ -398,7 +394,9 @@ export function renderTeacherOnboardingEmail(key: OnboardingEmailKey, ctx: Onboa
     ...email.paragraphs.map(inlineText),
     email.bullets.map((item) => `- ${inlineText(item)}`).join("\n"),
     `${email.cta.label}: ${email.cta.url}`,
-    email.shorts ? email.shorts.map((short) => `${short.label}: ${short.url}`).join("\n") : null,
+    email.testimonials
+      ? [TESTIMONIALS_INTRO, ...email.testimonials.map((item) => `"${item.quote}" - ${item.academy}: ${item.url}`)].join("\n")
+      : null,
     "Warm regards,\nHamraj Kumar\nFounder & CEO\nTestkart",
     `Unsubscribe from these emails: ${ctx.unsubscribeUrl}`,
   ]

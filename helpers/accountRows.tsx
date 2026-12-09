@@ -1,10 +1,12 @@
 import type { Insertable, Kysely, Transaction, Updateable } from "kysely";
 import type { DB, Students, Teachers } from "./schema";
+import { DisposableEmailError, isDisposableEmail } from "./disposableEmail";
 
 /**
  * Account writes since the users split (testkart/misc/USER-SPLIT-SPEC.md, Phase 4): accounts are created and
  * edited in students or teachers, and a trigger copies each write into users (with the role) in the same
- * statement, so code that still reads users sees it straight away.
+ * statement, so code that still reads users sees it straight away. insertAccount refuses throwaway email
+ * domains (helpers/disposableEmail) on every signup path.
  */
 
 export type AccountSide = "student" | "teacher";
@@ -30,6 +32,7 @@ export async function insertAccount(
   side: AccountSide,
   values: Insertable<Students> | Insertable<Teachers>
 ): Promise<NewAccount> {
+  if (isDisposableEmail(values.email)) throw new DisposableEmailError();
   const row =
     side === "teacher"
       ? await executor

@@ -4,8 +4,12 @@ import superjson from "superjson";
 export const schema = z.object({
   name: z.string().min(1, "Name is required").max(100),
   email: z.string().email("Invalid email address").max(255),
+  phone: z
+    .union([z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"), z.literal("")])
+    .optional(),
   subject: z.string().max(255).optional(),
   message: z.string().min(1, "Message is required").max(5000),
+  turnstileToken: z.string().max(4096).optional(),
 });
 
 export type InputType = z.infer<typeof schema>;

@@ -9,6 +9,8 @@ import { getClientIp } from "../../../helpers/getClientIp";
 import { checkOtpSendTurnstile } from "../../../helpers/otpSendTurnstile";
 import { generateOtpCode } from "../../../helpers/otpVerifyGuard";
 import { checkEmailOtpRateLimit } from "../../../helpers/otpRateLimit";
+import { DISPOSABLE_EMAIL_MESSAGE, isDisposableEmail } from "../../../helpers/disposableEmail";
+import { getBlockMessageForAll } from "../../../helpers/accountSuspension";
 
 const OTP_EXPIRATION_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
@@ -39,12 +41,23 @@ export async function handle(request: Request) {
     }
 
     // 1. Check if a user exists with this email (optional - not required for signup)
-    const user = await db
+    const accounts = await db
       .selectFrom(allAccounts(db).as("users"))
       .select(["id", "role"])
       .where("email", "=", email)
       .where("emailVerified", "=", true)
-      .executeTakeFirst();
+      .execute();
+    const user = accounts[0];
+
+    const blockedMessage = await getBlockMessageForAll(accounts.map((account) => account.id));
+    if (blockedMessage) {
+      return new Response(superjson.stringify({ error: blockedMessage }), { status: 403 });
+    }
+
+    // Verifying an OTP for an unknown email creates the account, so a throwaway domain stops here.
+    if (!user && isDisposableEmail(email)) {
+      return new Response(superjson.stringify({ error: DISPOSABLE_EMAIL_MESSAGE }), { status: 400 });
+    }
 
     // 2. Rate limiting: a per-address cooldown and hourly/daily caps, so
     // retries and double taps cannot fan out into a stream of emails.

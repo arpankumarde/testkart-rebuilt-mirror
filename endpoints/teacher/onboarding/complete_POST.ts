@@ -68,8 +68,10 @@ export async function handle(request: Request): Promise<Response> {
     }
 
     // Teachers must end onboarding with both an email and a mobile number;
-    // whichever the account is missing (e.g. mobile after Google signup) is
-    // collected here and stored unverified.
+    // whichever the account is still missing (e.g. mobile after Google signup)
+    // is required here and stored unverified. The web quiz usually saved it
+    // already at its first step (teacher/live-teaching/contact), so this is the
+    // fallback for MCP callers.
     const contactUpdates: { email?: string; emailVerified?: boolean; mobileNumber?: string; mobileVerified?: boolean } = {};
     if (user.role === "teacher" && existingUser) {
       if (!existingUser.mobileNumber) {

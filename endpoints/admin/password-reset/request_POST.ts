@@ -7,6 +7,7 @@ import { getBrandedEmailHtml } from "../../../helpers/emailBaseTemplate";
 import { getClientIp } from "../../../helpers/getClientIp";
 import { hashAdminResetToken } from "../../../helpers/hashAdminResetToken";
 import { sendEmail } from "../../../helpers/sendEmail";
+import { checkAdminCaptcha } from "../../../helpers/adminCaptcha";
 import { SITE_ORIGIN } from "../../../helpers/shareLinks";
 import { schema, OutputType } from "./request_POST.schema";
 
@@ -103,8 +104,11 @@ export async function handle(request: Request) {
   const startedAt = Date.now();
 
   let email: string;
+  let turnstileToken: string | undefined;
   try {
-    email = schema.parse(superjson.parse(await request.text())).email.toLowerCase();
+    const input = schema.parse(superjson.parse(await request.text()));
+    email = input.email.toLowerCase();
+    turnstileToken = input.turnstileToken;
   } catch (error) {
     const message = error instanceof ZodError ? error.errors[0]?.message : undefined;
     return new Response(
@@ -112,6 +116,10 @@ export async function handle(request: Request) {
       { status: 400 }
     );
   }
+
+  // Refused the same way for every address, so it reveals nothing about which ones exist.
+  const captchaRefusal = await checkAdminCaptcha(turnstileToken, request);
+  if (captchaRefusal) return captchaRefusal;
 
   // Logged, not returned: an error that only happens for real accounts would reveal them.
   try {

@@ -339,6 +339,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.captcha {
+  min-height: 65px;
+}
+
 .submitButton {
   width: 100%;
   margin-top: var(--spacing-2);

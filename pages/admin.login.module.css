@@ -12,6 +12,12 @@
   margin-top: calc(-1 * var(--spacing-4));
 }
 
+/* Reserves the widget's height so the button does not jump when Turnstile loads. */
+.captcha {
+  min-height: 65px;
+  width: 100%;
+}
+
 .submitButton {
   width: 100%;
   margin-top: var(--spacing-2);

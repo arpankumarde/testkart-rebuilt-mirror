@@ -118,6 +118,12 @@ const SubmissionDetailsDialog: React.FC<{
               <dd className={styles.detailValue}>{submission.email}</dd>
             </div>
             <div className={styles.detailItem}>
+              <dt className={styles.detailLabel}>Phone</dt>
+              <dd className={`${styles.detailValue} ${styles.figure}`}>
+                {submission.phone ? <a href={`tel:+91${submission.phone}`}>+91 {submission.phone}</a> : "Not given"}
+              </dd>
+            </div>
+            <div className={styles.detailItem}>
               <dt className={styles.detailLabel}>Received</dt>
               <dd className={`${styles.detailValue} ${styles.figure}`}>
                 {new Date(submission.createdAt!).toLocaleString()}
@@ -222,6 +228,7 @@ const AdminContactSubmissions = () => {
     <div className={styles.stack}>
       <span className={styles.primaryLine} title={submission.name}>{submission.name}</span>
       <span className={styles.secondaryLine} title={submission.email}>{submission.email}</span>
+      {submission.phone && <span className={styles.secondaryLine}>+91 {submission.phone}</span>}
     </div>
   );
 

@@ -7,6 +7,7 @@ import { getClientIp } from "../../helpers/getClientIp";
 import { setAdminServerSession } from "../../helpers/getAdminSession";
 import { normalizeAdminPermissions } from "../../helpers/adminPermissions";
 import { deleteExpiredAdminSessions } from "../../helpers/adminSessions";
+import { checkAdminCaptcha } from "../../helpers/adminCaptcha";
 import { schema, InputType, OutputType } from "./login_POST.schema";
 
 const MAX_FAILED_ATTEMPTS = 5;
@@ -25,6 +26,10 @@ export async function handle(request: Request) {
     const message = error instanceof ZodError ? error.errors[0]?.message : undefined;
     return errorResponse(message ?? "Invalid sign-in request", 400);
   }
+
+  // Before the throttle, so a scripted run cannot lock an admin out without passing the check.
+  const captchaRefusal = await checkAdminCaptcha(input.turnstileToken, request);
+  if (captchaRefusal) return captchaRefusal;
 
   const email = input.email.toLowerCase();
   const now = new Date();

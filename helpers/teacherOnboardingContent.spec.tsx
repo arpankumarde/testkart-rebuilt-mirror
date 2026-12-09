@@ -43,10 +43,17 @@ describe("teacherOnboardingContent", () => {
     }
   });
 
-  it("uses JPG heroes and keeps the video thumbnails as PNG", () => {
+  it("closes email 8 with linked teacher quotes instead of video thumbnails", () => {
     const email = renderTeacherOnboardingEmail("e8", ctx);
     expect(email.html).toContain("/image8.jpg");
-    expect(email.html).toContain("/image9.png");
-    expect(email.html).toContain("/image10.png");
+    expect(email.html).not.toContain("/image9.png");
+    expect(email.html).not.toContain("/image10.png");
+    expect(email.html).toContain(`href="https://www.youtube.com/shorts/1TtssJbN6mo"`);
+    expect(email.html).toContain("Deep's Physics Classes</a>");
+    expect(email.html).toContain(`href="https://www.youtube.com/shorts/C_rlxVEm1cY"`);
+    expect(email.html).toContain("NATA ACE Tutorial</a>");
+    expect(email.text).toContain(
+      '"So far my experience has been great." - Deep\'s Physics Classes: https://www.youtube.com/shorts/1TtssJbN6mo'
+    );
   });
 });

@@ -577,6 +577,7 @@ export interface ContactSubmissions {
   id: Generated<number>;
   message: string;
   name: string;
+  phone: string | null;
   status: Generated<ContactSubmissionStatus | null>;
   subject: string | null;
 }

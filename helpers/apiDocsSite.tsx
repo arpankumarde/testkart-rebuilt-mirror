@@ -120,8 +120,10 @@ export const apiDocsSite: ApiEndpoint[] = [
     bodyParams: [
       { name: "name", type: "string", required: true, description: "1 to 100 characters" },
       { name: "email", type: "string", required: true, description: "Valid email, up to 255 characters" },
+      { name: "phone", type: "string", required: false, description: "10-digit Indian mobile number, or empty" },
       { name: "subject", type: "string", required: false, description: "Up to 255 characters" },
       { name: "message", type: "string", required: true, description: "1 to 5000 characters" },
+      { name: "turnstileToken", type: "string", required: true, description: "Cloudflare Turnstile token from the form's security check" },
     ],
     responseFields: [
       { name: "success", type: "boolean", description: "Always true on success" },
@@ -129,7 +131,7 @@ export const apiDocsSite: ApiEndpoint[] = [
     ],
     notes: [
       "Stores the submission, emails an acknowledgement to the sender and alerts the team inbox.",
-      "Returns 400 for invalid input. No sign-in, captcha or rate limit.",
+      "Returns 400 for invalid input or a missing security check, 403 when Turnstile rejects the token and 503 when it cannot be verified. No sign-in.",
     ],
   },
   {

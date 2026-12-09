@@ -1,6 +1,7 @@
 import React, { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCompleteOnboardingMutation } from "../helpers/useTeacherOnboarding";
+import { useSaveLiveTeachingContactMutation } from "../helpers/useLiveTeaching";
 import { useAuth } from "../helpers/useAuth";
 import { sanitizeMobileInput } from "../helpers/normalizePhoneNumber";
 import { toast } from "sonner";
@@ -215,13 +216,15 @@ const STEP_LABELS: Record<StepKey, string> = {
 /**
  * Five questions between signup and the dashboard: what you do now, what you
  * teach, which exams, what you will publish first and which language.
- * Experience, goals and social links are not asked here.
+ * Experience, goals and social links are not asked here. An account missing a
+ * mobile number or email (Google and OTP-login signups) answers a contact step
+ * first, saved to the account on Continue so it is kept even if the teacher
+ * leaves before the last question.
  */
 export function TeacherOnboardingQuiz() {
   const { authState } = useAuth();
   const authUser = authState.type === "authenticated" ? authState.user : null;
-  // Fixed at mount so the step count cannot shift mid-quiz. Google signups
-  // arrive without a mobile number, so they get a contact step first.
+  // Fixed at mount so the step count cannot shift once the contact step saves.
   const [contactNeeds] = useState(() => ({
     mobile: !authUser?.mobileNumber,
     email: !authUser?.email,
@@ -234,6 +237,8 @@ export function TeacherOnboardingQuiz() {
   const step = steps[currentStep];
   const navigate = useNavigate();
   const completeMutation = useCompleteOnboardingMutation();
+  const saveContactMutation = useSaveLiveTeachingContactMutation();
+  const [contactSaved, setContactSaved] = useState(false);
 
   const [mobileNumber, setMobileNumber] = useState("");
   const [email, setEmail] = useState("");
@@ -305,18 +310,41 @@ export function TeacherOnboardingQuiz() {
 
   const isLastStep = currentStep === totalSteps - 1;
 
+  const saveContact = async () => {
+    try {
+      const saved = await saveContactMutation.mutateAsync({
+        mobileNumber: contactNeeds.mobile ? mobileNumber : undefined,
+        email: contactNeeds.email ? email.trim().toLowerCase() : undefined,
+      });
+      if (saved.mobileNumber) setMobileNumber(saved.mobileNumber);
+      if (saved.email) setEmail(saved.email);
+      setContactSaved(true);
+      setCurrentStep((s) => s + 1);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Your details were not saved. Try again.");
+    }
+  };
+
   const handleContinue = () => {
+    if (step === "contact" && contactSaved) {
+      setCurrentStep((s) => s + 1);
+      return;
+    }
     const error = stepError();
     if (error) {
       toast.error(error);
       return;
     }
-    if (isLastStep) {
+    if (step === "contact") {
+      void saveContact();
+    } else if (isLastStep) {
       void onSubmit();
     } else {
       setCurrentStep((s) => s + 1);
     }
   };
+
+  const isSaving = completeMutation.isPending || saveContactMutation.isPending;
 
   return (
     <div className={styles.quizContainer}>
@@ -337,17 +365,23 @@ export function TeacherOnboardingQuiz() {
         {step === "contact" && (
           <div className={styles.question} key="contact">
             <h2 className={styles.questionTitle}>How can we reach you?</h2>
-            <p className={styles.questionHint}>We need this to set up your teacher account.</p>
+            <p className={styles.questionHint}>
+              {contactSaved
+                ? "Saved to your account. You can change it later in Settings."
+                : "We need this to set up your teacher account."}
+            </p>
             <div className={styles.fields}>
               {contactNeeds.mobile && (
                 <label className={styles.field}>
                   <span className={styles.fieldLabel}>Mobile number</span>
                   <Input
                     type="tel"
+                    inputMode="numeric"
                     autoComplete="tel"
                     value={mobileNumber}
                     onChange={(e) => setMobileNumber(sanitizeMobileInput(e.target.value))}
                     placeholder="10-digit mobile number"
+                    disabled={contactSaved || saveContactMutation.isPending}
                   />
                 </label>
               )}
@@ -360,6 +394,7 @@ export function TeacherOnboardingQuiz() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
+                    disabled={contactSaved || saveContactMutation.isPending}
                   />
                 </label>
               )}
@@ -503,9 +538,9 @@ export function TeacherOnboardingQuiz() {
             type="button"
             className={styles.continue}
             onClick={handleContinue}
-            disabled={completeMutation.isPending}
+            disabled={isSaving}
           >
-            {completeMutation.isPending ? (
+            {isSaving ? (
               <>
                 <Spinner size="sm" /> Saving
               </>

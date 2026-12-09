@@ -7,9 +7,10 @@ import { queueWaplifyContactSync } from "../../../helpers/syncWaplifyContact";
 import { schema, OutputType } from "./contact_POST.schema";
 
 /*
- * Adds the account email or mobile number the live teaching application needs,
- * stored unverified as onboarding does. A value already on the account is never
- * replaced here.
+ * Adds a missing account email or mobile number, stored unverified. Used by the
+ * live teaching application and by the onboarding quiz's first step (so a Google
+ * signup's number is kept even if they leave before finishing). A value already
+ * on the account is never replaced here.
  */
 export async function handle(request: Request) {
   try {

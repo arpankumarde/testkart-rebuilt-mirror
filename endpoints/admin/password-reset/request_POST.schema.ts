@@ -7,6 +7,7 @@ export const schema = z.object({
     .trim()
     .min(1, "Email is required")
     .email("Enter a valid email address"),
+  turnstileToken: z.string().max(4096).optional(),
 });
 
 export type InputType = z.infer<typeof schema>;

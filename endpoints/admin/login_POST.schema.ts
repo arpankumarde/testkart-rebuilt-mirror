@@ -11,6 +11,7 @@ export const schema = z.object({
   password: z
     .string({ required_error: "Password is required" })
     .min(1, "Password is required"),
+  turnstileToken: z.string().max(4096).optional(),
 });
 
 export type InputType = z.infer<typeof schema>;

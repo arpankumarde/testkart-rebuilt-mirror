@@ -29,6 +29,21 @@ export async function getAccountBlockMessage(
   return accountBlockedMessage(row);
 }
 
+/**
+ * For the OTP sends: the refusal when every account holding an email or mobile number is suspended or
+ * banned, so no code is sent to an account that cannot sign in. Null when any of them may sign in.
+ */
+export async function getBlockMessageForAll(userIds: number[]): Promise<string | null> {
+  if (userIds.length === 0) return null;
+  let firstMessage: string | null = null;
+  for (const id of userIds) {
+    const message = await getAccountBlockMessage(id);
+    if (!message) return null;
+    firstMessage ??= message;
+  }
+  return firstMessage;
+}
+
 async function clearEndedSuspension(userId: number, executor: Kysely<DB>) {
   const now = new Date();
   const reactivate = {

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Helmet } from "react-helmet";
 import { z } from "zod";
 import {
@@ -13,7 +13,9 @@ import { Input } from "../components/Input";
 import { Button } from "../components/Button";
 import { Spinner } from "../components/Spinner";
 import { AdminAuthLink, AdminAuthShell } from "../components/AdminAuthShell";
+import { TurnstileWidget, type TurnstileWidgetHandle } from "../components/TurnstileWidget";
 import { parseErrorMessage } from "../helpers/parseErrorMessage";
+import { adminCaptchaTheme } from "../helpers/adminCaptchaTheme";
 import {
   schema as requestSchema,
   postAdminPasswordResetRequest,
@@ -21,6 +23,7 @@ import {
 import styles from "./admin.forgot-password.module.css";
 
 const AdminForgotPasswordPage: React.FC = () => {
+  const captchaRef = useRef<TurnstileWidgetHandle>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -34,7 +37,8 @@ const AdminForgotPasswordPage: React.FC = () => {
     setError(null);
     setIsLoading(true);
     try {
-      await postAdminPasswordResetRequest(data);
+      const turnstileToken = (await captchaRef.current?.getToken()) ?? undefined;
+      await postAdminPasswordResetRequest({ ...data, turnstileToken });
       setSentTo(data.email.trim());
     } catch (err) {
       setError(parseErrorMessage(err));
@@ -90,6 +94,14 @@ const AdminForgotPasswordPage: React.FC = () => {
                 </FormControl>
                 <FormMessage />
               </FormItem>
+
+              <TurnstileWidget
+                ref={captchaRef}
+                appearance="always"
+                size="flexible"
+                theme={adminCaptchaTheme()}
+                className={styles.captcha}
+              />
 
               <Button type="submit" disabled={isLoading} className={styles.submitButton}>
                 {isLoading ? (

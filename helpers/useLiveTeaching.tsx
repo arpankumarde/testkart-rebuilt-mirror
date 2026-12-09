@@ -78,7 +78,7 @@ export const useWithdrawLiveTeachingMutation = () => {
   });
 };
 
-/* Fills a missing account email or mobile number, and mirrors it into the signed-in user. */
+/* Fills a missing account email or mobile number, and mirrors it into the signed-in user. Also used by TeacherOnboardingQuiz. */
 export const useSaveLiveTeachingContactMutation = () => {
   const qc = useQueryClient();
   return useMutation({

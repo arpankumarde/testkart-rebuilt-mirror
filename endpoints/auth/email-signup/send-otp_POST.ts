@@ -9,6 +9,7 @@ import { getClientIp } from "../../../helpers/getClientIp";
 import { checkOtpSendTurnstile } from "../../../helpers/otpSendTurnstile";
 import { generateOtpCode } from "../../../helpers/otpVerifyGuard";
 import { checkTeacherSecondContact } from "../../../helpers/teacherSignupContact";
+import { DISPOSABLE_EMAIL_MESSAGE, isDisposableEmail } from "../../../helpers/disposableEmail";
 
 const OTP_EXPIRATION_MINUTES = 10;
 const MAX_SEND_ATTEMPTS_PER_HOUR = 5;
@@ -47,6 +48,10 @@ export async function handle(request: Request): Promise<Response> {
         }),
         { status: 409 }
       );
+    }
+
+    if (isDisposableEmail(email)) {
+      return new Response(superjson.stringify({ error: DISPOSABLE_EMAIL_MESSAGE }), { status: 400 });
     }
 
     const contactError = await checkTeacherSecondContact(role, "mobileNumber", mobileNumber);

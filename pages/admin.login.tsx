@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet";
 import { z } from "zod";
@@ -16,7 +16,9 @@ import { Spinner } from "../components/Spinner";
 import { Skeleton } from "../components/Skeleton";
 import { PasswordInput } from "../components/PasswordInput";
 import { AdminAuthLink, AdminAuthShell } from "../components/AdminAuthShell";
+import { TurnstileWidget, type TurnstileWidgetHandle } from "../components/TurnstileWidget";
 import { useAdminAuth } from "../helpers/useAdminAuth";
+import { adminCaptchaTheme } from "../helpers/adminCaptchaTheme";
 import {
   schema as loginSchema,
   postAdminLogin,
@@ -29,6 +31,7 @@ const AdminLoginPage: React.FC = () => {
   const { authState, onLogin } = useAdminAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const captchaRef = useRef<TurnstileWidgetHandle>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const passwordWasReset =
@@ -52,7 +55,8 @@ const AdminLoginPage: React.FC = () => {
     setError(null);
     setIsLoading(true);
     try {
-      const result = await postAdminLogin(data);
+      const turnstileToken = (await captchaRef.current?.getToken()) ?? undefined;
+      const result = await postAdminLogin({ ...data, turnstileToken });
       onLogin(result.admin);
       navigate("/admin/dashboard");
     } catch (err) {
@@ -128,6 +132,14 @@ const AdminLoginPage: React.FC = () => {
               <div className={styles.forgotRow}>
                 <AdminAuthLink to="/admin/forgot-password">Forgot password?</AdminAuthLink>
               </div>
+
+              <TurnstileWidget
+                ref={captchaRef}
+                appearance="always"
+                size="flexible"
+                theme={adminCaptchaTheme()}
+                className={styles.captcha}
+              />
 
               <Button type="submit" disabled={isLoading} className={styles.submitButton}>
                 {isLoading ? (

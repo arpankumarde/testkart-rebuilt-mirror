@@ -8,6 +8,7 @@ import { getClientIp } from "../../../helpers/getClientIp";
 import { checkOtpRateLimit } from "../../../helpers/otpRateLimit";
 import { checkOtpSendTurnstile } from "../../../helpers/otpSendTurnstile";
 import { generateOtpCode } from "../../../helpers/otpVerifyGuard";
+import { getBlockMessageForAll } from "../../../helpers/accountSuspension";
 
 const OTP_EXPIRATION_MINUTES = 10;
 
@@ -36,12 +37,19 @@ export async function handle(request: Request) {
     }
 
     // 1. Check if a user exists with this mobile number (optional - not required for signup)
-    const user = await db
+    const accounts = await db
       .selectFrom(allAccounts(db).as("users"))
       .select("id")
       .where("mobileNumber", "=", mobileNumber)
       .where("mobileVerified", "=", true)
-      .executeTakeFirst();
+      .execute();
+    const user = accounts[0];
+
+    // Every account on this number is suspended or banned: no SMS, the sign-in would be refused anyway.
+    const blockedMessage = await getBlockMessageForAll(accounts.map((account) => account.id));
+    if (blockedMessage) {
+      return new Response(superjson.stringify({ error: blockedMessage }), { status: 403 });
+    }
 
     // 2. Rate limiting: per-number cooldown/caps and per-IP caps. Every send
     // that clears this check triggers a real, billed SMS, so this is the
