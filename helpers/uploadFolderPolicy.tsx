@@ -56,6 +56,7 @@ const RULES: FolderRule[] = [
   { folder: "products/thumbnails", kinds: IMAGE },
   { folder: "products/files", kinds: ["pdf"] },
   { folder: "course", kinds: ["image", "video", "pdf"], idSuffix: "required" },
+  { folder: "course-intros", kinds: VIDEO },
   { folder: "library", kinds: ["video", "pdf"], idSuffix: "required" },
   { folder: "live-courses", kinds: IMAGE },
   { folder: "teacher-intro-videos", kinds: VIDEO },
@@ -84,10 +85,17 @@ function findRule(folder: string, isAdmin: boolean): FolderRule | null {
 }
 
 export type UploadTargetCheck =
-  | { ok: true; folder: string }
+  | { ok: true; folder: string; contentType: string; extension: string }
   | { ok: false; error: string };
 
-/** Checks the folder, content type and file extension of an upload before a key is handed out. */
+/** Browsers send these when they do not know a file's type (some leave .mov and .m4v untyped). */
+const UNTYPED = new Set(["", "application/octet-stream", "binary/octet-stream"]);
+
+/**
+ * Checks the folder and type of an upload before a key is handed out. Returns the content type the upload must be
+ * signed and stored with, and the extension the key gets, both decided here rather than by the client: an untyped
+ * file is typed from its extension, and a typed one keeps its extension only when it fits the type.
+ */
 export function checkUploadTarget(input: {
   folder: string;
   contentType: string;
@@ -98,16 +106,22 @@ export function checkUploadTarget(input: {
   const rule = findRule(folder, input.isAdmin);
   if (!rule) return { ok: false, error: "Uploads to this folder are not allowed." };
 
-  const contentType = input.contentType.trim().toLowerCase();
-  const extension = input.fileName.trim().toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? null;
-  const allowed = rule.kinds.some((kind) => {
-    const extensions = TYPES[kind][contentType];
-    return extensions !== undefined && extension !== null && extensions.includes(extension);
-  });
-  if (!allowed) {
+  const allowedTypes = Object.assign({}, ...rule.kinds.map((kind) => TYPES[kind])) as Record<string, string[]>;
+  const declared = input.contentType.trim().toLowerCase().split(";")[0].trim();
+  const fileExtension = input.fileName.trim().toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? null;
+
+  const contentType = UNTYPED.has(declared)
+    ? Object.keys(allowedTypes).find((type) => fileExtension !== null && allowedTypes[type].includes(fileExtension))
+    : allowedTypes[declared]
+      ? declared
+      : undefined;
+  if (!contentType) {
     return { ok: false, error: `This file type cannot be uploaded here. Allowed: ${describeKinds(rule.kinds)}.` };
   }
-  return { ok: true, folder };
+
+  const extensions = allowedTypes[contentType];
+  const extension = fileExtension !== null && extensions.includes(fileExtension) ? fileExtension : extensions[0];
+  return { ok: true, folder, contentType, extension };
 }
 
 function describeKinds(kinds: FileKind[]): string {

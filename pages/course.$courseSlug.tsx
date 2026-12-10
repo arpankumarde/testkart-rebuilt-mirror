@@ -27,6 +27,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '../components/Avatar';
 import { useTrackStorefrontView } from '../helpers/trackStorefrontEvent';
 import { NotFoundState } from '../components/NotFoundState';
 import { isNotFoundError } from '../helpers/isNotFoundError';
+import { serializeForInlineScript } from '../helpers/serializeForInlineScript';
 import styles from "./course.$courseSlug.module.css";
 
 type SectionTone = 'peach' | 'mint' | 'lavender' | 'sky' | 'butter';
@@ -261,7 +262,7 @@ export default function CourseDetailsPage() {
       />
       {structuredData && (
         <script type="application/ld+json">
-          {JSON.stringify(structuredData)}
+          {serializeForInlineScript(structuredData)}
         </script>
       )}
 

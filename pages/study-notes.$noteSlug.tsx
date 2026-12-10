@@ -469,12 +469,14 @@ const ProductDetailsPage: React.FC = () => {
                 <PublicCouponsCard
                   itemType="digital_product"
                   itemId={product.id}
+                  className={styles.couponsSlot}
                   spaced={false}
                   autoAppliedPromoCodeId={product.couponOffer?.promoCodeId ?? null}
                 />
               )}
               {product.files && product.files.length > 0 && (
                 <StudyNotesFileList
+                  className={styles.filesSlot}
                   productId={product.id}
                   files={product.files}
                   sections={product.sections}

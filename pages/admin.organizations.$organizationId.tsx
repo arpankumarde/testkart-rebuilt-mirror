@@ -31,6 +31,7 @@ import { useImpersonateMutation } from "../helpers/useImpersonation";
 import { getOrganizationProfilePath } from "../helpers/organizationRoutes";
 import { ADMIN_ORG_TYPE_LABELS, formatAdminDate } from "../helpers/adminOrganizationLabels";
 import { sanitizeHtml } from "../helpers/sanitizeHtml";
+import { safeHttpUrl } from "../helpers/safeHttpUrl";
 import type {
   AdminOrganizationResource,
   AdminOrganizationResourceKind,
@@ -126,9 +127,13 @@ const OverviewTab: React.FC<{ data: OutputType }> = ({ data }) => {
           </DetailRow>
           <DetailRow label="Website">
             {org.websiteUrl ? (
-              <a href={org.websiteUrl} target="_blank" rel="noreferrer">
-                {org.websiteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}
-              </a>
+              safeHttpUrl(org.websiteUrl) ? (
+                <a href={safeHttpUrl(org.websiteUrl) ?? undefined} target="_blank" rel="noreferrer">
+                  {org.websiteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                </a>
+              ) : (
+                <span>{org.websiteUrl}</span>
+              )
             ) : (
               <Empty>Not added</Empty>
             )}
@@ -140,11 +145,20 @@ const OverviewTab: React.FC<{ data: OutputType }> = ({ data }) => {
           <DetailRow label="Social">
             {socialEntries.length > 0 ? (
               <span className={styles.inlineLinks}>
-                {socialEntries.map(([network, href]) => (
-                  <a key={network} href={href} target="_blank" rel="noreferrer">
-                    {network.charAt(0).toUpperCase() + network.slice(1)}
-                  </a>
-                ))}
+                {socialEntries.map(([network, href]) => {
+                  const label = network.charAt(0).toUpperCase() + network.slice(1);
+                  const safeHref = safeHttpUrl(href);
+                  // Not an http(s) link: show it as text so it never becomes an href.
+                  return safeHref ? (
+                    <a key={network} href={safeHref} target="_blank" rel="noreferrer">
+                      {label}
+                    </a>
+                  ) : (
+                    <span key={network}>
+                      {label}: {String(href)}
+                    </span>
+                  );
+                })}
               </span>
             ) : (
               <Empty>None</Empty>

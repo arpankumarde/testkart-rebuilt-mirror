@@ -30,6 +30,7 @@ import { ConsolePageHeader } from "../components/ConsolePageHeader";
 import { ConsoleListEmpty } from "../components/ConsoleListEmpty";
 import { Plus, Edit2, Trash2, AlertCircle, Briefcase, FileText, Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
+import { safeHttpUrl } from "../helpers/safeHttpUrl";
 import styles from "./admin.careers.module.css";
 
 // Form schemas for type safety and validation
@@ -719,15 +720,19 @@ const AdminCareers = () => {
     );
   };
 
+  // The resume URL comes from the public application form; only an http(s) URL is opened.
   const renderResume = (app: CareerApplicationOutput) =>
-    app.resumeUrl ? (
+    safeHttpUrl(app.resumeUrl) ? (
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant="ghost"
             size="icon-md"
             className={`${styles.iconButton} ${styles.inlineIconButton}`}
-            onClick={() => window.open(app.resumeUrl!, "_blank", "noopener,noreferrer")}
+            onClick={() => {
+              const href = safeHttpUrl(app.resumeUrl);
+              if (href) window.open(href, "_blank", "noopener,noreferrer");
+            }}
             aria-label={`View the resume from ${app.name}`}
           >
             <FileText />

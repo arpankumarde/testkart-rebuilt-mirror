@@ -24,7 +24,7 @@ export type AdminSessionSummary = {
   openedBy: string | null;
 };
 
-function describe(userAgent: string | null): { label: string; device: AdminSessionDevice } {
+export function describeAdminDevice(userAgent: string | null): { label: string; device: AdminSessionDevice } {
   if (!userAgent) return { label: "Unknown device", device: "unknown" };
   const parsed = parseUserAgent(userAgent);
   const browser = parsed.browserName ?? "Unknown browser";
@@ -61,7 +61,7 @@ export async function listAdminSessions(
     .map((row) => ({
       id: row.id,
       isCurrent: row.id === currentSessionId,
-      ...describe(row.userAgent),
+      ...describeAdminDevice(row.userAgent),
       ipAddress: row.ipAddress,
       signedInAt: new Date(row.createdAt),
       lastActiveAt: new Date(row.lastSeenAt),

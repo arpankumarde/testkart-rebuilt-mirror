@@ -342,7 +342,7 @@ export async function sendOrderConfirmationEmails(orderId: number, userId: numbe
   // Send transaction email to transactions@testkart.in for every order
   try {
     const itemRows: EmailTableRow[] = items.map(item => ({
-      label: `${item.title} (${item.type.replace('_', ' ')})`,
+      label: `${escapeEmailHtml(item.title)} (${escapeEmailHtml(item.type.replace('_', ' '))})`,
       value: `₹${item.price}`,
     }));
     itemRows.push({ label: "Total Amount", value: `₹${Number(order.totalAmount)}`, emphasize: true });

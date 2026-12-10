@@ -25,7 +25,17 @@ import { formatCalendarMonthYear } from '../helpers/calendarDate';
 import { TeacherPublicProfile } from '../helpers/teacherProfileTypes';
 import { VerifiedBadge } from "./VerifiedBadge";
 import { playfulButtonClass } from './PlayfulButton';
+import { normalizeSocialUrl, type SocialPlatform } from '../helpers/socialProfileUrl';
 import styles from './TeacherProfileCard.module.css';
+
+const SOCIAL_ICONS: { key: SocialPlatform; label: string; Icon: React.ComponentType<{ size?: number }> }[] = [
+  { key: 'facebook', label: 'Facebook', Icon: FaFacebook },
+  { key: 'twitter', label: 'X (Twitter)', Icon: FaXTwitter },
+  { key: 'linkedin', label: 'LinkedIn', Icon: FaLinkedin },
+  { key: 'instagram', label: 'Instagram', Icon: FaInstagram },
+  { key: 'youtube', label: 'YouTube', Icon: FaYoutube },
+  { key: 'telegram', label: 'Telegram', Icon: FaTelegram },
+];
 
 // Define the props for the component.
 export interface TeacherProfileCardProps {
@@ -65,7 +75,12 @@ export const TeacherProfileCard = ({ teacher, className, variant = 'default', to
   const [isBioExpanded, setIsBioExpanded] = useState(false);
   const shouldTruncateBio = bio && bio.length > BIO_TRUNCATE_LENGTH;
 
-  const hasSocialLinks = socialLinks && Object.values(socialLinks).some(link => link && link.trim() !== '');
+  // Only http(s) links reach an href; anything else a teacher typed is left out.
+  const safeSocialLinks = SOCIAL_ICONS.flatMap(({ key, label, Icon }) => {
+    const href = normalizeSocialUrl(key, socialLinks?.[key]);
+    return href ? [{ key, href, label, Icon }] : [];
+  });
+  const hasSocialLinks = safeSocialLinks.length > 0;
   const hasAwards = awardsCertificates && awardsCertificates.length > 0;
   const hasKeyInfo = (location && location.trim() !== '') || (languages && languages.length > 0) || (responseTime && responseTime.trim() !== '');
   const hasExpertise = expertiseAreas && expertiseAreas.length > 0;
@@ -279,36 +294,11 @@ export const TeacherProfileCard = ({ teacher, className, variant = 'default', to
         <div className={styles.contactSection}>
           <h3 className={styles.sectionTitle}>Social</h3>
           <div className={styles.socialLinks}>
-                {socialLinks?.facebook && (
-                  <a href={socialLinks.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className={styles.socialLink}>
-                    <FaFacebook size={20} />
-                  </a>
-                )}
-                {socialLinks?.twitter && (
-                  <a href={socialLinks.twitter} target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)" className={styles.socialLink}>
-                    <FaXTwitter size={20} />
-                  </a>
-                )}
-                {socialLinks?.linkedin && (
-                  <a href={socialLinks.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className={styles.socialLink}>
-                    <FaLinkedin size={20} />
-                  </a>
-                )}
-                {socialLinks?.instagram && (
-                  <a href={socialLinks.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className={styles.socialLink}>
-                    <FaInstagram size={20} />
-                  </a>
-                )}
-                {socialLinks?.youtube && (
-                  <a href={socialLinks.youtube} target="_blank" rel="noopener noreferrer" aria-label="YouTube" className={styles.socialLink}>
-                    <FaYoutube size={20} />
-                  </a>
-                )}
-                {socialLinks?.telegram && (
-                  <a href={socialLinks.telegram} target="_blank" rel="noopener noreferrer" aria-label="Telegram" className={styles.socialLink}>
-                    <FaTelegram size={20} />
-                  </a>
-                )}
+            {safeSocialLinks.map(({ key, href, label, Icon }) => (
+              <a key={key} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className={styles.socialLink}>
+                <Icon size={20} />
+              </a>
+            ))}
           </div>
         </div>
       )}

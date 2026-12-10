@@ -1078,18 +1078,37 @@ opacity: 0.5;
     grid-row: auto;
   }
   
+  /* Single column: the main column's sections become grid items so the
+     files list (with its previews) sits above the purchase card, and the
+     coupons follow the price they apply to. */
+  .mainContent,
+  .contentSections {
+    display: contents;
+  }
+
+  .mainContent > * {
+    order: 2;
+  }
+
+  .contentSections > * {
+    order: 5;
+    grid-column: 1;
+  }
+
+  .contentSections > .filesSlot {
+    order: 2;
+  }
+
   .sidebarColumn {
     position: static;
     z-index: auto;
-    order: 2;
+    order: 3;
     grid-column: 1;
     grid-row: auto;
   }
 
-  .mainContent {
-    order: 3;
-    grid-column: 1;
-    grid-row: auto;
+  .contentSections > .couponsSlot {
+    order: 4;
   }
 
   .ratingSummary {

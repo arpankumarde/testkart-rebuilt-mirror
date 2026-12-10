@@ -29,6 +29,7 @@ import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger
 import { ExpertDirectoryContent } from "../components/ExpertDirectoryContent";
 import { useDebounce } from "../helpers/useDebounce";
 import { liveBookingPath } from "../helpers/liveBookingRoutes";
+import { serializeForInlineScript } from "../helpers/serializeForInlineScript";
 import {
   expertsDirectoryQuery,
   bucketSeed,
@@ -584,7 +585,7 @@ const ExpertsDirectoryPage: React.FC = () => {
       />
       {itemListJsonLd && (
         <Helmet>
-          <script type="application/ld+json">{JSON.stringify(itemListJsonLd)}</script>
+          <script type="application/ld+json">{serializeForInlineScript(itemListJsonLd)}</script>
         </Helmet>
       )}
       <div className={`${styles.page} tk-flow`}>

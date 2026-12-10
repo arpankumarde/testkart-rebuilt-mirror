@@ -2,6 +2,8 @@ import React from "react";
 import { AlertTriangle } from "lucide-react";
 import { SEOHead } from "./SEOHead";
 import { BRAND_APP_ICON } from "../helpers/brandAssets";
+import { serializeForInlineScript } from "../helpers/serializeForInlineScript";
+import { safeHttpUrl } from "../helpers/safeHttpUrl";
 import { useOrganizationProfileQuery } from "../helpers/useOrganizationProfile";
 import {
   getOrganizationTabPath,
@@ -136,6 +138,7 @@ export const OrganizationProfilePage: React.FC<OrganizationProfilePageProps> = (
   const addressLocality = locationParts[0];
   const addressRegion = locationParts.length > 1 ? locationParts[locationParts.length - 1] : undefined;
 
+  // Only http(s) links go into sameAs.
   const sameAs = [
     org.websiteUrl,
     org.socialLinks?.facebook,
@@ -143,7 +146,9 @@ export const OrganizationProfilePage: React.FC<OrganizationProfilePageProps> = (
     org.socialLinks?.linkedin,
     org.socialLinks?.instagram,
     org.socialLinks?.youtube,
-  ].filter((v): v is string => !!v);
+  ]
+    .map((v) => safeHttpUrl(v))
+    .filter((v): v is string => !!v);
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -184,7 +189,7 @@ export const OrganizationProfilePage: React.FC<OrganizationProfilePageProps> = (
         url={canonicalUrl}
         type="website"
       />
-      <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
+      <script type="application/ld+json">{serializeForInlineScript(structuredData)}</script>
       <OrganizationProfileView data={data} orgSlug={orgSlug} tab={activeTab} />
     </>
   );

@@ -24,6 +24,7 @@ import {
 import { checkTeacherSecondContact } from "../../../helpers/teacherSignupContact";
 import { sendTeacherOnboardingWhatsApp } from "../../../helpers/sendTeacherOnboardingWhatsApp";
 import { recordSignIn } from "../../../helpers/recordSignIn";
+import { otpSendPassedTurnstile, teacherCheckRefusal } from "../../../helpers/teacherTurnstileGate";
 import { queueWaplifyContactSync } from "../../../helpers/syncWaplifyContact";
 
 export async function handle(request: Request): Promise<Response> {
@@ -58,6 +59,11 @@ export async function handle(request: Request): Promise<Response> {
       return new Response(superjson.stringify({ error: "OTP has expired." }), {
         status: 400,
       });
+    }
+
+    // Teacher accounts only from a code whose send passed Turnstile (helpers/teacherTurnstileGate)
+    if (role === "teacher" && !(await otpSendPassedTurnstile("mobile", otpRecord.id))) {
+      return teacherCheckRefusal("mobile sign-up", "mobile", otpRecord.id);
     }
 
     // 3. Use up an attempt before comparing, so parallel guesses share the limit

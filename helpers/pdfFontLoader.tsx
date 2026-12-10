@@ -1,6 +1,7 @@
 /**
  * Utility for fetching PDF fonts (Roboto + Indian script fonts) for server-side pdfmake usage.
  */
+import { describeImageSrcForLog, safeFetchImage } from "./safeImageFetch";
 
 // ── LaTeX → image rendering (for question/option/explanation formulas in PDFs) ──
 // Questions store math as empty <span data-type="inline-math|block-math" data-latex="...">
@@ -360,25 +361,16 @@ export async function parseHtmlToPdfContent(
   const embedResults = await Promise.all(
     matches.map(async (m) => {
       if (m.kind === "image") {
-        try {
-          const response = await fetch(m.src);
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          const rawContentType = response.headers.get("content-type") || "image/jpeg";
-          const contentType = rawContentType.split(";")[0].trim();
-          const supportedTypes = ["image/jpeg", "image/jpg", "image/png"];
-          if (!supportedTypes.includes(contentType)) {
-            console.warn(`Unsupported image type '${contentType}' for ${m.src}, skipping`);
-            return null;
-          }
-          const buffer = await response.arrayBuffer();
-          const base64 = Buffer.from(buffer).toString("base64");
-          const dataUrl = `data:${contentType};base64,${base64}`;
-          console.log(`Image fetched: ${m.src} -> type=${contentType}, base64 length=${base64.length}`);
-          return { kind: "image" as const, dataUrl };
-        } catch (err) {
-          console.error(`Failed to fetch image at ${m.src}:`, err);
+        // Image links come from teacher-written content, so they go through the SSRF-safe loader
+        // (own hosts only, public addresses only, checked redirects, timeout and size cap).
+        const src = decodeHtmlEntities(m.src);
+        const loaded = await safeFetchImage(src);
+        if (!loaded.ok) {
+          console.warn(`PDF image skipped (${describeImageSrcForLog(src)}): ${loaded.reason}`);
           return null;
         }
+        const base64 = Buffer.from(loaded.bytes).toString("base64");
+        return { kind: "image" as const, dataUrl: `data:${loaded.contentType};base64,${base64}` };
       }
       const rendered = await renderLatexToImageDataUrl(m.latex, m.displayMode);
       if (!rendered) return { kind: "math-fallback" as const, latex: m.latex };

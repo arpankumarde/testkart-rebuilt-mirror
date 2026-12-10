@@ -18,6 +18,8 @@ export type OutputType = {
   publicUrl: string;
   // The route the URL uses: "direct" when the relay was not asked for or is not set up.
   route: "direct" | "relay";
+  // The URL is signed for this Content-Type, so the PUT must send exactly it (it can differ from the one asked for).
+  contentType: string;
 };
 
 export const postUploadPresign = async (body: InputType, init?: RequestInit): Promise<OutputType> => {

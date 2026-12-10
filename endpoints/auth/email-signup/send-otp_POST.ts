@@ -8,6 +8,8 @@ import { getBrandedEmailHtml } from "../../../helpers/emailBaseTemplate";
 import { getClientIp } from "../../../helpers/getClientIp";
 import { checkOtpSendTurnstile } from "../../../helpers/otpSendTurnstile";
 import { generateOtpCode } from "../../../helpers/otpVerifyGuard";
+import { NEW_ACCOUNT_CHECK_MESSAGE } from "../../../helpers/teacherTurnstileGate";
+import { verifyTeachAppCall } from "../../../helpers/teachAppSignature";
 import { checkTeacherSecondContact } from "../../../helpers/teacherSignupContact";
 import { DISPOSABLE_EMAIL_MESSAGE, isDisposableEmail } from "../../../helpers/disposableEmail";
 
@@ -16,18 +18,27 @@ const MAX_SEND_ATTEMPTS_PER_HOUR = 5;
 
 export async function handle(request: Request): Promise<Response> {
   try {
+    // A TeachApp store call carries the student's address; verify it before reading the body or IP.
+    await verifyTeachAppCall(request);
     const json = superjson.parse(await request.text());
     const { email, role, mobileNumber, turnstileToken } = schema.parse(json);
 
     // 0. Turnstile challenge - the same bot check the SMS OTP routes use.
     // No-ops if TURNSTILE_SECRET_KEY isn't configured. The mobile app skips it
     // (see helpers/otpSendTurnstile.tsx).
+    // Every email sign-up needs a real token: the app header can be copied (helpers/teacherTurnstileGate).
+    // A student sign-up TeachApp's server signed still passes.
     const turnstileResult = await checkOtpSendTurnstile(
       request,
       turnstileToken,
-      getClientIp(request)
+      getClientIp(request),
+      { strict: true, allowTeachApp: role === "student" }
     );
     if (turnstileResult.status === "invalid") {
+      if (!turnstileToken) {
+        console.warn(`[new-account-turnstile] refused email sign-up send (${role}, no token)`);
+        return new Response(superjson.stringify({ error: NEW_ACCOUNT_CHECK_MESSAGE }), { status: 403 });
+      }
       return new Response(
         superjson.stringify({ error: "Verification failed. Please try again." }),
         { status: 403 }
@@ -90,6 +101,7 @@ export async function handle(request: Request): Promise<Response> {
         otpCode,
         expiresAt,
         userId: null, // Null for signup
+        sendCheck: turnstileResult.status, // helpers/teacherTurnstileGate
       })
       .execute();
 

@@ -10,14 +10,6 @@ import { schema, OutputType } from "./account-status_POST.schema";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const escapeHtml = (value: string) =>
-  value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-
 const json = (body: unknown, status = 200) =>
   new Response(superjson.stringify(body), {
     status,
@@ -102,12 +94,11 @@ export async function handle(request: Request): Promise<Response> {
 
     let emailSent = false;
     if (target.email) {
-      // The student templates fill placeholders into already-rendered HTML, so
-      // they need escaped values. The teacher/admin templates in
-      // helpers/consoleTemplateEmails escape what they are given, so that side
-      // gets plain text.
+      // Both the student templates (helpers/studentTemplateEmails) and the
+      // teacher/admin templates (helpers/consoleTemplateEmails) escape what
+      // they are given, so both sides get plain text.
       const forStudent = target.role === "student";
-      const displayName = forStudent ? escapeHtml(target.displayName) : target.displayName;
+      const displayName = target.displayName;
       const options = { studentAppPromo: forStudent };
       if (input.action === "reactivate") {
         if (previousStatus !== "active") {
@@ -129,7 +120,7 @@ export async function handle(request: Request): Promise<Response> {
             actionPast: banned ? "banned" : "suspended",
             actionTitle: banned ? "Account banned" : "Account suspended",
             statusLine,
-            reason: forStudent ? escapeHtml(input.reason).replace(/\n/g, "<br>") : input.reason,
+            reason: input.reason,
             reasonText: input.reason,
           },
           options

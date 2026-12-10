@@ -104,6 +104,11 @@ function errorForResponse(status: number, payload: unknown, headers: Headers | u
   });
 }
 
+function hasTurnstileToken(body: unknown): boolean {
+  const token = (body as { turnstileToken?: unknown } | null | undefined)?.turnstileToken;
+  return typeof token === "string" && token.length > 0;
+}
+
 export async function postAuthRequest<T>(
   url: string,
   body: unknown,
@@ -133,6 +138,9 @@ export async function postAuthRequest<T>(
       signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
+        // A send carrying a Turnstile token asks Cloudflare's WAF to check this browser's own
+        // cf_clearance (helpers/otpSendTurnstile, PRECLEARED_HEADER).
+        ...(hasTurnstileToken(body) ? { "x-testkart-precleared": "1" } : {}),
         ...(rest.headers ?? {}),
       },
     });

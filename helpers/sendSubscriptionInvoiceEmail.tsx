@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { sendEmail } from "./sendEmail";
-import { getBrandedEmailHtml } from "./emailBaseTemplate";
+import { escapeEmailHtml, getBrandedEmailHtml } from "./emailBaseTemplate";
 import { generateSubscriptionInvoicePdf, InvoiceNotEligibleError } from "./generateSubscriptionInvoicePdf";
 
 /**
@@ -43,7 +43,7 @@ export async function sendSubscriptionInvoiceEmail(transactionId: number): Promi
       accent: "success",
       heading: "Your Tax Invoice",
       subheading: `Invoice ${invoiceNumber}`,
-      bodyHtml: `<p style="margin:0;">Hi ${teacherName}, thank you for your subscription payment! Your tax invoice is attached to this email as a PDF for your records.</p>`,
+      bodyHtml: `<p style="margin:0;">Hi ${escapeEmailHtml(teacherName ?? "")}, thank you for your subscription payment! Your tax invoice is attached to this email as a PDF for your records.</p>`,
       footerNote: "This is an automated invoice email sent from Testkart.",
     });
 

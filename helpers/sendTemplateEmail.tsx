@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { sendEmail } from "./sendEmail";
-import { withStudentAppPromo } from "./emailBaseTemplate";
+import { escapeEmailHtml, withStudentAppPromo } from "./emailBaseTemplate";
 import { studentEmailCampaign, tagEmailLinks } from "./emailTracking";
 import { renderStudentTemplateEmail } from "./studentTemplateEmails";
 import { renderConsoleTemplateEmail } from "./consoleTemplateEmails";
@@ -69,13 +69,15 @@ export async function sendTemplateEmail(
     let htmlContent = template.htmlContent;
     let textContent = template.textContent || undefined;
 
-    // Replace all placeholders in the subject and body
+    // Replace all placeholders in the subject and body. Values are plain text
+    // (a registrant's name, a masterclass title, a URL), so the HTML body gets
+    // them escaped; the subject and the text part get them as they are.
     for (const [key, value] of Object.entries(placeholders)) {
-      const regex = new RegExp(`{{${key}}}`, "g");
-      subject = subject.replace(regex, value);
-      htmlContent = htmlContent.replace(regex, value);
+      const token = `{{${key}}}`;
+      subject = subject.split(token).join(value);
+      htmlContent = htmlContent.split(token).join(escapeEmailHtml(value));
       if (textContent) {
-        textContent = textContent.replace(regex, value);
+        textContent = textContent.split(token).join(value);
       }
     }
 

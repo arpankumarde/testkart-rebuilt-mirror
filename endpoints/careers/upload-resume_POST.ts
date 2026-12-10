@@ -7,13 +7,14 @@ import { getClientIp } from "../../helpers/getClientIp";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const PRESIGN_EXPIRY_SECONDS = 600;
-const ALLOWED_CONTENT_TYPES = [
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "image/jpeg",
-  "image/png",
-];
+// Each allowed type and the extension its key gets, so the stored name never comes from the client
+const EXTENSIONS: Record<string, string> = {
+  "application/pdf": "pdf",
+  "application/msword": "doc",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+};
 
 export async function handle(request: Request) {
   try {
@@ -36,7 +37,10 @@ export async function handle(request: Request) {
       );
     }
 
-    if (!ALLOWED_CONTENT_TYPES.includes(validatedInput.contentType)) {
+    const ext = Object.prototype.hasOwnProperty.call(EXTENSIONS, validatedInput.contentType)
+      ? EXTENSIONS[validatedInput.contentType]
+      : null;
+    if (!ext) {
       return new Response(
         superjson.stringify({
           error: "Invalid file type. Only PDF, DOC, DOCX, JPG, and PNG are allowed.",
@@ -52,14 +56,9 @@ export async function handle(request: Request) {
       );
     }
 
-    const safeFileName = validatedInput.fileName.replace(/[^a-zA-Z0-9.-]/g, "_");
-    const dotIndex = safeFileName.lastIndexOf(".");
-    const ext = dotIndex > 0 ? safeFileName.substring(dotIndex + 1) : null;
-    const key = ext
-      ? `resumes/${crypto.randomUUID()}.${ext}`
-      : `resumes/${crypto.randomUUID()}`;
+    const key = `resumes/${crypto.randomUUID()}.${ext}`;
 
-    // The declared size is signed into the URL, so the PUT cannot exceed it.
+    // The declared type and size are signed into the URL, so the PUT must match both.
     const presignedUrl = await getPresignedUploadUrl(
       key,
       validatedInput.contentType,

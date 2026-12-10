@@ -1042,6 +1042,7 @@ export interface EmailOtps {
   expiresAt: Timestamp;
   id: Generated<number>;
   otpCode: string;
+  sendCheck: string | null;
   userId: number | null;
   verifiedAt: Timestamp | null;
 }
@@ -1968,6 +1969,7 @@ export interface MobileOtps {
   ipAddress: string | null;
   mobileNumber: string;
   otpCode: string;
+  sendCheck: string | null;
   userId: number | null;
   verifiedAt: Timestamp | null;
 }
@@ -2778,6 +2780,39 @@ export interface StorefrontEvents {
   utmCampaign: string | null;
   utmMedium: string | null;
   utmSource: string | null;
+}
+
+export interface StoreHandleHistory {
+  createdAt: Generated<Timestamp>;
+  handle: string;
+  heldUntil: Timestamp;
+  id: Generated<number>;
+  storeId: number;
+}
+
+export interface StorePolicies {
+  content: Generated<string>;
+  createdAt: Generated<Timestamp>;
+  kind: string;
+  published: Generated<boolean>;
+  storeId: number;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface Stores {
+  branding: Generated<Json>;
+  createdAt: Generated<Timestamp>;
+  handle: string;
+  handleChangedAt: Timestamp | null;
+  id: Generated<number>;
+  settings: Generated<Json>;
+  status: Generated<string>;
+  subdomainEnabled: Generated<boolean>;
+  suspendedAt: Timestamp | null;
+  suspendedBy: string | null;
+  suspendedReason: string | null;
+  teacherId: number;
+  updatedAt: Generated<Timestamp>;
 }
 
 export interface StudentBankDetails {
@@ -3624,6 +3659,9 @@ export interface DB {
   spinRecords: SpinRecords;
   staticPages: StaticPages;
   storefrontEvents: StorefrontEvents;
+  storeHandleHistory: StoreHandleHistory;
+  storePolicies: StorePolicies;
+  stores: Stores;
   studentBankDetails: StudentBankDetails;
   students: Students;
   studentWalletTransactions: StudentWalletTransactions;

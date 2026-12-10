@@ -22,6 +22,25 @@ export type TurnstileCheckResult =
   | { status: "not_configured" };
 
 /**
+ * Hosts a token may have been solved on (siteverify's "hostname"). The Turnstile widget's own domain
+ * list in Cloudflare also has localhost, 127.0.0.1 and testkart.floot.app, so anyone could render the
+ * widget with the public site key on a page of their own at localhost and collect valid tokens for a
+ * script (19 Dec 2026). Only testkart.in (and its subdomains) and the Floot preview of this project
+ * count here. Every other caller-facing page that shows the widget is on testkart.in.
+ */
+const TURNSTILE_PREVIEW_HOST = "0fa46dc5-6d3f-4c0c-a8c0-1b8c4a27f006.sandbox.floot.app";
+
+export function isAllowedTurnstileHostname(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase().replace(/\.$/, "");
+  return (
+    host === "testkart.in" ||
+    host.endsWith(".testkart.in") ||
+    host === TURNSTILE_PREVIEW_HOST ||
+    host.endsWith(`.${TURNSTILE_PREVIEW_HOST}`)
+  );
+}
+
+/**
  * Verifies a Cloudflare Turnstile token against Cloudflare's siteverify API.
  * Added to stop the SMS-OTP-pumping abuse (see helpers/otpRateLimit.tsx for
  * the earlier per-number/per-IP defense, which this supplements — that
@@ -75,6 +94,12 @@ export async function verifyTurnstileToken(
       console.warn("Turnstile verification rejected:", result["error-codes"]);
       const reused = result["error-codes"]?.includes("timeout-or-duplicate");
       return { status: "invalid", reason: reused ? "expired_or_reused" : "rejected" };
+    }
+
+    // A success with no hostname is refused too (20 Dec 2026): only Cloudflare's test keys answer that way.
+    if (!result.hostname || !isAllowedTurnstileHostname(result.hostname)) {
+      console.warn(`Turnstile token solved on a host we don't serve the widget from: ${result.hostname ?? "(none)"}`);
+      return { status: "invalid", reason: "rejected" };
     }
 
     return { status: "valid" };

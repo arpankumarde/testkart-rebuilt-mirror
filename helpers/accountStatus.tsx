@@ -17,9 +17,13 @@ export interface AccountStatusFields {
 }
 
 export function getAccountStatus(row: AccountStatusFields, now: Date = new Date()): AccountStatus {
-  if (row.isActive) return "active";
+  // The suspension columns decide first (20 Dec 2026): two probe teachers were suspended with
+  // suspension_kind set but is_active left true, and this used to read them as active.
+  const ended = !!row.suspendedUntil && new Date(row.suspendedUntil).getTime() <= now.getTime();
   if (row.suspensionKind === "banned") return "banned";
-  if (row.suspendedUntil && new Date(row.suspendedUntil).getTime() <= now.getTime()) return "active";
+  if (row.suspensionKind === "suspended") return ended ? "active" : "suspended";
+  if (row.isActive) return "active";
+  if (ended) return "active";
   return "suspended";
 }
 

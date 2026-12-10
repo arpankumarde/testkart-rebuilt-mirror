@@ -86,6 +86,7 @@ export async function handle(request: Request) {
         expiresAt,
         attempts: 0,
         ipAddress,
+        sendCheck: turnstileResult.status, // helpers/teacherTurnstileGate
       })
       .execute();
 

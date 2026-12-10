@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
 import { AdminTeacherInsights } from "./AdminTeacherInsights";
 import { TeacherAdminView } from "../endpoints/admin/teachers/list_GET.schema";
 import { BarChart3, ExternalLink, UserRound } from "lucide-react";
+import { safeHttpUrl } from "../helpers/safeHttpUrl";
 import styles from "./TeacherProfileDialog.module.css";
 
 interface Props {
@@ -81,6 +82,7 @@ const joinedFormatter = new Intl.DateTimeFormat("en-IN", { day: "numeric", month
 function ProfileDetails({ teacher }: { teacher: TeacherAdminView }) {
   const socialLinks = parseSocialLinks(teacher.socialLinks);
   const socialEntries = Object.entries(socialLinks).filter(([, url]) => url);
+  const websiteHref = safeHttpUrl(teacher.websiteUrl);
   const hasOnboarding = !!(teacher.goals || teacher.discoverySource || teacher.signupSource);
 
   return (
@@ -96,13 +98,13 @@ function ProfileDetails({ teacher }: { teacher: TeacherAdminView }) {
           <Field label="Academy name">{teacher.academyName || "-"}</Field>
           <Field label="School/college">{teacher.schoolCollegeName || "-"}</Field>
           <Field label="Website">
-            {teacher.websiteUrl ? (
-              <a href={teacher.websiteUrl} target="_blank" rel="noopener noreferrer" className={styles.socialLink}>
+            {websiteHref ? (
+              <a href={websiteHref} target="_blank" rel="noopener noreferrer" className={styles.socialLink}>
                 <ExternalLink size={14} />
                 <span>{teacher.websiteUrl}</span>
               </a>
             ) : (
-              "-"
+              teacher.websiteUrl || "-"
             )}
           </Field>
         </div>
@@ -129,12 +131,20 @@ function ProfileDetails({ teacher }: { teacher: TeacherAdminView }) {
           <div className={styles.tagsField}>
             <span className={styles.fieldLabel}>Social links</span>
             <div className={styles.socialLinks}>
-              {socialEntries.map(([platform, url]) => (
-                <a key={platform} href={url} target="_blank" rel="noopener noreferrer" className={styles.socialLink}>
-                  <ExternalLink size={14} />
-                  <span>{platform}</span>
-                </a>
-              ))}
+              {socialEntries.map(([platform, url]) => {
+                const href = safeHttpUrl(url);
+                // A value that is not an http(s) link is shown as text, never as an href.
+                return href ? (
+                  <a key={platform} href={href} target="_blank" rel="noopener noreferrer" className={styles.socialLink}>
+                    <ExternalLink size={14} />
+                    <span>{platform}</span>
+                  </a>
+                ) : (
+                  <span key={platform} className={styles.socialLink}>
+                    {platform}: {String(url)}
+                  </span>
+                );
+              })}
             </div>
           </div>
         )}

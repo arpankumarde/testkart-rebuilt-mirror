@@ -28,6 +28,12 @@ import {
 import { insertAccount, updateAccount } from "../../../helpers/accountRows";
 import { allAccounts } from "../../../helpers/allAccounts";
 import { verifyTeachAppCall } from "../../../helpers/teachAppSignature";
+import {
+  newAccountCheckRefusal,
+  otpSendMayCreateAccount,
+  otpSendPassedTurnstile,
+  teacherCheckRefusal,
+} from "../../../helpers/teacherTurnstileGate";
 
 export async function handle(request: Request) {
   try {
@@ -85,6 +91,25 @@ export async function handle(request: Request) {
     // 4. OTP is correct: find this side's account, or offer the other side's (helpers/loginAccount)
     const side = sideFromRoleParam(role);
     const resolution = resolveLogin(await findLoginAccounts({ email }, side), supportsAccountChoice ?? false);
+    // Signing in to, or creating, a teacher account needs a send that passed Turnstile, and so does any
+    // new account (helpers/teacherTurnstileGate). A choice can go either way (sign in to the other side's
+    // account, or create one on this side through auth/account-choice), and one of the two sides is
+    // always the teacher side, so a choice needs a Turnstile-checked send too.
+    const reachesTeacher =
+      resolution.kind === "existing"
+        ? resolution.account.role === "teacher"
+        : resolution.kind === "choice"
+          ? true
+          : side === "teacher";
+    if (
+      reachesTeacher &&
+      !(await otpSendPassedTurnstile("email", otpRecord.id, { existingAccount: resolution.kind === "existing" }))
+    ) {
+      return teacherCheckRefusal("email login", "email", otpRecord.id);
+    }
+    if (resolution.kind === "create" && !(await otpSendMayCreateAccount("email", otpRecord.id, side))) {
+      return newAccountCheckRefusal("email login", "email", otpRecord.id);
+    }
     if (resolution.kind === "choice") {
       await db.updateTable("emailOtps").set({ verifiedAt: new Date() }).where("id", "=", otpRecord.id).execute();
       const choiceOutput = await createAccountChoiceResponse({

@@ -93,7 +93,8 @@ export async function handle(request: Request): Promise<Response> {
       );
     }
 
-    const pdfRes = await fetch(input.fileUrl);
+    // Never follow redirects: the host check above only covers the first URL.
+    const pdfRes = await fetch(input.fileUrl, { redirect: "manual" });
     if (!pdfRes.ok) {
       return new Response(
         superjson.stringify({ error: "Could not fetch the uploaded file" }),

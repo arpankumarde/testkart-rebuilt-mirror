@@ -122,6 +122,15 @@ export async function handle(request: Request) {
       return ok("pending");
     }
 
+    // Teacher accounts are only created on the Testkart site itself, never through the
+    // connector (helpers/mcpTeacherActions marks its calls with x-tk-source: mcp). Inviting an
+    // existing teacher above still works from the connector; it creates no account.
+    if (request.headers.get("x-tk-source") === "mcp") {
+      return fail(
+        "This number has no Testkart teacher account. New team manager accounts can only be created on the Testkart website: invite this number from the Team page in your teacher dashboard, or ask them to sign up as a teacher first and then invite them here."
+      );
+    }
+
     // A new number gets an account marked as verified, so the holder of the number has to
     // prove it first. Without this, an owner could claim anyone's unregistered number and
     // that person's first Mobile OTP login would land in an account the owner controls.

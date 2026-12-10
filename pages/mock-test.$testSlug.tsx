@@ -27,6 +27,7 @@ import { TeacherProductCard, RatingStat } from "../components/HomepageContentSec
 import { itemPriceProps } from "../helpers/homepageItemUtils";
 import { NotFoundState } from "../components/NotFoundState";
 import { isNotFoundError } from "../helpers/isNotFoundError";
+import { serializeForInlineScript } from "../helpers/serializeForInlineScript";
 import { DIGITAL_OFFER_RETURN_POLICY, DIGITAL_OFFER_SHIPPING_DETAILS } from "../helpers/digitalOfferShipping";
 import styles from "./mock-test.$testSlug.module.css";
 
@@ -299,7 +300,7 @@ const TestDetailsPage: React.FC = () => {
       />
       {structuredData && (
         <script type="application/ld+json">
-          {JSON.stringify(structuredData)}
+          {serializeForInlineScript(structuredData)}
         </script>
       )}
 

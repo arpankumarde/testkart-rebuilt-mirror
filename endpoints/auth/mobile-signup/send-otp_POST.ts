@@ -23,7 +23,10 @@ export async function handle(request: Request): Promise<Response> {
     // under the per-number/per-IP caps below). No-ops if
     // TURNSTILE_SECRET_KEY isn't configured yet. The mobile app skips it
     // (see helpers/otpSendTurnstile.tsx).
-    const turnstileResult = await checkOtpSendTurnstile(request, turnstileToken, ipAddress);
+    // Teacher sign-ups always need a real token (helpers/teacherTurnstileGate).
+    const turnstileResult = await checkOtpSendTurnstile(request, turnstileToken, ipAddress, {
+      strict: role === "teacher",
+    });
     if (turnstileResult.status === "invalid") {
       return new Response(
         superjson.stringify({ error: "Verification failed. Please try again." }),
@@ -80,6 +83,7 @@ export async function handle(request: Request): Promise<Response> {
         expiresAt,
         userId: null, // Null for signup
         ipAddress,
+        sendCheck: turnstileResult.status, // helpers/teacherTurnstileGate
       })
       .execute();
 

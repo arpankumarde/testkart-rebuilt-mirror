@@ -13,6 +13,8 @@ import { User } from "../../helpers/User";
 import { getAccountBlockMessage } from "../../helpers/accountSuspension";
 import { recordSignIn } from "../../helpers/recordSignIn";
 import { createAccountChoiceResponse, sideFromRoleParam } from "../../helpers/loginAccount";
+import { verifyTurnstileToken } from "../../helpers/verifyTurnstileToken";
+import { getTrustedClientIp } from "../../helpers/trustedClientIp";
 
 // Configuration constants
 const RATE_LIMIT_CONFIG = {
@@ -41,11 +43,31 @@ function safeToDate(
 export async function handle(request: Request) {
   try {
     const json = await request.json();
-    const { email, password, role, supportsAccountChoice } = schema.parse(json);
+    const { email, password, role, supportsAccountChoice, turnstileToken } = schema.parse(json);
     const side = sideFromRoleParam(role);
 
     // Normalize email to lowercase for consistent handling
     const normalizedEmail = email.toLowerCase();
+
+    // Password sign-in to a teacher account needs a valid Turnstile token (helpers/teacherTurnstileGate).
+    // Checked before the password, so it reveals nothing a failed sign-in wouldn't.
+    const teacherAccount =
+      side === "teacher" ||
+      (await db
+        .selectFrom("teachers")
+        .select("id")
+        .where(sql`LOWER(email)`, "=", normalizedEmail)
+        .executeTakeFirst()) !== undefined;
+    if (teacherAccount) {
+      const check = await verifyTurnstileToken(turnstileToken, getTrustedClientIp(request));
+      if (check.status !== "valid") {
+        console.warn(`[teacher-turnstile] refused password login: ${check.status}`);
+        return Response.json(
+          { message: "Please complete the security check and try again." },
+          { status: 403 }
+        );
+      }
+    }
     const now = new Date();
     const windowStart = new Date(
       now.getTime() - RATE_LIMIT_CONFIG.lockoutWindowMinutes * 60 * 1000

@@ -2,7 +2,8 @@ import { OutputType, schema } from "./apply_POST.schema";
 import superjson from "superjson";
 import { db } from "../../helpers/db";
 import { sendEmail } from "../../helpers/sendEmail";
-import { getBrandedEmailHtml } from "../../helpers/emailBaseTemplate";
+import { escapeEmailHtml, getBrandedEmailHtml } from "../../helpers/emailBaseTemplate";
+import { safeHttpUrl } from "../../helpers/safeHttpUrl";
 
 export async function handle(request: Request) {
   try {
@@ -39,25 +40,32 @@ export async function handle(request: Request) {
       })
       .execute();
 
-    // Format Email content
+    // Format Email content. Every applicant value is escaped, and a link is
+    // only made from an http(s) URL; anything else is shown as text.
+    const esc = escapeEmailHtml;
+    const linkOrText = (url: string | null | undefined, label?: string): string => {
+      if (!url) return "N/A";
+      const href = safeHttpUrl(url);
+      return href ? `<a href="${esc(href)}">${esc(label ?? url)}</a>` : esc(url);
+    };
     const htmlContent = getBrandedEmailHtml({
-      title: `New job application: ${career.title}`,
+      title: `New job application: ${esc(career.title)}`,
       audience: "admin",
       eyebrow: "Job application",
       tone: "blue",
       heading: "New job application",
-      subheading: `For the ${career.title} position`,
+      subheading: `For the ${esc(career.title)} position`,
       table: [
-        { label: "Applicant Name", value: input.name, emphasize: true },
-        { label: "Email", value: `<a href="mailto:${input.email}">${input.email}</a>` },
-        { label: "Phone", value: input.phone || "N/A" },
-        { label: "Department", value: career.department || "N/A" },
-        { label: "Location", value: career.location || "N/A" },
-        { label: "LinkedIn", value: input.linkedinUrl ? `<a href="${input.linkedinUrl}">${input.linkedinUrl}</a>` : "N/A" },
-        { label: "Resume", value: input.resumeUrl ? `<a href="${input.resumeUrl}">View Resume</a>` : "N/A" },
+        { label: "Applicant Name", value: esc(input.name), emphasize: true },
+        { label: "Email", value: `<a href="mailto:${esc(input.email)}">${esc(input.email)}</a>` },
+        { label: "Phone", value: input.phone ? esc(input.phone) : "N/A" },
+        { label: "Department", value: career.department ? esc(career.department) : "N/A" },
+        { label: "Location", value: career.location ? esc(career.location) : "N/A" },
+        { label: "LinkedIn", value: linkOrText(input.linkedinUrl) },
+        { label: "Resume", value: linkOrText(input.resumeUrl, "View Resume") },
       ],
       bodyHtml: input.coverLetter
-        ? `<p style="margin:0 0 8px;font-weight:600;">Cover Letter</p><p style="margin:0;white-space:pre-wrap;">${input.coverLetter}</p>`
+        ? `<p style="margin:0 0 8px;font-weight:600;">Cover Letter</p><p style="margin:0;white-space:pre-wrap;">${esc(input.coverLetter)}</p>`
         : undefined,
     });
 

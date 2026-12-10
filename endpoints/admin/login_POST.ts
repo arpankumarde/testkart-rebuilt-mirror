@@ -8,6 +8,7 @@ import { setAdminServerSession } from "../../helpers/getAdminSession";
 import { normalizeAdminPermissions } from "../../helpers/adminPermissions";
 import { deleteExpiredAdminSessions } from "../../helpers/adminSessions";
 import { checkAdminCaptcha } from "../../helpers/adminCaptcha";
+import { sendAdminLoginAlert } from "../../helpers/adminLoginAlert";
 import { schema, InputType, OutputType } from "./login_POST.schema";
 
 const MAX_FAILED_ATTEMPTS = 5;
@@ -137,6 +138,9 @@ export async function handle(request: Request) {
 
     // Permissions stay out of the cookie; every session check reads them from the database.
     await setAdminServerSession(response, adminProfile, request);
+
+    // Awaited: work left running after the response is returned is cut off on this hosting.
+    await sendAdminLoginAlert(admin, request, now);
 
     return response;
   } catch (error) {

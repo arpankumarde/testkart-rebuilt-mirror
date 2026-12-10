@@ -26,6 +26,8 @@ export type SendEmailParams = {
   }[];
   /** Display name in the From header. Defaults to "Testkart". */
   fromName?: string;
+  /** Sending address, on a domain verified in Resend. Defaults to FROM_EMAIL. */
+  fromAddress?: string;
   headers?: Record<string, string>;
   tags?: { name: string; value: string }[];
   /** Resend drops a repeat send with the same key for 24 hours. */
@@ -56,6 +58,7 @@ export const sendEmail = async ({
   bcc,
   attachments,
   fromName,
+  fromAddress,
   headers,
   tags,
   idempotencyKey,
@@ -70,7 +73,7 @@ export const sendEmail = async ({
 
   try {
     const payload = {
-      from: `${fromName ?? "Testkart"} <${FROM_EMAIL}>`,
+      from: `${fromName ?? "Testkart"} <${fromAddress ?? FROM_EMAIL}>`,
       to,
       subject,
       html,

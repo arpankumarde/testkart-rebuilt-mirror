@@ -11,7 +11,7 @@ import { Skeleton } from "./Skeleton";
 import { HelpArticleToc } from "./HelpArticleToc";
 import styles from "./LegalPage.module.css";
 
-export type LegalSlug = "terms" | "privacy" | "refund" | "content-guidelines" | "account-suspension";
+export type LegalSlug = "terms" | "privacy" | "refund" | "content-guidelines" | "account-suspension" | "affiliate-policy";
 
 interface PolicyMeta {
   path: string;
@@ -75,9 +75,19 @@ const POLICIES: Record<LegalSlug, PolicyMeta> = {
     icon: Ban,
     tone: "mint",
   },
+  "affiliate-policy": {
+    path: "/affiliate-policy",
+    label: "Affiliate Policy",
+    fallbackTitle: "Affiliate Policy",
+    intro: "Eligibility, referral attribution, reward calculation, crediting, refunds and responsible participation in Testkart’s affiliate programme.",
+    seoTitle: "Affiliate Policy - Testkart",
+    seoDescription: "Read Testkart’s Affiliate Policy covering eligible educational products, referral rewards, refund protection, student credits and teacher payouts.",
+    icon: ClipboardCheck,
+    tone: "blue",
+  },
 };
 
-const POLICY_ORDER: LegalSlug[] = ["terms", "privacy", "refund", "content-guidelines", "account-suspension"];
+const POLICY_ORDER: LegalSlug[] = ["terms", "privacy", "refund", "content-guidelines", "account-suspension", "affiliate-policy"];
 
 /** Fewer sections than this and the page is short enough to read without a TOC. */
 const MIN_TOC_SECTIONS = 3;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useAdminScriptsQuery } from "../helpers/useAdminScripts";
+import { usePlatformScriptsQuery } from "../helpers/useAdminScripts";
 
 const CACHE_KEY = "tk_scripts_cache";
 const CACHE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -46,7 +46,7 @@ export const ScriptInjector = () => {
     return () => clearTimeout(timer);
   }, []);
 
-  const { data } = useAdminScriptsQuery({
+  const { data } = usePlatformScriptsQuery({
     enabled: initialDelayPassed && !cachedData,
   });
 

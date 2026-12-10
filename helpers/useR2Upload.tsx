@@ -455,7 +455,7 @@ async function uploadSingle(
 
   for (;;) {
     try {
-      await putBlob(presigned.presignedUrl, body, contentType, monitor, (loaded) =>
+      await putBlob(presigned.presignedUrl, body, presigned.contentType ?? contentType, monitor, (loaded) =>
         onProgress?.(Math.min(99, Math.floor((loaded / file.size) * 100)))
       );
       monitor.resetSends();

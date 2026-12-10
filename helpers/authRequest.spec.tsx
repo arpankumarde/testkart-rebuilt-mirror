@@ -33,6 +33,15 @@ describe("postAuthRequest", () => {
     expect(await postAuthRequest("/_api/x", { a: 1 })).toEqual({ success: true, message: "sent" });
   });
 
+  it("marks a send that carries a Turnstile token with the pre-clearance header, and only that", async () => {
+    const fetchSpy = spyOn(globalThis, "fetch").and.resolveTo(json(200, { success: true, message: "sent" }));
+    await postAuthRequest("/_api/x", { email: "a@b.in", turnstileToken: "tok" });
+    await postAuthRequest("/_api/x", { email: "a@b.in" });
+    const headersOf = (call: number) => fetchSpy.calls.argsFor(call)[1]?.headers as Record<string, string>;
+    expect(headersOf(0)["x-testkart-precleared"]).toBe("1");
+    expect(headersOf(1)["x-testkart-precleared"]).toBeUndefined();
+  });
+
   it("fails fast without a request when the browser is offline", async () => {
     const fetchSpy = spyOn(globalThis, "fetch");
     spyOnProperty(navigator, "onLine").and.returnValue(false);

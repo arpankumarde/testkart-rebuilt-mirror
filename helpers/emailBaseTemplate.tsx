@@ -109,6 +109,15 @@ export const escapeEmailHtml = (value: string): string =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
+/**
+ * For the <title> and the hidden preheader, which are plain text but are often
+ * built from a subject line holding a user's name or an item title. Escapes
+ * only "<" and ">", so a value a caller already escaped is left as it is
+ * (escaped text has neither) while a raw value can no longer open a tag.
+ */
+const escapeEmailTextTags = (value: string): string =>
+  value.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 /** "₹499" for whole amounts, "₹499.50" otherwise. */
 export const formatEmailRupees = (amount: number): string =>
   `₹${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
@@ -308,7 +317,8 @@ export const getBrandedEmailHtml = (options: BrandedEmailOptions): string => {
     options.campaign ?? (audience === "student" ? STUDENT_DEFAULT_CAMPAIGN : undefined);
   const tagBody = (html: string) => (campaign ? tagEmailLinks(html, campaign) : html);
   const tone = TONES[options.tone ?? ACCENT_TONES[options.accent ?? "brand"]];
-  const preheader = options.preheaderText ?? options.subheading ?? options.title;
+  const preheader = escapeEmailTextTags(options.preheaderText ?? options.subheading ?? options.title);
+  const titleText = escapeEmailTextTags(options.title);
   const bandLink = BAND_LINKS[audience];
   const clean = options.layout === "clean";
   const p = clean ? CLEAN : PAPER;
@@ -404,7 +414,7 @@ export const getBrandedEmailHtml = (options: BrandedEmailOptions): string => {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
-<title>${options.title}</title>
+<title>${titleText}</title>
 <style>${MOBILE_CSS}
 </style>
 </head>

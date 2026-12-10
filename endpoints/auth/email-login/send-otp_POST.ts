@@ -12,8 +12,13 @@ import { checkEmailOtpRateLimit } from "../../../helpers/otpRateLimit";
 import { DISPOSABLE_EMAIL_MESSAGE, isDisposableEmail } from "../../../helpers/disposableEmail";
 import { getBlockMessageForAll } from "../../../helpers/accountSuspension";
 import { verifyTeachAppCall } from "../../../helpers/teachAppSignature";
+import { NEW_ACCOUNT_CHECK_MESSAGE } from "../../../helpers/teacherTurnstileGate";
 
 const OTP_EXPIRATION_MINUTES = 10;
+
+/** For an emailed code asked for with no security check (the Android app has none). */
+const EMAIL_CODE_CHECK_MESSAGE =
+  "To get a code by email, please sign in on testkart.in. In the app, sign in with your mobile number.";
 const MAX_ATTEMPTS = 5;
 
 export async function handle(request: Request) {
@@ -28,21 +33,6 @@ export async function handle(request: Request) {
     }
     const { email, turnstileToken } = schema.parse(json);
 
-    // 0. Turnstile challenge - the same bot check the SMS OTP routes use.
-    // No-ops if TURNSTILE_SECRET_KEY isn't configured. The mobile app skips it
-    // (see helpers/otpSendTurnstile.tsx).
-    const turnstileResult = await checkOtpSendTurnstile(
-      request,
-      turnstileToken,
-      getClientIp(request)
-    );
-    if (turnstileResult.status === "invalid") {
-      return new Response(
-        superjson.stringify({ error: "Verification failed. Please try again." }),
-        { status: 403 }
-      );
-    }
-
     // 1. Check if a user exists with this email (optional - not required for signup)
     const accounts = await db
       .selectFrom(allAccounts(db).as("users"))
@@ -51,6 +41,32 @@ export async function handle(request: Request) {
       .where("emailVerified", "=", true)
       .execute();
     const user = accounts[0];
+
+    // 0. Turnstile challenge - the same bot check the SMS OTP routes use. The mobile app skips it
+    // when signing in to an existing account (see helpers/otpSendTurnstile.tsx). A code for an
+    // address with no verified account would create one, so that send needs a real token, or a
+    // TeachApp signature for a teacher store's student (helpers/teacherTurnstileGate).
+    const createsAccount = accounts.length === 0;
+    const turnstileResult = await checkOtpSendTurnstile(
+      request,
+      turnstileToken,
+      getClientIp(request),
+      // No app-header pass for emailed codes (helpers/otpSendTurnstile, allowAppHeader).
+      createsAccount ? { strict: true, allowTeachApp: true } : { allowAppHeader: false }
+    );
+    if (turnstileResult.status === "invalid") {
+      if (createsAccount && !turnstileToken) {
+        console.warn(`[new-account-turnstile] refused email login send for a new address (no token)`);
+        return new Response(superjson.stringify({ error: NEW_ACCOUNT_CHECK_MESSAGE }), { status: 403 });
+      }
+      if (!turnstileToken) {
+        return new Response(superjson.stringify({ error: EMAIL_CODE_CHECK_MESSAGE }), { status: 403 });
+      }
+      return new Response(
+        superjson.stringify({ error: "Verification failed. Please try again." }),
+        { status: 403 }
+      );
+    }
 
     const blockedMessage = await getBlockMessageForAll(accounts.map((account) => account.id));
     if (blockedMessage) {
@@ -112,6 +128,7 @@ export async function handle(request: Request) {
         otpCode, // In a real app, this should be hashed
         expiresAt,
         attempts: 0,
+        sendCheck: turnstileResult.status, // helpers/teacherTurnstileGate
       })
       .execute();
 

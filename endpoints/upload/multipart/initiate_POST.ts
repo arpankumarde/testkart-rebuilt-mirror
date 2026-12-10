@@ -7,6 +7,7 @@ import { validateUploadSize, validateUploadType } from "../../../helpers/uploadS
 import { recordUploadedFile } from "../../../helpers/r2FileOwnership";
 import { kycKindForFolder, newKycKey } from "../../../helpers/kycImage";
 import { getRelayPartUrl, resolveUploadRoute } from "../../../helpers/uploadRelay";
+import { checkUploadTarget } from "../../../helpers/uploadFolderPolicy";
 
 const DEFAULT_PART_SIZE = 50 * 1024 * 1024; // 50 MB
 const MAX_PART_COUNT = 10000;
@@ -19,19 +20,20 @@ export async function handle(request: Request) {
     const json = superjson.parse(await request.text());
     const validatedInput = schema.parse(json);
 
-    const typeValidationResponse = validateUploadType(
-      validatedInput.folder,
-      validatedInput.contentType,
-      validatedInput.fileName
-    );
+    // Only the app's own folders and file types; the key's folder, extension and stored type all come from here
+    const target = checkUploadTarget({
+      folder: validatedInput.folder,
+      contentType: validatedInput.contentType,
+      fileName: validatedInput.fileName,
+      isAdmin: session.kind === "admin",
+    });
+    if (!target.ok) return new Response(superjson.stringify({ error: target.error }), { status: 400 });
+    const { folder, contentType, extension } = target;
+
+    const typeValidationResponse = validateUploadType(folder, contentType, validatedInput.fileName);
     if (typeValidationResponse) return typeValidationResponse;
 
-    // Validate file size against upload limits
-    const sizeValidationResponse = await validateUploadSize(
-      validatedInput.folder,
-      validatedInput.contentType,
-      validatedInput.fileSize
-    );
+    const sizeValidationResponse = await validateUploadSize(folder, contentType, validatedInput.fileSize);
     if (sizeValidationResponse) return sizeValidationResponse;
 
     const partSize = validatedInput.partSize ?? DEFAULT_PART_SIZE;
@@ -40,17 +42,9 @@ export async function handle(request: Request) {
       return new Response(superjson.stringify({ error: "This file needs larger upload parts." }), { status: 400 });
     }
 
-    // Sanitize the file name to prevent tricky paths or encoding issues
-    const safeFileName = validatedInput.fileName.replace(/[^a-zA-Z0-9.-]/g, "_");
-    
-    // Generate a unique key with a UUID and file extension
-    const sanitizedFolder = validatedInput.folder.replace(/^\/+/, '').replace(/\/+$/, '');
-    const dotIndex = safeFileName.lastIndexOf('.');
-    const ext = dotIndex > 0 ? safeFileName.substring(dotIndex + 1) : null;
-
     // PAN card images go under the uploader's own kyc/ prefix, which the public domain does not serve
-    const kycKind = kycKindForFolder(sanitizedFolder);
-    if (isPrivateKey(`${sanitizedFolder}/`) && (!kycKind || session.kind !== "user" || session.user.role !== kycKind)) {
+    const kycKind = kycKindForFolder(folder);
+    if (isPrivateKey(`${folder}/`) && (!kycKind || session.kind !== "user" || session.user.role !== kycKind)) {
       return new Response(
         superjson.stringify({ error: "PAN card images can only be uploaded from your own bank details form." }),
         { status: 403 }
@@ -58,13 +52,11 @@ export async function handle(request: Request) {
     }
     const key =
       kycKind && session.kind === "user"
-        ? newKycKey(kycKind, session.ownerUserId, ext)
-        : ext
-          ? `${sanitizedFolder}/${crypto.randomUUID()}.${ext}`
-          : `${sanitizedFolder}/${crypto.randomUUID()}`;
+        ? newKycKey(kycKind, session.ownerUserId, extension)
+        : `${folder}/${crypto.randomUUID()}.${extension}`;
 
-    // Create the multipart upload session
-    const uploadId = await createMultipartUpload(key, validatedInput.contentType);
+    // The stored type is set here, so the part uploads cannot change it
+    const uploadId = await createMultipartUpload(key, contentType);
 
     const parts: Array<{ partNumber: number; presignedUrl: string }> = [];
     const route = resolveUploadRoute(validatedInput.route);

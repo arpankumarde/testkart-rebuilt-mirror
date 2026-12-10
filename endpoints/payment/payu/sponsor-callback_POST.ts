@@ -6,6 +6,7 @@ import { emailTemplatesExtra } from "../../../helpers/emailTemplatesExtra";
 import { sendEmail } from "../../../helpers/sendEmail";
 import { serializeForInlineScript } from "../../../helpers/serializeForInlineScript";
 import { extractPayUFailure, isPayUCancellation } from "../../../helpers/extractPayUFailure";
+import { completeBundleEnrollment } from "../../../helpers/completeBundleEnrollment";
 
 export async function handle(request: Request) {
   const baseUrl = "https://testkart.in";
@@ -304,15 +305,7 @@ export async function handle(request: Request) {
           .where("id", "=", claimedOrder.id)
           .execute();
 
-        await trx
-          .insertInto("bundleEnrollments")
-          .values({
-            bundleId,
-            studentId: sponsorship.studentId,
-            orderId: claimedOrder.id,
-            enrolledAt: new Date(),
-          })
-          .execute();
+        await completeBundleEnrollment(trx, bundleId, sponsorship.studentId, claimedOrder.id);
 
       } else {
         throw new Error(`Unsupported contentType "${contentType}" or missing content ID for sponsorship ${sponsorship.id}`);

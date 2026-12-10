@@ -46,8 +46,10 @@ export const getR2Client = (): S3Client => {
 };
 
 /**
- * Generates a presigned URL for direct client-side uploads via PUT. Given contentLength, the
- * signature also covers the Content-Type and Content-Length headers, so the PUT must match both.
+ * Generates a presigned URL for direct client-side uploads via PUT. The signature always covers the
+ * Content-Type header, so the PUT must send exactly contentType: R2 stores the type the PUT sends and
+ * cdn.testkart.in serves it, so an unsigned type would let an approved image key be stored as HTML.
+ * Given contentLength, the signature also covers Content-Length.
  */
 export const getPresignedUploadUrl = async (
   key: string,
@@ -65,7 +67,7 @@ export const getPresignedUploadUrl = async (
 
   return getSignedUrl(client, command, {
     expiresIn,
-    ...(contentLength === undefined ? {} : { signableHeaders: new Set(["content-type", "content-length"]) }),
+    signableHeaders: new Set(contentLength === undefined ? ["content-type"] : ["content-type", "content-length"]),
   });
 };
 

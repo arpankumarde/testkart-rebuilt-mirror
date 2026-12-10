@@ -37,6 +37,7 @@ import {
 import { FaFacebook, FaInstagram, FaLinkedin, FaXTwitter, FaYoutube } from "react-icons/fa6";
 import { useAuth } from "../helpers/useAuth";
 import { sanitizeHtml } from "../helpers/sanitizeHtml";
+import { safeHttpUrl } from "../helpers/safeHttpUrl";
 import { wrapContentTables } from "../helpers/contentTables";
 import { coursePriceView, formatOfferInr } from "../helpers/courseCouponOffer";
 import { Avatar, AvatarImage, AvatarFallback } from "./Avatar";
@@ -1367,12 +1368,15 @@ export const OrganizationProfileView: React.FC<OrganizationProfileViewProps> = (
   const mockTestsCatalogue = catalogue.filter((item) => item.kind === "test" || item.kind === "live_test");
   const studyResourcesCatalogue = catalogue.filter((item) => item.kind === "product");
 
+  // Only http(s) links reach an href; a stored javascript: or data: value is dropped.
+  const safeSocial = (value: string | null | undefined) => safeHttpUrl(value);
+  const websiteHref = safeHttpUrl(organization.websiteUrl);
   const socialLinkItems = [
-    organization.socialLinks?.youtube && { key: "youtube", href: organization.socialLinks.youtube, label: "YouTube", Icon: FaYoutube },
-    organization.socialLinks?.linkedin && { key: "linkedin", href: organization.socialLinks.linkedin, label: "LinkedIn", Icon: FaLinkedin },
-    organization.socialLinks?.twitter && { key: "twitter", href: organization.socialLinks.twitter, label: "X", Icon: FaXTwitter },
-    organization.socialLinks?.instagram && { key: "instagram", href: organization.socialLinks.instagram, label: "Instagram", Icon: FaInstagram },
-    organization.socialLinks?.facebook && { key: "facebook", href: organization.socialLinks.facebook, label: "Facebook", Icon: FaFacebook },
+    safeSocial(organization.socialLinks?.youtube) && { key: "youtube", href: safeSocial(organization.socialLinks?.youtube), label: "YouTube", Icon: FaYoutube },
+    safeSocial(organization.socialLinks?.linkedin) && { key: "linkedin", href: safeSocial(organization.socialLinks?.linkedin), label: "LinkedIn", Icon: FaLinkedin },
+    safeSocial(organization.socialLinks?.twitter) && { key: "twitter", href: safeSocial(organization.socialLinks?.twitter), label: "X", Icon: FaXTwitter },
+    safeSocial(organization.socialLinks?.instagram) && { key: "instagram", href: safeSocial(organization.socialLinks?.instagram), label: "Instagram", Icon: FaInstagram },
+    safeSocial(organization.socialLinks?.facebook) && { key: "facebook", href: safeSocial(organization.socialLinks?.facebook), label: "Facebook", Icon: FaFacebook },
   ].filter(Boolean) as { key: string; href: string; label: string; Icon: React.ComponentType<{ size?: number }> }[];
 
   // Type and location are already in the profile header, so the About info
@@ -1406,7 +1410,7 @@ export const OrganizationProfileView: React.FC<OrganizationProfileViewProps> = (
       tone: styles.infoIconSky,
       label: "Website",
       content: organization.websiteUrl.replace(/^https?:\/\//, "").replace(/\/$/, ""),
-      href: organization.websiteUrl,
+      href: websiteHref ?? undefined,
     },
     isSignedIn && organization.phoneNumber && {
       key: "phone",

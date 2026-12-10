@@ -24,6 +24,12 @@ import {
 import { checkTeacherSecondContact } from "../../../helpers/teacherSignupContact";
 import { sendTeacherOnboardingWhatsApp } from "../../../helpers/sendTeacherOnboardingWhatsApp";
 import { recordSignIn } from "../../../helpers/recordSignIn";
+import {
+  newAccountCheckRefusal,
+  otpSendMayCreateAccount,
+  otpSendPassedTurnstile,
+  teacherCheckRefusal,
+} from "../../../helpers/teacherTurnstileGate";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -57,6 +63,15 @@ export async function handle(request: Request): Promise<Response> {
       return new Response(superjson.stringify({ error: "OTP has expired." }), {
         status: 400,
       });
+    }
+
+    // Teacher accounts only from a code whose send passed Turnstile (helpers/teacherTurnstileGate)
+    if (role === "teacher" && !(await otpSendPassedTurnstile("email", otpRecord.id))) {
+      return teacherCheckRefusal("email sign-up", "email", otpRecord.id);
+    }
+    // Student accounts too: a Turnstile-checked or TeachApp-signed send, never the copyable app header
+    if (!(await otpSendMayCreateAccount("email", otpRecord.id, role))) {
+      return newAccountCheckRefusal("email sign-up", "email", otpRecord.id);
     }
 
     // 3. Use up an attempt before comparing, so parallel guesses share the limit

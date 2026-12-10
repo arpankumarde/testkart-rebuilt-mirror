@@ -8,6 +8,8 @@ export const schema = z.object({
   role: loginRoleSchema.optional(),
   /** Clients that can show the "you have an account on the other side" choice (helpers/loginAccount). */
   supportsAccountChoice: z.boolean().optional(),
+  /** Required when the email belongs to a teacher account (helpers/teacherTurnstileGate). */
+  turnstileToken: z.string().max(4096).optional(),
 });
 
 export type OutputType = {

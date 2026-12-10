@@ -10,6 +10,8 @@ import { useTrackStorefrontView } from "../helpers/trackStorefrontEvent";
 import { useAuth } from "../helpers/useAuth";
 import { NotFoundState } from "../components/NotFoundState";
 import { isNotFoundError } from "../helpers/isNotFoundError";
+import { serializeForInlineScript } from "../helpers/serializeForInlineScript";
+import { safeHttpUrl } from "../helpers/safeHttpUrl";
 import styles from "./expert.$teacherSlug.module.css";
 
 const SITE_URL = "https://testkart.in";
@@ -125,16 +127,19 @@ const ExpertProfilePage = () => {
   const totalContentCount =
     courses.length + tests.length + liveTests.length + products.length + bundles.length;
 
-  const sameAsLinks: string[] = [];
-  if (teacher.socialLinks) {
-    if (teacher.socialLinks.facebook) sameAsLinks.push(teacher.socialLinks.facebook);
-    if (teacher.socialLinks.twitter) sameAsLinks.push(teacher.socialLinks.twitter);
-    if (teacher.socialLinks.linkedin) sameAsLinks.push(teacher.socialLinks.linkedin);
-    if (teacher.socialLinks.instagram) sameAsLinks.push(teacher.socialLinks.instagram);
-    if (teacher.socialLinks.youtube) sameAsLinks.push(teacher.socialLinks.youtube);
-    if (teacher.socialLinks.telegram) sameAsLinks.push(teacher.socialLinks.telegram);
-  }
-  if (teacher.websiteUrl) sameAsLinks.push(teacher.websiteUrl);
+  // Only http(s) links go into sameAs.
+  const sameAsLinks: string[] = [
+    teacher.socialLinks?.facebook,
+    teacher.socialLinks?.twitter,
+    teacher.socialLinks?.linkedin,
+    teacher.socialLinks?.instagram,
+    teacher.socialLinks?.youtube,
+    teacher.socialLinks?.telegram,
+    teacher.websiteUrl,
+  ].flatMap((link) => {
+    const safe = safeHttpUrl(link);
+    return safe ? [safe] : [];
+  });
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -262,7 +267,7 @@ const ExpertProfilePage = () => {
         url={canonicalUrl}
         type="profile"
       />
-      <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
+      <script type="application/ld+json">{serializeForInlineScript(structuredData)}</script>
 
       <ExpertProfileView data={data} initialFilter={initialFilter} />
     </>

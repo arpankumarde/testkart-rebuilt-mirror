@@ -1,4 +1,5 @@
 import { db } from "../helpers/db";
+import { getAdminServerSessionOrThrow } from "../helpers/getAdminSession";
 import { examNewsServer } from "../helpers/examNewsServer";
 import { validateExamNews } from "../helpers/examNewsValidation";
 import type { InputType } from "./admin/exam-news/save_POST.schema";
@@ -14,6 +15,13 @@ const row = (key: string, eventName: string, startDate = "", endDate = "", examD
 });
 
 export async function handle(request: Request) {
+  // Leftover test endpoint that writes (and then deletes) an exam news post: super admins only.
+  try {
+    const admin = await getAdminServerSessionOrThrow(request, ["super_admin"]);
+    if (admin.role !== "super_admin") return new Response("{}", { status: 404 });
+  } catch {
+    return new Response("{}", { status: 404 });
+  }
   if (new URL(request.url).searchParams.get("token") !== "c41e07ab92") return new Response("{}", { status: 404 });
   const out: Record<string, unknown> = {};
   let id = 0;

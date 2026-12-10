@@ -206,9 +206,10 @@ function emailHtml(copy: { heading: string; body: string; cta: string }, url: st
     preheaderText: copy.body.slice(0, 120),
     tone: "blue",
     layout: "clean",
-    heading: copy.heading,
+    // The copy is plain text that can hold the student's first name and an item title.
+    heading: escape(copy.heading),
     bodyHtml: `${imageHtml}<p style="margin:0;font-size:15px;line-height:1.6;">${escape(copy.body)}</p>`,
-    ctaLabel: copy.cta,
+    ctaLabel: escape(copy.cta),
     ctaUrl: url,
     // The CTA is a /_api/go link, tagged per playbook on redirect; this covers the header and logo.
     campaign: "autopilot",

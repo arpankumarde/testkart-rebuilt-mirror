@@ -126,10 +126,28 @@ async function encodeWebp({ data, width, height }: { data: Uint8Array; width: nu
   return new Uint8Array(webp);
 }
 
+// sharp picks its decoder from the file's bytes, not its name, so a HEIF, AVIF, TIFF or SVG file saved as
+// ".gif" would reach libheif, libtiff or librsvg (probe uploads did this on 19 Dec 2026). Only the four
+// formats previews are meant for are decoded; anything else is refused before sharp sees it.
+function isAllowedPreviewImage(source: Uint8Array): boolean {
+  const b = source;
+  if (b.length < 12) return false;
+  const isJpeg = b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  const isPng = b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 && b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a;
+  const isGif = b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38;
+  const isWebp =
+    b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50;
+  return isJpeg || isPng || isGif || isWebp;
+}
+
 async function renderImageSource(source: Uint8Array): Promise<RenderedPage> {
+  if (!isAllowedPreviewImage(source)) {
+    console.warn("[pdf-preview] refused an image that is not JPEG, PNG, GIF or WebP");
+    throw new PdfPreviewUnavailableError("Unsupported image format");
+  }
   const sharp = (await import("sharp")).default;
   try {
-    const { data, info } = await sharp(source)
+    const { data, info } = await sharp(source, { failOn: "error" })
       .rotate()
       .resize({ width: TARGET_WIDTH_PX, height: MAX_HEIGHT_PX, fit: "inside", withoutEnlargement: true })
       .flatten({ background: "#ffffff" })

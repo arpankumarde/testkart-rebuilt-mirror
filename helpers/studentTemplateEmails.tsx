@@ -1,8 +1,10 @@
 // Student emails that used to be rows of the email_templates table. They now
 // live in code and render through the student layout; nothing here is read
 // from the database or editable in the admin panel.
-// {{placeholders}} are filled from the values the caller passes.
-import { getBrandedEmailHtml, type BrandedEmailOptions } from "./emailBaseTemplate";
+// {{placeholders}} are filled from the plain-text values the caller passes;
+// everything that lands in the HTML is escaped here, so callers must not
+// escape the values themselves.
+import { escapeEmailHtml, getBrandedEmailHtml, type BrandedEmailOptions } from "./emailBaseTemplate";
 import { studentEmailCampaign } from "./emailTracking";
 
 export type StudentTemplateEmail = {
@@ -167,8 +169,25 @@ export const STUDENT_TEMPLATE_EMAILS: StudentTemplateEmail[] = [
   },
 ];
 
+/** Fills {{placeholders}} with the value as it is. For the subject, the text part and URLs. */
 const fillPlaceholders = (value: string, placeholders: Record<string, string>): string =>
   value.replace(/{{(\w+)}}/g, (whole, name: string) => placeholders[name] ?? whole);
+
+/**
+ * Fills {{placeholders}} with the escaped value, line breaks kept. For every
+ * option that lands in the HTML. Callers pass plain text (a student's or a
+ * teacher's display name, a test title, a reason an admin typed), so a value
+ * such as "<img src=x onerror=...>" shows as text instead of becoming markup.
+ */
+const fillPlaceholdersHtml = (value: string, placeholders: Record<string, string>): string =>
+  value.replace(/{{(\w+)}}/g, (whole, name: string) => {
+    const replacement = placeholders[name];
+    return replacement === undefined ? whole : escapeEmailHtml(replacement).replace(/\r?\n/g, "<br>");
+  });
+
+// Options whose string value is a URL, filled raw: getBrandedEmailHtml
+// escapes the href itself after adding the UTM tags.
+const URL_OPTIONS = new Set(["ctaUrl"]);
 
 // Placeholders are filled before rendering so a URL such as
 // /mock-test/live/{{liveTestId}} is complete when its UTM tags are added.
@@ -178,14 +197,19 @@ const fillOptions = (
 ): StudentTemplateEmail["options"] => {
   const filled: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(options)) {
-    filled[name] = typeof value === "string" ? fillPlaceholders(value, placeholders) : value;
+    filled[name] =
+      typeof value === "string"
+        ? URL_OPTIONS.has(name)
+          ? fillPlaceholders(value, placeholders)
+          : fillPlaceholdersHtml(value, placeholders)
+        : value;
   }
   return {
     ...(filled as StudentTemplateEmail["options"]),
     table: options.table?.map((row) => ({
       ...row,
-      label: fillPlaceholders(row.label, placeholders),
-      value: fillPlaceholders(row.value, placeholders),
+      label: fillPlaceholdersHtml(row.label, placeholders),
+      value: fillPlaceholdersHtml(row.value, placeholders),
     })),
   };
 };

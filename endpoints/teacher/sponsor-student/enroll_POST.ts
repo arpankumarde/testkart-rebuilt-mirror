@@ -17,6 +17,7 @@ import { getOrderClientInfo } from "../../../helpers/orderClientInfo";
 import { parseSponsorIdentifier, resolveSponsorAccount } from "../../../helpers/sponsorStudentAccount";
 import { getSponsorshipAccess, SPONSORSHIP_PLAN_REQUIRED_MESSAGE } from "../../../helpers/teacherPlanAccess";
 import { SPONSORSHIP_FEE_WAIVED_METHOD } from "../../../helpers/sponsorshipFee";
+import { completeBundleEnrollment } from "../../../helpers/completeBundleEnrollment";
 
 type ContentType = InputType["contentType"];
 
@@ -492,16 +493,7 @@ export async function handle(request: Request): Promise<Response> {
           .where("id", "=", input.contentId)
           .execute();
       } else if (input.contentType === "bundle") {
-        await trx
-          .insertInto("bundleEnrollments")
-          .values({
-            bundleId: input.contentId,
-            studentId: studentUser.id,
-            orderId: newOrderId,
-            enrolledAt: new Date(),
-          })
-          .onConflict((oc) => oc.doNothing())
-          .execute();
+        await completeBundleEnrollment(trx, input.contentId, studentUser.id, newOrderId);
       }
 
       return {

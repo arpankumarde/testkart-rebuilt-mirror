@@ -13,6 +13,7 @@ import { CatalogueFeaturedRow } from "../components/CatalogueFeaturedRow";
 import { TeacherProductCard } from "../components/HomepageContentSection";
 import { Placeholder } from "../helpers/placeholderImages";
 import { itemPriceProps } from "../helpers/homepageItemUtils";
+import { serializeForInlineScript } from "../helpers/serializeForInlineScript";
 import { Skeleton } from "../components/Skeleton";
 import { Search } from "lucide-react";
 import { Input } from "../components/Input";
@@ -279,7 +280,7 @@ const OnlineMockTestsPage: React.FC = () => {
       <Helmet>
         {/* Structured Data (JSON-LD) */}
         <script type="application/ld+json">
-          {JSON.stringify(structuredData)}
+          {serializeForInlineScript(structuredData)}
         </script>
       </Helmet>
       <div className={styles.pageContainer}>

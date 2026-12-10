@@ -51,7 +51,8 @@ export async function handle(request: Request): Promise<Response> {
     const range = request.headers.get("range");
     if (range) upstreamHeaders["range"] = range;
 
-    const upstreamRes = await fetch(input.url, { headers: upstreamHeaders });
+    // Never follow redirects: the host check above only covers the first URL.
+    const upstreamRes = await fetch(input.url, { headers: upstreamHeaders, redirect: "manual" });
 
     if (!upstreamRes.ok) {
       return new Response("Could not fetch the file", { status: upstreamRes.status === 404 ? 404 : 502 });
