@@ -26,6 +26,8 @@ export type PlanLimits = {
   sponsorshipsPerMonth: number | null;
   aiQuestionsPerDay: number | null;
   expiryPlans: boolean;
+  /** A cover image on study notes. Covers added on a higher plan stay after a downgrade. */
+  noteThumbnails: boolean;
   verifiedBadge: boolean;
   customDomain: boolean;
   brandedApp: boolean;
@@ -46,6 +48,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     sponsorshipsPerMonth: 0,
     aiQuestionsPerDay: 50,
     expiryPlans: false,
+    noteThumbnails: false,
     verifiedBadge: false,
     customDomain: false,
     brandedApp: false,
@@ -57,6 +60,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     sponsorshipsPerMonth: 10,
     aiQuestionsPerDay: 300,
     expiryPlans: true,
+    noteThumbnails: false,
     verifiedBadge: true,
     customDomain: false,
     brandedApp: false,
@@ -68,6 +72,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     sponsorshipsPerMonth: 100,
     aiQuestionsPerDay: 1000,
     expiryPlans: true,
+    noteThumbnails: true,
     verifiedBadge: true,
     customDomain: true,
     brandedApp: false,
@@ -79,6 +84,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     sponsorshipsPerMonth: null,
     aiQuestionsPerDay: null,
     expiryPlans: true,
+    noteThumbnails: true,
     verifiedBadge: true,
     customDomain: true,
     brandedApp: true,
@@ -200,3 +206,6 @@ export const EXPIRY_PLANS_REQUIRED_MESSAGE =
   "Selling access for a set period, and extra price plans, are available on the Starter plan and above. Upgrade your plan to use them.";
 
 export const EXPIRY_PLANS_OFF_MESSAGE = `Selling access for a set period, and extra price plans, are switched off for your account.${CUSTOM_HINT}`;
+
+export const NOTE_THUMBNAIL_REQUIRED_MESSAGE =
+  "Adding a thumbnail to study notes is available on the Individual plan and above. Upgrade your plan to use it.";

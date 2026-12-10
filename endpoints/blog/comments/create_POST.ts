@@ -2,6 +2,31 @@ import { schema, OutputType } from "./create_POST.schema";
 import superjson from "superjson";
 import { db } from "../../../helpers/db";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
+import { verifyTurnstileToken } from "../../../helpers/verifyTurnstileToken";
+import { getTrustedClientIp } from "../../../helpers/trustedClientIp";
+
+const jsonError = (error: string, status: number) =>
+  new Response(superjson.stringify({ error }), { status, headers: { "Content-Type": "application/json" } });
+
+/** Every comment needs a Turnstile token Cloudflare accepts; a missing TURNSTILE_SECRET_KEY refuses it. */
+async function checkCaptcha(token: string | undefined, ip: string | null): Promise<Response | null> {
+  if (!token) return jsonError("Please complete the security check before posting.", 400);
+  const result = await verifyTurnstileToken(token, ip);
+  if (result.status === "valid") return null;
+  if (result.status === "not_configured") {
+    return jsonError("Comments are temporarily unavailable. Please try again later.", 503);
+  }
+  switch (result.reason) {
+    case "expired_or_reused":
+      return jsonError("Your security check has expired. Please verify again and post.", 403);
+    case "unreachable":
+      return jsonError("We could not reach the security check service. Please try again in a moment.", 503);
+    case "missing":
+      return jsonError("Please complete the security check before posting.", 400);
+    default:
+      return jsonError("The security check failed. Please verify again and post.", 403);
+  }
+}
 
 export async function handle(request: Request) {
   try {
@@ -9,6 +34,9 @@ export async function handle(request: Request) {
     
     const json = superjson.parse(await request.text());
     const input = schema.parse(json);
+
+    const captchaRefusal = await checkCaptcha(input.turnstileToken, getTrustedClientIp(request));
+    if (captchaRefusal) return captchaRefusal;
     
     // Ensure post exists and is actively published to prevent malicious deep injections
     const post = await db.selectFrom("blogPosts")

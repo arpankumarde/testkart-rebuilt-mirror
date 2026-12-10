@@ -304,6 +304,7 @@ const ResultSections = ({ sections, lists, totals, isLoading, perSection, query 
                 to={`/study-notes/${product.slug}`}
                 kind="notes"
                 title={product.title.trim()}
+                thumbnailUrl={product.thumbnailUrl}
                 rating={product.rating ?? null}
                 ratingsCount={product.reviewsCount ?? 0}
                 facts={studyNoteFacts({ examName: product.examName, pageCount: product.pageCount, fileCount: product.fileCount ?? 0 })}

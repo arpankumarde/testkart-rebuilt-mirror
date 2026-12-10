@@ -74,7 +74,7 @@ export type TeacherTopSeller = {
   /** The listing's own id; for a live test this is its backing mock test. Null on responses cached before it shipped. */
   itemId: number | null;
   title: string;
-  /** Null for study notes, which carry no thumbnail anywhere on the site. */
+  /** Null when the item has no thumbnail, as most study notes do not. */
   thumbnail: string | null;
   units: number;
   earnings: number;

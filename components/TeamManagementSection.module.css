@@ -73,6 +73,38 @@
     padding-top: 1.75rem; /* Align button accurately with input controls below labels */
   }
 
+  .codeStep {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2);
+    margin-top: var(--spacing-4);
+  }
+
+  .codeLabel {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .codeRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--spacing-3);
+  }
+
+  .codeInput {
+    width: 9rem;
+    letter-spacing: 0.3em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .codeError {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--error-text);
+  }
+
   .hint {
     margin: var(--spacing-3) 0 0;
     font-size: 0.8125rem;

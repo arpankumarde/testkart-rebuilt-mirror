@@ -11,12 +11,15 @@ import { generateOtpCode } from "../../../helpers/otpVerifyGuard";
 import { checkEmailOtpRateLimit } from "../../../helpers/otpRateLimit";
 import { DISPOSABLE_EMAIL_MESSAGE, isDisposableEmail } from "../../../helpers/disposableEmail";
 import { getBlockMessageForAll } from "../../../helpers/accountSuspension";
+import { verifyTeachAppCall } from "../../../helpers/teachAppSignature";
 
 const OTP_EXPIRATION_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
 
 export async function handle(request: Request) {
   try {
+    // A TeachApp store call carries the student's address; verify it before reading the IP.
+    await verifyTeachAppCall(request);
     let json: unknown;
     try {
       json = superjson.parse(await request.text());

@@ -27,9 +27,12 @@ import {
 } from "../../../helpers/loginAccount";
 import { insertAccount, updateAccount } from "../../../helpers/accountRows";
 import { allAccounts } from "../../../helpers/allAccounts";
+import { verifyTeachAppCall } from "../../../helpers/teachAppSignature";
 
 export async function handle(request: Request) {
   try {
+    // A TeachApp store call carries the student's address; verify it before reading the IP.
+    await verifyTeachAppCall(request);
     const json = superjson.parse(await request.text());
     const { email, otpCode, role, supportsAccountChoice } = schema.parse(json);
     const ipAddress = getClientIp(request);

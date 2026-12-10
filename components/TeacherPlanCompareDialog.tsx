@@ -1,24 +1,32 @@
 import React from "react";
-import { Check, Minus, Scale } from "lucide-react";
-import { Dialog, DialogClose } from "./Dialog";
-import { ConsoleDialogBody, ConsoleDialogContent, ConsoleDialogFooter, ConsoleDialogHeader } from "./ConsoleDialog";
+import { Check, Scale, X } from "lucide-react";
+import { Dialog } from "./Dialog";
+import { ConsoleDialogBody, ConsoleDialogContent, ConsoleDialogHeader } from "./ConsoleDialog";
 import { Button } from "./Button";
 import { teacherConsoleClass } from "./TeacherConsoleTheme";
 import { PLAN_LIMITS, type PlanTier } from "../helpers/planLimits";
 import type { SellableCycle } from "../helpers/subscriptionCycle";
 import styles from "./TeacherPlanCompareDialog.module.css";
 
+export type PlanCompareAction = { label: string; onClick?: () => void; disabled?: boolean };
+
 export type PlanCompareColumn = {
   tier: PlanTier;
-  /* Monthly headline, e.g. "₹299 a month", "Free" or "Custom". */
+  tag?: string;
+  /* Monthly headline, e.g. "₹299", "₹0" or "Custom". */
   price: string;
+  pricePeriod?: string;
   priceNote?: string;
+  /* Shows priceNote in the offer colour (first month price). */
+  hasOffer?: boolean;
   /* null when the fee is set per institute and not known yet. */
   fee: number | null;
   isCurrent: boolean;
+  isFeatured: boolean;
+  action: PlanCompareAction;
 };
 
-type Cell = boolean | string | { text: string; note?: string };
+type Cell = boolean | string | { pill: string };
 type Row = { label: string; hint?: string; value: (column: PlanCompareColumn) => Cell };
 type Group = { title: string; rows: Row[] };
 
@@ -34,76 +42,77 @@ const FEATURE_GROUPS: Group[] = [
     rows: [
       { label: "Test series", hint: "Live tests count here", value: (c) => upTo(limits(c).publish.testSeries) },
       { label: "Courses", hint: "Live courses count here", value: (c) => upTo(limits(c).publish.course) },
-      { label: "Study notes and PDFs", value: (c) => upTo(limits(c).publish.studyNote) },
-      { label: "Bundles", value: (c) => upTo(limits(c).publish.bundle) },
-      { label: "Live tests and live courses", value: everyPlan },
-      { label: "Bulk question upload", value: everyPlan },
+      { label: "Study notes and PDFs", hint: "Published at a time", value: (c) => upTo(limits(c).publish.studyNote) },
+      { label: "Bundles", hint: "Published at a time", value: (c) => upTo(limits(c).publish.bundle) },
+      { label: "Study note thumbnails", hint: "A cover image on your notes", value: (c) => limits(c).noteThumbnails },
+      { label: "Live tests and live courses", hint: "Run them on schedule", value: everyPlan },
+      { label: "Bulk question upload", hint: "From Word or Excel", value: everyPlan },
     ],
   },
   {
     title: "Selling and growth",
     rows: [
-      { label: "Verified teacher badge", value: (c) => limits(c).verifiedBadge },
-      { label: "Active promo codes", value: (c) => amount(limits(c).activePromoCodes) },
-      { label: "Sponsored students", hint: "Every month", value: (c) => amount(limits(c).sponsorshipsPerMonth) },
-      { label: "Time-limited price plans", value: (c) => limits(c).expiryPlans },
+      { label: "Verified teacher badge", hint: "Shown on your page", value: (c) => limits(c).verifiedBadge },
+      { label: "Active promo codes", hint: "Running at the same time", value: (c) => amount(limits(c).activePromoCodes) },
+      { label: "Sponsored students", hint: "Free access, every month", value: (c) => amount(limits(c).sponsorshipsPerMonth) },
+      { label: "Time-limited price plans", hint: "Sell access for a set period", value: (c) => limits(c).expiryPlans },
       { label: "Sales and student analytics", value: everyPlan },
     ],
   },
   {
     title: "Your brand",
     rows: [
-      { label: "Custom domain for your page", value: (c) => limits(c).customDomain },
-      { label: "Your own branded mobile app", value: (c) => limits(c).brandedApp },
+      { label: "Custom domain", hint: "For your teacher page", value: (c) => limits(c).customDomain },
+      { label: "Branded mobile app", hint: "Your own app for students", value: (c) => limits(c).brandedApp },
     ],
   },
   {
     title: "AI and tools",
     rows: [
       { label: "AI-generated questions", hint: "Every day", value: (c) => amount(limits(c).aiQuestionsPerDay) },
-      { label: "MCP access for your AI tools", value: everyPlan },
+      { label: "MCP access", hint: "Use Testkart from your AI tools", value: everyPlan },
     ],
   },
   {
     title: "Support",
     rows: [
-      { label: "Support", value: (c) => limits(c).support },
-      { label: "Pricing and billing set for your institute", value: (c) => c.tier === "Business" },
+      { label: "Support", hint: "How you reach our team", value: (c) => ({ pill: limits(c).support }) },
+      { label: "Custom pricing and billing", hint: "Set for your institute", value: (c) => c.tier === "Business" },
     ],
   },
 ];
 
-const TIER_PILL: Record<PlanTier, string> = {
-  Free: styles.pillFree,
-  Starter: styles.pillStarter,
-  Individual: styles.pillIndividual,
-  Business: styles.pillBusiness,
+const TIER_TAG: Record<PlanTier, string> = {
+  Free: styles.tagFree,
+  Starter: styles.tagStarter,
+  Individual: styles.tagIndividual,
+  Business: styles.tagBusiness,
 };
 
-const ValueCell = ({ value }: { value: Cell }) => {
+/* compact: the phone grid has no room for "Included" / "Not included", so the chip stands alone. */
+const ValueCell = ({ value, compact = false }: { value: Cell; compact?: boolean }) => {
   if (value === true) {
     return (
-      <>
-        <Check size={17} strokeWidth={2.5} className={styles.yes} aria-hidden />
-        <span className={styles.srOnly}>Included</span>
-      </>
+      <span className={styles.status}>
+        <span className={`${styles.chip} ${styles.chipYes}`} aria-hidden>
+          <Check size={13} strokeWidth={3} />
+        </span>
+        <span className={compact ? styles.srOnly : styles.statusText}>Included</span>
+      </span>
     );
   }
   if (value === false) {
     return (
-      <>
-        <Minus size={15} strokeWidth={2} className={styles.no} aria-hidden />
-        <span className={styles.srOnly}>Not included</span>
-      </>
+      <span className={styles.status}>
+        <span className={`${styles.chip} ${styles.chipNo}`} aria-hidden>
+          <X size={12} strokeWidth={3} />
+        </span>
+        <span className={compact ? styles.srOnly : `${styles.statusText} ${styles.statusOff}`}>Not included</span>
+      </span>
     );
   }
-  if (typeof value === "string") return <span className={styles.text}>{value}</span>;
-  return (
-    <>
-      <span className={styles.text}>{value.text}</span>
-      {value.note && <span className={styles.note}>{value.note}</span>}
-    </>
-  );
+  if (typeof value === "string") return <span className={styles.value}>{value}</span>;
+  return <span className={styles.valuePill}>{value.pill}</span>;
 };
 
 interface TeacherPlanCompareDialogProps {
@@ -129,13 +138,43 @@ export const TeacherPlanCompareDialog = ({
     {
       title: "Price and fees",
       rows: [
-        { label: "Price", hint: `Per month, billed ${cycle}`, value: (c) => ({ text: c.price, note: c.priceNote }) },
-        { label: "Platform fee", hint: "On every sale", value: (c) => feeText(c.fee) },
+        { label: "Platform fee", hint: "Taken on every sale", value: (c) => feeText(c.fee) },
         { label: "You keep", hint: "From every ₹100 sold", value: (c) => keepText(c.fee) },
       ],
     },
     ...FEATURE_GROUPS,
   ];
+
+  const columnClass = (column: PlanCompareColumn) =>
+    column.isCurrent ? styles.colCurrent : column.isFeatured ? styles.colFeatured : "";
+
+  const runAction = (action: PlanCompareAction) => {
+    onOpenChange(false);
+    action.onClick?.();
+  };
+
+  const renderPlanCard = (column: PlanCompareColumn, role?: string) => (
+    <div key={column.tier} role={role} className={`${styles.planCard} ${columnClass(column)}`}>
+      <div className={styles.planTop}>
+        <span className={styles.planName}>{column.tier}</span>
+        {column.tag && <span className={`${styles.tag} ${TIER_TAG[column.tier]}`}>{column.tag}</span>}
+      </div>
+      <span className={styles.price}>
+        {column.price}
+        {column.pricePeriod && <span className={styles.pricePeriod}>{column.pricePeriod}</span>}
+      </span>
+      {column.priceNote && (
+        <span className={`${styles.priceNote} ${column.hasOffer ? styles.priceNoteOffer : ""}`}>{column.priceNote}</span>
+      )}
+      <Button
+        className={`${styles.planButton} ${column.isFeatured ? styles.planButtonPrimary : ""}`}
+        disabled={column.action.disabled || !column.action.onClick}
+        onClick={() => runAction(column.action)}
+      >
+        {column.action.label}
+      </Button>
+    </div>
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -146,78 +185,120 @@ export const TeacherPlanCompareDialog = ({
           description="What each plan includes, side by side. Higher plans raise your limits and lower your fee."
         />
         <ConsoleDialogBody className={styles.body}>
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <caption className={styles.srOnly}>Teacher plans compared feature by feature</caption>
-              <colgroup>
-                <col className={styles.featureCol} />
-                {columns.map((column) => (
-                  <col key={column.tier} />
-                ))}
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col" className={styles.cornerCell}>
-                    Feature
-                  </th>
-                  {columns.map((column) => (
-                    <th key={column.tier} scope="col" className={styles.planHead}>
-                      <span className={`${styles.pill} ${TIER_PILL[column.tier]}`}>{column.tier}</span>
-                      {column.isCurrent && <span className={styles.yourPlan}>Your plan</span>}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
+          <div className={styles.toolbar}>
+            <p className={styles.toolbarNote}>
+              Prices are per month, billed {cycle === "yearly" ? "once a year" : "every quarter"}.
+            </p>
+            <div className={styles.billingToggle} role="group" aria-label="Billing period">
+              <button
+                type="button"
+                aria-pressed={cycle === "quarterly"}
+                className={styles.toggleBtn}
+                onClick={() => onCycleChange("quarterly")}
+              >
+                Quarterly
+              </button>
+              <button
+                type="button"
+                aria-pressed={cycle === "yearly"}
+                className={styles.toggleBtn}
+                onClick={() => onCycleChange("yearly")}
+              >
+                Yearly <span className={styles.saveBadge}>2 months free</span>
+              </button>
+            </div>
+          </div>
+
+          <div className={styles.scroller}>
+            <div
+              className={styles.matrix}
+              role="table"
+              aria-label="Teacher plans compared feature by feature"
+              style={{ "--plan-count": columns.length } as React.CSSProperties}
+            >
+              <div role="rowgroup" className={styles.headGroup}>
+                <div role="row" className={styles.row}>
+                  <div role="columnheader" className={styles.cornerCard}>
+                    <span className={styles.cornerTitle}>Features</span>
+                    <span className={styles.cornerText}>Compare what each plan unlocks at a glance.</span>
+                  </div>
+                  {columns.map((column) => renderPlanCard(column, "columnheader"))}
+                </div>
+              </div>
+
               {groups.map((group) => (
-                <tbody key={group.title}>
-                  <tr className={styles.groupRow}>
-                    <th scope="colgroup" colSpan={columns.length + 1}>
-                      <span className={styles.groupTitle}>{group.title}</span>
-                    </th>
-                  </tr>
+                <div key={group.title} role="rowgroup" className={styles.group}>
+                  <div role="row" className={styles.bandRow}>
+                    <span role="columnheader" aria-colspan={columns.length + 1} className={styles.band}>
+                      {group.title}
+                    </span>
+                  </div>
                   {group.rows.map((row) => (
-                    <tr key={row.label} className={styles.row}>
-                      <th scope="row" className={styles.featureCell}>
+                    <div key={row.label} role="row" className={`${styles.row} ${styles.featureRow}`}>
+                      <div role="rowheader" className={`${styles.cell} ${styles.featureCell}`}>
                         <span className={styles.featureLabel}>{row.label}</span>
                         {row.hint && <span className={styles.featureHint}>{row.hint}</span>}
-                      </th>
+                      </div>
                       {columns.map((column) => (
-                        <td key={column.tier} className={styles.valueCell}>
+                        <div
+                          key={column.tier}
+                          role="cell"
+                          className={`${styles.cell} ${styles.valueCell} ${columnClass(column)}`}
+                        >
                           <ValueCell value={row.value(column)} />
-                        </td>
+                        </div>
                       ))}
-                    </tr>
+                    </div>
                   ))}
-                </tbody>
+                </div>
               ))}
-            </table>
+            </div>
+
+            <div className={styles.phone} style={{ "--plan-count": columns.length } as React.CSSProperties}>
+              <div className={styles.phoneHead} aria-hidden>
+                {columns.map((column) => (
+                  <div key={column.tier} className={`${styles.phoneHeadCell} ${columnClass(column)}`}>
+                    <span className={styles.phoneHeadName}>{column.tier}</span>
+                    <span className={styles.phoneHeadPrice}>
+                      {column.price}
+                      {column.pricePeriod === "/month" && <span className={styles.phoneHeadPeriod}>/mo</span>}
+                    </span>
+                    {column.isCurrent && <span className={styles.phoneHeadYours}>Yours</span>}
+                  </div>
+                ))}
+              </div>
+
+              {groups.map((group) => (
+                <section key={group.title} className={styles.phoneGroup} aria-label={group.title}>
+                  <h3 className={styles.phoneGroupTitle}>{group.title}</h3>
+                  <ul className={styles.phoneList}>
+                    {group.rows.map((row) => (
+                      <li key={row.label} className={styles.phoneRow}>
+                        <span className={styles.phoneLabel}>
+                          <span className={styles.featureLabel}>{row.label}</span>
+                          {row.hint && <span className={styles.featureHint}>{row.hint}</span>}
+                        </span>
+                        <span className={styles.phoneValues}>
+                          {columns.map((column) => (
+                            <span key={column.tier} className={`${styles.phoneValue} ${columnClass(column)}`}>
+                              <span className={styles.srOnly}>{column.tier}: </span>
+                              <ValueCell value={row.value(column)} compact />
+                            </span>
+                          ))}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+
+              <section className={styles.phoneGroup} aria-label="Choose a plan">
+                <h3 className={styles.phoneGroupTitle}>Choose a plan</h3>
+                <div className={styles.phoneCards}>{columns.map((column) => renderPlanCard(column))}</div>
+              </section>
+            </div>
           </div>
         </ConsoleDialogBody>
-        <ConsoleDialogFooter className={styles.footer}>
-          <div className={styles.billingToggle} role="group" aria-label="Billing period">
-            <button
-              type="button"
-              aria-pressed={cycle === "quarterly"}
-              className={styles.toggleBtn}
-              onClick={() => onCycleChange("quarterly")}
-            >
-              Quarterly
-            </button>
-            <button
-              type="button"
-              aria-pressed={cycle === "yearly"}
-              className={styles.toggleBtn}
-              onClick={() => onCycleChange("yearly")}
-            >
-              Yearly <span className={styles.saveBadge}>2 months free</span>
-            </button>
-          </div>
-          <DialogClose asChild>
-            <Button variant="outline" className={styles.closeBtn}>
-              Close
-            </Button>
-          </DialogClose>
-        </ConsoleDialogFooter>
       </ConsoleDialogContent>
     </Dialog>
   );

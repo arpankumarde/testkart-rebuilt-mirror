@@ -27,6 +27,7 @@ import {
 } from "../../../helpers/contentExams";
 import { priceChangeActor, setPriceChangeActor } from "../../../helpers/productPriceHistoryServer";
 import { lacksRequiredPreview, minimumPriceError, PREVIEW_REQUIRED_MESSAGE } from "../../../helpers/minimumPrice";
+import { noteThumbnailRefusal } from "../../../helpers/teacherPlanAccess";
 
 async function generateUniqueSlug(baseTitle: string, currentId: number): Promise<string> {
   // Leaves room for a -N suffix inside the 255-character slug column.
@@ -76,7 +77,7 @@ export async function handle(request: Request): Promise<Response> {
 
     const existingProduct = await db
       .selectFrom("digitalProducts")
-      .select(["id", "title", "slug", "isPublished", "price", "discountPrice"])
+      .select(["id", "title", "slug", "isPublished", "price", "discountPrice", "thumbnailUrl"])
       .where("id", "=", input.id)
       .where("teacherId", "=", effectiveTeacherId)
       .executeTakeFirst();
@@ -139,7 +140,14 @@ export async function handle(request: Request): Promise<Response> {
       }
     }
 
-    // The form has no thumbnail uploader, so an omitted field leaves the stored value alone.
+    // An omitted thumbnail leaves the stored one alone (the form hides the uploader below
+    // the Individual plan). Setting a new one needs that plan; removing one does not.
+    if (input.thumbnailUrl && input.thumbnailUrl !== existingProduct.thumbnailUrl) {
+      const thumbnailRefusal = await noteThumbnailRefusal(effectiveTeacherId, user.role, impersonatorAdminId);
+      if (thumbnailRefusal) {
+        return new Response(superjson.stringify({ error: thumbnailRefusal }), { status: 403 });
+      }
+    }
     if (input.thumbnailUrl !== undefined) updateSet.thumbnailUrl = input.thumbnailUrl;
     if (input.thumbnailFileId !== undefined) updateSet.thumbnailFileId = input.thumbnailFileId;
     if (input.allowDownload !== undefined) updateSet.allowDownload = input.allowDownload;

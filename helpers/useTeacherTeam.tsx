@@ -27,6 +27,10 @@ export const useInviteTeamMemberMutation = () => {
   return useMutation({
     mutationFn: postTeacherTeamInvite,
     onSuccess: (result) => {
+      if (result.status === "otp_sent") {
+        toast.success("Code sent. Ask them for the 4-digit code that came by SMS.");
+        return;
+      }
       queryClient.invalidateQueries({ queryKey: ["teacherTeam"] });
       toast.success(
         result.status === "pending"

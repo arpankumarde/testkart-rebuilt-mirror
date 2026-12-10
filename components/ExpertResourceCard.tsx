@@ -19,7 +19,6 @@ interface ExpertResourceCardProps {
   to: string;
   kind: ExpertResourceKind;
   title: string;
-  /** Ignored for study notes, which carry no thumbnail by product decision. */
   thumbnailUrl?: string | null;
   /** Shown only when there are reviews behind it. */
   rating?: number | null;
@@ -47,8 +46,8 @@ const KINDS: Record<ExpertResourceKind, { label: string; Icon: typeof FileText }
  * A resource card for the public expert profile, in the same language as the
  * homepage UGC NET resource cards, the pastel accent cycling card by card
  * as on the homepage. The top is the clean thumbnail with the
- * title below, or, with no thumbnail (always for study
- * notes), a tinted panel holding a tilted kind icon, the badge, a larger
+ * title below, or, with no thumbnail (most study notes), a tinted
+ * panel holding a tilted kind icon, the badge, a larger
  * title and a small wave. Then up to two facts, and a footer with the price
  * and an arrow circle. On the educator's own page it has no educator row;
  * listings that mix teachers (the study notes store) pass `educator` to add
@@ -68,7 +67,7 @@ export const ExpertResourceCard: React.FC<ExpertResourceCardProps> = ({
 }) => {
   const [imageFailed, setImageFailed] = useState(false);
   const { label, Icon } = KINDS[kind];
-  const showImage = kind !== "notes" && !!thumbnailUrl && !imageFailed;
+  const showImage = !!thumbnailUrl && !imageFailed;
   const hasRating = rating != null && rating > 0 && ratingsCount > 0;
   const shownFacts = facts.slice(0, hasRating ? 1 : 2);
 

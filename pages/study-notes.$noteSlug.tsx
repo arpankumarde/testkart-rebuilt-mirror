@@ -646,6 +646,7 @@ const ProductDetailsPage: React.FC = () => {
                     to={"/study-notes/" + relatedProduct.slug}
                     kind="notes"
                     title={relatedProduct.title.trim()}
+                    thumbnailUrl={relatedProduct.thumbnailUrl}
                     rating={relatedProduct.rating}
                     ratingsCount={relatedProduct.ratingsCount}
                     facts={studyNoteFacts(relatedProduct)}
@@ -671,6 +672,21 @@ const ProductDetailsPage: React.FC = () => {
 
           <div ref={sidebarRef} className={styles.sidebarColumn}>
             <div className={styles.sidebarCard}>
+              {product.thumbnailUrl && (
+                <div className={styles.cover}>
+                  <div className={styles.coverFrame}>
+                    <img
+                      src={product.thumbnailUrl}
+                      alt=""
+                      decoding="async"
+                      onError={(e) => {
+                        const cover = e.currentTarget.closest(`.${styles.cover}`);
+                        if (cover instanceof HTMLElement) cover.hidden = true;
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
               <div className={styles.pricingContent}>
                 <Link to={`/expert/${product.teacherSlug}`} className={styles.writer}>
                   <Avatar className={styles.writerAvatar}>

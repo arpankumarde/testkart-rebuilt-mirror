@@ -302,6 +302,7 @@ const StudyNotesBody: React.FC<{ examId: number; examName: string }> = ({ examId
             to={`/study-notes/${product.slug}`}
             kind="notes"
             title={product.title.trim()}
+            thumbnailUrl={product.thumbnailUrl}
             rating={product.rating}
             ratingsCount={product.ratingsCount}
             facts={studyNoteFacts(product)}

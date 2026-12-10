@@ -108,7 +108,7 @@ export async function handle(request: Request): Promise<Response> {
       publicEmail: updatedUser.publicEmail,
       publicPhone: updatedUser.publicPhone,
       slug: updatedUser.slug,
-      socialLinks: updatedUser.socialLinks as { facebook?: string; twitter?: string; linkedin?: string; instagram?: string; youtube?: string; } | null | undefined,
+      socialLinks: updatedUser.socialLinks as { facebook?: string; twitter?: string; linkedin?: string; instagram?: string; youtube?: string; telegram?: string; } | null | undefined,
       awardsCertificates: updatedUser.awardsCertificates as { title: string; description?: string; }[] | null | undefined,
       languages: updatedUser.languages as string[] | null | undefined,
       location: updatedUser.location,

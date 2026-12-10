@@ -274,6 +274,7 @@ export const SwmgCatalogSections = ({ emptyTitle, emptyText }: CatalogProps) => 
             {...teacherProps}
             link={`/study-notes/${product.slug}`}
             productTitle={product.title}
+            thumbnailUrl={product.thumbnailUrl}
             examName={product.examName}
             stats={product.pageCount ? `Notes, ${product.pageCount} pages` : "Notes"}
             priceLabel={formatItemPrice(product.price)}

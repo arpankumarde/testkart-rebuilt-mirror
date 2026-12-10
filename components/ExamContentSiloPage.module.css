@@ -355,6 +355,18 @@
   border-color: color-mix(in srgb, #c8b6f2 70%, var(--exam-ivory-border));
 }
 
+/* The shared trigger fades to 0.8 opacity on hover, which greys the question
+   out. Keep the text solid; the row's lavender border and a darker chevron
+   are the hover cue instead. */
+.faqTrigger:hover:not(:disabled),
+.faqTrigger:active:not(:disabled) {
+  opacity: 1;
+}
+
+.faqTrigger:hover:not(:disabled) svg {
+  color: var(--foreground);
+}
+
 .faqItem[data-state="open"] {
   border-color: color-mix(in srgb, #c8b6f2, hsl(220 30% 12%) 15%);
   background-color: color-mix(in srgb, #c8b6f2 12%, var(--surface));

@@ -71,6 +71,8 @@ export type HomepageNoteItem = {
   slug: string;
   price: number;
   totalPurchases: number;
+  /** Absent from older builders. */
+  thumbnailUrl?: string | null;
   /** What the student pays instead of price, or null when there is no valid discount. */
   discountPrice?: number | null;
   rating: number | null;

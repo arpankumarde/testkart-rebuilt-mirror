@@ -1200,6 +1200,10 @@
   color: var(--bd-ink);
 }
 
+.commentCaptcha {
+  min-height: 65px;
+}
+
 .commentFormActions {
   display: flex;
   flex-wrap: wrap;

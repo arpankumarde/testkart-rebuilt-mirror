@@ -343,6 +343,18 @@
   font-weight: 600 !important;
 }
 
+/* The shared trigger fades to 0.8 opacity on hover, which greys the question
+   out. Keep the text solid; the row's lavender border and a darker chevron
+   are the hover cue instead. */
+.faqTrigger:hover:not(:disabled),
+.faqTrigger:active:not(:disabled) {
+  opacity: 1;
+}
+
+.faqTrigger:hover:not(:disabled) svg {
+  color: var(--foreground);
+}
+
 .faqList {
   display: flex;
   flex-direction: column;

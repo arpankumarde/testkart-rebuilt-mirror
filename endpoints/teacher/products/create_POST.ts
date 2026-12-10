@@ -25,6 +25,7 @@ import {
   saveContentExams,
 } from "../../../helpers/contentExams";
 import { minimumPriceError } from "../../../helpers/minimumPrice";
+import { noteThumbnailRefusal } from "../../../helpers/teacherPlanAccess";
 
 async function generateUniqueSlug(baseTitle: string): Promise<string> {
   // Leaves room for a -N suffix inside the 255-character slug column.
@@ -58,7 +59,7 @@ async function generateUniqueSlug(baseTitle: string): Promise<string> {
 
 export async function handle(request: Request): Promise<Response> {
   try {
-    const { user, effectiveTeacherId } = await getServerUserSession(request);
+    const { user, effectiveTeacherId, impersonatorAdminId } = await getServerUserSession(request);
 
     if (user.role !== "teacher" && user.role !== "admin") {
       return new Response(
@@ -74,6 +75,13 @@ export async function handle(request: Request): Promise<Response> {
       productDiscountError(input.price, input.discountPrice) ?? minimumPriceError("studyNote", input);
     if (discountError) {
       return new Response(superjson.stringify({ error: discountError }), { status: 400 });
+    }
+
+    if (input.thumbnailUrl) {
+      const thumbnailRefusal = await noteThumbnailRefusal(effectiveTeacherId, user.role, impersonatorAdminId);
+      if (thumbnailRefusal) {
+        return new Response(superjson.stringify({ error: thumbnailRefusal }), { status: 403 });
+      }
     }
 
     const exams = (await resolveExamSelection({ examNames: input.examNames, examName: input.examName })) ?? [];

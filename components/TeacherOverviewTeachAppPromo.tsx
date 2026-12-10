@@ -29,7 +29,8 @@ export const TeacherOverviewTeachAppPromo: React.FC<Props> = ({ className }) => 
 
     <p className={styles.subtitle}>
       Run your coaching on your own website and app, with your name, logo and domain. Your
-      students pay you directly and see only your brand - never Testkart's.
+      students buy from your own store, under your brand. Your earnings and payouts work just
+      as they do on Testkart.
     </p>
 
     <div className={styles.actions}>

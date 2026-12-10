@@ -105,6 +105,7 @@ const toFormValues = (user: User): TeacherProfileFormValues => ({
     linkedin: user.socialLinks?.linkedin || '',
     instagram: user.socialLinks?.instagram || '',
     youtube: user.socialLinks?.youtube || '',
+    telegram: user.socialLinks?.telegram || '',
   },
   awardsCertificates: (user.awardsCertificates || []).map((award) => ({
     title: award.title ?? '',
@@ -118,7 +119,7 @@ const snapshot = (v: TeacherProfileFormValues) =>
     v.displayName, v.academyName ?? '', v.slug, v.avatarUrl ?? '', v.bio ?? '', v.tagline ?? '',
     v.location ?? '', v.languages ?? [], v.expertiseAreas ?? [], v.websiteUrl ?? '',
     v.socialLinks?.facebook ?? '', v.socialLinks?.twitter ?? '', v.socialLinks?.linkedin ?? '',
-    v.socialLinks?.instagram ?? '', v.socialLinks?.youtube ?? '',
+    v.socialLinks?.instagram ?? '', v.socialLinks?.youtube ?? '', v.socialLinks?.telegram ?? '',
     (v.awardsCertificates ?? []).map((a) => [a.title, a.description ?? '']),
   ]);
 
@@ -137,7 +138,7 @@ const EMPTY_VALUES: TeacherProfileFormValues = {
   publicEmail: '',
   publicPhone: '',
   websiteUrl: '',
-  socialLinks: { facebook: '', twitter: '', linkedin: '', instagram: '', youtube: '' },
+  socialLinks: { facebook: '', twitter: '', linkedin: '', instagram: '', youtube: '', telegram: '' },
   awardsCertificates: [],
 };
 

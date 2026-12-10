@@ -1,6 +1,6 @@
 import React from 'react';
 import { Globe } from 'lucide-react';
-import { FaFacebook, FaInstagram, FaLinkedin, FaXTwitter, FaYoutube } from 'react-icons/fa6';
+import { FaFacebook, FaInstagram, FaLinkedin, FaTelegram, FaXTwitter, FaYoutube } from 'react-icons/fa6';
 import { FormItem, FormLabel, FormControl, FormDescription, FormMessage } from './Form';
 import { Input } from './Input';
 import { TeacherProfileFormValues } from '../helpers/teacherProfileFormSchema';
@@ -13,6 +13,7 @@ const SOCIALS: { key: SocialKey; label: string; placeholder: string; Icon: React
   { key: 'instagram', label: 'Instagram', placeholder: 'instagram.com/yourname', Icon: FaInstagram },
   { key: 'linkedin', label: 'LinkedIn', placeholder: 'linkedin.com/in/yourname', Icon: FaLinkedin },
   { key: 'twitter', label: 'X', placeholder: 'x.com/yourname', Icon: FaXTwitter },
+  { key: 'telegram', label: 'Telegram', placeholder: 't.me/yourchannel', Icon: FaTelegram },
   { key: 'facebook', label: 'Facebook', placeholder: 'facebook.com/yourpage', Icon: FaFacebook },
 ];
 

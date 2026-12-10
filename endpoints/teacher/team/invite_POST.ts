@@ -6,6 +6,17 @@ import { db } from '../../../helpers/db';
 import { generateUniqueSlug } from '../../../helpers/generateUniqueSlug';
 import { insertAccount } from '../../../helpers/accountRows';
 import { allAccounts } from '../../../helpers/allAccounts';
+import { getClientIp } from '../../../helpers/getClientIp';
+import { sendSMS } from '../../../helpers/sendSMS';
+import { checkOtpRateLimit } from '../../../helpers/otpRateLimit';
+import {
+  checkOtpVerifyLimit,
+  claimOtpAttempt,
+  generateOtpCode,
+  recordOtpVerifyFailure
+} from '../../../helpers/otpVerifyGuard';
+
+const OTP_EXPIRATION_MINUTES = 10;
 
 const fail = (error: string) => new Response(superjson.stringify({ error }), { status: 400 });
 const ok = (status: OutputType["status"]) =>
@@ -23,7 +34,7 @@ export async function handle(request: Request) {
     requireOwnerRole(teacherRole);
 
     const json = superjson.parse(await request.text());
-    const { displayName, phone } = schema.parse(json);
+    const { displayName, phone, otpCode } = schema.parse(json);
 
     const seats = await db.
     selectFrom("teacherTeamMembers").
@@ -111,6 +122,62 @@ export async function handle(request: Request) {
       return ok("pending");
     }
 
+    // A new number gets an account marked as verified, so the holder of the number has to
+    // prove it first. Without this, an owner could claim anyone's unregistered number and
+    // that person's first Mobile OTP login would land in an account the owner controls.
+    const ipAddress = getClientIp(request);
+
+    if (!otpCode) {
+      // userId stays null: verify endpoints read it as the account the code signs into.
+      const rateLimit = await checkOtpRateLimit(db, { mobileNumber: phone, ipAddress });
+      if (!rateLimit.allowed) {
+        return new Response(
+          superjson.stringify({ error: rateLimit.message, retryAfterSeconds: rateLimit.retryAfterSeconds }),
+          { status: 429 }
+        );
+      }
+
+      const code = generateOtpCode(4);
+      await db.insertInto("mobileOtps").values({
+        mobileNumber: phone,
+        otpCode: code,
+        expiresAt: new Date(Date.now() + OTP_EXPIRATION_MINUTES * 60 * 1000),
+        userId: null,
+        ipAddress
+      }).execute();
+
+      if (!(await sendSMS(phone, code))) {
+        return new Response(superjson.stringify({ error: "Could not send the code. Please try again." }), { status: 500 });
+      }
+      return ok("otp_sent");
+    }
+
+    const limitMessage = await checkOtpVerifyLimit(phone, ipAddress);
+    if (limitMessage) {
+      return new Response(superjson.stringify({ error: limitMessage }), { status: 429 });
+    }
+
+    const otpRecord = await db.
+    selectFrom("mobileOtps").
+    select(["id", "expiresAt"]).
+    where("mobileNumber", "=", phone).
+    where("verifiedAt", "is", null).
+    orderBy("createdAt", "desc").
+    executeTakeFirst();
+
+    if (!otpRecord || new Date() > new Date(otpRecord.expiresAt)) {
+      return fail("The code has expired. Send a new one.");
+    }
+
+    const storedCode = await claimOtpAttempt("mobile", otpRecord.id);
+    if (storedCode === null) {
+      return fail("Too many wrong codes. Send a new one.");
+    }
+    if (storedCode !== otpCode) {
+      await recordOtpVerifyFailure(phone, ipAddress);
+      return fail("That code is not right. Check it with them and try again.");
+    }
+
     // The pool has a single connection and the transaction holds it, so the slug
     // lookup (which uses the global db) has to run before the transaction opens.
     const slug = await generateUniqueSlug(displayName);
@@ -159,6 +226,11 @@ export async function handle(request: Request) {
           autoRenew: false
         }).execute();
       }
+
+      await trx.updateTable("mobileOtps").
+      set({ verifiedAt: new Date(), userId: newUser.id }).
+      where("id", "=", otpRecord.id).
+      execute();
     });
 
     return ok("active");

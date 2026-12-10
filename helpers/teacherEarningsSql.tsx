@@ -165,9 +165,8 @@ function earningsRowsFragment(teacherIdExpr?: TeacherIdExpr, window?: TeacherEar
            o.user_id AS buyer_id,
            'digital_product'::text AS kind,
            dp.title::text AS title,
-           -- Study notes have no thumbnail anywhere on the site by design;
-           -- see the NOTE comment in helpers/placeholderImages.
-           NULL::text AS thumbnail,
+           -- Most notes have none; rows without one draw an icon, never Placeholder.NOTE.
+           NULLIF(dp.thumbnail_url, '')::text AS thumbnail,
            dp.id AS item_id,
            o.promo_code_id AS promo_code_id,
            td.amount AS discount,

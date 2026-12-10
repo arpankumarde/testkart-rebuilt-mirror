@@ -18,7 +18,7 @@ export type TurnstileCheckResult =
   | { status: "invalid"; reason: "missing" | "expired_or_reused" | "unreachable" | "rejected" }
   // The secret key hasn't been configured yet (TURNSTILE_SECRET_KEY unset).
   // The OTP send endpoints skip enforcement on this; the content report,
-  // contact and admin sign-in endpoints refuse instead, since their check is mandatory.
+  // contact, blog comment and admin sign-in endpoints refuse instead, since their check is mandatory.
   | { status: "not_configured" };
 
 /**

@@ -202,24 +202,56 @@ export const TeacherSubscriptionAvailablePlans: React.FC<AvailablePlansProps> = 
     };
   };
 
+  const COMPARE_TAG = { Free: "Basic", Starter: "Recommended", Individual: "Best value" } as const;
+  const currentAction = { label: "Your current plan", disabled: true };
+
   const compareColumns: PlanCompareColumn[] = (["Free", "Starter", "Individual"] as const).map((tier) => {
     const plan = tier === "Free" ? freePlan : byTier[tier][cycle];
     const isPaidTier = isPaidActive && currentBaseName === tier;
-    if (!plan) return { tier, price: "-", fee: null, isCurrent: isPaidTier };
+    const isBelowCurrent = isPaidActive && PLAN_RANK[tier] < currentRank;
+    if (!plan) {
+      return {
+        tier,
+        price: "-",
+        fee: null,
+        isCurrent: isPaidTier,
+        isFeatured: false,
+        action: isPaidTier ? currentAction : { label: "Not available", disabled: true },
+      };
+    }
     const info = describePlan(plan);
+    const isCurrent = info.isCurrentPlan || isPaidTier;
     return {
       tier,
-      price: info.isFree ? "Free" : `₹${formatInr(info.monthlyPrice)}`,
-      priceNote: info.showIntroOffer ? `First month ₹${formatInr(info.introOfferPrice ?? 0)}` : undefined,
+      tag: isCurrent ? "Your plan" : COMPARE_TAG[tier],
+      price: info.isFree ? "₹0" : `₹${formatInr(info.monthlyPrice)}`,
+      pricePeriod: info.isFree ? "forever" : "/month",
+      priceNote: info.isFree
+        ? "No card needed"
+        : info.showIntroOffer
+          ? `First month ₹${formatInr(info.introOfferPrice ?? 0)}, then ₹${formatInr(info.price)}/${unit}`
+          : `₹${formatInr(info.price)} billed ${cycle}`,
+      hasOffer: info.showIntroOffer,
       fee: info.fee,
-      isCurrent: info.isCurrentPlan || isPaidTier,
+      isCurrent,
+      isFeatured: info.isFeatured && !isBelowCurrent,
+      action: isCurrent
+        ? currentAction
+        : isBelowCurrent
+          ? { label: "Included in your plan", disabled: true }
+          : { label: info.actionLabel, onClick: info.select, disabled: isInitiatingPayment },
     };
   });
   compareColumns.push({
     tier: "Business",
-    price: businessOffer ? `₹${formatInr(businessOffer.price)}/${offerUnit}` : "Custom",
+    tag: showBusiness ? "Custom" : "Your plan",
+    price: businessOffer ? `₹${formatInr(businessOffer.price)}` : "Custom",
+    pricePeriod: businessOffer ? `/${offerUnit}` : undefined,
+    priceNote: businessOffer ? "Your price, set by our team" : "Priced for your institute",
     fee: businessOffer ? businessOffer.platformFeePercentage : null,
     isCurrent: !showBusiness,
+    isFeatured: false,
+    action: showBusiness ? businessAction : currentAction,
   });
 
   return (

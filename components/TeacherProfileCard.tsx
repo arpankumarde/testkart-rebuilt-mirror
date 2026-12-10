@@ -13,6 +13,7 @@ import {
   FaFacebook,
   FaInstagram,
   FaLinkedin,
+  FaTelegram,
   FaXTwitter,
   FaYoutube,
 } from 'react-icons/fa6';
@@ -301,6 +302,11 @@ export const TeacherProfileCard = ({ teacher, className, variant = 'default', to
                 {socialLinks?.youtube && (
                   <a href={socialLinks.youtube} target="_blank" rel="noopener noreferrer" aria-label="YouTube" className={styles.socialLink}>
                     <FaYoutube size={20} />
+                  </a>
+                )}
+                {socialLinks?.telegram && (
+                  <a href={socialLinks.telegram} target="_blank" rel="noopener noreferrer" aria-label="Telegram" className={styles.socialLink}>
+                    <FaTelegram size={20} />
                   </a>
                 )}
           </div>

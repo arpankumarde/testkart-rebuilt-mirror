@@ -11,8 +11,13 @@
  * connecting address is inside Cloudflare's published ranges; a request that reaches the origin
  * some other way gets its own connecting address.
  *
+ * A call TeachApp's server signed for a store student (helpers/teachAppSignature), once verified,
+ * gets the student's address from that signature instead.
+ *
  * helpers/getClientIp delegates here, so every IP-based check in the app follows this rule.
  */
+
+import { verifiedTeachAppCall } from "./teachAppSignature";
 
 // https://www.cloudflare.com/ips-v4 and https://www.cloudflare.com/ips-v6
 const CLOUDFLARE_RANGES = [
@@ -155,6 +160,8 @@ function stripPort(value: string | null): string | null {
 }
 
 export function getTrustedClientIp(request: Request): string | null {
+  const signed = normalizeIp(verifiedTeachAppCall(request)?.clientIp);
+  if (signed) return signed;
   const headers = request.headers;
   const edge = normalizeIp(headers.get("x-floot-client-ip")) ?? normalizeIp(stripPort(headers.get("cloudfront-viewer-address")));
   if (!edge) return null;

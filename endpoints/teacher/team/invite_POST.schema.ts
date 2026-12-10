@@ -11,12 +11,19 @@ export const schema = z.object({
   displayName: z.string().min(2, "Name must be at least 2 characters"),
   // Same rule as the mobile OTP login form, the only way a member can sign in.
   phone: z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number"),
+  // A number without a teacher account must prove it is reachable: the first call texts it a code,
+  // and the account is created only when the call is repeated with that code.
+  otpCode: z.string().regex(/^\d{4}$/, "Enter the 4-digit code sent to their phone").optional(),
 });
 
 export type OutputType = {
   success: boolean;
-  /** "active" when a new account was created, "pending" when an existing teacher has to accept. */
-  status: "active" | "pending";
+  /**
+   * "otp_sent" when a code went to a new number and the call must be repeated with it,
+   * "active" when the code matched and the manager account was created,
+   * "pending" when an existing teacher has to accept.
+   */
+  status: "otp_sent" | "active" | "pending";
 };
 
 export const postTeacherTeamInvite = async (

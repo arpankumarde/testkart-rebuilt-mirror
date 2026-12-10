@@ -348,6 +348,17 @@
   font-weight: 600 !important;
 }
 
+/* Keep the question text solid on hover instead of the shared trigger's
+   0.8 opacity fade, which greys it out. */
+.faqTrigger:hover:not(:disabled),
+.faqTrigger:active:not(:disabled) {
+  opacity: 1;
+}
+
+.faqTrigger:hover:not(:disabled) svg {
+  color: var(--foreground);
+}
+
 @media (max-width: 768px) {
   .pageContainer {
     padding: var(--spacing-4) var(--spacing-4) var(--spacing-12);

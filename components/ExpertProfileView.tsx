@@ -319,13 +319,13 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
     );
   });
 
-  // Study notes carry no thumbnail, by product decision.
   const productCards = products.map((product) => (
     <ExpertResourceCard
       key={`product-${product.id}`}
       kind="notes"
       to={`/study-notes/${product.slug}`}
       title={product.title}
+      thumbnailUrl={product.thumbnailUrl}
       rating={product.rating}
       ratingsCount={product.ratingsCount}
       facts={facts(

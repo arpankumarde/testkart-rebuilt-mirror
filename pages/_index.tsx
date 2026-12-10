@@ -167,6 +167,7 @@ const HomePage: React.FC = () => {
                 to={`/study-notes/${item.slug}`}
                 kind="notes"
                 title={item.title.trim()}
+                thumbnailUrl={item.thumbnailUrl}
                 rating={item.rating}
                 ratingsCount={item.reviewsCount}
                 facts={studyNoteFacts({ examName: item.examName, pageCount: item.pageCount, fileCount: 0 })}

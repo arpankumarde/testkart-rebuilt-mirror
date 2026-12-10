@@ -23,6 +23,7 @@ import { Skeleton } from '../components/Skeleton';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '../components/Accordion';
 import { Form, FormItem, FormControl, FormMessage, useForm } from '../components/Form';
 import { Textarea } from '../components/Textarea';
+import { TurnstileWidget, type TurnstileWidgetHandle } from '../components/TurnstileWidget';
 import { PublicCommentItem } from '../endpoints/blog/comments/list_GET.schema';
 import type { PublicPostListItem } from '../endpoints/blog/list_GET.schema';
 import { getSessionId } from '../helpers/getSessionId';
@@ -64,15 +65,26 @@ const CommentForm = ({ postId, parentId, onCancel }: { postId: number, parentId?
     schema: z.object({ content: z.string().min(1, "Comment cannot be empty") })
   });
   const mutation = useCreateBlogCommentMutation();
+  const captchaRef = useRef<TurnstileWidgetHandle>(null);
+  const [captchaPending, setCaptchaPending] = useState(false);
 
-  const onSubmit = (values: { content: string }) => {
-    mutation.mutate({ postId, parentId: parentId || null, content: values.content }, {
+  const onSubmit = async (values: { content: string }) => {
+    setCaptchaPending(true);
+    const turnstileToken = await captchaRef.current?.getToken();
+    setCaptchaPending(false);
+    if (!turnstileToken) {
+      toast.error("The security check did not complete. Please verify and try again.");
+      return;
+    }
+    mutation.mutate({ postId, parentId: parentId || null, content: values.content, turnstileToken }, {
       onSuccess: () => {
         form.setValues({ content: "" });
         if (onCancel) onCancel();
       }
     });
   };
+
+  const isSending = captchaPending || mutation.isPending;
 
   return (
     <Form {...form}>
@@ -88,10 +100,17 @@ const CommentForm = ({ postId, parentId, onCancel }: { postId: number, parentId?
           </FormControl>
           <FormMessage />
         </FormItem>
+        <TurnstileWidget
+          ref={captchaRef}
+          appearance="always"
+          size="flexible"
+          theme="light"
+          className={styles.commentCaptcha}
+        />
         <div className={styles.commentFormActions}>
           {onCancel && <Button type="button" variant="ghost" className={styles.ghostPill} onClick={onCancel}>Cancel</Button>}
-          <Button type="submit" className={styles.ctaPill} disabled={mutation.isPending}>
-            {mutation.isPending ? "Posting..." : "Post Comment"}
+          <Button type="submit" className={styles.ctaPill} disabled={isSending}>
+            {captchaPending ? "Verifying..." : mutation.isPending ? "Posting..." : "Post Comment"}
           </Button>
         </div>
       </form>

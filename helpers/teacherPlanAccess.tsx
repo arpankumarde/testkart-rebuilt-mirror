@@ -4,6 +4,7 @@ import { DB } from "./schema";
 import {
   EXPIRY_PLANS_OFF_MESSAGE,
   EXPIRY_PLANS_REQUIRED_MESSAGE,
+  NOTE_THUMBNAIL_REQUIRED_MESSAGE,
   PLAN_LIMITS,
   applyLimitOverrides,
   hasLimitOverrides,
@@ -167,4 +168,19 @@ export async function getExpiryPlansAccess(teacherId: number, trx?: Executor): P
   const allowed = limits.expiryPlans;
   const message = overrides.expiryPlans === false ? EXPIRY_PLANS_OFF_MESSAGE : EXPIRY_PLANS_REQUIRED_MESSAGE;
   return { allowed, planBaseName, message: allowed ? undefined : message };
+}
+
+/**
+ * Adding or changing a study note thumbnail: Individual and above. Admins, and
+ * admins editing a teacher's note, are not limited. Removing one is always allowed.
+ */
+export async function noteThumbnailRefusal(
+  teacherId: number,
+  role: string,
+  impersonatorAdminId: number | null | undefined,
+  trx?: Executor
+): Promise<string | null> {
+  if (role === "admin" || impersonatorAdminId != null) return null;
+  const { limits } = await getTeacherLimits(teacherId, trx);
+  return limits.noteThumbnails ? null : NOTE_THUMBNAIL_REQUIRED_MESSAGE;
 }

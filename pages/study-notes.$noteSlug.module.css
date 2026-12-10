@@ -189,6 +189,28 @@ opacity: 0.5;
   box-shadow: var(--shadow-md);
 }
 
+/* The teacher's thumbnail, inset at 16:9 above the price. Most notes have none. */
+.cover {
+  padding: var(--spacing-3) var(--spacing-3) 0;
+}
+
+.coverFrame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--exam-ivory-border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+
+.coverFrame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .pricingContent {
   display: flex;
   flex-direction: column;

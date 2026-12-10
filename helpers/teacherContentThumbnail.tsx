@@ -7,10 +7,8 @@ import { Placeholder } from "./placeholderImages";
  * What to draw in a content row's thumbnail slot: a real image when the item
  * has one, otherwise the kind's stock placeholder, otherwise an icon tile.
  *
- * Study notes deliberately resolve to an icon and never to Placeholder.NOTE -
- * thumbnails for digital products are discontinued site-wide, which is why
- * the endpoint sends null for them in the first place. See the NOTE comment
- * in helpers/placeholderImages before changing this.
+ * A study note without a thumbnail resolves to an icon, never to
+ * Placeholder.NOTE: the stock image would look like the teacher's own cover.
  */
 export type TeacherContentThumbnail =
   | { type: "image"; src: string }

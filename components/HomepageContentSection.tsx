@@ -18,12 +18,8 @@ interface TeacherProductCardProps {
   // Usually plain text ("12 pages"); a node lets a caller add a chip, e.g.
   // the bundle card's green "Save X%".
   stats?: React.ReactNode;
-  // Thumbnails are DISCONTINUED for study notes / digital products
-  // site-wide (product decision) — never pass these two props when
-  // rendering a study-notes card, on any page. Only mock tests and courses
-  // still show a thumbnail. If thumbnailUrl/placeholderUrl are both
-  // omitted, no thumbnail area renders at all — that's the correct call
-  // for a study-notes card.
+  // With both omitted no thumbnail area renders. A study-notes card passes
+  // only its own thumbnailUrl, never a placeholder (see Placeholder.NOTE).
   thumbnailUrl?: string | null;
   placeholderUrl?: string;
   priceLabel?: string;

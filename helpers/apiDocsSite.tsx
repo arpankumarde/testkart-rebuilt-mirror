@@ -524,6 +524,7 @@ export const apiDocsSite: ApiEndpoint[] = [
       { name: "postId", type: "number", required: true, description: "Id of a published post" },
       { name: "content", type: "string", required: true, description: "Comment text" },
       { name: "parentId", type: "number", required: false, description: "Id of an approved comment on the same post, to reply to it" },
+      { name: "turnstileToken", type: "string", required: true, description: "Cloudflare Turnstile token from the comment form's security check, single use" },
     ],
     responseFields: [
       { name: "success", type: "boolean", description: "Always true on success" },
@@ -531,7 +532,8 @@ export const apiDocsSite: ApiEndpoint[] = [
     ],
     notes: [
       "New comments are 'pending' and only show after an admin approves them.",
-      "Every failure returns 400, including a missing session.",
+      "Needs a Turnstile token Cloudflare accepts: 400 when missing, 403 when rejected or expired, 503 when the check is unavailable or not configured.",
+      "Other failures return 400, including a missing session.",
     ],
   },
   {

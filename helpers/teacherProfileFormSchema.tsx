@@ -37,6 +37,7 @@ export const teacherProfileFormSchema = z.object({
     linkedin: z.string().optional(),
     instagram: z.string().optional(),
     youtube: z.string().optional(),
+    telegram: z.string().optional(),
   }).optional(),
   awardsCertificates: z.array(
     z.object({

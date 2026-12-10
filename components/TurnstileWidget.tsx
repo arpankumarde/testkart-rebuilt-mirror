@@ -147,9 +147,9 @@ interface TurnstileWidgetProps {
   theme?: "light" | "dark" | "auto";
   /**
    * Defaults to "interaction-only" (invisible unless Cloudflare flags the
-   * visitor), which the OTP forms rely on. The content report, contact and
-   * admin sign-in / password reset forms pass "always" so the check is shown
-   * above their submit buttons.
+   * visitor), which the OTP forms rely on. The content report, contact, blog
+   * comment and admin sign-in / password reset forms pass "always" so the
+   * check is shown above their submit buttons.
    */
   appearance?: "always" | "interaction-only";
   size?: "normal" | "flexible" | "compact";
@@ -159,8 +159,8 @@ interface TurnstileWidgetProps {
 /**
  * Cloudflare Turnstile challenge widget for the mobile and email OTP
  * login/signup forms (added to stop automated OTP pumping), the public
- * content report and contact forms, and the admin sign-in and password reset
- * request forms. With the default "interaction-only" appearance it
+ * content report, contact and blog comment forms, and the admin sign-in and
+ * password reset request forms. With the default "interaction-only" appearance it
  * renders invisibly and only shows a visible challenge to traffic Cloudflare
  * flags as suspicious - most real users never see anything.
  *

@@ -45,8 +45,8 @@ export const CartItem: React.FC<CartItemProps> = ({ item, pricing, onRemove, isR
   } else {
     teacherName = item.teacherName;
     itemLink = item.slug ? `/study-notes/${item.slug}` : "/study-notes";
-    // Study notes have no thumbnail anywhere on the site.
-    thumbnail = null;
+    // Most study notes have no thumbnail; those get the document icon.
+    thumbnail = item.thumbnailUrl || null;
   }
 
   const hasSaving = pricing.savings > 0;

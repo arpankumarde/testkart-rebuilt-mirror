@@ -14,6 +14,7 @@ import { Spinner } from './Spinner';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from './Collapsible';
 import { TeacherFlowSteps, type TeacherFlowStep } from './TeacherFlowSteps';
 import { FileUploader } from './FileUploader';
+import { ThumbnailUploader } from './ThumbnailUploader';
 import { ExamMultiPicker } from './ExamMultiPicker';
 import { LanguageMultiPicker } from './LanguageMultiPicker';
 import { itemLanguages } from '../helpers/itemLanguages';
@@ -23,6 +24,7 @@ import { Skeleton } from './Skeleton';
 import { useTeacherProductMutations } from '../helpers/useTeacherProductsQuery';
 import { usePublishGoesLive } from '../helpers/usePublishGoesLive';
 import { usePublishCap } from '../helpers/usePublishCap';
+import { useSubscriptionUsageQuery } from '../helpers/useTeacherSubscription';
 import { PublishCapNotice } from './PublishCapNotice';
 import { useTeacherProductDetailsQuery } from '../helpers/useTeacherProductDetailsQuery';
 import { useTeacherProductAnalyzePdf } from '../helpers/useTeacherProductAnalyzePdf';
@@ -137,7 +139,7 @@ const formSchema = createSchema.extend({
   texts: z.array(textRowSchema).optional().default([]),
   // Keys of files and texts in display order; a chapter shows its own in this order.
   itemOrder: z.array(z.string()).optional().default([]),
-}).omit({ tags: true, thumbnailUrl: true, thumbnailFileId: true });
+}).omit({ tags: true });
 
 type FormValues = z.infer<typeof formSchema>;
 type FileRow = FormValues['files'][number];
@@ -202,6 +204,7 @@ const snapshotValues = (v: FormValues, isFree: boolean) =>
     v.examNames ?? [],
     v.tagsString || '',
     !!v.allowDownload,
+    v.thumbnailUrl || '',
     (v.files || [])
       .filter((f) => isRealFileUrl(f.fileUrl))
       .map((f) => [f.title, f.fileUrl, !!f.previewEnabled, f.previewEnabled ? f.previewPages ?? null : null, f.sectionKey ?? null]),
@@ -266,6 +269,8 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
     });
   }, []);
   const isUploadingNew = uploadingKeys.size > 0;
+  const [isThumbnailUploading, setIsThumbnailUploading] = useState(false);
+  const isUploadBusy = isUploadingNew || isThumbnailUploading;
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const replaceKeyRef = useRef<string | null>(null);
   const formRootRef = useRef<HTMLFormElement>(null);
@@ -275,6 +280,9 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
   const { createProductMutation, updateProductMutation, publishProductMutation } = useTeacherProductMutations({ silent: true });
   const publishesDirectly = usePublishGoesLive('digital_product', productId, isEditMode ? undefined : visibility ?? 'public');
   const publishCap = usePublishCap('studyNote');
+  // Thumbnails are an Individual-and-above feature; below that the field is not shown at all.
+  const { data: planUsage } = useSubscriptionUsageQuery({ enabled: !adminEdit });
+  const canAddThumbnail = !!adminEdit || !!planUsage?.limits.noteThumbnails;
   const analyzePdfMutation = useTeacherProductAnalyzePdf();
   const limits = useUploadLimits();
   const pdfMaxMb = Math.min(limits.digitalProductPdfMaxMb, STUDY_NOTES_PDF_MAX_MB);
@@ -304,6 +312,8 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
       pageCount: 0,
       allowDownload: true,
       tagsString: '',
+      thumbnailUrl: null,
+      thumbnailFileId: null,
       // Create mode starts empty; edit mode fills this once details load.
       files: [],
       sections: [{ key: FIRST_CHAPTER_KEY, id: null, title: 'Chapter 1' }],
@@ -392,6 +402,8 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
         pageCount: files.reduce((sum: number, f: any) => sum + (f.pageCount || 0), 0),
         allowDownload: !!productDetails.allowDownload,
         tagsString: productDetails.tags ? productDetails.tags.join(', ') : '',
+        thumbnailUrl: productDetails.thumbnailUrl || null,
+        thumbnailFileId: productDetails.thumbnailFileId ?? null,
         files: fileRows,
         sections: sectionRows,
         texts: textRows,
@@ -700,13 +712,17 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
       })),
       pageCount: files.reduce((sum, f) => sum + (f.pageCount || 0), 0) || null,
       allowDownload: !!form.values.allowDownload,
+      // Left out below the Individual plan, so a saved thumbnail stays as it is.
+      ...(canAddThumbnail
+        ? { thumbnailUrl: form.values.thumbnailUrl || null, thumbnailFileId: form.values.thumbnailUrl ? form.values.thumbnailFileId ?? null : null }
+        : {}),
     };
-  }, [form.values, isFreeChecked]);
+  }, [form.values, isFreeChecked, canAddThumbnail]);
 
   const isDirty = baselineRef.current !== null && snapshotValues(form.values, isFreeChecked) !== baselineRef.current;
   const isSubmitting = createProductMutation.isPending || updateProductMutation.isPending || publishProductMutation.isPending || isSubmittingAction !== null;
   const guard = useUnsavedChangesGuard(
-    (isDirty && !isSubmitting) || isUploadingNew,
+    (isDirty && !isSubmitting) || isUploadBusy,
     isUploadingNew
       ? 'A PDF is still uploading. If you leave now, it is lost.'
       : isEditMode
@@ -1469,6 +1485,24 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                 <FormMessage />
               </FormItem>
 
+              {canAddThumbnail && (
+                <FormItem name="thumbnailUrl">
+                  <FormLabel>Thumbnail (optional)</FormLabel>
+                  <FormControl>
+                    <ThumbnailUploader
+                      value={form.values.thumbnailUrl}
+                      currentFileId={form.values.thumbnailFileId ?? undefined}
+                      folder="products/thumbnails"
+                      onChange={(url, fileId) => form.setValues(prev => ({ ...prev, thumbnailUrl: url || null, thumbnailFileId: url ? fileId ?? null : null }))}
+                      onRemove={() => form.setValues(prev => ({ ...prev, thumbnailUrl: null, thumbnailFileId: null }))}
+                      onUploadingChange={setIsThumbnailUploading}
+                    />
+                  </FormControl>
+                  <FormDescription>Shown on your note's card and page. Without one, students see the notes cover.</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+
               {guided ? (
                 <div className={styles.choiceGroup} role="radiogroup" aria-label="Pricing">
                   <button
@@ -1944,6 +1978,11 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                   Saving waits until your PDF finishes uploading.
                 </p>
               )}
+              {isThumbnailUploading && !isUploadingNew && (
+                <p className={styles.liveNote} role="status">
+                  Saving waits until your thumbnail finishes uploading.
+                </p>
+              )}
               <Button type="button" variant="outline" onClick={() => guard.leave(exitTo)} disabled={isSubmitting}>
                 Cancel
               </Button>
@@ -1951,7 +1990,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                 <Button
                   type="button"
                   onClick={continueToDetails}
-                  disabled={isSubmitting || replacing !== null || isUploadingNew}
+                  disabled={isSubmitting || replacing !== null || isUploadBusy}
                 >
                   Next: Add details
                 </Button>
@@ -1959,7 +1998,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                 <Button
                   type="button"
                   onClick={() => handleSave('save')}
-                  disabled={!readiness.isReadyToSave || isSubmitting || replacing !== null || isUploadingNew}
+                  disabled={!readiness.isReadyToSave || isSubmitting || replacing !== null || isUploadBusy}
                 >
                   {isSubmittingAction === 'save' && <Spinner size="sm" />}
                   Save changes
@@ -1970,7 +2009,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                     type="button"
                     variant="outline"
                     onClick={() => handleSave('save')}
-                    disabled={!readiness.isReadyToSave || isSubmitting || replacing !== null || isUploadingNew}
+                    disabled={!readiness.isReadyToSave || isSubmitting || replacing !== null || isUploadBusy}
                   >
                     {isSubmittingAction === 'save' && <Spinner size="sm" />}
                     {productDetails?.status === 'archived' ? 'Save changes' : 'Save as Draft'}
@@ -1979,7 +2018,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                     type="button"
                     onClick={() => handleSave('publish')}
                     disabled={
-                      !readiness.isReadyToPublish || isSubmitting || replacing !== null || isUploadingNew || publishCap.reached
+                      !readiness.isReadyToPublish || isSubmitting || replacing !== null || isUploadBusy || publishCap.reached
                     }
                     title={readiness.fileIssue || undefined}
                   >

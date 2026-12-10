@@ -9,11 +9,14 @@ import { checkOtpRateLimit } from "../../../helpers/otpRateLimit";
 import { checkOtpSendTurnstile } from "../../../helpers/otpSendTurnstile";
 import { generateOtpCode } from "../../../helpers/otpVerifyGuard";
 import { getBlockMessageForAll } from "../../../helpers/accountSuspension";
+import { verifyTeachAppCall } from "../../../helpers/teachAppSignature";
 
 const OTP_EXPIRATION_MINUTES = 10;
 
 export async function handle(request: Request) {
   try {
+    // A TeachApp store call carries the student's address; verify it before reading the IP.
+    await verifyTeachAppCall(request);
     let json: unknown;
     try {
       json = superjson.parse(await request.text());

@@ -132,6 +132,7 @@ const ExpertProfilePage = () => {
     if (teacher.socialLinks.linkedin) sameAsLinks.push(teacher.socialLinks.linkedin);
     if (teacher.socialLinks.instagram) sameAsLinks.push(teacher.socialLinks.instagram);
     if (teacher.socialLinks.youtube) sameAsLinks.push(teacher.socialLinks.youtube);
+    if (teacher.socialLinks.telegram) sameAsLinks.push(teacher.socialLinks.telegram);
   }
   if (teacher.websiteUrl) sameAsLinks.push(teacher.websiteUrl);
 

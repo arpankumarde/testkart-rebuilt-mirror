@@ -25,6 +25,8 @@ describe("planLimits", () => {
     expect(PLAN_LIMITS.Individual.customDomain).toBeTrue();
     expect(PLAN_LIMITS.Individual.brandedApp).toBeFalse();
     expect(PLAN_LIMITS.Business.brandedApp).toBeTrue();
+    expect([PLAN_LIMITS.Free.noteThumbnails, PLAN_LIMITS.Starter.noteThumbnails, PLAN_LIMITS.Individual.noteThumbnails, PLAN_LIMITS.Business.noteThumbnails]).toEqual([false, false, true, true]);
+    expect(nextTierFor("Starter", (l) => l.noteThumbnails)).toBe("Individual");
   });
 
   it("treats null as unlimited", () => {

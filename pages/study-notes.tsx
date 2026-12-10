@@ -35,6 +35,7 @@ const renderNoteCard = (product: ShopListProduct) => (
     to={"/study-notes/" + product.slug}
     kind="notes"
     title={product.title.trim()}
+    thumbnailUrl={product.thumbnailUrl}
     rating={product.rating}
     ratingsCount={product.ratingsCount}
     facts={studyNoteFacts(product)}
