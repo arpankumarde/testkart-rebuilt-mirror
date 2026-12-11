@@ -96,3 +96,15 @@ export const toCsvDateTime = (date: Date | null): string => {
 
 export const formatInr = (amount: number): string =>
   `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+/** Sponsorship mechanism is independent of the underlying order gateway. */
+export function sponsorshipPaymentLabel(method: string): string {
+  switch (method) {
+    case "fee_waived": return "Fee waived";
+    case "balance_deduction": return "Teacher earnings";
+    case "online_payment": return "Online payment";
+    case "online_pending": return "Online payment (unconfirmed)";
+    case "cancelled": return "Cancelled";
+    default: return "Not recorded";
+  }
+}

@@ -36,6 +36,7 @@ const facetList = z.array(z.string().trim().min(1).max(64)).max(30);
 
 export const adminOrderFiltersSchema = z.object({
   search: z.string().trim().max(120).optional(),
+  transactionKinds: z.array(z.enum(["sponsored", "regular"])).max(2).optional(),
   statuses: z.array(z.enum(OrderStatusArrayValues)).max(5).optional(),
   /** Pending and created more than an hour ago, the dashboard's stuck-orders tile. */
   stalePending: z.boolean().optional(),
@@ -71,3 +72,4 @@ export const adminOrderSortSchema = z.object({
 });
 
 export type AdminOrderSort = z.infer<typeof adminOrderSortSchema>;
+

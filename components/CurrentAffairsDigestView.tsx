@@ -9,7 +9,9 @@ import { CurrentAffairsPreview } from "./CurrentAffairsPreview";
 import { useCurrentAffairsDetails } from "../helpers/useCurrentAffairsPublic";
 import { useRecordContentView } from "../helpers/useRecordContentView";
 import { currentAffairsMeta } from "../helpers/currentAffairsMeta";
-import type { InputType as DetailsInput, PublicDigestDetail, PublicRelatedArticle } from "../endpoints/current-affairs/details_GET.schema";
+import { digestSeo, jsonLd } from "../helpers/currentAffairsSeo";
+import { BRAND_LOGO_DARK } from "../helpers/brandAssets";
+import type { InputType as DetailsInput, PublicRelatedArticle } from "../endpoints/current-affairs/details_GET.schema";
 import styles from "./CurrentAffairsDigestView.module.css";
 
 const SITE_ORIGIN = "https://testkart.in";
@@ -48,15 +50,6 @@ const coveredTop = (): number => {
   return y;
 };
 
-/** The story an older #hash link into a day's digest meant: by its anchor, or by position in the "item-3-..." form. */
-const storySlugFromHash = (post: PublicDigestDetail, hash: string): string | null => {
-  const id = decodeURIComponent(hash.replace(/^#/, ""));
-  if (!id) return null;
-  const legacy = /^item-(\d+)-/.exec(id);
-  const index = legacy ? Number(legacy[1]) - 1 : currentAffairsMeta.itemAnchors(post.items.map((item) => item.headline)).indexOf(id);
-  return post.items[index]?.slug ?? null;
-};
-
 const RelatedCard: React.FC<{ article: PublicRelatedArticle }> = ({ article }) => {
   const [failed, setFailed] = useState(false);
   return (
@@ -79,8 +72,8 @@ const RelatedCard: React.FC<{ article: PublicRelatedArticle }> = ({ article }) =
 };
 
 /**
- * Any Current Affairs article page: a daily story, a weekly or monthly roundup, or a day's digest
- * (which lists its stories as links), all rendered with the article layout the admin preview uses.
+ * Any Current Affairs article page: a weekly or monthly roundup, or a day's complete digest,
+ * all rendered with the article layout the admin preview uses.
  * When it was reached on an older URL (a slug, a retired slug, a period), the reader is moved to the
  * current path.
  */
@@ -138,50 +131,52 @@ export const CurrentAffairsDigestView: React.FC<{ input: DetailsInput; className
   }, [post, location.hash, location.key]);
 
   if (data && data.canonicalPath !== location.pathname) {
-    return <Navigate to={`${data.canonicalPath}${location.hash}`} replace />;
+    return <Navigate to={`${data.canonicalPath}${location.search}${data.redirectHash ?? location.hash}`} replace />;
   }
-
-  // Stories used to be sections of the day's digest; old shared links now open the story's own page.
-  const isDayDigest = post?.contentType === "daily_digest";
-  const movedStory = isDayDigest ? storySlugFromHash(post, location.hash) : null;
-  if (movedStory) return <Navigate to={currentAffairsMeta.storyPath(movedStory)} replace />;
 
   const notFound = isError && /not found/i.test(String(error));
   const archive = data?.archive ?? null;
   const archiveLabel = archive ? currentAffairsMeta.contentTypeShort(currentAffairsMeta.ARCHIVE_CONTENT_TYPE[archive]) : "";
   const canonical = `${SITE_ORIGIN}${data?.canonicalPath ?? location.pathname}`;
+  const seo = post ? digestSeo(post) : null;
 
   return (
     <>
-      {post ? (
+      {post && seo ? (
         <>
           <SEOHead
-            title={post.seoTitle || post.title}
-            description={post.seoDescription || post.summary || `${post.title} - current affairs on Testkart.`}
+            title={seo.title}
+            description={seo.description}
             url={canonical}
-            image={post.ogImageUrl || post.coverImageUrl || undefined}
+            image={seo.image}
+            imageAlt={seo.imageAlt || undefined}
+            lang={post.language}
+            robotsExtra="max-image-preview:large"
             type="article"
           />
           <Helmet>
             <script type="application/ld+json">
-              {JSON.stringify({
+              {jsonLd({
                 "@context": "https://schema.org",
-                "@type": "NewsArticle",
+                "@type": "Article",
+                "@id": `${canonical}#article`,
+                url: canonical,
                 headline: post.title,
-                description: post.seoDescription || post.summary || undefined,
-                image: post.coverImageUrl ? [post.coverImageUrl] : undefined,
+                description: seo.description,
+                image: seo.images.length ? seo.images : undefined,
                 datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
                 dateModified: new Date(post.updatedAt).toISOString(),
                 author: post.authorName ? { "@type": "Person", name: post.authorName } : undefined,
-                publisher: { "@type": "Organization", name: "Testkart", url: SITE_ORIGIN },
-                mainEntityOfPage: canonical,
+                publisher: { "@type": "Organization", "@id": `${SITE_ORIGIN}/#organization`, name: "Testkart", url: SITE_ORIGIN, logo: { "@type": "ImageObject", url: BRAND_LOGO_DARK } },
+                mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
                 inLanguage: post.language,
+                citation: seo.citations.length ? seo.citations : undefined,
                 articleSection: post.tags.find((tag) => tag.kind === "topic")?.name,
                 keywords: post.tags.length ? post.tags.map((tag) => tag.name).join(", ") : undefined,
               })}
             </script>
             <script type="application/ld+json">
-              {JSON.stringify({
+              {jsonLd({
                 "@context": "https://schema.org",
                 "@type": "BreadcrumbList",
                 itemListElement: [
@@ -204,7 +199,7 @@ export const CurrentAffairsDigestView: React.FC<{ input: DetailsInput; className
           </Helmet>
         </>
       ) : (
-        <SEOHead title="Current Affairs" description="Current affairs digests on Testkart." url={canonical} noIndex={notFound} />
+        <SEOHead title="Current Affairs" description="Current affairs digests on Testkart." url={canonical} noIndex />
       )}
 
       <div className={`${styles.page} ${className ?? ""}`}>
@@ -238,7 +233,6 @@ export const CurrentAffairsDigestView: React.FC<{ input: DetailsInput; className
                 updatedAt={post.updatedAt}
                 related={post.related.map((r) => ({ id: r.id, title: r.title, href: r.path }))}
                 publicView
-                linkStories={isDayDigest}
               />
             </div>
 
@@ -263,7 +257,7 @@ export const CurrentAffairsDigestView: React.FC<{ input: DetailsInput; className
             {!!data?.relatedArticles.length && (
               <section className={styles.related} aria-labelledby="ca-related-title">
                 <h2 id="ca-related-title" className={styles.relatedTitle}>
-                  Related articles
+                  {post.contentType === "daily_digest" ? "More daily current affairs" : "Related articles"}
                 </h2>
                 <ul className={styles.relatedGrid}>
                   {data.relatedArticles.map((article) => (

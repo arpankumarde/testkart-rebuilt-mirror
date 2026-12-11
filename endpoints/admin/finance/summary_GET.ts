@@ -1,4 +1,5 @@
 import { db } from "../../../helpers/db";
+import { sponsoredProductValueRows } from "../../../helpers/sponsoredProductValueSql";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { OutputType, schema } from "./summary_GET.schema";
 import superjson from "superjson";
@@ -243,6 +244,15 @@ export async function handle(request: Request): Promise<Response> {
     if (startDate) sponsoredRevenueQuery = sponsoredRevenueQuery.where("enrolledAt", ">=", startDate);
     if (endDate) sponsoredRevenueQuery = sponsoredRevenueQuery.where("enrolledAt", "<=", endDate);
 
+    // Independent, non-revenue sponsorship product value, using the same scope as the dashboard.
+    const sponsoredValueQuery = sql<{ value: string; count: string }>`
+      SELECT coalesce(sum(product_value), 0) AS value, count(*) AS count
+      FROM (${sponsoredProductValueRows}) src
+      WHERE true
+      ${startDate ? sql`AND enrolled_at >= ${startDate}` : sql``}
+      ${endDate ? sql`AND enrolled_at <= ${endDate}` : sql``}
+    `;
+
     // 13. Student wallet balance (Stock metric: ALWAYS All-Time)
     // Matches getStudentAvailableBalance helper formula:
     // availableBalance = totalCredits - totalWithdrawn(completed+pending) - totalPurchaseDebits
@@ -293,6 +303,7 @@ export async function handle(request: Request): Promise<Response> {
       failedSubscriptionTransactionsCountResult,
       revenueByTypeResult,
       sponsoredRevenueResult,
+      sponsoredValueResult,
       studentCreditsResult,
       studentWithdrawalsResult,
       studentPurchaseDebitsResult,
@@ -315,6 +326,7 @@ export async function handle(request: Request): Promise<Response> {
       failedSubscriptionTransactionsCountQuery.executeTakeFirst(),
       revenueByTypeQuery.executeTakeFirst(),
       sponsoredRevenueQuery.executeTakeFirst(),
+      sponsoredValueQuery.execute(db),
       studentCreditsQuery,
       studentWithdrawalsQuery,
       studentPurchaseDebitsQuery,
@@ -382,6 +394,8 @@ export async function handle(request: Request): Promise<Response> {
       digitalProductRevenue,
       otherRevenue,
       sponsoredRevenue,
+      sponsoredProductValue: Number(sponsoredValueResult.rows[0]?.value ?? 0),
+      sponsoredEnrollments: Number(sponsoredValueResult.rows[0]?.count ?? 0),
       studentWalletBalance,
       studentPendingWithdrawals,
       campaignBonusesCredited,

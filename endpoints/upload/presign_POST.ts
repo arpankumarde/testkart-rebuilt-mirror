@@ -7,15 +7,14 @@ import { validateUploadSize, validateUploadType } from "../../helpers/uploadSize
 import { recordUploadedFile } from "../../helpers/r2FileOwnership";
 import { kycKindForFolder, newKycKey } from "../../helpers/kycImage";
 import { getRelayUploadUrl, resolveUploadRoute } from "../../helpers/uploadRelay";
-import { checkUploadTarget } from "../../helpers/uploadFolderPolicy";
+import { checkUploadTarget, isAdminOnlyUploadFolder } from "../../helpers/uploadFolderPolicy";
 
 export async function handle(request: Request) {
   try {
-    // Requires a logged-in user (teacher/student) or a logged-in admin
-    const session = await getUploaderSession(request);
-
     const json = superjson.parse(await request.text());
     const validatedInput = schema.parse(json);
+    // Editorial uploads must use the admin cookie, not an unrelated user session.
+    const session = await getUploaderSession(request, isAdminOnlyUploadFolder(validatedInput.folder));
 
     // Only the app's own folders and file types; the key's folder, extension and stored type all come from here
     const target = checkUploadTarget({

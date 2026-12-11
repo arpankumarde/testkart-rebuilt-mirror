@@ -4,7 +4,7 @@ import { SEOHead } from "../components/SEOHead";
 import { HomepageSearchHero } from "../components/HomepageSearchHero";
 import { HomepageTopExams } from "../components/HomepageTopExams";
 import { HomepageFeaturedCourses } from "../components/HomepageFeaturedCourses";
-import { HomepageUgcNetSpotlight } from "../components/HomepageUgcNetSpotlight";
+import { HomepageExamSpotlights } from "../components/HomepageUgcNetSpotlight";
 import { HomepageTeacherSpotlight } from "../components/HomepageTeacherSpotlight";
 import { HomepageContentSection, TeacherProductCard } from "../components/HomepageContentSection";
 import { ExpertResourceCard } from "../components/ExpertResourceCard";
@@ -18,10 +18,15 @@ import { Placeholder } from "../helpers/placeholderImages";
 import { WINTER_THEME_ENABLED } from "../helpers/winterTheme";
 import { WinterPageSnow } from "../components/WinterSnowfall";
 import { WinterSection } from "../components/WinterSection";
+import { CurrentAffairsMockTestCard } from "../components/CurrentAffairsMockTestCard";
+import { useCurrentAffairsList } from "../helpers/useCurrentAffairsPublic";
+import { currentAffairsMockTestsPath, quizCatalogueFilters } from "../helpers/currentAffairsMockTests";
+import type { PublicDigestCard } from "../endpoints/current-affairs/hub_GET.schema";
 import styles from "./_index.module.css";
 
 const HomePage: React.FC = () => {
   const { data, isFetching, isError, refetch } = useHomepageData();
+  const currentAffairs = useCurrentAffairsList(quizCatalogueFilters(), true);
 
   // Structured data for SEO
   const structuredData = {
@@ -81,13 +86,12 @@ const HomePage: React.FC = () => {
           <WinterSection variant="exams">
             <HomepageTopExams productCounts={data?.topExamCounts} />
           </WinterSection>
-          <WinterSection variant="ugc">
-            <HomepageUgcNetSpotlight />
-          </WinterSection>
+          <HomepageExamSpotlights />
 
           <WinterSection variant="mockTests">
           <HomepageContentSection
             title="Top mock tests this week"
+            showcase="pine"
             viewAllLink="/mock-test"
             items={(data?.topMockTests ?? []).slice(0, 4)}
             isLoading={isFetching}
@@ -117,6 +121,15 @@ const HomePage: React.FC = () => {
             }}
           />
           </WinterSection>
+
+          <HomepageContentSection
+            title="Daily Current Affairs Mock Tests"
+            showcase="ivory"
+            viewAllLink={currentAffairsMockTestsPath}
+            items={currentAffairs.data?.rows ?? []}
+            isLoading={currentAffairs.isPending}
+            renderCard={(card: PublicDigestCard) => <CurrentAffairsMockTestCard card={card} />}
+          />
 
           <WinterSection variant="featured">
             <HomepageFeaturedCourses

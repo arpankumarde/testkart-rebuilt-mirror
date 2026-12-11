@@ -17,7 +17,7 @@ describe("planLimits", () => {
     expect(PLAN_LIMITS.Individual.publish.studyNote).toBe(50);
     expect(PLAN_LIMITS.Business.publish.bundle).toBeNull();
     expect([PLAN_LIMITS.Free.activePromoCodes, PLAN_LIMITS.Starter.activePromoCodes, PLAN_LIMITS.Individual.activePromoCodes, PLAN_LIMITS.Business.activePromoCodes]).toEqual([0, 3, 10, null]);
-    expect([PLAN_LIMITS.Free.sponsorshipsPerMonth, PLAN_LIMITS.Starter.sponsorshipsPerMonth, PLAN_LIMITS.Individual.sponsorshipsPerMonth, PLAN_LIMITS.Business.sponsorshipsPerMonth]).toEqual([0, 10, 100, null]);
+    expect([PLAN_LIMITS.Free.sponsorshipsPerMonth, PLAN_LIMITS.Starter.sponsorshipsPerMonth, PLAN_LIMITS.Individual.sponsorshipsPerMonth, PLAN_LIMITS.Business.sponsorshipsPerMonth]).toEqual([null, null, null, null]);
     expect([PLAN_LIMITS.Free.aiQuestionsPerDay, PLAN_LIMITS.Starter.aiQuestionsPerDay, PLAN_LIMITS.Individual.aiQuestionsPerDay, PLAN_LIMITS.Business.aiQuestionsPerDay]).toEqual([50, 300, 1000, null]);
     expect(PLAN_LIMITS.Free.expiryPlans).toBeFalse();
     expect(PLAN_LIMITS.Starter.expiryPlans).toBeTrue();
@@ -61,7 +61,7 @@ describe("planLimits", () => {
     expect(merged.publish.testSeries).toBe(200);
     expect(merged.publish.course).toBe(10);
     expect(merged.activePromoCodes).toBeNull();
-    expect(merged.sponsorshipsPerMonth).toBe(0);
+    expect(merged.sponsorshipsPerMonth).toBeNull();
     expect(merged.aiQuestionsPerDay).toBe(5);
     expect(merged.expiryPlans).toBeTrue();
 

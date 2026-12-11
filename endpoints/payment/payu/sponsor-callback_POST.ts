@@ -62,6 +62,7 @@ export async function handle(request: Request) {
       });
     }
 
+    if (!txnid.startsWith("sponsor-")) throw new Error("Not a sponsorship payment.");
     // PayU's reason fields are not covered by the response hash; only the hashed status decides the outcome.
     const failureColumns = extractPayUFailure(validatedData);
 
@@ -84,6 +85,7 @@ export async function handle(request: Request) {
     // Determine new status
     const newStatus: "completed" | "failed" = status === "success" ? "completed" : "failed";
 
+    if (!Number.isFinite(Number(amount)) || Number(amount) <= 0) throw new Error("Invalid payment amount.");
     // Single transaction for all database operations
     const result = await db.transaction().execute(async (trx) => {
       // 1. Atomic order claim - only update if status is still 'pending'
@@ -92,6 +94,7 @@ export async function handle(request: Request) {
         .set(newStatus === "failed" ? { status: newStatus, ...failureColumns } : { status: newStatus })
         .where("paymentTransactionId", "=", txnid)
         .where("status", "=", "pending")
+        .where("totalAmount", "=", Number(amount).toFixed(2))
         .returningAll()
         .executeTakeFirst();
 
@@ -109,23 +112,6 @@ export async function handle(request: Request) {
         return null;
       }
 
-      // If payment failed, fetch teacher info for failure email and return
-      if (newStatus === "failed") {
-        const teacherUserFailed = await trx
-          .selectFrom("teachers")
-          .select(["displayName", "email"])
-          .where("id", "=", claimedOrder.userId)
-          .executeTakeFirst();
-
-        return {
-          status: 'failed',
-          orderId: claimedOrder.id,
-          teacherEmail: teacherUserFailed?.email ?? null,
-          teacherName: teacherUserFailed?.displayName ?? "Teacher",
-          paidAmount: parseFloat(claimedOrder.totalAmount as string),
-        };
-      }
-
       // 2. Get the pending sponsorship record
       const sponsorship = await trx
         .selectFrom("teacherSponsoredEnrollments")
@@ -135,6 +121,23 @@ export async function handle(request: Request) {
 
       if (!sponsorship) {
         throw new Error(`Sponsorship record not found for order ${claimedOrder.id}`);
+      }
+
+      // If payment failed, fetch teacher info for failure email and return
+      if (newStatus === "failed") {
+        const teacherUserFailed = await trx
+          .selectFrom("teachers")
+          .select(["displayName", "email"])
+          .where("id", "=", sponsorship.teacherId)
+          .executeTakeFirst();
+
+        return {
+          status: 'failed',
+          orderId: claimedOrder.id,
+          teacherEmail: teacherUserFailed?.email ?? null,
+          teacherName: teacherUserFailed?.displayName ?? "Teacher",
+          paidAmount: parseFloat(claimedOrder.totalAmount as string),
+        };
       }
 
       if (sponsorship.studentId === null) {
@@ -185,7 +188,7 @@ export async function handle(request: Request) {
         trx
           .selectFrom("teachers")
           .select(["displayName", "email"])
-          .where("id", "=", claimedOrder.userId)
+          .where("id", "=", sponsorship.teacherId)
           .executeTakeFirst(),
         trx
           .selectFrom("students")

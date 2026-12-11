@@ -199,7 +199,7 @@ const readingMinutes = (texts: string[]): number => Math.max(1, Math.round(wordC
 
 /*
  * Public URLs: /current-affairs, /current-affairs/{daily|weekly|monthly}, then one page each under
- * those: /daily/{story slug} for a story, /daily/2026-10-23 for the day's digest, and
+ * those: /daily/2026-10-23 for all stories on a day's digest, and
  * /weekly/{post slug} or /monthly/{post slug} for a roundup. The older /weekly/2026-w43 (ISO week)
  * and /monthly/2023-08 period URLs redirect to the slug. Lowercase, no trailing slash. Older post
  * types keep /current-affairs/{slug}.
@@ -267,9 +267,6 @@ const canonicalPath = (post: { contentType: CurrentAffairsContentType; digestDat
 /** Where a published post opens: its public page, relative so it works on preview and live hosts. */
 const openHref = canonicalPath;
 
-/** A daily story's own page. */
-const storyPath = (slug: string) => `${archivePath("daily")}/${slug}`;
-
 const STORY_SLUG_MAX = 120;
 
 /** A story's slug from its headline, cut at a word when it runs long; "" when no Latin letters or digits remain. */
@@ -329,7 +326,6 @@ export const currentAffairsMeta = {
   periodFromSegment,
   canonicalPath,
   openHref,
-  storyPath,
   storySlug,
   itemAnchors,
 };

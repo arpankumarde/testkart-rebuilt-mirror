@@ -4,16 +4,15 @@ import { getUploaderSession } from "../../../helpers/getUploaderSession";
 import { completeMultipartUpload, getObjectUrl, listMultipartParts, r2ObjectExists } from "../../../helpers/r2Client";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { isUploadIssuedTo } from "../../../helpers/r2FileOwnership";
+import { isAdminOnlyUploadKey } from "../../../helpers/uploadFolderPolicy";
 
 const NOT_FOUND_MESSAGE = "This upload is no longer available. Please upload the file again.";
 
 export async function handle(request: Request) {
   try {
-    // Requires a logged-in user (teacher/student) or a logged-in admin
-    const session = await getUploaderSession(request);
-
     const json = superjson.parse(await request.text());
     const validatedInput = schema.parse(json);
+    const session = await getUploaderSession(request, isAdminOnlyUploadKey(validatedInput.key));
     const publicUrl = await getObjectUrl(validatedInput.key);
     const success = () =>
       new Response(superjson.stringify({ publicUrl } satisfies OutputType), {

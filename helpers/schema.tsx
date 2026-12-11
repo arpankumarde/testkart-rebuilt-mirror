@@ -1436,6 +1436,14 @@ export interface GumletFolders {
   path: string;
 }
 
+export interface HomepageExamSpotlights {
+  enabled: Generated<boolean>;
+  endsOn: Timestamp | null;
+  examId: number;
+  position: number;
+  startsOn: Timestamp | null;
+}
+
 export interface IdentityLinks {
   firstLinkedAt: Generated<Timestamp>;
   id: Generated<Int8>;
@@ -3573,6 +3581,7 @@ export interface DB {
   groupLessonEnrollments: GroupLessonEnrollments;
   groupLessons: GroupLessons;
   gumletFolders: GumletFolders;
+  homepageExamSpotlights: HomepageExamSpotlights;
   identityLinks: IdentityLinks;
   imageRecoveryJobs: ImageRecoveryJobs;
   invoiceCounters: InvoiceCounters;

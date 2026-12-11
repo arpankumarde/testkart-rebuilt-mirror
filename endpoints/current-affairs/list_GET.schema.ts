@@ -12,6 +12,9 @@ export const schema = z.object({
   exam: z.string().max(120).optional(),
   lang: z.enum(["en", "hi"]).optional(),
   page: z.number().int().min(1).max(500).default(1),
+  /** Public quiz catalogue supports search and compact pages. */
+  search: z.string().max(200).optional(),
+  limit: z.number().int().min(1).max(24).optional(),
 });
 
 export type InputType = z.input<typeof schema>;

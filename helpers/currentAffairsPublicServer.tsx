@@ -2,6 +2,7 @@ import { sql } from "kysely";
 import { db } from "./db";
 import { currentAffairsServer } from "./currentAffairsServer";
 import { currentAffairsMeta, type ArchiveType } from "./currentAffairsMeta";
+import { digestTitle } from "./currentAffairsSeo";
 import type { CurrentAffairsContentType, CurrentAffairsLanguage } from "./schema";
 import type { OutputType as HubOutput, PublicDigestCard } from "../endpoints/current-affairs/hub_GET.schema";
 import type { InputType as ListInput, OutputType as ListOutput, PublicListType } from "../endpoints/current-affairs/list_GET.schema";
@@ -21,7 +22,6 @@ import type { InputType as StoriesInput, OutputType as StoriesOutput } from "../
 const PAGE_SIZE = 12;
 const STORY_PAGE_SIZE = 15;
 const STORY_SUMMARY_CHARS = 220;
-const SEO_DESCRIPTION_CHARS = 160;
 const RELATED_ARTICLES = 4;
 const DAILY_LIST = 7;
 const LATEST_LIST = 10;
@@ -40,6 +40,7 @@ type Filters = {
   topicSlug?: string;
   examSlug?: string;
   language?: CurrentAffairsLanguage;
+  search?: string;
 };
 
 function cardQuery(filters: Filters) {
@@ -50,7 +51,21 @@ function cardQuery(filters: Filters) {
     .where("p.status", "=", "published");
   if (filters.contentType) query = query.where("p.contentType", "=", filters.contentType);
   if (filters.language) query = query.where("p.language", "=", filters.language);
-  if (filters.withQuiz) query = query.where("q.id", "is not", null);
+  // One listing entry per day even if a second language edition exists.
+  if ((filters.contentType === "daily_digest" || filters.withQuiz) && !filters.language) {
+    query = query.where(sql<boolean>`(p.content_type <> 'daily_digest' OR p.id = (SELECT p2.id FROM current_affairs_posts p2
+      WHERE p2.status='published' AND p2.content_type='daily_digest' AND p2.digest_date IS NOT DISTINCT FROM p.digest_date
+      ${filters.withQuiz ? sql`AND EXISTS (SELECT 1 FROM current_affairs_quizzes q2 JOIN current_affairs_quiz_questions qq2 ON qq2.quiz_id=q2.id WHERE q2.post_id=p2.id)` : sql``}
+      ORDER BY (p2.language='en') DESC,p2.published_at DESC,p2.id DESC LIMIT 1))`);
+  }
+  // The admin publishes quizzes with their parent post; historical is_published flags are not used.
+  if (filters.withQuiz) query = query.where(sql<boolean>`EXISTS (SELECT 1 FROM current_affairs_quiz_questions qq WHERE qq.quiz_id=q.id)`);
+  if (filters.search?.trim()) {
+    const pattern = `%${filters.search.trim()}%`;
+    query = query.where(sql<boolean>`(p.title ILIKE ${pattern} OR p.slug ILIKE ${pattern} OR p.summary ILIKE ${pattern}
+      OR concat('Current Affairs Mock Test ',to_char(p.digest_date,'FMDD FMMonth YYYY')) ILIKE ${pattern}
+      OR p.digest_date::text ILIKE ${pattern})`);
+  }
   for (const [kind, slug] of [
     ["topic", filters.topicSlug],
     ["exam", filters.examSlug],
@@ -62,7 +77,9 @@ function cardQuery(filters: Filters) {
           .selectFrom("currentAffairsTagLinks as l")
           .innerJoin("currentAffairsTags as t", "t.id", "l.tagId")
           .select("l.id")
-          .whereRef("l.postId", "=", "p.id")
+          .where((eb) => filters.contentType === "daily_digest" && !filters.language
+            ? eb.or([eb("l.postId","=",eb.ref("p.id")),sql<boolean>`l.post_id IN (SELECT p3.id FROM current_affairs_posts p3 WHERE p3.status='published' AND p3.content_type='daily_digest' AND p3.digest_date=p.digest_date)`])
+            : eb("l.postId","=",eb.ref("p.id")))
           .where("t.kind", "=", kind)
           .where("t.slug", "=", slug)
       )
@@ -85,9 +102,13 @@ async function selectCards(filters: Filters, limit: number, offset = 0): Promise
       "p.publishedAt",
       "p.readingTimeMinutes",
       "a.fullName as authorName",
-      "q.questionCount as quizQuestionCount",
+      sql<number | null>`nullif((SELECT count(*)::int FROM current_affairs_quiz_questions qq
+        JOIN current_affairs_quizzes cq ON cq.id=qq.quiz_id JOIN current_affairs_posts cp ON cp.id=cq.post_id
+        WHERE cp.status='published' AND (cp.id=p.id OR (p.content_type='daily_digest' AND cp.content_type='daily_digest' AND cp.digest_date=p.digest_date))),0)`.as("quizQuestionCount"),
       sql<string | null>`to_char(p.digest_date, 'YYYY-MM-DD')`.as("digestDate"),
-      sql<number>`(select count(*)::int from current_affairs_items i where i.post_id = p.id)`.as("itemCount"),
+      sql<number>`(select count(*)::int from current_affairs_items i where i.post_id = p.id OR
+        (p.content_type='daily_digest' AND i.post_id IN (SELECT p2.id FROM current_affairs_posts p2
+          WHERE p2.status='published' AND p2.content_type='daily_digest' AND p2.digest_date=p.digest_date)))`.as("itemCount"),
       sql<string | null>`coalesce(
         nullif(p.cover_image_url, ''),
         nullif(p.og_image_url, ''),
@@ -117,6 +138,7 @@ async function selectCards(filters: Filters, limit: number, offset = 0): Promise
 
   return rows.map((row) => ({
     ...row,
+    title: digestTitle(row),
     tags: tags
       .filter((t) => t.postId === row.id)
       .sort((x, y) => x.sortOrder - y.sortOrder)
@@ -157,16 +179,18 @@ async function fetchHub(language?: CurrentAffairsLanguage): Promise<HubOutput> {
 async function fetchList(input: ListInput): Promise<ListOutput> {
   await currentAffairsServer.promoteDue();
   const page = input.page ?? 1;
+  const limit = input.limit ?? PAGE_SIZE;
   const filters: Filters = {
     contentType: input.type && input.type !== "quiz" ? TYPE_FILTERS[input.type] : undefined,
     withQuiz: input.type === "quiz",
     topicSlug: input.topic,
     examSlug: input.exam,
     language: input.lang,
+    search: input.search,
   };
   const [countRow, rows, names] = await Promise.all([
     cardQuery(filters).select((eb) => eb.fn.countAll<string>().as("total")).executeTakeFirst(),
-    selectCards(filters, PAGE_SIZE, (page - 1) * PAGE_SIZE),
+    selectCards(filters, limit, (page - 1) * limit),
     input.topic || input.exam
       ? db
           .selectFrom("currentAffairsTags")
@@ -184,7 +208,7 @@ async function fetchList(input: ListInput): Promise<ListOutput> {
   return {
     rows,
     total,
-    totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    totalPages: Math.max(1, Math.ceil(total / limit)),
     topicName: names.find((n) => n.kind === "topic")?.name ?? null,
     examName: names.find((n) => n.kind === "exam")?.name ?? null,
   };
@@ -192,12 +216,12 @@ async function fetchList(input: ListInput): Promise<ListOutput> {
 
 const shorten = (text: string, max: number) => (text.length <= max ? text : `${text.slice(0, max).replace(/\s+\S*$/, "")}...`);
 
-/** The other newest roundups of the same type and language; a day's digest lists its own stories instead. */
-async function relatedRoundups(post: { id: number; contentType: CurrentAffairsContentType; language: CurrentAffairsLanguage }): Promise<PublicRelatedArticle[]> {
-  if (post.contentType !== "weekly_digest" && post.contentType !== "monthly_digest") return [];
-  const cards = await selectCards({ contentType: post.contentType, language: post.language }, RELATED_ARTICLES + 1);
+/** Other published digests, never alternate editions of the same daily URL. */
+async function relatedRoundups(post: { id: number; contentType: CurrentAffairsContentType; language: CurrentAffairsLanguage; digestDate?: string | null }): Promise<PublicRelatedArticle[]> {
+  if (!["daily_digest", "weekly_digest", "monthly_digest"].includes(post.contentType)) return [];
+  const cards = await selectCards({ contentType: post.contentType, language: post.contentType === "daily_digest" ? undefined : post.language }, RELATED_ARTICLES + 1);
   return cards
-    .filter((card) => card.id !== post.id)
+    .filter((card) => card.id !== post.id && (post.contentType !== "daily_digest" || card.digestDate !== post.digestDate))
     .slice(0, RELATED_ARTICLES)
     .map((card) => ({
       id: card.id,
@@ -227,6 +251,7 @@ async function publicDetail(id: number): Promise<DetailOutput | null> {
   const { createdByName: _c, updatedByName: _u, previousSlugs: _p, firstPublishedAt: _f, archivedAt: _a, createdAt: _cr, ...rest } = detail;
   const post: PublicDigestDetail = {
     ...rest,
+    title: digestTitle(rest),
     quiz: detail.quiz && detail.quiz.questions.length > 0 ? detail.quiz : null,
     related: detail.related
       .filter((r) => livePaths.has(r.id))
@@ -249,12 +274,14 @@ async function fetchDetail(slug: string): Promise<DetailOutput | null> {
   await currentAffairsServer.promoteDue();
   const match = await db
     .selectFrom("currentAffairsPosts")
-    .select(["id"])
+    .select(["id","contentType",sql<string|null>`to_char(digest_date,'YYYY-MM-DD')`.as("digestDate")])
     .where("status", "=", "published")
     .where((eb) => eb.or([eb("slug", "=", slug), sql<boolean>`previous_slugs @> ARRAY[${slug}]::text[]`]))
     .orderBy(sql`slug = ${slug}`, "desc")
     .executeTakeFirst();
-  return match ? publicDetail(match.id) : null;
+  if (!match) return fetchStory(slug);
+  if (match.contentType==="daily_digest" && match.digestDate) return fetchDetailByPeriod("daily",match.digestDate);
+  return publicDetail(match.id);
 }
 
 /**
@@ -265,7 +292,7 @@ async function fetchDetailByPeriod(type: ArchiveType, segment: string): Promise<
   const digestDate = currentAffairsMeta.periodFromSegment(type, segment);
   if (!digestDate) return null;
   await currentAffairsServer.promoteDue();
-  const match = await db
+  const matches = await db
     .selectFrom("currentAffairsPosts")
     .select(["id"])
     .where("status", "=", "published")
@@ -273,11 +300,29 @@ async function fetchDetailByPeriod(type: ArchiveType, segment: string): Promise<
     .where(sql<boolean>`digest_date = ${digestDate}::date`)
     .orderBy(sql`language = 'en'`, "desc")
     .orderBy("publishedAt", "desc")
-    .executeTakeFirst();
-  return match ? publicDetail(match.id) : null;
+    .orderBy("id","desc")
+    .execute();
+  if (!matches.length) return null;
+  if(type!=="daily")return publicDetail(matches[0].id);
+  const editions=(await Promise.all(matches.map(m=>publicDetail(m.id)))).filter((d):d is DetailOutput=>!!d);
+  const primary=editions[0];
+  if(!primary)return null;
+  if(editions.length===1)return primary;
+  // Keep a single canonical page and include every published item for the date.
+  const posts=editions.map(e=>e.post);
+  const quizzes=posts.flatMap(p=>p.quiz?[p.quiz]:[]);
+  const quiz=quizzes.length ? {...quizzes[0],questions:quizzes.flatMap(q=>q.questions),questionCount:quizzes.reduce((n,q)=>n+q.questions.length,0)} : null;
+  return {...primary,post:{...primary.post,
+    items:posts.flatMap(p=>p.items),
+    atAGlance:posts.flatMap(p=>p.atAGlance),
+    body:posts.map(p=>p.body).filter(Boolean).join("\n"),
+    sources:posts.flatMap(p=>p.sources),corrections:posts.flatMap(p=>p.corrections),
+    quiz,readingTimeIsManual:false,readingTimeMinutes:posts.reduce((n,p)=>n+p.readingTimeMinutes,0),
+    updatedAt:new Date(Math.max(...posts.map(p=>new Date(p.updatedAt).getTime()))),
+  }};
 }
 
-/** The news items of published daily digests, the stories that have their own pages. */
+/** The news items of published daily digests; old slugs are kept for redirects. */
 function storyQuery() {
   return db
     .selectFrom("currentAffairsItems as i")
@@ -290,88 +335,26 @@ const storySlugColumn = sql<string>`coalesce(i.slug, i.anchor_slug)`;
 const digestDayColumn = sql<string | null>`to_char(p.digest_date, 'YYYY-MM-DD')`;
 const storyNewestFirst = sql`coalesce(p.digest_date, (p.published_at at time zone 'Asia/Kolkata')::date)`;
 
-/** Stories sharing the most topics with this one, newest first; with no overlap, simply the newest. */
-async function relatedStories(itemId: number, language: CurrentAffairsLanguage, tagIds: number[]): Promise<PublicRelatedArticle[]> {
-  const sharedTopics = () =>
-    sql<number>`(select count(*)::int from current_affairs_tag_links l where l.item_id = i.id and l.tag_id in (${sql.join(tagIds)}))`;
-  const rows = await storyQuery()
-    .select([
-      "i.id",
-      "i.headline",
-      "i.imageUrl",
-      storySlugColumn.as("storySlug"),
-      digestDayColumn.as("digestDate"),
-      sql<string | null>`coalesce(nullif(p.cover_image_url, ''), nullif(p.og_image_url, ''))`.as("digestImageUrl"),
-    ])
-    .where("p.language", "=", language)
-    .where("i.id", "!=", itemId)
-    .$if(tagIds.length > 0, (qb) => qb.orderBy(sharedTopics(), "desc"))
-    .orderBy(storyNewestFirst, "desc")
-    .orderBy("i.position", "asc")
-    .limit(RELATED_ARTICLES)
-    .execute();
-  return rows.map((row) => ({
-    id: row.id,
-    title: row.headline,
-    href: currentAffairsMeta.storyPath(row.storySlug),
-    imageUrl: row.imageUrl || row.digestImageUrl || null,
-    dateLabel: row.digestDate ? currentAffairsMeta.formatDay(row.digestDate) : "",
-  }));
-}
-
 /**
- * One story of a published daily digest, in the single-article shape the renderer takes. The anchor
- * is matched too, so a row saved before stories had slugs still answers. Null when nothing matches.
+ * Resolve retired individual story URLs to the complete daily digest.
  */
 async function fetchStory(slug: string): Promise<DetailOutput | null> {
   const match = await storyQuery()
-    .select(["i.id", "i.postId"])
+    .select(["i.id", "i.postId",digestDayColumn.as("digestDate")])
     .where((eb) => eb.or([eb("i.slug", "=", slug), eb("i.anchorSlug", "=", slug)]))
     .orderBy(sql`coalesce(i.slug = ${slug}, false)`, "desc")
     .orderBy(storyNewestFirst, "desc")
     .executeTakeFirst();
-  const digest = match ? await publicDetail(match.postId) : null;
-  const item = digest?.post.items.find((row) => row.key === `item-${match?.id}`);
-  if (!match || !digest || !item) return null;
-
-  const { post, canonicalPath } = digest;
-  const slugOf = item.slug ?? slug;
-  const story: PublicDigestDetail = {
-    ...post,
-    contentType: "individual_item",
-    title: item.headline,
-    slug: slugOf,
-    summary: "",
-    coverImageUrl: item.imageUrl || post.coverImageUrl,
-    coverImageFileId: "",
-    coverImageAlt: item.imageAlt || item.headline,
-    coverImageCredit: item.imageUrl ? item.imageCredit : post.coverImageCredit,
-    digestDate: "",
-    atAGlance: [],
-    body: "",
-    readingTimeIsManual: false,
-    seoTitle: "",
-    seoDescription: shorten(item.whyInNews.trim() || currentAffairsMeta.stripHtml(item.keyPoints), SEO_DESCRIPTION_CHARS),
-    ogImageUrl: item.imageUrl || post.ogImageUrl,
-    tags: item.tags,
-    sources: [],
-    items: [{ ...item, imageUrl: "", tags: [] }],
-    relatedIds: [],
-    related: [],
-    quiz: null,
-  };
-  const tagIds = item.tags.flatMap((tag) => (tag.id ? [tag.id] : []));
-  return {
-    post: story,
-    canonicalPath: currentAffairsMeta.storyPath(slugOf),
-    archive: "daily",
-    digest: { title: post.title, path: canonicalPath, storyCount: post.items.length, hasQuiz: !!post.quiz && post.quiz.questions.length > 0 },
-    relatedArticles: await relatedStories(match.id, post.language, tagIds),
-  };
+  if(!match)return null;
+  const digest=match.digestDate?await fetchDetailByPeriod("daily",match.digestDate):await publicDetail(match.postId);
+  if(!digest)return null;
+  const index=digest.post.items.findIndex(row=>row.key===`item-${match.id}`);
+  const anchor=currentAffairsMeta.itemAnchors(digest.post.items.map(row=>row.headline))[index];
+  return {...digest,redirectHash:anchor?`#${encodeURIComponent(anchor)}`:undefined};
 }
 
 /**
- * Whatever /current-affairs/{type}/{slug} names: a period URL, a daily story, or a post by its slug.
+ * Whatever /current-affairs/{type}/{slug} names: a period URL, a retired daily story, or a post by its slug.
  * The result's canonicalPath tells the page when the URL is an older one to redirect from.
  */
 async function fetchArchiveDetail(type: ArchiveType, slug: string): Promise<DetailOutput | null> {
@@ -384,22 +367,16 @@ async function fetchArchiveDetail(type: ArchiveType, slug: string): Promise<Deta
   return fetchDetail(slug);
 }
 
-/** Every published post's and daily story's public path and last edit, for the sitemap. */
+/** Every canonical digest path once. Individual story URLs must not appear in the sitemap. */
 async function fetchSitemapEntries(): Promise<{ path: string; updatedAt: Date }[]> {
-  const [rows, stories] = await Promise.all([
-    db
+  const rows = await db
       .selectFrom("currentAffairsPosts")
       .select(["contentType", "slug", "updatedAt", sql<string | null>`to_char(digest_date, 'YYYY-MM-DD')`.as("digestDate")])
       .where("status", "=", "published")
-      .orderBy("publishedAt", "desc")
-      .execute(),
-    storyQuery().select([storySlugColumn.as("storySlug"), "p.updatedAt"]).orderBy("p.publishedAt", "desc").execute(),
-  ]);
+      .orderBy("updatedAt", "desc")
+      .execute();
   const seen = new Set<string>();
-  return [
-    ...rows.map((row) => ({ path: currentAffairsMeta.canonicalPath(row), updatedAt: row.updatedAt })),
-    ...stories.map((row) => ({ path: currentAffairsMeta.storyPath(row.storySlug), updatedAt: row.updatedAt })),
-  ].filter((entry) => {
+  return rows.map((row) => ({ path: currentAffairsMeta.canonicalPath(row), updatedAt: row.updatedAt })).filter((entry) => {
     if (seen.has(entry.path)) return false;
     seen.add(entry.path);
     return true;
@@ -407,8 +384,7 @@ async function fetchSitemapEntries(): Promise<{ path: string; updatedAt: Date }[
 }
 
 /**
- * The news items of published daily digests, one row each: newest digest first, then in the order
- * the digest lists them. Each links to the story's own page.
+ * Backward-compatible feed of daily items. All item links now go to the consolidated date page.
  */
 async function fetchDailyStories(input: StoriesInput): Promise<StoriesOutput> {
   await currentAffairsServer.promoteDue();
@@ -479,7 +455,7 @@ async function fetchDailyStories(input: StoriesInput): Promise<StoriesOutput> {
         digestDate: row.digestDate,
         publishedAt: row.publishedAt,
         language: row.language,
-        href: currentAffairsMeta.storyPath(row.storySlug),
+        href: row.digestDate ? `${currentAffairsMeta.archivePath("daily")}/${row.digestDate}` : currentAffairsMeta.archivePath("daily"),
         tags: tags.filter((t) => t.itemId === row.id).map(({ name, slug }) => ({ name, slug })),
       };
     }),

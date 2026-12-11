@@ -7,10 +7,10 @@ import { SEOHead } from "./SEOHead";
 import { Button } from "./Button";
 import { Skeleton } from "./Skeleton";
 import { CurrentAffairsTeacherPicks } from "./CurrentAffairsTeacherPicks";
-import { useCurrentAffairsHub, useCurrentAffairsList, useCurrentAffairsStories } from "../helpers/useCurrentAffairsPublic";
+import { useCurrentAffairsHub, useCurrentAffairsList } from "../helpers/useCurrentAffairsPublic";
 import { currentAffairsMeta, type ArchiveType } from "../helpers/currentAffairsMeta";
+import { jsonLd } from "../helpers/currentAffairsSeo";
 import type { PublicDigestCard } from "../endpoints/current-affairs/hub_GET.schema";
-import type { PublicDailyStory } from "../endpoints/current-affairs/stories_GET.schema";
 import type { CurrentAffairsContentType } from "../helpers/schema";
 import styles from "./CurrentAffairsHub.module.css";
 
@@ -37,7 +37,7 @@ const LEAD_TOPICS = [
 const TOPIC_TONES = ["topicCoral", "topicTeal", "topicLavender", "topicMint", "topicBlue"] as const;
 
 const TABS: { value: ArchiveType; label: string; noun: [string, string]; icon: typeof CalendarDays }[] = [
-  { value: "daily", label: "Daily", noun: ["daily story", "daily stories"], icon: CalendarDays },
+  { value: "daily", label: "Daily", noun: ["daily digest", "daily digests"], icon: CalendarDays },
   { value: "weekly", label: "Weekly", noun: ["weekly roundup", "weekly roundups"], icon: CalendarRange },
   { value: "monthly", label: "Monthly", noun: ["monthly digest", "monthly digests"], icon: Calendar },
 ];
@@ -223,73 +223,6 @@ const ListSkeleton: React.FC = () => (
   </ul>
 );
 
-/** "Tue, 19 Sep 2023" for the day a story's digest covers. */
-const storyDay = (story: PublicDailyStory): string => {
-  if (!story.digestDate) return "";
-  const [y, m, d] = story.digestDate.split("-").map(Number);
-  return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d} ${MONTHS_SHORT[m - 1]} ${y}`;
-};
-
-/** A story's image, else a small tile with its day; the story's own page opens from the whole row. */
-const StoryRow: React.FC<{ story: PublicDailyStory }> = ({ story }) => {
-  const [failed, setFailed] = useState(false);
-  const day = storyDay(story);
-  const [y, m, d] = (story.digestDate ?? "").split("-").map(Number);
-  return (
-    <li>
-      <Link to={story.href} className={styles.story}>
-        <span className={styles.storyThumb}>
-          {story.thumbnailUrl && !failed ? (
-            <img src={story.thumbnailUrl} alt="" className={styles.thumbImage} loading="lazy" onError={() => setFailed(true)} />
-          ) : (
-            <span className={`${styles.storyDate} ${styles.tone_daily_digest}`} aria-hidden="true">
-              <span className={styles.storyDateBig}>{d || ""}</span>
-              <span className={styles.storyDateSmall}>{m ? `${MONTHS_SHORT[m - 1]} ${y}` : ""}</span>
-            </span>
-          )}
-        </span>
-        <span className={styles.storyBody}>
-          {day && (
-            <time className={styles.storyMeta} dateTime={story.digestDate ?? undefined}>
-              {day}
-              {story.language === "hi" && " - हिंदी"}
-            </time>
-          )}
-          <span className={styles.storyTitle}>{story.headline}</span>
-          {story.summary && <span className={styles.storySummary}>{story.summary}</span>}
-          {story.tags.length > 0 && (
-            <span className={styles.storyTags}>
-              {story.tags.slice(0, ROW_TAGS).map((t) => (
-                <span key={t.slug} className={styles.tag}>
-                  {t.name}
-                </span>
-              ))}
-            </span>
-          )}
-        </span>
-        <span className={styles.storyAction}>
-          Read more <ArrowRight size={14} aria-hidden="true" />
-        </span>
-      </Link>
-    </li>
-  );
-};
-
-const StorySkeleton: React.FC = () => (
-  <ul className={styles.stories} aria-busy="true" aria-label="Loading stories">
-    {[0, 1, 2, 3].map((n) => (
-      <li key={n} className={styles.storySkeleton}>
-        <Skeleton className={styles.skeletonThumb} />
-        <span className={styles.skeletonLines}>
-          <Skeleton style={{ width: "6rem", height: "0.75rem" }} />
-          <Skeleton style={{ width: "70%", height: "1rem" }} />
-          <Skeleton style={{ width: "92%", height: "0.8rem" }} />
-        </span>
-      </li>
-    ))}
-  </ul>
-);
-
 /** A monthly digest in the sidebar: its cover on top, or the dated editorial stand-in when it has none. */
 const MonthCard: React.FC<{ card: PublicDigestCard }> = ({ card }) => {
   return (
@@ -331,9 +264,8 @@ const WeeklyCard: React.FC<{ card: PublicDigestCard }> = ({ card }) => (
 
 /**
  * The Current Affairs landing page and its archives. Without `archive` it is the hub at
- * /current-affairs (the newest daily stories); with one it is /current-affairs/{archive}, paged
- * with ?page= links that crawlers can follow. The daily views list each story of the published
- * daily digests on its own; weekly and monthly list whole digests.
+ * /current-affairs (the newest daily digests); with one it is /current-affairs/{archive}, paged
+ * with ?page= links that crawlers can follow. Each row links to a complete digest.
  */
 export const CurrentAffairsHub: React.FC<{ archive?: ArchiveType; className?: string }> = ({ archive, className }) => {
   const [params] = useSearchParams();
@@ -350,17 +282,15 @@ export const CurrentAffairsHub: React.FC<{ archive?: ArchiveType; className?: st
 
   const hub = useCurrentAffairsHub({ lang });
   const isDaily = type === "daily";
-  const list = useCurrentAffairsList({ type, lang, page }, !isDaily);
-  const stories = useCurrentAffairsStories({ lang, page, topic }, isDaily);
+  const list = useCurrentAffairsList({ type, lang, page, topic }, true);
   const months = useCurrentAffairsList({ type: "monthly", lang, page: 1 }, true);
 
   // A page from the previous tab is not a preview of this one; show the skeleton instead.
   const contentType = currentAffairsMeta.ARCHIVE_CONTENT_TYPE[type];
   const stale = list.isPlaceholderData && (list.data?.rows ?? []).some((row) => row.contentType !== contentType);
   const rows = stale ? [] : list.data?.rows ?? [];
-  const storyRows = stories.data?.rows ?? [];
-  const active = isDaily ? stories : list;
-  const shownCount = isDaily ? storyRows.length : rows.length;
+  const active = list;
+  const shownCount = rows.length;
   const total = active.data?.total ?? 0;
   const totalPages = active.data?.totalPages ?? 1;
   const monthCards = (months.data?.rows ?? []).slice(0, SIDEBAR_MONTHS);
@@ -415,13 +345,14 @@ export const CurrentAffairsHub: React.FC<{ archive?: ArchiveType; className?: st
     return <Navigate to={withLang(target)} replace />;
   }
 
-  const pageTitle = archive ? `${tab.label} Current Affairs${page > 1 ? ` - Page ${page}` : ""}` : "Current Affairs";
+  const pageTitle = `${archive ? `${tab.label} Current Affairs` : "Current Affairs"} for Competitive Exams${page > 1 ? ` – Page ${page}` : ""}`;
   const pageDescription = archive
     ? isDaily
-      ? "Every story from Testkart's daily current affairs digests, newest first, for UPSC, SSC, banking and other competitive exams."
+      ? "One complete daily current affairs digest per date, newest first, for UPSC, SSC, banking and other competitive exams."
       : `Every ${tab.noun[0]} on Testkart, newest first, for UPSC, SSC, banking and other competitive exams.`
     : "Daily, weekly and monthly current affairs digests for UPSC, SSC, banking and other competitive exams.";
-  const canonicalPath = archive ? currentAffairsMeta.archivePath(archive, page) : currentAffairsMeta.HUB_PATH;
+  const hasFilters = !!(topic || lang);
+  const canonicalPath = archive ? currentAffairsMeta.archivePath(archive, hasFilters ? 1 : page) : currentAffairsMeta.HUB_PATH;
   const canonicalUrl = `${SITE_ORIGIN}${canonicalPath}`;
 
   const renderPager = () => {
@@ -472,14 +403,14 @@ export const CurrentAffairsHub: React.FC<{ archive?: ArchiveType; className?: st
   };
 
   const renderList = () => {
-    if (active.isPending || stale) return isDaily ? <StorySkeleton /> : <ListSkeleton />;
+    if (active.isPending || stale) return <ListSkeleton />;
     if (active.isError && shownCount === 0) {
       return (
         <div className={styles.state} role="alert">
           <span className={styles.stateIcon} aria-hidden="true">
             <AlertCircle size={20} />
           </span>
-          <p className={styles.stateTitle}>{isDaily ? "These stories could not be loaded" : "These digests could not be loaded"}</p>
+          <p className={styles.stateTitle}>These digests could not be loaded</p>
           <p>Check your connection and try again.</p>
           <Button variant="outline" size="sm" onClick={() => active.refetch()}>
             Try again
@@ -496,10 +427,10 @@ export const CurrentAffairsHub: React.FC<{ archive?: ArchiveType; className?: st
             <span className={styles.stateIcon} aria-hidden="true">
               <Icon size={20} />
             </span>
-            <p className={styles.stateTitle}>No stories tagged {selectedTopic?.name ?? topic} yet</p>
-            <p>Stories on this topic appear here as soon as a daily digest covers it.</p>
+            <p className={styles.stateTitle}>No digests covering {selectedTopic?.name ?? topic} yet</p>
+            <p>Daily digests appear here as soon as they cover this topic.</p>
             <Link to={topicHref(null)} {...tabLinkProps} className={styles.stateLink}>
-              Show all daily stories <ArrowRight size={14} aria-hidden="true" />
+              Show all daily digests <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
         );
@@ -525,18 +456,6 @@ export const CurrentAffairsHub: React.FC<{ archive?: ArchiveType; className?: st
         </div>
       );
     }
-    if (isDaily) {
-      return (
-        <>
-          <ul className={styles.stories} aria-busy={stories.isPlaceholderData}>
-            {storyRows.map((story) => (
-              <StoryRow key={story.id} story={story} />
-            ))}
-          </ul>
-          {renderPager()}
-        </>
-      );
-    }
     return (
       <>
         <ul className={styles.list} aria-busy={list.isPlaceholderData}>
@@ -551,10 +470,10 @@ export const CurrentAffairsHub: React.FC<{ archive?: ArchiveType; className?: st
 
   return (
     <>
-      <SEOHead title={pageTitle} description={pageDescription} url={canonicalUrl} />
+      <SEOHead title={pageTitle} description={`${pageDescription}${page > 1 ? ` Archive page ${page}.` : ""}`} url={canonicalUrl} noIndex={hasFilters || (!list.isFetching && !!list.data && page > totalPages)} />
       <Helmet>
         <script type="application/ld+json">
-          {JSON.stringify({
+          {jsonLd({
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
@@ -566,13 +485,27 @@ export const CurrentAffairsHub: React.FC<{ archive?: ArchiveType; className?: st
                       "@type": "ListItem",
                       position: 3,
                       name: `${tab.label} Current Affairs`,
-                      item: `${SITE_ORIGIN}${currentAffairsMeta.archivePath(archive)}`,
+                      item: canonicalUrl,
                     },
                   ]
                 : []),
             ],
           })}
         </script>
+        {!hasFilters && !list.isPlaceholderData && rows.length > 0 && <script type="application/ld+json">
+          {jsonLd({
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "@id": canonicalUrl,
+            url: canonicalUrl,
+            name: pageTitle,
+            description: pageDescription,
+            mainEntity: {
+              "@type": "ItemList",
+              itemListElement: rows.map((card, index) => ({ "@type": "ListItem", position: index + 1, name: card.title, url: `${SITE_ORIGIN}${digestHref(card)}` })),
+            },
+          })}
+        </script>}
       </Helmet>
 
       <div className={`${styles.page} ${className ?? ""}`}>
@@ -586,7 +519,7 @@ export const CurrentAffairsHub: React.FC<{ archive?: ArchiveType; className?: st
               </span>
               Exam-ready news, every day
             </span>
-            <h1 className={styles.title}>{archive ? `${tab.label} Current Affairs` : "Current Affairs"}</h1>
+            <h1 className={styles.title}>{archive ? `${tab.label} Current Affairs` : "Current Affairs"} for Competitive Exams</h1>
             <p className={styles.subtitle}>Daily, weekly and monthly digests for UPSC, SSC and other competitive exams.</p>
           </div>
           {updatedLabel && (
@@ -624,8 +557,8 @@ export const CurrentAffairsHub: React.FC<{ archive?: ArchiveType; className?: st
             {topic && (
               <div className={styles.filterNotice} role="status">
                 <span>
-                  Showing stories on <strong>{selectedTopic?.name ?? topic}</strong>
-                  {stories.data && !stories.isPlaceholderData ? ` (${total})` : ""}
+                  Showing digests covering <strong>{selectedTopic?.name ?? topic}</strong>
+                  {list.data && !list.isPlaceholderData ? ` (${total})` : ""}
                 </span>
                 <Link to={topicHref(null)} {...tabLinkProps} className={styles.filterClear}>
                   <X size={14} aria-hidden="true" /> Clear filter

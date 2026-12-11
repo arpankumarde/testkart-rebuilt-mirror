@@ -74,8 +74,9 @@ const publishCapLabel = (limit: number | null) =>
 
 const BUSINESS_FEATURES = [
   "Everything in Individual, with no limits",
+  "Student sponsorships at your applicable platform fee",
   "Unlimited test series, courses, study notes and bundles",
-  "Unlimited active promo codes and student sponsorships",
+  "Unlimited active promo codes",
   "Unlimited AI-generated questions every day",
   "Your own branded mobile app for your students",
   "Connect your own custom domain to your teacher page",

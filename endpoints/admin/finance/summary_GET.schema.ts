@@ -36,6 +36,8 @@ export type OutputType = {
   subscriptionTransactionsCount: number;
   failedSubscriptionTransactionsCount: number;
   sponsoredRevenue: number;
+  sponsoredProductValue: number;
+  sponsoredEnrollments: number;
 
   // Revenue breakdown by product type (flow metrics, filtered by date)
   regularMockTestRevenue: number;

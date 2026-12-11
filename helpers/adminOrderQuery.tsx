@@ -92,18 +92,22 @@ export const LIVE_CLASS_ORDER = sql<SqlBool>`(exists (select 1 from order_items 
     and (oi.mentorship_teacher_id is not null or oi.mentorship_booking_id is not null or oi.group_lesson_id is not null))
   or exists (select 1 from live_package_cycles lpc where lpc.order_id = orders.id))`;
 
+export const SPONSORED_ORDER = sql<SqlBool>`exists (select 1 from teacher_sponsored_enrollments tse where tse.order_id = orders.id)`;
+const sponsorProduct = (kind: string) => sql<SqlBool>`exists (select 1 from teacher_sponsored_enrollments tse where tse.order_id = orders.id and tse.content_type = ${kind})`;
+
 const PRODUCT_CONDITIONS: Record<string, RawBuilder<SqlBool>> = {
   live_test: LIVE_TEST_TXN,
-  test: sql<SqlBool>`(${hasItem("mock_test_id")} and not ${LIVE_TEST_TXN} and orders.bundle_id is null)`,
-  course: sql<SqlBool>`(${hasItem("course_id")} and orders.bundle_id is null)`,
-  notes: sql<SqlBool>`(${hasItem("digital_product_id")} and orders.bundle_id is null)`,
-  bundle: sql<SqlBool>`orders.bundle_id is not null`,
+  test: sql<SqlBool>`((${hasItem("mock_test_id")} and not ${LIVE_TEST_TXN} and orders.bundle_id is null) or ${sponsorProduct("test")})`,
+  course: sql<SqlBool>`((${hasItem("course_id")} and orders.bundle_id is null) or ${sponsorProduct("course")})`,
+  notes: sql<SqlBool>`((${hasItem("digital_product_id")} and orders.bundle_id is null) or ${sponsorProduct("product")})`,
+  bundle: sql<SqlBool>`(orders.bundle_id is not null or ${sponsorProduct("bundle")})`,
   live_class: LIVE_CLASS_ORDER,
   live_course: hasItem("live_course_id"),
 };
 
 /** The teacher an order is credited to: its first item's teacher, else the bundle's, else the 1:1 package's. */
 export const TEACHER_ID_EXPR = sql<number | null>`coalesce(
+  (select tse.teacher_id from teacher_sponsored_enrollments tse where tse.order_id = orders.id order by tse.id limit 1),
   (select coalesce(mt.teacher_id, c.teacher_id, dp.teacher_id, lc.teacher_id, oi.mentorship_teacher_id)
      from order_items oi
      left join mock_tests mt on mt.id = oi.mock_test_id
@@ -132,12 +136,14 @@ export function orderWhere(f: AdminOrderFilters): RawBuilder<SqlBool> {
       sql<SqlBool>`exists (select 1 from students u where u.id = orders.user_id and ${people("u")})`,
       sql<SqlBool>`exists (select 1 from teacher_sponsored_enrollments tse join students su on su.id = tse.student_id
         where tse.order_id = orders.id and ${people("su")})`,
+      sql<SqlBool>`exists (select 1 from teacher_sponsored_enrollments tse join teachers st on st.id = tse.teacher_id where tse.order_id = orders.id and ${people("st")})`,
       sql<SqlBool>`exists (select 1 from promo_codes pc where pc.id = orders.promo_code_id and pc.code ilike ${like})`,
     ];
     if (idMatch) parts.push(sql<SqlBool>`orders.id = ${Number(idMatch[1])}`);
     conditions.push(anyOf(parts));
   }
 
+  if (f.transactionKinds?.length === 1) conditions.push(f.transactionKinds[0] === "sponsored" ? SPONSORED_ORDER : sql<SqlBool>`not ${SPONSORED_ORDER}`);
   if (f.statuses?.length) conditions.push(sql<SqlBool>`orders.status::text in (${sql.join(f.statuses)})`);
   if (f.stalePending) {
     conditions.push(sql<SqlBool>`(orders.status = 'pending' and orders.created_at < now() - interval '1 hour')`);
@@ -176,6 +182,7 @@ export function orderWhere(f: AdminOrderFilters): RawBuilder<SqlBool> {
     const ids = sql.join(f.teacherIds);
     conditions.push(
       anyOf([
+        sql<SqlBool>`exists (select 1 from teacher_sponsored_enrollments tse where tse.order_id = orders.id and tse.teacher_id in (${ids}))`,
         sql<SqlBool>`exists (select 1 from order_items oi
           left join mock_tests mt on mt.id = oi.mock_test_id
           left join courses c on c.id = oi.course_id
@@ -216,7 +223,7 @@ export function orderSortSql(sort: AdminOrderSort): RawBuilder<unknown> {
     case "paidAt":
       return sql`orders.paid_at ${dir} nulls last, orders.id ${dir}`;
     case "student":
-      return sql`students.display_name ${dir}, orders.id desc`;
+      return sql`case when ${SPONSORED_ORDER} then (select su.display_name from teacher_sponsored_enrollments tse left join students su on su.id = tse.student_id where tse.order_id = orders.id order by tse.id limit 1) else students.display_name end ${dir} nulls last, orders.id desc`;
     case "amount":
       return sql`orders.total_amount ${dir}, orders.id desc`;
     case "status":
@@ -236,7 +243,7 @@ export async function findOrderIds(
 ): Promise<number[]> {
   let query = db
     .selectFrom("orders")
-    .innerJoin("students", "students.id", "orders.userId")
+    .leftJoin("students", "students.id", "orders.userId")
     .select("orders.id")
     .where(orderWhere(filters))
     .orderBy(orderSortSql(sort));
@@ -291,7 +298,7 @@ export async function loadOrderRows(ids: number[]): Promise<AdminOrderRow[]> {
   const [orders, items, sponsored, packageCycles] = await Promise.all([
     db
       .selectFrom("orders")
-      .innerJoin("students", "students.id", "orders.userId")
+      .leftJoin("students", "students.id", "orders.userId")
       .leftJoin("promoCodes", "promoCodes.id", "orders.promoCodeId")
       .leftJoin("courseBundles", "courseBundles.id", "orders.bundleId")
       .select([
@@ -372,8 +379,22 @@ export async function loadOrderRows(ids: number[]): Promise<AdminOrderRow[]> {
     db
       .selectFrom("teacherSponsoredEnrollments")
       .leftJoin("students", "students.id", "teacherSponsoredEnrollments.studentId")
+      .leftJoin("mockTests", "mockTests.id", "teacherSponsoredEnrollments.mockTestId")
+      .leftJoin("courses", "courses.id", "teacherSponsoredEnrollments.courseId")
+      .leftJoin("digitalProducts", "digitalProducts.id", "teacherSponsoredEnrollments.digitalProductId")
+      .leftJoin("courseBundles", "courseBundles.id", "teacherSponsoredEnrollments.bundleId")
       .select([
         "teacherSponsoredEnrollments.orderId",
+        "teacherSponsoredEnrollments.teacherId",
+        "teacherSponsoredEnrollments.testPrice",
+        "teacherSponsoredEnrollments.commissionAmount",
+        "teacherSponsoredEnrollments.platformFeePercentage",
+        "teacherSponsoredEnrollments.paymentMethod",
+        "teacherSponsoredEnrollments.contentType",
+        "mockTests.title as testTitle", "mockTests.slug as testSlug",
+        "courses.title as courseTitle", "courses.slug as courseSlug",
+        "digitalProducts.title as productTitle", "digitalProducts.slug as productSlug",
+        "courseBundles.title as bundleTitle", "courseBundles.slug as bundleSlug",
         "students.displayName as studentName",
         "students.email as studentEmail",
         "students.mobileNumber as studentPhone",
@@ -471,6 +492,17 @@ export async function loadOrderRows(ids: number[]): Promise<AdminOrderRow[]> {
     if (order.bundleTeacherId && !teacherByOrder.has(order.id)) teacherByOrder.set(order.id, order.bundleTeacherId);
   }
 
+  // Older online sponsorship attempts may have no order items yet. The
+  // sponsorship record still identifies the actual product and sponsor.
+  for (const sp of sponsored) {
+    if (sp.orderId === null) continue;
+    if (sp.teacherId) teacherByOrder.set(sp.orderId, sp.teacherId);
+    if (details.get(sp.orderId)?.length) continue;
+    if (sp.testTitle && sp.testSlug) push(sp.orderId, { title: sp.testTitle, type: "test", url: `/mock-test/${sp.testSlug}` }, sp.teacherId);
+    else if (sp.courseTitle && sp.courseSlug) push(sp.orderId, { title: sp.courseTitle, type: "course", url: `/course/${sp.courseSlug}` }, sp.teacherId);
+    else if (sp.productTitle && sp.productSlug) push(sp.orderId, { title: sp.productTitle, type: "product", url: `/study-notes/${sp.productSlug}` }, sp.teacherId);
+    else if (sp.bundleTitle && sp.bundleSlug) push(sp.orderId, { title: sp.bundleTitle, type: "bundle", url: `/bundles/${sp.bundleSlug}` }, sp.teacherId);
+  }
   const teacherIds = [...new Set(teacherByOrder.values())];
   const teachers = teacherIds.length
     ? await db.selectFrom("teachers").select(["id", "displayName"]).where("id", "in", teacherIds).execute()
@@ -501,11 +533,12 @@ export async function loadOrderRows(ids: number[]): Promise<AdminOrderRow[]> {
       id: o.id,
       createdAt: o.createdAt,
       paidAt: o.paidAt,
-      studentId: sponsor?.studentId ?? o.userId,
-      studentName: sponsor ? sponsor.studentName ?? "Deleted account" : o.studentName,
+      studentId: sponsor ? sponsor.studentId : o.userId,
+      studentName: sponsor ? sponsor.studentName ?? "Deleted account" : o.studentName ?? "Deleted account",
       studentEmail: sponsor ? sponsor.studentEmail : o.studentEmail,
       studentPhone: sponsor ? sponsor.studentPhone : o.studentPhone || null,
       isSponsored: !!sponsor,
+      sponsorship: sponsor ? { productValue: num(sponsor.testPrice), platformFee: num(sponsor.commissionAmount), feePercentage: num(sponsor.platformFeePercentage), paymentMethod: sponsor.paymentMethod ?? "unknown" } : null,
       teacherId,
       teacherName: teacherId ? teacherName.get(teacherId) ?? null : null,
       purchasedItems,
@@ -558,3 +591,4 @@ export async function loadOrderRows(ids: number[]): Promise<AdminOrderRow[]> {
 
   return ids.map((id) => byId.get(id)).filter((row): row is AdminOrderRow => !!row);
 }
+

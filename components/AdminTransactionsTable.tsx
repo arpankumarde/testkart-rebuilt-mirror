@@ -77,6 +77,7 @@ import {
   formatTime,
   ITEM_TYPE_LABELS,
   toCsvDateTime,
+  sponsorshipPaymentLabel,
 } from "../helpers/transactionDisplay";
 import styles from "./AdminTransactionsTable.module.css";
 
@@ -131,6 +132,8 @@ const renderDate = (date: Date | null) =>
   );
 
 const paymentLine = (order: AdminOrderRow) => {
+  if (order.sponsorship && ["fee_waived", "balance_deduction"].includes(order.sponsorship.paymentMethod)) return sponsorshipPaymentLabel(order.sponsorship.paymentMethod);
+  if (order.sponsorship?.paymentMethod === "online_pending") return "Sponsorship payment unconfirmed";
   const mode = paymentModeLabel(order.paymentMode);
   if (orderGateway(order.paymentMethod) === "none") return paymentMethodLabel(order.paymentMethod);
   const method = paymentMethodLabel(order.paymentMethod);
@@ -372,6 +375,9 @@ export const AdminTransactionsTable: React.FC = () => {
           Email: o.studentEmail ?? "",
           Mobile: o.studentPhone ?? "",
           Sponsored: o.isSponsored ? "Yes" : "No",
+          "Sponsored product value (Rs.)": o.sponsorship?.productValue.toFixed(2) ?? "",
+          "Recorded sponsorship fee (Rs.)": o.sponsorship?.platformFee.toFixed(2) ?? "",
+          "Sponsorship payment": o.sponsorship ? sponsorshipPaymentLabel(o.sponsorship.paymentMethod) : "",
           Items: o.purchasedItemDetails.map((d) => d.title).join(" | ") || o.purchasedItems || "",
           "Item types": [...new Set(o.purchasedItemDetails.map((d) => ITEM_TYPE_LABELS[d.type] ?? d.type))].join(" | "),
           Teacher: o.teacherName ?? "",
@@ -591,7 +597,7 @@ export const AdminTransactionsTable: React.FC = () => {
     }
     if (courseUrl) {
       items.push(action("course", "Manage in Live courses", <SquareArrowOutUpRight />, () => navigate(courseUrl), false));
-    } else if (order.status === "completed") {
+    } else if (order.status === "completed" && !order.isSponsored) {
       items.push(
         action(
           "refund",
@@ -734,6 +740,8 @@ export const AdminTransactionsTable: React.FC = () => {
                     <td className={styles.num}>
                       <div className={styles.stack}>
                         <span className={styles.valueLine}>{formatInr(order.totalAmount)}</span>
+                        {order.sponsorship && <span className={styles.secondaryLine} title="Recorded product price, not revenue">Value {formatInr(order.sponsorship.productValue)}</span>}
+                        {order.sponsorship && order.sponsorship.platformFee !== order.totalAmount && <span className={styles.secondaryLine}>Fee {formatInr(order.sponsorship.platformFee)}</span>}
                         <span className={styles.secondaryLine} title={line}>
                           {line}
                         </span>
@@ -798,9 +806,10 @@ export const AdminTransactionsTable: React.FC = () => {
                 <dl className={styles.cardStats}>
                   <div className={styles.cardStat}><dt>Order</dt><dd>#{order.id}</dd></div>
                   <div className={styles.cardStat}><dt>Amount</dt><dd>{formatInr(order.totalAmount)}</dd></div>
+                  {order.sponsorship && <><div className={styles.cardStat}><dt>Sponsored value</dt><dd>{formatInr(order.sponsorship.productValue)}</dd></div><div className={styles.cardStat}><dt>Recorded teacher fee</dt><dd>{formatInr(order.sponsorship.platformFee)}</dd></div></>}
                   <div className={styles.cardStat}>
                     <dt>Payment</dt>
-                    <dd>{[paymentMethodLabel(order.paymentMethod), paymentModeLabel(order.paymentMode)].filter(Boolean).join(", ")}</dd>
+                    <dd>{paymentLine(order)}</dd>
                   </div>
                   <div className={styles.cardStat}>
                     <dt>Date</dt>
@@ -1002,3 +1011,4 @@ export const AdminTransactionsTable: React.FC = () => {
     </div>
   );
 };
+

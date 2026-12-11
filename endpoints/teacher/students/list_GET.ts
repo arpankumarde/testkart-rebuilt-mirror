@@ -50,7 +50,44 @@ export async function handle(request: Request): Promise<Response> {
       amountPaid: string;
       orderStatus: string | null;
     }>`
-      WITH enrollments AS (
+      WITH order_paid AS (
+        -- total_amount already includes checkout discounts; never deduct them twice.
+        -- A sponsorship's payment is the teacher's fee, not the student's payment.
+        SELECT o.id,
+          CASE
+            WHEN o.payment_method = 'teacher_sponsored'
+              OR EXISTS (SELECT 1 FROM teacher_sponsored_enrollments s WHERE s.order_id = o.id)
+              THEN 0::numeric
+            WHEN o.status IN ('completed', 'refunded') THEN GREATEST(0, o.total_amount)
+            ELSE 0::numeric
+          END AS student_paid
+        FROM orders o
+      ), item_net AS (
+        SELECT oi.id, oi.order_id, op.student_paid,
+          GREATEST(0, oi.price_at_purchase * oi.quantity - COALESCE(oi.discount_amount, 0)) AS net
+        FROM order_items oi
+        INNER JOIN order_paid op ON op.id = oi.order_id
+      ), item_weights AS (
+        SELECT *,
+          SUM(net) OVER (PARTITION BY order_id) AS order_net,
+          SUM(net) OVER (PARTITION BY order_id ORDER BY id ROWS UNBOUNDED PRECEDING) AS running_net,
+          COUNT(*) OVER (PARTITION BY order_id) AS item_count,
+          ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY id) AS item_number
+        FROM item_net
+      ), item_paid AS (
+        -- Allocate the recorded total by each item's post-coupon share. Cumulative
+        -- rounding ensures the individual amounts sum exactly to the paid total.
+        SELECT id,
+          CASE
+            WHEN order_net > 0 THEN
+              ROUND(student_paid * running_net / order_net, 2)
+              - ROUND(student_paid * (running_net - net) / order_net, 2)
+            ELSE
+              ROUND(student_paid * item_number / item_count, 2)
+              - ROUND(student_paid * (item_number - 1) / item_count, 2)
+          END AS amount
+        FROM item_weights
+      ), enrollments AS (
 
         -- 1. mock_test_enrollments
         SELECT
@@ -62,10 +99,7 @@ export async function handle(request: Request): Promise<Response> {
           mt.title                                                      AS item_title,
           'test'::text                                                  AS item_type,
           mte.enrolled_at                                               AS enrolled_at,
-          COALESCE(
-            oi.price_at_purchase - COALESCE(oi.discount_amount, 0),
-            0
-          )                                                             AS amount_paid,
+          COALESCE(ip.amount, 0)                                                             AS amount_paid,
           o.status::text                                                AS order_status
         FROM mock_test_enrollments mte
         INNER JOIN mock_tests mt  ON mt.id = mte.mock_test_id
@@ -73,6 +107,7 @@ export async function handle(request: Request): Promise<Response> {
         LEFT  JOIN orders o       ON o.id  = mte.order_id
         LEFT  JOIN order_items oi ON oi.order_id = o.id
                                  AND oi.mock_test_id = mte.mock_test_id
+        LEFT JOIN item_paid ip ON ip.id = oi.id
         WHERE mt.teacher_id = ${teacherId}
           AND (o.id IS NULL OR o.bundle_id IS NULL)
 
@@ -94,12 +129,13 @@ export async function handle(request: Request): Promise<Response> {
         INNER JOIN courses c      ON c.id  = ce.course_id
         INNER JOIN students u     ON u.id  = ce.student_id
         LEFT JOIN LATERAL (
-          SELECT oi.price_at_purchase - COALESCE(oi.discount_amount, 0) AS amount,
-             o.status::text AS order_status
-FROM order_items oi
-INNER JOIN orders o ON o.id = oi.order_id
-WHERE o.user_id = ce.student_id
-AND o.status IN ('completed', 'refunded')
+          SELECT ip.amount AS amount,
+                 o.status::text AS order_status
+          FROM order_items oi
+          INNER JOIN orders o ON o.id = oi.order_id
+          INNER JOIN item_paid ip ON ip.id = oi.id
+          WHERE o.user_id = ce.student_id
+            AND o.status IN ('completed', 'refunded')
             AND oi.course_id = ce.course_id
           ORDER BY o.created_at DESC
           LIMIT 1
@@ -123,12 +159,13 @@ AND o.status IN ('completed', 'refunded')
           lt.title                                                      AS item_title,
           'live_test'::text                                             AS item_type,
           lte.enrolled_at                                               AS enrolled_at,
-          COALESCE(o.total_amount, 0)                                   AS amount_paid,
+          COALESCE(op.student_paid, 0)                                   AS amount_paid,
           o.status::text                                                AS order_status
         FROM live_test_enrollments lte
         INNER JOIN live_tests lt  ON lt.id = lte.live_test_id
         INNER JOIN students u     ON u.id  = lte.student_id
         LEFT  JOIN orders o       ON o.id  = lte.payment_order_id
+        LEFT  JOIN order_paid op  ON op.id = o.id
         WHERE lt.teacher_id = ${teacherId}
 
         UNION ALL
@@ -143,15 +180,13 @@ AND o.status IN ('completed', 'refunded')
           cb.title                                                      AS item_title,
           'bundle'::text                                                AS item_type,
           be.enrolled_at                                                AS enrolled_at,
-          COALESCE(
-            o.total_amount - COALESCE(o.discount_amount, 0),
-            0
-          )                                                             AS amount_paid,
+          COALESCE(op.student_paid, 0)                                                             AS amount_paid,
           o.status::text                                                AS order_status
         FROM bundle_enrollments be
         INNER JOIN course_bundles cb ON cb.id = be.bundle_id
         INNER JOIN students u        ON u.id  = be.student_id
         LEFT  JOIN orders o          ON o.id  = be.order_id
+        LEFT  JOIN order_paid op     ON op.id = o.id
         WHERE cb.teacher_id = ${teacherId}
 
         UNION ALL
@@ -166,10 +201,11 @@ AND o.status IN ('completed', 'refunded')
           dp.title                                                      AS item_title,
           'product'::text                                               AS item_type,
           o.created_at                                                  AS enrolled_at,
-          oi.price_at_purchase - COALESCE(oi.discount_amount, 0)       AS amount_paid,
+          COALESCE(ip.amount, 0)                                       AS amount_paid,
           o.status::text                                                AS order_status
         FROM order_items oi
         INNER JOIN orders o          ON o.id  = oi.order_id
+        INNER JOIN item_paid ip     ON ip.id = oi.id
         INNER JOIN digital_products dp ON dp.id = oi.digital_product_id
         INNER JOIN students u        ON u.id  = o.user_id
         WHERE oi.digital_product_id IS NOT NULL

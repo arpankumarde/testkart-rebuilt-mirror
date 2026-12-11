@@ -21,6 +21,7 @@ import {
   NOT_CAPTURED_LABEL,
   osLabel,
 } from "../helpers/transactionDisplay";
+import { sponsorshipPaymentLabel } from "../helpers/transactionDisplay";
 import { ORDER_DISCOUNT_METHOD_LABELS } from "../helpers/orderDiscountMethod";
 import { AdminCashfreeOrderSection } from "./AdminCashfreeOrderSection";
 import styles from "./AdminTransactionDetailSheet.module.css";
@@ -110,6 +111,14 @@ const missing = (value: string | null | undefined, fallback = NOT_CAPTURED_LABEL
 
 /** Original amount, the one discount method used (promo code or Tcoins, never both) and what was paid. */
 const paymentBreakdownRows = (order: AdminOrderRow): Row[] => {
+  if (order.sponsorship) return [
+    ["Sponsored product value (not revenue)", formatInr(order.sponsorship.productValue)],
+    ["Student pays", formatInr(0)],
+    ["Teacher fee rate", `${order.sponsorship.feePercentage}%`],
+    ["Recorded teacher fee", formatInr(order.sponsorship.platformFee)],
+    ["Sponsorship payment", sponsorshipPaymentLabel(order.sponsorship.paymentMethod)],
+    ["Stored order amount", formatInr(order.totalAmount)],
+  ];
   const rows: Row[] = [
     ["Discount method", ORDER_DISCOUNT_METHOD_LABELS[order.discountMethod], { muted: order.discountMethod === "none" }],
     ["Original amount", formatInr(order.originalAmount)],
@@ -164,7 +173,7 @@ export const AdminTransactionDetailSheet: React.FC<AdminTransactionDetailSheetPr
                 </Badge>
               </div>
               <SheetDescription>
-                {formatInr(order.totalAmount)} by {order.studentName}, {formatDateTime(order.createdAt)}
+                {order.isSponsored ? `Sponsorship for ${order.studentName}` : `${formatInr(order.totalAmount)} by ${order.studentName}`}, {formatDateTime(order.createdAt)}
               </SheetDescription>
             </SheetHeader>
 

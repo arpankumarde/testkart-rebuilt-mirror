@@ -4,8 +4,8 @@ import { currentAffairsMeta, type ArchiveType } from "./currentAffairsMeta";
 
 /*
  * SSR data for the Current Affairs hub and its archives. Query keys must match
- * currentAffairsPublicKeys.hub({}), .list({ type, page }) and .stories({ page }) in
- * helpers/useCurrentAffairsPublic. The daily views list stories; weekly and monthly list digests.
+ * currentAffairsPublicKeys.hub({}) and .list({ type, page, topic }) in
+ * helpers/useCurrentAffairsPublic. All archive views list complete digests.
  */
 export async function prefetchCurrentAffairsListing(ctx: PageServerContext, archive?: ArchiveType): Promise<PrefetchResult> {
   const { qc } = ctx;
@@ -30,15 +30,10 @@ export async function prefetchCurrentAffairsListing(ctx: PageServerContext, arch
     const type = archive ?? "daily";
     const [, main] = await Promise.all([
       qc.fetchQuery({ queryKey: ["current-affairs", "hub", "all"], queryFn: () => currentAffairsPublicServer.fetchHub() }),
-      type === "daily"
-        ? qc.fetchQuery({
-            queryKey: ["current-affairs", "stories", { page, topic }],
-            queryFn: () => currentAffairsPublicServer.fetchDailyStories({ page, topic }),
-          })
-        : qc.fetchQuery({
-            queryKey: ["current-affairs", "list", { type, page }],
-            queryFn: () => currentAffairsPublicServer.fetchList({ type, page }),
-          }),
+      qc.fetchQuery({
+        queryKey: ["current-affairs", "list", { type, page, topic }],
+        queryFn: () => currentAffairsPublicServer.fetchList({ type, page, topic }),
+      }),
       type === "monthly" && page === 1
         ? Promise.resolve()
         : qc.prefetchQuery({

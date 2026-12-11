@@ -12,6 +12,8 @@ export async function handle(request: Request) {
       exam: params.get("exam") || undefined,
       lang: params.get("lang") || undefined,
       page: Number.isFinite(page) && page > 0 ? page : undefined,
+      search: params.get("search") || undefined,
+      limit: params.has("limit") ? Number(params.get("limit")) : undefined,
     });
     const result = await currentAffairsPublicServer.fetchList(input);
     return new Response(superjson.stringify(result satisfies OutputType));

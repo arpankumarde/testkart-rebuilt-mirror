@@ -46,6 +46,7 @@ export const DATE_RANGE_LABELS: Record<DateRangePreset, string> = {
 /** URL keys for the list filters, also the keys the chips and the panel use. */
 export const LIST_KEYS = [
   "status",
+  "kind",
   "platform",
   "os",
   "browser",
@@ -62,6 +63,7 @@ export type ListKey = (typeof LIST_KEYS)[number];
 
 const LIST_ALLOWED: Partial<Record<ListKey, readonly string[]>> = {
   status: OrderStatusArrayValues,
+  kind: ["sponsored", "regular"],
   platform: ORDER_PLATFORMS,
   device: ORDER_DEVICE_TYPES,
   mode: ORDER_PAYMENT_MODES,
@@ -212,6 +214,7 @@ export function useTransactionFilters() {
     const list = (values: string[]) => (values.length ? values : undefined);
     return {
       search: state.search || undefined,
+      transactionKinds: list(lists.kind) as AdminOrderFilters["transactionKinds"],
       statuses: list(lists.status) as OrderStatus[] | undefined,
       stalePending: state.staleOnly || undefined,
       createdFrom: created.from,
@@ -285,3 +288,4 @@ export function useTransactionFilters() {
 }
 
 export type TransactionFiltersApi = ReturnType<typeof useTransactionFilters>;
+

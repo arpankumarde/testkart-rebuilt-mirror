@@ -144,6 +144,8 @@ interface HomepageContentSectionProps {
   twoRows?: boolean;
   // Cards are ExpertResourceCards (the /study-notes hub card): the grid follows the hub grid.
   resourceCards?: boolean;
+  /** Optional Testkart showcase panel used only by the homepage mock-test sections. */
+  showcase?: "pine" | "ivory";
 }
 
 export function HomepageContentSection({
@@ -154,6 +156,7 @@ export function HomepageContentSection({
   isLoading = false,
   twoRows = false,
   resourceCards = false,
+  showcase,
 }: HomepageContentSectionProps) {
 
   if (!isLoading && (!items || items.length === 0)) {
@@ -161,7 +164,7 @@ export function HomepageContentSection({
   }
 
   return (
-    <div className={styles.section}>
+    <div className={`${styles.section} ${showcase ? `${styles.showcase} ${showcase === "pine" ? styles.showcasePine : styles.showcaseIvory}` : ""}`}>
       <div className={styles.header}>
         <h2 className={styles.title}>{title}</h2>
         {viewAllLink && (
@@ -173,7 +176,7 @@ export function HomepageContentSection({
 
       <div className={`${styles.gridContainer} ${twoRows ? styles.twoRows : ""} ${resourceCards ? styles.resourceGrid : ""}`}>
         {isLoading
-          ? Array.from({ length: 8 }).map((_, i) => (
+          ? Array.from({ length: showcase ? 4 : 8 }).map((_, i) => (
               <div key={`skeleton-${i}`} className={styles.skeletonCard}>
                 <div className={styles.cardHeader}>
                   <Skeleton className={styles.skeletonAvatar} />

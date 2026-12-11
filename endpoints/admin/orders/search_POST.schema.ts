@@ -38,11 +38,12 @@ export type AdminOrderRow = {
   id: number;
   createdAt: Date | null;
   paidAt: Date | null;
-  studentId: number;
+  studentId: number | null;
   studentName: string;
   studentEmail: string | null;
   studentPhone: string | null;
   isSponsored: boolean;
+  sponsorship: { productValue: number; platformFee: number; feePercentage: number; paymentMethod: string } | null;
   teacherId: number | null;
   teacherName: string | null;
   purchasedItems: string | null;
@@ -99,3 +100,4 @@ export const postAdminOrdersSearch = async (body: InputType, init?: RequestInit)
   }
   return superjson.parse<OutputType>(await result.text());
 };
+

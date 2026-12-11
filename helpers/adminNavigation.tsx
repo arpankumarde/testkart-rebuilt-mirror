@@ -170,6 +170,7 @@ const groups: AdminNavGroup[] = [
     label: "Catalogue",
     items: [
       { href: "/admin/catalogue", label: "Catalogue dashboard", icon: LayoutDashboard, modules: ["catalogue"], keywords: "catalogue overview coverage publishing gaps tests courses notes" },
+      { href: "/admin/exam-spotlights", label: "Exam spotlights", icon: Sparkles, modules: ["catalogue"], keywords: "homepage featured exams trending products schedule" },
       { href: "/admin/content-reviews", label: "Content reviews", icon: ClipboardCheck, modules: ["content_reviews"], countKeys: ["reviewsPending"], keywords: "approve moderation" },
       { href: "/admin/content-reviews/bonus-claims", label: "Bonus claims", icon: Gift, modules: ["bonus_programs"], keywords: "campaign teacher creator exam bonus credit payout" },
       { href: "/admin/content-reviews/exam-bonus", label: "Exam Bonus", icon: Newspaper, modules: ["bonus_programs"], keywords: "campaign teacher exam news slots bonus" },

@@ -1,6 +1,8 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { UploadCloud, Image as ImageIcon, X, AlertCircle, RefreshCw, Trash2 } from 'lucide-react';
-import { uploadFileToR2, deleteR2File } from '../helpers/useR2Upload';
+import { uploadFileToR2 } from '../helpers/useR2Upload';
+import { isBlogNewsImageFolder } from '../helpers/blogNewsImageRules';
+import { optimizeEditorialImage } from '../helpers/optimizeEditorialImage';
 import { Spinner } from './Spinner';
 import { Button } from './Button';
 import styles from './ImageUploader.module.css';
@@ -29,7 +31,6 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   onError,
   onUploadStart,
   currentImageUrl,
-  currentFileId,
   acceptedTypes = 'image/jpeg,image/png,image/webp,image/gif',
   maxSizeInMB = 5,
   aspectRatio = '16 / 9',
@@ -46,44 +47,44 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const inFlight = useRef(false);
 
   const processFile = useCallback(async (file: File) => {
+    if (inFlight.current) return;
     setError(null);
-
-    if (file.size > maxSizeInMB * 1024 * 1024) {
+    const maxBytes = maxSizeInMB * 1024 * 1024;
+    const editorial = isBlogNewsImageFolder(folder) || folder === 'platform/current-affairs';
+    if (file.size > maxBytes && !editorial) {
       const errorMessage = `File size cannot exceed ${maxSizeInMB}MB.`;
       setError(errorMessage);
       if (onError) onError(new Error(errorMessage));
       return;
     }
 
-    if (currentFileId) {
-      try {
-        await deleteR2File(currentFileId);
-      } catch (deleteError) {
-        console.error(`Failed to delete old R2 file: ${currentFileId}`, deleteError);
-      }
-    }
-
+    // Do not delete the saved image before a replacement has been saved by the parent form.
+    inFlight.current = true;
     onUploadStart?.();
     setIsUploading(true);
     setUploadProgress(0);
-    setPreviewUrl(URL.createObjectURL(file));
+    const objectUrl = URL.createObjectURL(file);
+    setPreviewUrl(objectUrl);
 
     try {
-      const result = await uploadFileToR2(file, folder, file.name, (pct) => setUploadProgress(pct));
-      setIsUploading(false);
+      const ready = editorial ? await optimizeEditorialImage(file, maxBytes) : file;
+      const result = await uploadFileToR2(ready, folder, ready.name, (pct) => setUploadProgress(pct));
       setUploadProgress(100);
       onSuccess({ url: result.url, fileId: result.key });
-      setPreviewUrl(null);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Upload failed. Please try again.';
-      setIsUploading(false);
       setError(errorMessage);
       if (onError) onError(new Error(errorMessage));
+    } finally {
+      inFlight.current = false;
+      setIsUploading(false);
       setPreviewUrl(null);
+      URL.revokeObjectURL(objectUrl);
     }
-  }, [maxSizeInMB, currentFileId, folder, onUploadStart, onSuccess, onError]);
+  }, [maxSizeInMB, folder, onUploadStart, onSuccess, onError]);
 
   const handleUploadChange = (evt: React.ChangeEvent<HTMLInputElement>) => {
     const file = evt.target.files?.[0];
@@ -167,7 +168,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
             alt="Preview"
             className={styles.previewImage}
           />
-          {!toolbarMode && (
+          {!toolbarMode && !isUploading && (
             <button
               type="button"
               className={styles.removeButton}

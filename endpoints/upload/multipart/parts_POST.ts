@@ -5,6 +5,7 @@ import { getPresignedPartUrl, listMultipartPartsWithSize } from "../../../helper
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { isUploadIssuedTo } from "../../../helpers/r2FileOwnership";
 import { getRelayPartUrl, resolveUploadRoute } from "../../../helpers/uploadRelay";
+import { isAdminOnlyUploadKey } from "../../../helpers/uploadFolderPolicy";
 
 const NOT_FOUND_MESSAGE = "This upload is no longer available. Please upload the file again.";
 
@@ -12,10 +13,9 @@ const NOT_FOUND_MESSAGE = "This upload is no longer available. Please upload the
 // issues fresh URLs for the rest, so expired URLs never strand an upload.
 export async function handle(request: Request) {
   try {
-    const session = await getUploaderSession(request);
-
     const json = superjson.parse(await request.text());
     const { key, uploadId, partNumbers, route: requestedRoute } = schema.parse(json);
+    const session = await getUploaderSession(request, isAdminOnlyUploadKey(key));
     const route = resolveUploadRoute(requestedRoute);
 
     const ownerUserId = session.kind === "user" ? session.ownerUserId : null;

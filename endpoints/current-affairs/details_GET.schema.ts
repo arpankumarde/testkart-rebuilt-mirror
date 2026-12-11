@@ -26,6 +26,8 @@ export type OutputType = {
   post: PublicDigestDetail;
   /** Where the post lives now; pages redirect here when the requested URL is an older one. */
   canonicalPath: string;
+  /** An old individual story URL redirects to its section of the canonical day page. */
+  redirectHash?: string;
   /** The listing the page sits under; null for older post types. */
   archive: ArchiveType | null;
   /** On a story's own page, the digest it came from. */

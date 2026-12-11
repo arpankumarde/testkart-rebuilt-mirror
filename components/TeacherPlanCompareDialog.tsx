@@ -54,7 +54,7 @@ const FEATURE_GROUPS: Group[] = [
     rows: [
       { label: "Verified teacher badge", hint: "Shown on your page", value: (c) => limits(c).verifiedBadge },
       { label: "Active promo codes", hint: "Running at the same time", value: (c) => amount(limits(c).activePromoCodes) },
-      { label: "Sponsored students", hint: "Free access, every month", value: (c) => amount(limits(c).sponsorshipsPerMonth) },
+      { label: "Sponsored students", hint: "Teacher pays the applicable platform fee", value: (c) => amount(limits(c).sponsorshipsPerMonth) },
       { label: "Time-limited price plans", hint: "Sell access for a set period", value: (c) => limits(c).expiryPlans },
       { label: "Sales and student analytics", value: everyPlan },
     ],
@@ -303,3 +303,4 @@ export const TeacherPlanCompareDialog = ({
     </Dialog>
   );
 };
+

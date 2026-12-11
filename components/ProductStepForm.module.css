@@ -897,6 +897,11 @@
   color: var(--error-text);
 }
 
+/* The one-click fix under a required item, e.g. turning on a free preview. */
+.issueBox ul + button {
+  margin-top: var(--spacing-3);
+}
+
 .recommendedBox {
   background-color: color-mix(in srgb, var(--warning) 10%, var(--surface));
   border-color: color-mix(in srgb, var(--warning) 40%, var(--surface));

@@ -29,9 +29,10 @@ describe("minimumPriceError", () => {
 });
 
 describe("lacksRequiredPreview", () => {
-  it("applies to paid notes only", () => {
-    expect(lacksRequiredPreview(0, [])).toBeFalse();
-    expect(lacksRequiredPreview("49.00", [{ previewEnabled: false }])).toBeTrue();
-    expect(lacksRequiredPreview(49, [{ previewEnabled: true, previewPages: 1 }])).toBeFalse();
+  it("needs at least 1 preview page on some file", () => {
+    expect(lacksRequiredPreview([])).toBeTrue();
+    expect(lacksRequiredPreview([{ previewEnabled: false }])).toBeTrue();
+    expect(lacksRequiredPreview([{ previewEnabled: true, previewPages: 0 }])).toBeTrue();
+    expect(lacksRequiredPreview([{ previewEnabled: true, previewPages: 1 }])).toBeFalse();
   });
 });

@@ -15,6 +15,7 @@
 .section {
   container-type: inline-size;
 }
+.spotlightStack { display:flex; flex-direction:column; gap:1.5rem; }
 
 /* The build drops negative z-index, so the blobs sit on the panel and the
    content is lifted above them instead. */

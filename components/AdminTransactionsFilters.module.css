@@ -11,7 +11,7 @@
 
 .mainRow {
   display: grid;
-  grid-template-columns: minmax(14rem, 2fr) repeat(3, minmax(10rem, 1fr)) auto;
+  grid-template-columns: minmax(12rem, 2fr) repeat(4, minmax(8rem, 1fr)) auto;
   gap: var(--spacing-3);
   align-items: end;
 }
@@ -229,7 +229,7 @@
 
 @media (max-width: 1180px) {
   .mainRow {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   }
 
   .searchField {

@@ -34,6 +34,7 @@ import type { SponsorshipAccessInfo } from "../endpoints/teacher/sponsor-student
 import { toast } from "sonner";
 import { parseErrorMessage } from "../helpers/parseErrorMessage";
 import { SponsorCostBreakdown } from "./SponsorCostBreakdown";
+import type { OutputType as EnrollOutput } from "../endpoints/teacher/sponsor-student/enroll_POST.schema";
 import { SponsorSuccessView } from "./SponsorSuccessView";
 import styles from "./SponsorStudentDialog.module.css";
 
@@ -62,6 +63,22 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
   // Kept apart from the query so the account list stays put while a pick is re-checked.
   const [candidates, setCandidates] = useState<SponsorAccountCandidate[] | null>(null);
   const [identifierTouched, setIdentifierTouched] = useState(false);
+
+  const [paymentMethod, setPaymentMethod] = useState<"balance" | "online">("balance");
+  const [pendingPayment, setPendingPayment] = useState<Extract<EnrollOutput, { requiresPayment: true }> | null>(null);
+  const submitPayment = (data: Extract<EnrollOutput, { requiresPayment: true }>) => {
+    const { payuUrl, ...fields } = data.paymentData;
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = payuUrl;
+    for (const [name, value] of Object.entries(fields)) {
+      const input = document.createElement("input");
+      input.type = "hidden"; input.name = name; input.value = value;
+      form.appendChild(input);
+    }
+    document.body.appendChild(form);
+    form.submit();
+  };
 
   // New user creation state
   const [studentName, setStudentName] = useState("");
@@ -169,6 +186,7 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
       setStudentPhone("");
       setSendCredentials(true);
       setEnrollmentSuccess(null);
+      setPendingPayment(null);
 
       if (initialMockTestId) {
         setContentType('test');
@@ -217,7 +235,11 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
   const isNameValid =
     !isNewUser || (isNewUser && studentName.trim().length > 0);
 
-  // No payment step: the platform fee is waived, so a valid check is all enrolling needs.
+  useEffect(() => {
+    if (checkData) setPaymentMethod(checkData.teacher.hasSufficientBalance && !isManager ? "balance" : "online");
+  }, [checkData, isManager]);
+
+  // Enroll only after reviewing the applicable fee.
   const canEnroll =
     shouldCheck &&
     !isCheckError &&
@@ -225,7 +247,7 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
     (accountStatus === "student" || accountStatus === "not_found") &&
     !isChecking &&
     !isEnrolling &&
-    isNameValid;
+    isNameValid && (paymentMethod === "online" || checkData.teacher.hasSufficientBalance);
 
   const handleEnroll = () => {
     if (!canEnroll || !checkData || !contentIdToUse) return;
@@ -235,6 +257,8 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
       identifier,
       contentId: contentIdToUse,
       contentType,
+      paymentMethod,
+      expectedFee: checkData.cost.commissionAmount,
       ...(checkData.user.status === "student" && checkData.user.id ? { studentUserId: checkData.user.id } : {}),
       ...(isNewUserLocal && {
         studentName,
@@ -246,6 +270,11 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
 
     enrollStudent(payload, {
       onSuccess: (data) => {
+        if (data.requiresPayment) {
+          if (data.newUserCreated && data.temporaryPassword) setPendingPayment(data);
+          else submitPayment(data);
+          return;
+        }
         if (data.newUserCreated) {
           setEnrollmentSuccess({
             phone: isEmailIdentifier ? studentPhone : (checkData.user.phoneNumber ?? identifier),
@@ -273,12 +302,26 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
     return new Intl.NumberFormat("en-IN", {
       style: "currency",
       currency: "INR",
-      maximumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(amount);
   };
 
   const formatJoined = (date: Date | null) =>
     date ? new Date(date).toLocaleDateString("en-IN", { month: "short", year: "numeric" }) : null;
+
+  if (pendingPayment) {
+    return <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className={styles.dialogContent}>
+        <DialogHeader><DialogTitle>Student account created</DialogTitle><DialogDescription>Access will be granted after the payment succeeds.</DialogDescription></DialogHeader>
+        <p>Save these login details to share with the student: {identifier}</p>
+        <p>Temporary password: <strong>{pendingPayment.temporaryPassword}</strong></p>
+        <DialogFooter>
+          <Button variant="secondary" onClick={() => navigator.clipboard.writeText(`Login: ${identifier}\nPassword: ${pendingPayment.temporaryPassword}`)}>Copy login details</Button>
+          <Button onClick={() => submitPayment(pendingPayment)}>Continue to payment · ₹{pendingPayment.paymentData.amount}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>;
+  }
 
   // Success View for New User
   if (enrollmentSuccess) {
@@ -299,8 +342,7 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
           <DialogHeader>
             <DialogTitle>Sponsor Student Enrollment</DialogTitle>
             <DialogDescription>
-              Enroll a student in your paid content for free. There is no
-              platform fee on sponsored enrollments.
+              Give a student free access to your paid content. You pay your applicable platform fee.
             </DialogDescription>
           </DialogHeader>
           <div className={styles.upgradePanel}>
@@ -320,11 +362,11 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
               </div>
             ) : (
               <div className={styles.upgradeBody}>
-                <p className={styles.upgradeTitle}>Available on the Starter plan and above</p>
+                <p className={styles.upgradeTitle}>Sponsorship unavailable for this account</p>
                 <p className={styles.upgradeText}>
                   {isManager
-                    ? "Sponsoring and directly enrolling students is not included in the Free plan. Ask the account owner to upgrade to Starter, Individual or Business."
-                    : "Sponsoring and directly enrolling students is not included in the Free plan. Upgrade to Starter, Individual or Business to enroll students yourself."}
+                    ? "Ask the account owner to contact Testkart support."
+                    : "Contact Testkart support to enable sponsorships."}
                 </p>
               </div>
             )}
@@ -353,8 +395,7 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
         <DialogHeader>
           <DialogTitle>Sponsor Student Enrollment</DialogTitle>
           <DialogDescription>
-            Enroll a student in your paid content for free. There is no
-            platform fee on sponsored enrollments.
+            Give a student free access to your paid content. You pay your applicable platform fee.
           </DialogDescription>
         </DialogHeader>
 
@@ -595,7 +636,7 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
                         </div>
                       )}
 
-                      <div className={styles.checkboxWrapper}>
+                      {paymentMethod === "balance" && <div className={styles.checkboxWrapper}>
                         <Checkbox
                           id="send-credentials"
                           checked={sendCredentials}
@@ -608,7 +649,7 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
                         >
                           Send login credentials via SMS
                         </label>
-                      </div>
+                      </div>}
                     </div>
                   )}
 
@@ -616,7 +657,23 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
                     <SponsorCostBreakdown
                       testPrice={checkData.cost.testPrice}
                       discountPrice={checkData.cost.discountPrice}
+                      commissionAmount={checkData.cost.commissionAmount}
+                      platformFeePercentage={checkData.cost.platformFeePercentage}
                     />
+                  )}
+                  {checkData.isValid && checkData.cost.commissionAmount > 0 && (
+                    <div className={styles.fieldGroup}>
+                      <label className={styles.label}>Payment method</label>
+                      <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as "balance" | "online")}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="balance" disabled={!checkData.teacher.hasSufficientBalance || isManager}>
+                            Pay from earnings ({formatCurrency(checkData.teacher.availableBalance)} available)
+                          </SelectItem>
+                          <SelectItem value="online">Pay online</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   )}
                 </>
               ) : null}
@@ -643,8 +700,8 @@ export const SponsorStudentDialog: React.FC<SponsorStudentDialogProps> = ({
                 <Spinner size="sm" className={styles.buttonSpinner} />
                 Enrolling...
               </>
-            ) : isNewUser ? (
-              "Create & Enroll"
+            ) : checkData?.cost.commissionAmount ? (
+              `${paymentMethod === "online" ? "Pay online" : "Pay & enroll"} · ${formatCurrency(checkData.cost.commissionAmount)}`
             ) : (
               "Enroll Student"
             )}

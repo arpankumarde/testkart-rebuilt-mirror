@@ -97,7 +97,7 @@ export const SPONSORSHIP_PLAN_REQUIRED_MESSAGE = sponsorshipLimitMessage("Free",
 
 export type SponsorshipAccess = PlanFeatureAccess;
 
-/** Sponsoring a student: Starter and above, up to the plan's (or the admin-set) monthly count. */
+/** Paid sponsoring is available across plans; optional admin-set monthly limits still apply. */
 export async function getSponsorshipAccess(teacherId: number, trx?: Executor): Promise<SponsorshipAccess> {
   const { planBaseName, limits, overrides } = await getTeacherLimits(teacherId, trx);
   const limit = limits.sponsorshipsPerMonth;

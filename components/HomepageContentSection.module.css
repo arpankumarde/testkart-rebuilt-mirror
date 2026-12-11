@@ -3,6 +3,150 @@
   position: relative;
 }
 
+/* Match the established Featured Courses / Exam Spotlight showcase language.
+   Scoped to the two opt-in homepage rows; catalogue and notes cards stay unchanged. */
+.showcase {
+  --showcase-pad: 1.5rem;
+  --showcase-action-height: 2.25rem;
+  position: relative;
+  isolation: isolate;
+  padding: var(--showcase-pad);
+  border-radius: 1.5rem;
+  box-shadow: var(--sp-shadow);
+  overflow: hidden;
+}
+.showcasePine {
+  --showcase-ink: var(--fc-panel-ink);
+  --showcase-blob-left: var(--fc-blob-mint);
+  --showcase-blob-right: var(--fc-blob-peach);
+  background-color: var(--fc-panel);
+  color: var(--fc-panel-text);
+  margin-bottom: 0;
+}
+.showcaseIvory {
+  --showcase-ink: var(--sp-ink);
+  --showcase-blob-left: var(--sp-mint-tint);
+  --showcase-blob-right: var(--sp-lavender-tint);
+  background-color: var(--sp-surface);
+  color: var(--sp-text);
+  border: 1px solid var(--sp-line);
+  margin-top: 0;
+}
+.showcase::before, .showcase::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+}
+.showcase::before {
+  top: -3.5rem; left: -2.75rem;
+  width: 10rem; height: 8rem;
+  border-radius: 58% 42% 50% 50% / 46% 56% 44% 54%;
+  background-color: var(--showcase-blob-left);
+  transform: rotate(-12deg);
+}
+.showcase::after {
+  top: -4rem; right: -3rem;
+  width: 12rem; height: 10rem;
+  border-radius: 46% 54% 42% 58% / 50% 58% 42% 50%;
+  background-color: var(--showcase-blob-right);
+  transform: rotate(10deg);
+}
+.showcase > .header, .showcase > .gridContainer { position: relative; z-index: 1; }
+.showcase .header { gap: 1rem; align-items: center; margin-bottom: 1.25rem; }
+.showcase .title {
+  color: var(--showcase-ink);
+  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.showcase .viewAllLink {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius-full);
+  background-color: var(--fc-peach-tint);
+  color: var(--fc-peach-ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.showcase .viewAllLink:hover { background-color: var(--fc-peach-hover); color: var(--fc-peach-ink); text-decoration: none; }
+.showcase .gridContainer { gap: 1rem; padding: 4px 0 6px; }
+.showcase .cardWrapper { overflow: visible; --showcase-card-line: var(--fc-sage-line); --showcase-card-edge: var(--fc-sage-edge); --showcase-card-tint: var(--fc-sage-tint); --showcase-card-ink: var(--fc-sage-ink); }
+.showcase .cardWrapper:nth-child(4n + 2) { --showcase-card-line: var(--fc-blue-line); --showcase-card-edge: var(--fc-blue-edge); --showcase-card-tint: var(--fc-blue-tint); --showcase-card-ink: var(--fc-blue-ink); }
+.showcase .cardWrapper:nth-child(4n + 3) { --showcase-card-line: var(--fc-peach-line); --showcase-card-edge: var(--fc-peach-edge); --showcase-card-tint: var(--fc-peach-tint); --showcase-card-ink: var(--fc-peach-ink); }
+.showcase .cardWrapper:nth-child(4n + 4) { --showcase-card-line: var(--fc-butter-line); --showcase-card-edge: var(--fc-butter-edge); --showcase-card-tint: var(--fc-butter-tint); --showcase-card-ink: var(--fc-butter-ink); }
+.showcase .productCard, .showcase .skeletonCard {
+  background-color: var(--sp-card);
+  color: var(--sp-text);
+  border: 1px solid var(--showcase-card-line, var(--sp-line));
+  border-radius: 1.25rem;
+  box-shadow: var(--sp-shadow);
+  padding: 0.875rem;
+}
+.showcase .productCard:hover { border-color: var(--showcase-card-edge); box-shadow: var(--sp-shadow-hover); transform: translateY(-2px); }
+.showcase .productCard:focus-visible, .showcase .viewAllLink:focus-visible { outline: 3px solid var(--showcase-ink); outline-offset: 2px; }
+.showcase .thumbnailWrapper { border-radius: 0.875rem; background-color: var(--showcase-card-tint, var(--muted)); border: 1px solid var(--showcase-card-line, var(--sp-line)); }
+.showcase .productTitle, .showcase .teacherName { color: var(--sp-ink); }
+.showcase .examLabel, .showcase .productStats { color: var(--sp-muted); }
+.showcase .productTitle { font-size: 0.9375rem; min-height: 2.8em; }
+.showcase .cardHeader { margin-bottom: 0.75rem; }
+
+@media (max-width: 1023px) {
+  /* A flex track gives each card a definite width. Flexible minmax grid tracks
+     shrink to fit every column into the viewport instead of scrolling. */
+  .showcase .gridContainer {
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--sp-line) transparent;
+    padding: 4px 1px 10px;
+    min-width: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+  .showcase .cardWrapper, .showcase .skeletonCard {
+    flex: 0 0 42%;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+}
+@media (max-width: 767px) {
+  .showcase {
+    --showcase-pad: 1rem;
+    --showcase-action-height: 2.75rem;
+    --showcase-action-direction: row;
+    border-radius: 1.25rem;
+    min-width: 0;
+  }
+  .showcase .header { gap: 0.625rem; margin-bottom: 0.875rem; }
+  .showcase .title { flex: 1 1 0; min-width: 0; text-wrap: wrap; overflow-wrap: break-word; }
+  .showcase .viewAllLink { font-size: 0.8125rem; min-height: 2.75rem; padding: 0.375rem 0.625rem; }
+  .showcase .gridContainer { gap: 0.75rem; }
+  .showcase .cardWrapper, .showcase .skeletonCard { flex-basis: 66%; }
+  .showcase .productCard, .showcase .skeletonCard { padding: 0.75rem; }
+  .showcase .teacherInfo { width: 100%; min-width: 0; }
+  .showcase .avatar { flex: 0 0 auto; }
+  .showcase .cardBody { min-width: 0; }
+  .showcase .productTitle { font-size: 0.875rem; }
+  .showcase .productStats, .showcase .statsText, .showcase .priceTag { font-size: 0.75rem; }
+  .showcase .teacherName { font-size: 0.8125rem; }
+  .showcase .examLabel { font-size: 0.6875rem; }
+}
+@media (max-width: 420px) {
+  .showcase .cardWrapper, .showcase .skeletonCard { flex-basis: 86%; }
+}
+@media (prefers-reduced-motion: reduce) { .showcase .productCard { transition: none; } .showcase .productCard:hover { transform: none; } }
+
 .header {
   display: flex;
   align-items: center;
@@ -371,6 +515,8 @@
   .section {
     margin: var(--spacing-6) 0;
   }
+  .section.showcasePine { margin-bottom: 0; }
+  .section.showcaseIvory { margin-top: 0; }
 
   .header {
     gap: var(--spacing-2);

@@ -260,11 +260,25 @@ const AdminFinancePage: React.FC = () => {
               isLoading={isFetching}
             />
             <StatCard
-              title="Sponsorships"
+              title="Sponsorship fees"
               value={data ? formatCurrency(data.sponsoredRevenue) : "₹0"}
               icon={<Users size={18} />}
               subValue={data ? `${getPercentage(data.sponsoredRevenue, productRevenueSum)}%` : "0%"}
               subLabel="of order revenue"
+              isLoading={isFetching}
+            />
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Sponsorship activity</h2>
+          <div className={styles.grid}>
+            <StatCard
+              title="Sponsored product value"
+              value={data ? formatCurrency(data.sponsoredProductValue) : "₹0"}
+              icon={<Package size={18} />}
+              subValue={data ? data.sponsoredEnrollments.toLocaleString("en-IN") : "0"}
+              subLabel="confirmed enrolments · recorded list price, not revenue"
               isLoading={isFetching}
             />
           </div>

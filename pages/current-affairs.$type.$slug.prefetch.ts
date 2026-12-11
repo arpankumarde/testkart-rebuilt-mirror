@@ -14,7 +14,7 @@ export const prefetch: PagePrefetchFn = async (ctx) => {
     const result = await currentAffairsPublicServer.fetchArchiveDetail(type, slug);
     if (!result) return { statusCode: 404 };
     // Older period URLs, uppercase letters or a trailing slash: one 301 to the current URL.
-    if (result.canonicalPath !== url.pathname) return { redirect: { to: `${result.canonicalPath}${url.search}`, permanent: true } };
+    if (result.canonicalPath !== url.pathname) return { redirect: { to: `${result.canonicalPath}${url.search}${result.redirectHash ?? ""}`, permanent: true } };
     // Must match currentAffairsPublicKeys.details({ type, slug }) in helpers/useCurrentAffairsPublic.
     qc.setQueryData(["current-affairs", "details", `${type}/${slug}`], result);
     return { maxAge: 300 };

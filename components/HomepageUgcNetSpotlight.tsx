@@ -21,20 +21,16 @@ import {
 import { getTestsList, type TestListItem } from "../endpoints/tests/list_GET.schema";
 import { PUBLIC_VIEW } from "../helpers/publicEdgeCache";
 import { getShopProductsList, type ShopProductListItem } from "../endpoints/shop/list_GET.schema";
-import type { CourseListItem } from "../endpoints/courses/list_GET.schema";
+import { getCoursesList, type CourseListItem } from "../endpoints/courses/list_GET.schema";
+import { getHomepageExamSpotlights } from "../endpoints/homepage/exam-spotlights_GET.schema";
+import { spotlightQueryKey, spotlightCourseKey, spotlightCourseFilters, type SpotlightExam } from "../helpers/homepageExamSpotlight";
 import { getCoursesDetails } from "../endpoints/courses/details_GET.schema";
-import { useTeacherPublicProfileQuery } from "../helpers/useTeacherPublicProfile";
-import { useExamDetailQuery } from "../helpers/useExamDetail";
 import { TESTS_QUERY_KEY } from "../helpers/useTestsQuery";
 import { SHOP_PRODUCTS_QUERY_KEY } from "../helpers/useShopQuery";
 import { PUBLIC_COURSE_DETAILS_QUERY_KEY } from "../helpers/useStudentCoursesQuery";
 import {
-  UGC_NET_EXAM_SLUG,
-  UGC_NET_FEATURED_TEACHER_SLUG,
   interleaveByTeacher,
-  pickFeaturedCourse,
   ugcNetNotesFilters,
-  ugcNetPaths,
   ugcNetTestsFilters,
 } from "../helpers/ugcNetSpotlightQueries";
 import { itemPriceProps, type ItemPriceProps } from "../helpers/homepageItemUtils";
@@ -44,6 +40,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "./Avatar";
 import { VerifiedBadge } from "./VerifiedBadge";
 import { Skeleton } from "./Skeleton";
 import styles from "./HomepageUgcNetSpotlight.module.css";
+import { WinterSection } from "./WinterSection";
 
 const MAX_PER_TYPE = 7;
 
@@ -182,40 +179,32 @@ function mixResources(tests: Resource[], notes: Resource[]): Resource[] {
   return [...mixed.filter((item) => item.teacherIsVerified), ...mixed.filter((item) => !item.teacherIsVerified)];
 }
 
-/**
- * Compact UGC NET hub on the homepage: a header, one featured course from Dr.
- * Mukesh Goyal (his public profile) with its real discount when it has one,
- * and a single carousel mixing the most popular paid UGC NET mock tests and
- * study notes from every teacher (tests/list and shop/list filtered to the UGC
- * NET exam, free items dropped, each spread across teachers, then alternated,
- * verified teachers first). All of it, including the featured course's details, is prefetched in pages/_index.prefetch.ts
- * with the keys in helpers/ugcNetSpotlightQueries. The featured card and the
- * carousel each have their own loading, empty and error state; the section
- * hides only when both are settled and empty.
- */
-export function HomepageUgcNetSpotlight() {
-  const examQuery = useExamDetailQuery(UGC_NET_EXAM_SLUG);
-  const examId = examQuery.data?.id;
-
-  const profileQuery = useTeacherPublicProfileQuery(UGC_NET_FEATURED_TEACHER_SLUG);
-
-  const testsFilters = examId ? ugcNetTestsFilters(examId) : null;
+/** Configured exam panels reuse the original spotlight layout independently. */
+export function HomepageExamSpotlights() {
+  const query=useQuery({queryKey:spotlightQueryKey,queryFn:getHomepageExamSpotlights,staleTime:60_000});
+  if (!query.data?.exams.length) return null;
+  return <WinterSection variant="ugc"><div className={styles.spotlightStack}>{query.data.exams.map(exam=><HomepageExamSpotlight key={exam.examId} exam={exam}/>)}</div></WinterSection>;
+}
+function HomepageExamSpotlight({exam}:{exam:SpotlightExam}) {
+  const {examId,examName}=exam;
+  const courseQuery = useQuery({
+    queryKey:spotlightCourseKey(examId),
+    queryFn:()=>getCoursesList({...spotlightCourseFilters(examId),view:PUBLIC_VIEW}),
+    staleTime:10*60*1000
+  });
+  const testsFilters = ugcNetTestsFilters(examId);
   const testsQuery = useQuery({
-    queryKey: [...TESTS_QUERY_KEY, testsFilters],
-    queryFn: () => getTestsList({ ...testsFilters!, view: PUBLIC_VIEW }),
-    enabled: testsFilters !== null,
-    staleTime: 10 * 60 * 1000,
+    queryKey:[...TESTS_QUERY_KEY,testsFilters],
+    queryFn:()=>getTestsList({...testsFilters,view:PUBLIC_VIEW}),
+    staleTime:10*60*1000
   });
-
-  const notesFilters = examId ? ugcNetNotesFilters(examId) : null;
+  const notesFilters = ugcNetNotesFilters(examId);
   const notesQuery = useQuery({
-    queryKey: [...SHOP_PRODUCTS_QUERY_KEY, notesFilters],
-    queryFn: () => getShopProductsList({ ...notesFilters!, view: PUBLIC_VIEW }),
-    enabled: notesFilters !== null,
-    staleTime: 10 * 60 * 1000,
+    queryKey:[...SHOP_PRODUCTS_QUERY_KEY,notesFilters],
+    queryFn:()=>getShopProductsList({...notesFilters,view:PUBLIC_VIEW}),
+    staleTime:10*60*1000
   });
-
-  const featured = useMemo(() => pickFeaturedCourse(profileQuery.data?.courses), [profileQuery.data]);
+  const featured = courseQuery.data?.courses[0] ?? null;
 
   const resources = useMemo(() => {
     const tests = verifiedFirstByTeacher(testsQuery.data?.tests ?? [], (t) => t.teacherSlug ?? t.teacherName)
@@ -229,44 +218,39 @@ export function HomepageUgcNetSpotlight() {
     return mixResources(tests, notes);
   }, [testsQuery.data, notesQuery.data]);
 
-  const examMissing = examQuery.isSuccess && !examQuery.data;
-  const resourcesLoading =
-    examQuery.isPending || (!!examId && testsQuery.isPending && notesQuery.isPending);
-  const resourcesFailed =
-    examQuery.isError || (!!examId && testsQuery.isError && notesQuery.isError);
+  const resourcesLoading = testsQuery.isPending || notesQuery.isPending;
+  const resourcesFailed = !resourcesLoading && resources.length === 0 && (testsQuery.isError || notesQuery.isError);
   const retryResources = () => {
-    if (examQuery.isError) return void examQuery.refetch();
     if (testsQuery.isError) void testsQuery.refetch();
     if (notesQuery.isError) void notesQuery.refetch();
   };
-
-  const featuredLoading = profileQuery.isPending;
-  const featuredSettledEmpty = !featuredLoading && !featured && !profileQuery.isError;
+  const featuredLoading = courseQuery.isPending;
+  const featuredSettledEmpty = !featuredLoading && !featured && !courseQuery.isError;
 
   if (
     featuredSettledEmpty &&
     !resourcesLoading &&
     !resourcesFailed &&
-    (examMissing || resources.length === 0)
+    resources.length === 0
   ) {
     return null;
   }
 
   return (
-    <section className={styles.section} aria-labelledby="ugc-net-spotlight-title">
+    <section className={styles.section} aria-labelledby={`spotlight-${examId}-title`}>
       <div className={styles.block}>
         <span className={styles.blobMint} aria-hidden />
         <span className={styles.blobLavender} aria-hidden />
 
         <header className={styles.header}>
           <div className={styles.headerCopy}>
-            <h2 id="ugc-net-spotlight-title" className={styles.title}>
-              UGC NET <span className={styles.titleAccent}>Spotlight</span>
+            <h2 id={`spotlight-${examId}-title`} className={styles.title}>
+              {examName} <span className={styles.titleAccent}>Spotlight</span>
             </h2>
             <svg className={styles.titleUnderline} viewBox="0 0 120 10" preserveAspectRatio="none" aria-hidden>
               <path d="M2 6.5C20 2.5 38 8.5 58 5S98 2 118 5.5" />
             </svg>
-            <p className={styles.subtitle}>Everything you need for your UGC NET preparation.</p>
+            <p className={styles.subtitle}>Discover popular learning resources for {examName} preparation.</p>
           </div>
           <SpotlightIllustration />
         </header>
@@ -275,15 +259,16 @@ export function HomepageUgcNetSpotlight() {
           <FeaturedCourseSkeleton />
         ) : featured ? (
           <FeaturedCourseCard course={featured} />
-        ) : profileQuery.isError ? (
+        ) : courseQuery.isError ? (
           <Message
             tone="error"
             message="We could not load the featured course."
-            onRetry={() => profileQuery.refetch()}
+            onRetry={() => courseQuery.refetch()}
           />
         ) : null}
 
         <ResourcesCarousel
+          exam={exam}
           resources={resources}
           isLoading={resourcesLoading}
           isError={resourcesFailed}
@@ -447,11 +432,13 @@ function FeaturedCourseSkeleton() {
 /* Resources carousel */
 
 function ResourcesCarousel({
+  exam,
   resources,
   isLoading,
   isError,
   onRetry,
 }: {
+  exam: SpotlightExam;
   resources: Resource[];
   isLoading: boolean;
   isError: boolean;
@@ -491,14 +478,14 @@ function ResourcesCarousel({
   };
 
   return (
-    <section className={styles.resources} aria-labelledby="ugc-net-resources-title">
+    <section className={styles.resources} aria-labelledby={`spotlight-${exam.examId}-resources-title`}>
       <div className={styles.resourcesHead}>
         <div className={styles.resourcesHeading}>
-          <h3 id="ugc-net-resources-title" className={styles.resourcesTitle}>
-            UGC NET Resources
+          <h3 id={`spotlight-${exam.examId}-resources-title`} className={styles.resourcesTitle}>
+            {exam.examName} Resources
           </h3>
           <p className={styles.resourcesCaption}>
-            Explore mock tests, notes and study materials from top UGC NET educators.
+            Explore mock tests, notes and study materials from educators teaching {exam.examName}.
           </p>
         </div>
 
@@ -511,7 +498,7 @@ function ResourcesCarousel({
                 onClick={() => scrollByCards(-1)}
                 disabled={!canPrev}
                 aria-label="Previous resources"
-                aria-controls="ugc-net-resources-track"
+                aria-controls={`spotlight-${exam.examId}-track`}
               >
                 <ChevronLeft size={20} aria-hidden />
               </button>
@@ -521,13 +508,13 @@ function ResourcesCarousel({
                 onClick={() => scrollByCards(1)}
                 disabled={!canNext}
                 aria-label="Next resources"
-                aria-controls="ugc-net-resources-track"
+                aria-controls={`spotlight-${exam.examId}-track`}
               >
                 <ChevronRight size={20} aria-hidden />
               </button>
             </div>
           )}
-          <Link to={ugcNetPaths.hub} className={styles.viewAll} aria-label="View all UGC NET resources">
+          <Link to={`/exams/${exam.examSlug}`} className={styles.viewAll} aria-label={`View all ${exam.examName} resources`}>
             View all
             <ArrowRight size={15} aria-hidden className={styles.viewAllArrow} />
           </Link>
@@ -536,11 +523,11 @@ function ResourcesCarousel({
 
       {showTrack ? (
         <ul
-          id="ugc-net-resources-track"
+          id={`spotlight-${exam.examId}-track`}
           ref={trackRef}
           className={styles.track}
           onScroll={updateArrows}
-          aria-label="UGC NET resources"
+          aria-label={`${exam.examName} resources`}
           aria-busy={isLoading || undefined}
         >
           {isLoading
@@ -556,11 +543,11 @@ function ResourcesCarousel({
               ))}
         </ul>
       ) : isError ? (
-        <Message tone="error" message="We could not load UGC NET resources right now." onRetry={onRetry} />
+        <Message tone="error" message={`We could not load ${exam.examName} resources right now.`} onRetry={onRetry} />
       ) : (
         <Message
           tone="empty"
-          message="No UGC NET mock tests or notes yet. New resources land here as teachers publish them."
+          message={`No ${exam.examName} mock tests or notes yet. New resources land here as teachers publish them.`}
         />
       )}
     </section>

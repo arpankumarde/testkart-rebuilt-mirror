@@ -70,7 +70,7 @@ export const TeacherPlanUsage: React.FC<{ onViewPlans?: () => void }> = ({ onVie
   }));
   const otherMeters: Meter[] = [
     { label: "Active promo codes", used: usage.activePromoCodes, limit: limits.activePromoCodes },
-    { label: "Sponsored students this month", used: usage.sponsorshipsThisMonth, limit: limits.sponsorshipsPerMonth, hint: "Resets on the 1st" },
+    { label: "Sponsored students this month", used: usage.sponsorshipsThisMonth, limit: limits.sponsorshipsPerMonth, hint: "Platform fee applies; count resets on the 1st" },
     { label: "AI questions today", used: usage.aiQuestionsToday, limit: limits.aiQuestionsPerDay, hint: "Resets at midnight UTC" },
   ];
   const anyFull = [...publishMeters, ...otherMeters].some((m) => m.limit !== null && m.limit > 0 && m.used >= m.limit);

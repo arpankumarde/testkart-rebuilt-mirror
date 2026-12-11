@@ -11,6 +11,10 @@ import { useTestsQuery } from "../helpers/useTestsQuery";
 import { useCatalogueFeaturedQuery } from "../helpers/useCatalogueFeatured";
 import { CatalogueFeaturedRow } from "../components/CatalogueFeaturedRow";
 import { TeacherProductCard } from "../components/HomepageContentSection";
+import { CurrentAffairsMockTestCard } from "../components/CurrentAffairsMockTestCard";
+import { useCurrentAffairsList } from "../helpers/useCurrentAffairsPublic";
+import { currentAffairsMockTestsPath, quizAttemptPath, quizCardTitle, quizCatalogueFilters } from "../helpers/currentAffairsMockTests";
+import type { PublicDigestCard } from "../endpoints/current-affairs/hub_GET.schema";
 import { Placeholder } from "../helpers/placeholderImages";
 import { itemPriceProps } from "../helpers/homepageItemUtils";
 import { serializeForInlineScript } from "../helpers/serializeForInlineScript";
@@ -48,11 +52,13 @@ const ITEMS_PER_PAGE = 12;
 const OnlineMockTestsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const sortBy = parseSort(searchParams.get("sort"));
+  const onlyQuizzes = searchParams.get("category") === "current-affairs";
   const urlSearch = searchParams.get("search") || "";
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState(urlSearch);
   const debouncedSearch = useDebounce(search, 300);
   const [allTests, setAllTests] = useState<TestListItem[]>([]);
+  const [allQuizzes, setAllQuizzes] = useState<PublicDigestCard[]>([]);
 
   // Sort and search live in the URL (same param names as /study-notes) so a
   // filtered view can be shared or reloaded. Page is not kept there because
@@ -85,7 +91,8 @@ const OnlineMockTestsPage: React.FC = () => {
   useEffect(() => {
     setPage(1);
     setAllTests([]);
-  }, [debouncedSearch, sortBy]);
+    setAllQuizzes([]);
+  }, [debouncedSearch, sortBy, onlyQuizzes]);
 
   // Query with pagination parameters
   const queryFilters = React.useMemo(
@@ -98,21 +105,26 @@ const OnlineMockTestsPage: React.FC = () => {
     [sortBy, debouncedSearch, page],
   );
 
-  const { data, isFetching, error } = useTestsQuery(queryFilters);
+  const { data, isFetching: testsFetching, error, isPlaceholderData: testsPlaceholder } = useTestsQuery(queryFilters, !onlyQuizzes);
+  const quizzes = useCurrentAffairsList(quizCatalogueFilters(page, onlyQuizzes, debouncedSearch), true);
+  const isFetching = (!onlyQuizzes && testsFetching) || quizzes.isFetching;
 
   // The admin-picked Featured row leads the default view only; its tests leave the grid below it.
-  const showFeatured = !debouncedSearch && sortBy === DEFAULT_SORT;
+  const showFeatured = !onlyQuizzes && !debouncedSearch && sortBy === DEFAULT_SORT;
   const { data: featured } = useCatalogueFeaturedQuery("tests", showFeatured);
   const featuredTests = showFeatured ? featured?.items ?? [] : [];
   const featuredIds = new Set(featuredTests.map((test) => test.id));
 
   // The server HTML has no effects, so page 1 renders straight from the prefetched query
   // until the effect below copies it into allTests.
-  const shownTests =
-    allTests.length === 0 && page === 1 && data?.pagination.page === 1 ? data.tests : allTests;
+  const shownTests = onlyQuizzes ? [] :
+    allTests.length === 0 && page === 1 && !testsPlaceholder && data?.pagination.page === 1 ? data.tests : allTests;
+  const shownQuizzes = allQuizzes.length === 0 && page === 1 && !quizzes.isPlaceholderData ? quizzes.data?.rows ?? [] : allQuizzes;
+  const totalCount = (onlyQuizzes ? 0 : data?.pagination.totalCount ?? 0) + (quizzes.data?.total ?? 0);
+  const hasMore = (!onlyQuizzes && page < (data?.pagination.totalPages ?? 0)) || page < (quizzes.data?.totalPages ?? 0);
 
   useEffect(() => {
-    if (data && data.pagination.page === page) {
+    if (!onlyQuizzes && !testsPlaceholder && data && data.pagination.page === page) {
       setAllTests((prev) => {
         if (page === 1) return data.tests;
         
@@ -121,7 +133,12 @@ const OnlineMockTestsPage: React.FC = () => {
         return [...prev, ...newTests];
       });
     }
-  }, [data, page]);
+  }, [data, page, onlyQuizzes, testsPlaceholder]);
+
+  useEffect(() => {
+    if (!quizzes.data || quizzes.isPlaceholderData) return;
+    setAllQuizzes(prev => page === 1 ? quizzes.data!.rows : [...prev, ...quizzes.data!.rows.filter(card => !prev.some(existing => existing.id === card.id))]);
+  }, [quizzes.data, quizzes.isPlaceholderData, page, sortBy]);
 
   const handleSortChange = useCallback(
     (value: string) => {
@@ -175,15 +192,13 @@ const OnlineMockTestsPage: React.FC = () => {
     ];
 
     // Add ItemList schema only when tests are available
-    if (data && data.tests && data.tests.length > 0) {
+    if (shownTests.length > 0 || shownQuizzes.length > 0) {
       schemas.push({
         "@type": "ItemList",
-        itemListElement: data.tests.map((test, index) => ({
+        itemListElement: [...shownTests.map(test => ({ url: `https://testkart.in/mock-test/${test.slug}`, name: test.title, description: test.description || test.title })), ...shownQuizzes.map(card => ({ url: `https://testkart.in${quizAttemptPath(card)}`, name: quizCardTitle(card), description: `${card.quizQuestionCount} questions` }))].map((test, index) => ({
           "@type": "ListItem",
           position: index + 1,
-          url: `https://testkart.in/mock-test/${test.slug}`,
-          name: test.title,
-          description: test.description || test.title,
+          ...test,
         })),
       });
     }
@@ -192,7 +207,7 @@ const OnlineMockTestsPage: React.FC = () => {
       "@context": "https://schema.org",
       "@graph": schemas,
     };
-  }, [data]);
+  }, [shownTests, shownQuizzes]);
 
   const renderTestCard = (test: TestListItem) => (
     <TeacherProductCard
@@ -230,7 +245,7 @@ const OnlineMockTestsPage: React.FC = () => {
       ));
     }
 
-    if (error && page === 1) {
+    if ((onlyQuizzes ? quizzes.isError : error && quizzes.isError) && page === 1) {
       return (
         <div className={styles.stateContainer}>
           <p className={styles.errorText}>
@@ -240,7 +255,7 @@ const OnlineMockTestsPage: React.FC = () => {
       );
     }
 
-    if (!isFetching && shownTests.length === 0) {
+    if (!isFetching && shownTests.length === 0 && shownQuizzes.length === 0) {
       return (
         <div className={styles.stateContainer}>
           <p>No mock tests are available at the moment.</p>
@@ -249,13 +264,29 @@ const OnlineMockTestsPage: React.FC = () => {
       );
     }
 
+    const regular = shownTests.filter(test => !featuredIds.has(test.id));
+    const quizCards = shownQuizzes.map(card => <CurrentAffairsMockTestCard key={`ca-${card.id}`} card={card} />);
+    let cards: React.ReactNode[];
+    if (onlyQuizzes) cards = quizCards;
+    else if (sortBy === "price_asc") cards = [...quizCards, ...regular.map(renderTestCard)];
+    else if (sortBy === "price_desc") cards = [...regular.map(renderTestCard), ...quizCards];
+    else {
+      // Retain the regular catalogue's selected order; mix recent free quizzes among it.
+      cards = [];
+      let nextQuiz = 0;
+      regular.forEach((test, index) => {
+        cards.push(renderTestCard(test));
+        if ((index + 1) % 3 === 0 && nextQuiz < quizCards.length) cards.push(quizCards[nextQuiz++]);
+      });
+      cards.push(...quizCards.slice(nextQuiz));
+    }
     return (
       <>
-        {shownTests.filter((test) => !featuredIds.has(test.id)).map(renderTestCard)}
-        {data && data.pagination.page < data.pagination.totalPages && (
+        {cards}
+        {hasMore && (
           <div className={styles.loadMoreContainer}>
             <p className={styles.loadMoreInfo}>
-              Showing {shownTests.length} of {data.pagination.totalCount}
+              Showing {shownTests.length + shownQuizzes.length} of {totalCount}
             </p>
             <Button
               onClick={() => setPage((p) => p + 1)}
@@ -273,7 +304,7 @@ const OnlineMockTestsPage: React.FC = () => {
   return (
     <>
       <SEOHead
-        title="Browse Online Mock Tests"
+        title={onlyQuizzes ? "Daily Current Affairs Mock Tests" : "Browse Online Mock Tests"}
         description="Discover thousands of expert-created mock tests for JEE, NEET, UPSC, SSC, Banking exams and more. Practice with instant results and improve your performance."
         url={canonicalUrl}
       />
@@ -292,9 +323,10 @@ const OnlineMockTestsPage: React.FC = () => {
             confidence.
           </p>
           <div className={styles.sectionTabs} role="tablist" aria-label="Mock test sections">
-            <span className={`${styles.sectionTab} ${styles.sectionTabActive}`} role="tab" aria-selected="true">
+            <Link to="/mock-test" className={`${styles.sectionTab} ${!onlyQuizzes ? styles.sectionTabActive : ""}`} aria-current={!onlyQuizzes ? "page" : undefined}>
               All Mock Tests
-            </span>
+            </Link>
+            <Link to={currentAffairsMockTestsPath} className={`${styles.sectionTab} ${onlyQuizzes ? styles.sectionTabActive : ""}`} aria-current={onlyQuizzes ? "page" : undefined}>Current Affairs</Link>
             <Link to={LIVE_TESTS_PATH} className={styles.sectionTab}>
               Live Tests
             </Link>
@@ -303,13 +335,13 @@ const OnlineMockTestsPage: React.FC = () => {
 
         <main className={styles.mainContent}>
           <div className={styles.testsSection}>
-            <UpcomingLiveTestsSection title="Live tests now and coming up" />
+            {!onlyQuizzes && <UpcomingLiveTestsSection title="Live tests now and coming up" />}
             <div className={styles.sortBar}>
               <p className={styles.resultsCount}>
                 {isFetching && page === 1 ? (
                   <Skeleton style={{ width: "100px", height: "20px" }} />
                 ) : (
-                  <>Found <strong>{data?.pagination.totalCount || 0}</strong> tests</>
+                  <>Found <strong>{totalCount}</strong> tests</>
                 )}
               </p>
               <div className={styles.searchContainer}>
@@ -322,7 +354,7 @@ const OnlineMockTestsPage: React.FC = () => {
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
-              <div className={styles.sortControls}>
+              {!onlyQuizzes && <div className={styles.sortControls}>
                 <label className={styles.sortLabel}>Sort by:</label>
                 <Select
                   value={sortBy}
@@ -339,7 +371,7 @@ const OnlineMockTestsPage: React.FC = () => {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </div>}
             </div>
             {featuredTests.length > 0 && (
               <CatalogueFeaturedRow title="Featured test series">

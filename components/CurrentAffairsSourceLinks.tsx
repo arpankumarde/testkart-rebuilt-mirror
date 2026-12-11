@@ -1,6 +1,7 @@
 import React from "react";
 import { ExternalLink, Link2 } from "lucide-react";
 import styles from "./CurrentAffairsSourceLinks.module.css";
+import { sourceUrl } from "../helpers/currentAffairsSeo";
 
 type Source = { name: string; url: string };
 
@@ -32,7 +33,13 @@ export const CurrentAffairsSourceLinks: React.FC<CurrentAffairsSourceLinksProps>
   emptyText,
   className,
 }) => {
-  const filled = sources.map((s) => ({ name: s.name.trim(), url: s.url.trim() })).filter((s) => s.name || s.url);
+  const seen = new Set<string>();
+  const filled = sources.map((s) => ({ name: s.name.trim(), url: sourceUrl(s.url) || "" })).filter((s) => {
+    const key = s.url || s.name;
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   if (filled.length === 0 && !emptyText) return null;
   const Heading = headingLevel === 2 ? "h2" : "h3";
 

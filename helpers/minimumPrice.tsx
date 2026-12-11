@@ -51,10 +51,9 @@ export function minimumPriceError(
   return `A paid ${NOUN[kind]} must sell for at least ₹${min}. Raise the price or make it free.`;
 }
 
-/** A paid study note must let students read at least 1 page before buying. */
+/** Every study note, free or paid, must let students read at least 1 page first. */
 export const lacksRequiredPreview = (
-  price: Amount,
   files: { previewEnabled?: boolean; previewPages?: number | null }[]
-): boolean => Number(price) > 0 && !files.some((f) => f.previewEnabled && (f.previewPages ?? 0) >= 1);
+): boolean => !files.some((f) => f.previewEnabled && (f.previewPages ?? 0) >= 1);
 
-export const PREVIEW_REQUIRED_MESSAGE = "A paid study note needs a free preview of at least 1 page.";
+export const PREVIEW_REQUIRED_MESSAGE = "A study note needs a free preview of at least 1 page.";

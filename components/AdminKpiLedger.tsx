@@ -66,6 +66,13 @@ export const AdminKpiLedger = ({ kpis, daily, days, isLoading, className }: Prop
               : `${adminFormat.count(kpis.paidOrders.current)} paid orders`,
         },
         {
+          label: "Sponsored product value",
+          value: adminFormat.inr(kpis.sponsoredProductValue.current),
+          delta: adminFormat.delta(kpis.sponsoredProductValue.current, kpis.sponsoredProductValue.previous),
+          values: daily.map((d) => d.sponsoredProductValue),
+          note: `${adminFormat.count(kpis.sponsoredEnrollments.current)} enrolments · not revenue`,
+        },
+        {
           label: "Orders",
           value: adminFormat.count(kpis.orders.current),
           delta: adminFormat.delta(kpis.orders.current, kpis.orders.previous),
@@ -96,7 +103,7 @@ export const AdminKpiLedger = ({ kpis, daily, days, isLoading, className }: Prop
     <section className={`${styles.ledger} ${className ?? ""}`.trim()} aria-label="Key figures">
       <div className={styles.columns}>
         {showSkeleton
-          ? [0, 1, 2, 3].map((i) => (
+          ? [0, 1, 2, 3, 4].map((i) => (
               <div key={i} className={styles.column} aria-hidden="true">
                 <Skeleton style={{ height: "0.875rem", width: "5rem" }} />
                 <Skeleton style={{ height: "2rem", width: "7rem", marginTop: "var(--spacing-2)" }} />
@@ -119,3 +126,4 @@ export const AdminKpiLedger = ({ kpis, daily, days, isLoading, className }: Prop
     </section>
   );
 };
+

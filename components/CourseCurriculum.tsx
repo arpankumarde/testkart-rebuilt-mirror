@@ -89,7 +89,13 @@ export const CourseCurriculum: React.FC<CourseCurriculumProps> = ({ courseId, se
     return total + sectionDuration;
   }, 0);
 
-  const defaultExpanded = sections.map(s => s.id.toString());
+  // Below 992px the course page puts the price card under the curriculum, so
+  // only the first section starts open there to keep the card within reach.
+  const [defaultExpanded] = useState(() => {
+    const ids = sections.map(s => s.id.toString());
+    const singleColumn = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 991px)').matches;
+    return singleColumn ? ids.slice(0, 1) : ids;
+  });
 
   const handlePreviewClick = (lesson: Lesson) => {
     if (lesson.isPreview) {

@@ -23,6 +23,10 @@ import { schema, type BreakdownRow, type OrderBreakdown, type OutputType } from 
 const PRODUCT_EXPR = sql<string>`case
   when coalesce(orders.payment_transaction_id, '') like 'live-test-%' then 'live_test'
   when orders.bundle_id is not null then 'bundle'
+  when exists (select 1 from teacher_sponsored_enrollments tse where tse.order_id = orders.id and tse.content_type = 'bundle') then 'bundle'
+  when exists (select 1 from teacher_sponsored_enrollments tse where tse.order_id = orders.id and tse.content_type = 'test') then 'test'
+  when exists (select 1 from teacher_sponsored_enrollments tse where tse.order_id = orders.id and tse.content_type = 'course') then 'course'
+  when exists (select 1 from teacher_sponsored_enrollments tse where tse.order_id = orders.id and tse.content_type = 'product') then 'notes'
   when exists (select 1 from order_items oi where oi.order_id = orders.id and oi.course_id is not null) then 'course'
   when exists (select 1 from order_items oi where oi.order_id = orders.id and oi.mock_test_id is not null) then 'test'
   when exists (select 1 from order_items oi where oi.order_id = orders.id and oi.digital_product_id is not null) then 'notes'
@@ -160,3 +164,4 @@ export async function handle(request: Request) {
     });
   }
 }
+

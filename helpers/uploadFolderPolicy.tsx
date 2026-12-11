@@ -84,6 +84,16 @@ function findRule(folder: string, isAdmin: boolean): FolderRule | null {
   return null;
 }
 
+/** Select the admin session for a restricted folder, even with a regular user cookie present. */
+export function isAdminOnlyUploadFolder(folder: string): boolean {
+  const normalized = folder.trim().replace(/^\/+/, "").replace(/\/+$/, "");
+  return findRule(normalized, true)?.adminOnly === true;
+}
+
+export function isAdminOnlyUploadKey(key: string): boolean {
+  return isAdminOnlyUploadFolder(key.slice(0, key.lastIndexOf("/")));
+}
+
 export type UploadTargetCheck =
   | { ok: true; folder: string; contentType: string; extension: string }
   | { ok: false; error: string };

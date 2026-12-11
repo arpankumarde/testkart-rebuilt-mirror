@@ -16,7 +16,12 @@ import { productDiscountPrice } from "../../../helpers/digitalProductPricing";
 import { getOrderClientInfo } from "../../../helpers/orderClientInfo";
 import { parseSponsorIdentifier, resolveSponsorAccount } from "../../../helpers/sponsorStudentAccount";
 import { getSponsorshipAccess, SPONSORSHIP_PLAN_REQUIRED_MESSAGE } from "../../../helpers/teacherPlanAccess";
-import { SPONSORSHIP_FEE_WAIVED_METHOD } from "../../../helpers/sponsorshipFee";
+import { sponsorshipPrice } from "../../../helpers/sponsorshipPricing";
+import { getTeacherPlatformFee } from "../../../helpers/getTeacherPlatformFee";
+import { getTeacherAvailableBalance } from "../../../helpers/getTeacherAvailableBalance";
+import { lockWallet } from "../../../helpers/walletLock";
+import { createHash, randomUUID } from "crypto";
+import { PAYU_MODE } from "../../../helpers/_publicConfigs";
 import { completeBundleEnrollment } from "../../../helpers/completeBundleEnrollment";
 
 type ContentType = InputType["contentType"];
@@ -167,15 +172,14 @@ async function checkExistingEnrollmentInTrx(
 }
 
 /**
- * Deletes unpaid online_pending sponsorships (and their orders) for the same student+content,
- * left over from before the platform fee was waived.
+ * Retains in-flight payments; removes failed/cancelled sponsorship records before retrying.
  */
 async function cleanupStaleOnlinePendingEnrollments(
   trx: Transaction<DB>,
   studentId: number,
   contentType: ContentType,
   contentId: number
-): Promise<void> {
+) {
   let query = trx
     .selectFrom("teacherSponsoredEnrollments as tse")
     .leftJoin("orders", "tse.orderId", "orders.id")
@@ -199,37 +203,19 @@ async function cleanupStaleOnlinePendingEnrollments(
   }
 
   const staleRecords = await query
-    .select(["tse.id", "tse.orderId"])
+    .select(["tse.id", "tse.teacherId", "tse.orderId", "tse.commissionAmount", "orders.status as orderStatus", "orders.paymentTransactionId", "orders.gatewayEnv"])
     .execute();
 
-  if (staleRecords.length === 0) return;
-
-  const enrollmentIds = staleRecords.map((r) => r.id);
-  const orderIds = staleRecords
-    .map((r) => r.orderId)
-    .filter((id): id is number => id !== null);
-
-  console.log(
-    `Cleaning up ${staleRecords.length} stale online_pending enrollment(s) for studentId=${studentId}, contentType=${contentType}, contentId=${contentId}`
-  );
-
-  await trx
-    .deleteFrom("teacherSponsoredEnrollments")
-    .where("id", "in", enrollmentIds)
-    .execute();
-
-  if (orderIds.length > 0) {
-    await trx
-      .deleteFrom("orders")
-      .where("id", "in", orderIds)
-      .where("status", "!=", "completed")
-      .execute();
-  }
+  const pending = staleRecords.find(r => r.orderStatus === "pending");
+  const failed = staleRecords.filter(r => r.orderStatus !== "pending");
+  if (failed.length) await trx.deleteFrom("teacherSponsoredEnrollments")
+    .where("id", "in", failed.map(r => r.id)).execute();
+  return pending;
 }
 
 export async function handle(request: Request): Promise<Response> {
   try {
-    const { user, effectiveTeacherId } = await getServerUserSession(request);
+    const { user, effectiveTeacherId, teacherRole } = await getServerUserSession(request);
 
     if (user.role !== "teacher" && user.role !== "admin") {
       return new Response(
@@ -272,9 +258,12 @@ export async function handle(request: Request): Promise<Response> {
       }
     }
 
-    // The platform fee is waived for sponsored enrollments, so nothing is charged and the
-    // student is enrolled in the same transaction that validates and creates the account.
     const result = await db.transaction().execute(async (trx) => {
+      await lockWallet(trx, effectiveTeacherId);
+      if (user.role !== "admin") {
+        const access = await getSponsorshipAccess(effectiveTeacherId, trx);
+        if (!access.allowed) throw new Error(access.message ?? SPONSORSHIP_PLAN_REQUIRED_MESSAGE);
+      }
       // Re-resolve the account here rather than trusting the dialog's earlier check.
       const account = await resolveSponsorAccount(trx, input.identifier, input.studentUserId);
       if (account.kind === "invalid" || account.kind === "not_student" || account.kind === "multiple_students") {
@@ -329,7 +318,7 @@ export async function handle(request: Request): Promise<Response> {
         console.log(`Created new student user: ${newUser.displayName} (identifier: ${input.identifier})`);
       }
 
-      await cleanupStaleOnlinePendingEnrollments(
+      const pending = await cleanupStaleOnlinePendingEnrollments(
         trx,
         studentUser.id,
         input.contentType,
@@ -365,6 +354,21 @@ export async function handle(request: Request): Promise<Response> {
         throw new Error("Student is already enrolled in this content.");
       }
 
+      const cost = sponsorshipPrice(content.price, content.discountPrice, await getTeacherPlatformFee(effectiveTeacherId, trx));
+      const commissionAmount = cost.commissionAmount;
+      if (Math.round(input.expectedFee * 100) !== Math.round(commissionAmount * 100)) {
+        throw new Error("The sponsorship fee has changed. Check the student again to review the new amount.");
+      }
+      const online = input.paymentMethod === "online" && commissionAmount > 0;
+      if (pending && (!online || pending.teacherId !== effectiveTeacherId || Number(pending.commissionAmount) !== commissionAmount || !pending.orderId || !pending.paymentTransactionId || (pending.gatewayEnv && pending.gatewayEnv !== (PAYU_MODE === "production" ? "production" : "sandbox")))) {
+        throw new Error("A sponsorship payment is already pending for this product. Choose Pay Online to resume it, or contact support if the fee has changed.");
+      }
+      if (!online && commissionAmount > 0) {
+        if (teacherRole === "manager") throw new Error("Only the account owner can pay from earnings. Choose Pay Online.");
+        const balance = await getTeacherAvailableBalance(effectiveTeacherId, trx);
+        if (balance.availableBalance < commissionAmount) throw new Error(`Insufficient balance. Required: ₹${commissionAmount.toFixed(2)}, available: ₹${balance.availableBalance.toFixed(2)}. Choose Pay Online.`);
+      }
+
       // Contact snapshot shown in the teacher's sponsored list: the account's phone, else its email.
       const studentPhoneForRecord =
         studentUser.mobileNumber ??
@@ -373,7 +377,50 @@ export async function handle(request: Request): Promise<Response> {
         resolvedEmail ??
         "";
 
-      // Zero-amount completed order: for bundles, bundleId goes on orders; for others, items go in orderItems.
+      if (online) {
+        const key = process.env.PAYU_MERCHANT_KEY;
+        const salt = process.env.PAYU_MERCHANT_SALT;
+        if (!key || !salt) throw new Error("Payment gateway is not configured.");
+        const txnid = pending?.paymentTransactionId ?? ("sponsor-" + randomUUID().replace(/-/g, "").slice(0, 24));
+        const amount = commissionAmount.toFixed(2);
+        const order = pending?.orderId ? { id: pending.orderId } : await trx.insertInto("orders").values({
+          // The order belongs to the sponsored student; the payer is tracked on teacherSponsoredEnrollments.
+          userId: studentUser.id,
+          ...getOrderClientInfo(request),
+          totalAmount: amount, discountAmount: "0", paymentMethod: "payu",
+          paymentTransactionId: txnid, status: "pending",
+          gatewayEnv: PAYU_MODE === "production" ? "production" : "sandbox",
+          createdAt: new Date(), updatedAt: new Date(),
+        }).returning("id").executeTakeFirstOrThrow();
+        const enrollment = pending ? { id: pending.id } : await trx.insertInto("teacherSponsoredEnrollments").values({
+          teacherId: effectiveTeacherId, studentId: studentUser.id,
+          testPrice: content.price.toString(),
+          platformFeePercentage: cost.platformFeePercentage.toString(),
+          commissionAmount: amount, paymentMethod: "online_pending",
+          studentPhone: studentPhoneForRecord, wasNewUser, enrolledAt: new Date(),
+          notes: null, orderId: order.id, temporaryPasswordSent: false,
+          contentType: input.contentType,
+          mockTestId: input.contentType === "test" ? input.contentId : null,
+          courseId: input.contentType === "course" ? input.contentId : null,
+          digitalProductId: input.contentType === "product" ? input.contentId : null,
+          bundleId: input.contentType === "bundle" ? input.contentId : null,
+        }).returning("id").executeTakeFirstOrThrow();
+        const clean = (v: string) => v.replace(/\|/g, " ");
+        const productinfo = clean("Teacher Sponsorship - " + content.title);
+        const firstname = clean(user.displayName || "Teacher");
+        const email = clean(user.email ?? "teacher@testkart.in");
+        const phone = user.mobileNumber?.replace(/^\+91/, "") || "9999999999";
+        const hash = createHash("sha512").update(`${key}|${txnid}|${amount}|${productinfo}|${firstname}|${email}|||||||||||${salt}`).digest("hex");
+        const callback = "https://testkart.in/_api/payment/payu/sponsor-callback";
+        const output: OutputType = { requiresPayment: true, paymentData: {
+          key, txnid, amount, productinfo, firstname, email, phone,
+          surl: callback, furl: callback, hash,
+          payuUrl: PAYU_MODE === "production" ? "https://secure.payu.in/_payment" : "https://test.payu.in/_payment",
+        }, enrollmentId: enrollment.id, orderId: order.id, newUserCreated: wasNewUser, temporaryPassword: tempPassword };
+        return { kind: "online" as const, output };
+      }
+
+      // Completed teacher-paid order: for bundles, bundleId goes on orders; for others, items go in orderItems.
       let newOrderId: number;
 
       if (input.contentType === "bundle") {
@@ -382,7 +429,7 @@ export async function handle(request: Request): Promise<Response> {
           .values({
             userId: studentUser.id,
             ...getOrderClientInfo(request),
-            totalAmount: "0",
+            totalAmount: commissionAmount.toFixed(2),
             paymentMethod: "teacher_sponsored",
             status: "completed",
             bundleId: input.contentId,
@@ -398,7 +445,7 @@ export async function handle(request: Request): Promise<Response> {
           .values({
             userId: studentUser.id,
             ...getOrderClientInfo(request),
-            totalAmount: "0",
+            totalAmount: commissionAmount.toFixed(2),
             paymentMethod: "teacher_sponsored",
             status: "completed",
             createdAt: new Date(),
@@ -418,7 +465,7 @@ export async function handle(request: Request): Promise<Response> {
             quantity: 1,
             priceAtPurchase: content.price.toString(),
             discountAmount: "0",
-            platformFeePercentage: "0",
+            platformFeePercentage: cost.platformFeePercentage.toString(),
           })
           .execute();
       }
@@ -429,9 +476,9 @@ export async function handle(request: Request): Promise<Response> {
           teacherId: effectiveTeacherId,
           studentId: studentUser.id,
           testPrice: content.price.toString(),
-          platformFeePercentage: "0",
-          commissionAmount: "0",
-          paymentMethod: SPONSORSHIP_FEE_WAIVED_METHOD,
+          platformFeePercentage: cost.platformFeePercentage.toString(),
+          commissionAmount: commissionAmount.toFixed(2),
+          paymentMethod: "balance_deduction",
           studentPhone: studentPhoneForRecord,
           wasNewUser,
           enrolledAt: new Date(),
@@ -497,6 +544,8 @@ export async function handle(request: Request): Promise<Response> {
       }
 
       return {
+        kind: "balance" as const,
+        commissionAmount,
         studentUser,
         content,
         wasNewUser,
@@ -504,6 +553,8 @@ export async function handle(request: Request): Promise<Response> {
         enrolledAt: new Date(),
       };
     });
+
+    if (result.kind === "online") return new Response(superjson.stringify(result.output));
 
     const studentEmail = result.studentUser.email;
     const teacherEmail = user.email;
@@ -588,7 +639,7 @@ export async function handle(request: Request): Promise<Response> {
       enrollment: {
         studentName: result.studentUser.displayName,
         contentTitle: result.content.title,
-        commissionAmount: 0,
+        commissionAmount: result.commissionAmount,
         enrolledAt: result.enrolledAt,
       },
       newUserCreated: result.wasNewUser,
@@ -615,3 +666,4 @@ export async function handle(request: Request): Promise<Response> {
     );
   }
 }
+

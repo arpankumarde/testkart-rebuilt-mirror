@@ -1,6 +1,7 @@
 import { sql } from "kysely";
 import superjson from "superjson";
 import { db } from "../../../helpers/db";
+import { sponsoredProductValueRows } from "../../../helpers/sponsoredProductValueSql";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { hasAdminModule, type AdminModule } from "../../../helpers/adminPermissions";
 import {
@@ -103,6 +104,8 @@ function restrictToPermissions(output: OutputType, permissions: readonly string[
     kpis: {
       revenue: zero,
       subscriptionRevenue: zero,
+      sponsoredProductValue: zero,
+      sponsoredEnrollments: zero,
       orders: zero,
       paidOrders: zero,
       failedOrders: zero,
@@ -127,6 +130,7 @@ function restrictToPermissions(output: OutputType, permissions: readonly string[
       activeSubscriptions: 0,
       completedOrders: 0,
       lifetimeRevenue: 0,
+      lifetimeSponsoredProductValue: 0,
     },
   };
 }
@@ -194,7 +198,12 @@ export async function handle(request: Request): Promise<Response> {
         `.execute(db),
 
         sql<Row>`
+          WITH sponsorships AS (${sponsoredProductValueRows})
           SELECT
+            (SELECT coalesce(sum(product_value), 0) FROM sponsorships WHERE enrolled_at >= ${currentStart}) AS sponsored_value_cur,
+            (SELECT coalesce(sum(product_value), 0) FROM sponsorships WHERE enrolled_at >= ${previousStart} AND enrolled_at < ${currentStart}) AS sponsored_value_prev,
+            (SELECT count(*) FROM sponsorships WHERE enrolled_at >= ${currentStart}) AS sponsored_count_cur,
+            (SELECT count(*) FROM sponsorships WHERE enrolled_at >= ${previousStart} AND enrolled_at < ${currentStart}) AS sponsored_count_prev,
             (SELECT coalesce(sum(total_amount), 0) FROM orders WHERE status = 'completed' AND gateway_env IS DISTINCT FROM 'sandbox' AND created_at >= ${currentStart}) AS revenue_cur,
             (SELECT coalesce(sum(total_amount), 0) FROM orders WHERE status = 'completed' AND gateway_env IS DISTINCT FROM 'sandbox' AND created_at >= ${previousStart} AND created_at < ${currentStart}) AS revenue_prev,
             (SELECT coalesce(sum(amount), 0) FROM subscription_transactions WHERE status = 'completed' AND transaction_date >= ${currentStart}) AS sub_cur,
@@ -223,6 +232,10 @@ export async function handle(request: Request): Promise<Response> {
             SELECT (created_at AT TIME ZONE ${IST})::date AS d, sum(total_amount) AS revenue, count(*) AS orders
             FROM orders WHERE status = 'completed' AND gateway_env IS DISTINCT FROM 'sandbox' AND created_at >= ${currentStart} GROUP BY 1
           ),
+          sp AS (
+            SELECT (enrolled_at AT TIME ZONE ${IST})::date AS d, sum(product_value) AS value
+            FROM (${sponsoredProductValueRows}) src WHERE enrolled_at >= ${currentStart} GROUP BY 1
+          ),
           s AS (
             SELECT (transaction_date AT TIME ZONE ${IST})::date AS d, sum(amount) AS revenue
             FROM subscription_transactions WHERE status = 'completed' AND transaction_date >= ${currentStart} GROUP BY 1
@@ -239,6 +252,7 @@ export async function handle(request: Request): Promise<Response> {
           )
           SELECT to_char(days.d, 'YYYY-MM-DD') AS day,
                  coalesce(o.revenue, 0) + coalesce(s.revenue, 0) AS revenue,
+                 coalesce(sp.value, 0) AS sponsored_product_value,
                  coalesce(o.orders, 0) AS orders,
                  coalesce(u.teachers, 0) AS teachers,
                  coalesce(u.students, 0) AS students,
@@ -246,6 +260,7 @@ export async function handle(request: Request): Promise<Response> {
           FROM days
           LEFT JOIN o ON o.d = days.d
           LEFT JOIN s ON s.d = days.d
+          LEFT JOIN sp ON sp.d = days.d
           LEFT JOIN u ON u.d = days.d
           LEFT JOIN a ON a.d = days.d
           ORDER BY days.d
@@ -380,6 +395,7 @@ export async function handle(request: Request): Promise<Response> {
             (SELECT count(*) FROM live_tests WHERE is_active = true AND end_time > now()) AS active_live_tests,
             (SELECT count(*) FROM teacher_subscriptions WHERE status = 'active' AND end_date > now()) AS active_subscriptions,
             (SELECT count(*) FROM orders WHERE status = 'completed') AS completed_orders,
+            (SELECT coalesce(sum(product_value), 0) FROM (${sponsoredProductValueRows}) src) AS lifetime_sponsored_product_value,
             (SELECT coalesce(sum(total_amount), 0) FROM orders WHERE status = 'completed' AND gateway_env IS DISTINCT FROM 'sandbox')
               + (SELECT coalesce(sum(amount), 0) FROM subscription_transactions WHERE status = 'completed') AS lifetime_revenue
         `.execute(db),
@@ -421,6 +437,8 @@ export async function handle(request: Request): Promise<Response> {
         previous: orderRevenue.previous + subscriptionRevenue.previous,
       },
       subscriptionRevenue,
+      sponsoredProductValue: pair("sponsored_value"),
+      sponsoredEnrollments: pair("sponsored_count"),
       orders: pair("orders"),
       paidOrders: pair("paid"),
       failedOrders: pair("failed"),
@@ -433,6 +451,7 @@ export async function handle(request: Request): Promise<Response> {
     const daily: DailyPoint[] = dailyRows.rows.map((row) => ({
       day: str(get(row, "day")),
       revenue: num(get(row, "revenue")),
+      sponsoredProductValue: num(get(row, "sponsored_product_value")),
       orders: num(get(row, "orders")),
       teachers: num(get(row, "teachers")),
       students: num(get(row, "students")),
@@ -500,6 +519,7 @@ export async function handle(request: Request): Promise<Response> {
       activeSubscriptions: num(get(t, "active_subscriptions")),
       completedOrders: num(get(t, "completed_orders")),
       lifetimeRevenue: num(get(t, "lifetime_revenue")),
+      lifetimeSponsoredProductValue: num(get(t, "lifetime_sponsored_product_value")),
     };
 
     const output: OutputType = {

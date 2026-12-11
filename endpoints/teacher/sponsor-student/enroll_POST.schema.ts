@@ -5,8 +5,8 @@ export const schema = z.object({
   identifier: z.string().min(3, "Identifier must be at least 3 characters"),
   contentId: z.number(),
   contentType: z.enum(["test", "course", "product", "bundle"]),
-  /** Ignored: the platform fee is waived, so nothing is charged. Kept so older clients still validate. */
-  paymentMethod: z.enum(["balance", "online"]).optional(),
+  paymentMethod: z.enum(["balance", "online"]),
+  expectedFee: z.number().finite().nonnegative(),
   /** The student account picked in the dialog when several share the identifier; revalidated here. */
   studentUserId: z.number().int().positive().optional(),
   studentName: z.string().optional(),
@@ -17,15 +17,20 @@ export const schema = z.object({
 
 export type InputType = z.infer<typeof schema>;
 
-// Sponsorship is free for the teacher, so the student is always enrolled immediately.
 export type OutputType = {
+  requiresPayment: true;
+  paymentData: { key: string; txnid: string; amount: string; productinfo: string; firstname: string; email: string; phone: string; surl: string; furl: string; hash: string; payuUrl: string };
+  enrollmentId: number;
+  orderId: number;
+  newUserCreated: boolean;
+  temporaryPassword?: string;
+} | {
   requiresPayment: false;
   success: boolean;
   message: string;
   enrollment: {
     studentName: string;
     contentTitle: string;
-    /** Always 0: the platform fee is waived. */
     commissionAmount: number;
     enrolledAt: Date;
   };

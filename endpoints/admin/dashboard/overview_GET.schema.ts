@@ -41,6 +41,8 @@ export type KpiPair = { current: number; previous: number };
 export type OverviewKpis = {
   revenue: KpiPair;
   subscriptionRevenue: KpiPair;
+  sponsoredProductValue: KpiPair;
+  sponsoredEnrollments: KpiPair;
   orders: KpiPair;
   paidOrders: KpiPair;
   failedOrders: KpiPair;
@@ -54,6 +56,7 @@ export type OverviewKpis = {
 export type DailyPoint = {
   day: string;
   revenue: number;
+  sponsoredProductValue: number;
   orders: number;
   teachers: number;
   students: number;
@@ -112,6 +115,7 @@ export type PlatformTotals = {
   activeSubscriptions: number;
   completedOrders: number;
   lifetimeRevenue: number;
+  lifetimeSponsoredProductValue: number;
 };
 
 export type OutputType = {

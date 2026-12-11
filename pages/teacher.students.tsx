@@ -102,7 +102,7 @@ const formatEnrolledDate = (student: TeacherStudent) =>
   student.enrolledAt ? new Date(student.enrolledAt).toLocaleDateString() : 'N/A';
 
 const formatPaid = (student: TeacherStudent) =>
-  student.amountPaid === 0 ? 'Free' : `₹${student.amountPaid.toFixed(2)}`;
+  `₹${student.amountPaid.toFixed(2)}`;
 
 const TypeBadges = ({ student }: { student: TeacherStudent }) => (
   <div className={styles.typeCell}>
@@ -315,7 +315,7 @@ const TeacherStudentsPage: React.FC = () => {
                     </div>
                     {showAmounts && (
                       <div className={styles.cardFact}>
-                        <dt>Paid</dt>
+                        <dt>Student paid</dt>
                         <dd className={styles.amount}>{formatPaid(student)}</dd>
                       </div>
                     )}
@@ -333,7 +333,7 @@ const TeacherStudentsPage: React.FC = () => {
                 <th>Mobile</th>
                 <th>Enrolled in</th>
                 <th>Date</th>
-                {showAmounts && <th>Paid</th>}
+                {showAmounts && <th title="Amount paid after discounts and coupons">Student paid</th>}
                 <th>Type</th>
               </tr>
             </thead>
@@ -407,7 +407,7 @@ const TeacherStudentsPage: React.FC = () => {
           </Button>
           <Button
             onClick={() => setIsSponsorDialogOpen(true)}
-            title={sponsorLocked ? 'Available on the Starter plan and above' : undefined}
+            title={sponsorLocked ? 'Sponsorship limit reached' : undefined}
           >
             {sponsorLocked ? <Lock size={16} /> : <UserPlus size={16} />}
             Sponsor a student
@@ -500,3 +500,4 @@ const TeacherStudentsPage: React.FC = () => {
 };
 
 export default TeacherStudentsPage;
+

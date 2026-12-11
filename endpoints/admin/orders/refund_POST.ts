@@ -58,6 +58,9 @@ export async function handle(request: Request) {
       );
     }
 
+    const sponsorship = await db.selectFrom("teacherSponsoredEnrollments").select("id").where("orderId", "=", orderId).executeTakeFirst();
+    if (sponsorship) return refuse(order, "Sponsorship fees are paid by the teacher, not the student. Reconcile sponsorship refunds manually before revoking access.");
+
     // Cashfree orders get their money back through Cashfree before the order is marked refunded;
     // the refund id is fixed per order, so pressing Refund again never pays out twice.
     let gatewayNote = "";
@@ -221,3 +224,4 @@ async function emailCancelledBookings(bookingIds: string[], reason: string) {
     console.error("[RefundOrder] Failed to send 1:1 cancellation emails:", emailError);
   }
 }
+

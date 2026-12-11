@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Form, FormItem, FormLabel, FormControl, FormDescription, FormMessage, useForm } from './Form';
 import { Input } from './Input';
-import { minPriceHint } from '../helpers/minimumPrice';
+import { lacksRequiredPreview, minPriceHint } from '../helpers/minimumPrice';
 import { RichTextEditor } from './RichTextEditor';
 import { Button } from './Button';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from './Select';
@@ -32,7 +32,7 @@ import { useUploadLimits } from '../helpers/useUploadLimits';
 import { useUnsavedChangesGuard } from '../helpers/useUnsavedChangesGuard';
 import { uploadFileToR2, type UploadStatus } from '../helpers/useR2Upload';
 import { parseErrorMessage } from '../helpers/parseErrorMessage';
-import { DIGITAL_PRODUCT_CATEGORIES, filePreviewError, isRealFileUrl, PDF_UNREADABLE_MESSAGE, STUDY_NOTES_PDF_MAX_MB } from '../helpers/digitalProductRules';
+import { DIGITAL_PRODUCT_CATEGORIES, defaultPreviewPages, filePreviewError, isRealFileUrl, PDF_UNREADABLE_MESSAGE, STUDY_NOTES_PDF_MAX_MB, withDefaultPreview } from '../helpers/digitalProductRules';
 import { NOTE_TEXT_MAX_CHARS, textHasContent } from '../helpers/digitalProductFileTypes';
 import { checkStudyNotesPdf } from '../helpers/studyNotesPdfCheck';
 import { schema as createSchema } from '../endpoints/teacher/products/create_POST.schema';
@@ -96,8 +96,6 @@ const fileRowSchema = z.object({
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['previewPages'], message: previewError });
   }
 });
-
-const DEFAULT_PREVIEW_PAGES = 3;
 
 // Chapters group PDFs and text notes, like course sections. `key` is a client
 // id; saved chapters and texts also carry their row id.
@@ -608,6 +606,12 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
 
     const realFiles = (form.values.files || []).filter(f => isRealFileUrl(f.fileUrl));
     const fileIssue = realFiles.length === 0 ? "Upload at least one PDF file before publishing." : null;
+    // The server refuses to publish a note with no preview, so say it here,
+    // before the teacher submits, instead of in an error after the save.
+    const previewIssue =
+      realFiles.length > 0 && lacksRequiredPreview(realFiles)
+        ? 'Every note, free or paid, needs a preview of at least 1 page so students can see what is inside. Turn on "Enable free preview" on at least one PDF.'
+        : null;
 
     const texts = form.values.texts || [];
     if (texts.length > 0 && realFiles.length === 0) {
@@ -636,10 +640,25 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
       required,
       recommended,
       fileIssue,
+      previewIssue,
       isReadyToSave: required.length === 0,
       isReadyToPublish: required.length === 0 && !fileIssue,
     };
   }, [form.values]);
+
+  // One click for the missing preview: the first PDF in the note gets a
+  // preview of its first pages, which the teacher can change on that PDF.
+  const turnOnDefaultPreview = () => {
+    const inOrder = orderedItems(form.values)
+      .filter((item): item is Extract<ChapterItem, { kind: 'pdf' }> => item.kind === 'pdf')
+      .map((item) => item.file);
+    const { changed } = withDefaultPreview(inOrder);
+    if (!changed?.clientKey) return;
+    handleFilesChange((prevFiles) => prevFiles.map((f) => (f.clientKey === changed.clientKey ? { ...f, previewEnabled: true, previewPages: changed.previewPages } : f)));
+    setActiveStepTab('files');
+    const pages = changed.previewPages ?? 1;
+    toast.success(`Free preview on: students can read the first ${pages} ${pages === 1 ? 'page' : 'pages'} of "${changed.title.trim() || 'your first PDF'}". You can change this on the PDF.`);
+  };
 
   const uploadedFiles = (form.values.files || []).filter((f) => isRealFileUrl(f.fileUrl));
   const previewedCount = uploadedFiles.filter((f) => f.previewEnabled).length;
@@ -707,7 +726,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
         sectionKey: t.sectionKey,
         title: t.title.trim(),
         content: t.content,
-        isPreview: isFreeChecked ? false : !!t.isPreview,
+        isPreview: !!t.isPreview,
         orderIndex: position.get(t.key) ?? 0,
       })),
       pageCount: files.reduce((sum, f) => sum + (f.pageCount || 0), 0) || null,
@@ -811,6 +830,13 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
     }
     if (action === 'publish' && !readiness.isReadyToPublish) {
       toast.error(readiness.fileIssue || "Please fix the highlighted issues before publishing.");
+      return;
+    }
+    // Stop before saving rather than after: the save would go through and the
+    // submit would fail with a message the teacher only sees for a moment.
+    if (action === 'publish' && readiness.previewIssue && !isPublished && !isInReview && !adminEdit) {
+      setActiveStepTab('files');
+      toast.error(readiness.previewIssue);
       return;
     }
     setIsSubmittingAction(action);
@@ -979,17 +1005,10 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
       // restores them instead of leaving 0 behind.
       if (form.values.price > 0) lastPriceRef.current = form.values.price;
       lastDiscountRef.current = form.values.discountPrice ?? null;
-      // A free product hides the preview settings, so a preview left half-set
-      // is switched off rather than blocking the save from a hidden field.
       form.setValues(prev => ({
         ...prev,
         price: 0,
         discountPrice: null,
-        files: (prev.files || []).map(f =>
-          f.previewEnabled && filePreviewError(f.title, true, f.previewPages, f.pageCount)
-            ? { ...f, previewEnabled: false }
-            : f
-        ),
       }));
     } else {
       form.setValues(prev => ({
@@ -1173,21 +1192,21 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
             <FormMessage />
           </FormItem>
         </div>
-        {!isFreeChecked && (
-          <div className={styles.filePreview}>
-            <label className={styles.filePreviewToggle}>
-              <Switch
-                checked={!!text.isPreview}
-                onCheckedChange={(on) => updateText(text.key, { isPreview: on })}
-                aria-label={`Free preview for ${text.title || 'this text'}`}
-              />
-              <span>Free preview</span>
-            </label>
-            <span className={styles.filePreviewPagesOf}>
-              {text.isPreview ? 'Anyone can read this text before buying.' : 'Only buyers can read it.'}
-            </span>
-          </div>
-        )}
+        <div className={styles.filePreview}>
+          <label className={styles.filePreviewToggle}>
+            <Switch
+              checked={!!text.isPreview}
+              onCheckedChange={(on) => updateText(text.key, { isPreview: on })}
+              aria-label={`Free preview for ${text.title || 'this text'}`}
+            />
+            <span>Free preview</span>
+          </label>
+          <span className={styles.filePreviewPagesOf}>
+            {isFreeChecked
+              ? text.isPreview ? 'Anyone can read this text before getting the note.' : 'Only students who get the note can read it.'
+              : text.isPreview ? 'Anyone can read this text before buying.' : 'Only buyers can read it.'}
+          </span>
+        </div>
       </div>
     );
   };
@@ -1562,7 +1581,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                       />
                     </FormControl>
                   </div>
-                  <FormDescription>The full price, shown struck through when there is a discount. {minPriceHint('studyNote')} Paid notes also need a free preview of at least 1 page.</FormDescription>
+                  <FormDescription>The full price, shown struck through when there is a discount. {minPriceHint('studyNote')} Every note, free or paid, also needs a free preview of at least 1 page.</FormDescription>
                   <FormMessage />
                 </FormItem>
 
@@ -1649,6 +1668,16 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                 <p className={styles.chapterIntro}>
                   Split your note into chapters, like a course. Each chapter holds PDFs and text notes. Students see them as collapsible sections.
                 </p>
+                {readiness.previewIssue && !isPublished && !isInReview && !adminEdit && (
+                  <div className={`${styles.issueBox} ${styles.requiredBox}`} role="status">
+                    <ul>
+                      <li><AlertTriangle size={13} /> {readiness.previewIssue}</li>
+                    </ul>
+                    <Button type="button" variant="outline" size="sm" onClick={turnOnDefaultPreview}>
+                      Turn on a free preview
+                    </Button>
+                  </div>
+                )}
 
                 {(() => {
                   const renderFileEntry = (file: FileRow, index: number, place: { first: boolean; last: boolean; number: number }) => {
@@ -1666,8 +1695,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                       handleFilesChange(prevFiles => prevFiles.map(f => {
                         if (f.clientKey !== clientKey) return f;
                         if (!on) return { ...f, previewEnabled: false };
-                        const fallback = Math.min(DEFAULT_PREVIEW_PAGES, f.pageCount || DEFAULT_PREVIEW_PAGES);
-                        return { ...f, previewEnabled: true, previewPages: f.previewPages ?? fallback };
+                        return { ...f, previewEnabled: true, previewPages: f.previewPages ?? defaultPreviewPages(f.pageCount) };
                       }));
                     const setPreviewPages = (pages: number | null) =>
                       handleFilesChange(prevFiles => prevFiles.map(f => (f.clientKey === clientKey ? { ...f, previewPages: pages } : f)));
@@ -1754,7 +1782,6 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                               <FormMessage />
                             </FormItem>
                           </div>
-                          {!isFreeChecked && (
                           <div className={styles.filePreview}>
                             <label className={styles.filePreviewToggle}>
                               <Switch
@@ -1794,7 +1821,6 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                               </FormItem>
                             )}
                           </div>
-                          )}
                           </>
                         ) : (
                           <div className={styles.fileEntryEmpty}>
@@ -1880,17 +1906,15 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                   <FormMessage />
                 </FormItem>
 
-                {!isFreeChecked && (
-                  <div className={styles.previewSummary}>
-                    <span className={styles.previewSummaryLabel}>Free preview</span>
-                    <div className={styles.pageCountDisplay}>
-                      {previewSummary}
-                    </div>
-                    <p className={styles.previewSummaryHint}>
-                      Set it on each PDF above. Students see only those pages, and only for files with the preview on.
-                    </p>
+                <div className={styles.previewSummary}>
+                  <span className={styles.previewSummaryLabel}>Free preview</span>
+                  <div className={styles.pageCountDisplay}>
+                    {previewSummary}
                   </div>
-                )}
+                  <p className={styles.previewSummaryHint}>
+                    Set it on each PDF above, at least 1 page on one PDF. Students see only those pages, and only for files with the preview on.
+                  </p>
+                </div>
               </div>
 
               <FormItem name="allowDownload" className={styles.downloadToggle}>
@@ -1939,6 +1963,18 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                   <ul>
                     <li><AlertTriangle size={13} /> {readiness.fileIssue}</li>
                   </ul>
+                </div>
+              )}
+
+              {readiness.previewIssue && !isPublished && !isInReview && !adminEdit && (
+                <div className={`${styles.issueBox} ${styles.requiredBox}`}>
+                  <h4>{publishesDirectly ? 'Required to publish' : 'Required to submit for review'}</h4>
+                  <ul>
+                    <li><AlertTriangle size={13} /> {readiness.previewIssue}</li>
+                  </ul>
+                  <Button type="button" variant="outline" size="sm" onClick={turnOnDefaultPreview}>
+                    Turn on a free preview
+                  </Button>
                 </div>
               )}
 

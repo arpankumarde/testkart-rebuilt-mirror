@@ -17,10 +17,11 @@ export const useRelatedTestsQuery = (seriesId: number | null | undefined, limit 
 };
 
 /** Public listings read the CDN-cached anonymous copy; the key leaves `view` out so it matches the SSR prefetch. */
-export const useTestsQuery = (filters?: InputType) => {
+export const useTestsQuery = (filters?: InputType, enabled = true) => {
   return useQuery({
     queryKey: [...TESTS_QUERY_KEY, filters],
     queryFn: () => getTestsList({ ...filters, view: PUBLIC_VIEW }),
+    enabled,
     placeholderData: (previousData) => previousData,
     staleTime: 10 * 60 * 1000,
   });

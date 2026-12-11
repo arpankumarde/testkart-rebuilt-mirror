@@ -17,7 +17,47 @@ import {
   syncProductFiles,
   ProductRuleError,
   PLACEHOLDER_PDF_URL,
+  defaultPreviewPages,
+  withDefaultPreview,
 } from "./digitalProductRules";
+import { lacksRequiredPreview } from "./minimumPrice";
+
+describe("defaultPreviewPages", () => {
+  it("starts at 3 pages, or the whole file when shorter", () => {
+    expect(defaultPreviewPages(42)).toBe(3);
+    expect(defaultPreviewPages(2)).toBe(2);
+    expect(defaultPreviewPages(1)).toBe(1);
+    expect(defaultPreviewPages(null)).toBe(3);
+    expect(defaultPreviewPages(0)).toBe(3);
+  });
+});
+
+describe("withDefaultPreview", () => {
+  const pdf = (fileUrl: string, pageCount: number | null, previewEnabled = false, previewPages: number | null = null) =>
+    ({ fileUrl, pageCount, previewEnabled, previewPages });
+
+  it("turns the preview on for the first uploaded PDF only", () => {
+    const files = [pdf("", null), pdf("https://cdn/a.pdf", 20), pdf("https://cdn/b.pdf", 2)];
+    const { files: next, changed } = withDefaultPreview(files);
+    expect(changed?.fileUrl).toBe("https://cdn/a.pdf");
+    expect(next[1]).toEqual(pdf("https://cdn/a.pdf", 20, true, 3));
+    expect(next[0]).toBe(files[0]);
+    expect(next[2]).toBe(files[2]);
+    expect(lacksRequiredPreview(next)).toBeFalse();
+  });
+
+  it("caps the preview at a short file's length", () => {
+    const { changed } = withDefaultPreview([pdf("https://cdn/a.pdf", 2)]);
+    expect(changed?.previewPages).toBe(2);
+  });
+
+  it("leaves files alone when a preview is already on or nothing is uploaded", () => {
+    const withPreview = [pdf("https://cdn/a.pdf", 20), pdf("https://cdn/b.pdf", 9, true, 1)];
+    expect(withDefaultPreview(withPreview).changed).toBeNull();
+    expect(withDefaultPreview(withPreview).files).toBe(withPreview);
+    expect(withDefaultPreview([pdf(PLACEHOLDER_PDF_URL, null)]).changed).toBeNull();
+  });
+});
 
 type Row = { id: number; product_id: number; title: string; file_url: string; file_id: string | null; file_size_bytes: string | null; page_count: number | null; order_index: number };
 
@@ -98,13 +138,14 @@ describe("getProductPublishIssues", () => {
     expect(getProductPublishIssues({ ...base, price: "199.00" })).toEqual([]);
   });
 
-  it("asks for a preview on every paid note, but not on a free one", () => {
+  it("asks for a preview on every note, free or paid", () => {
     const base = { title: "Physics notes", description: "Formulas", pdfUrl: PLACEHOLDER_PDF_URL, fileUrls: ["https://cdn.testkart.in/a.pdf"] };
     const off = [{ previewEnabled: false, previewPages: null }];
     const on = [{ previewEnabled: true, previewPages: 1 }];
     expect(getProductPublishIssues({ ...base, price: "199.00", filePreviews: off })).toEqual(["turn on a free preview of at least 1 page"]);
     expect(getProductPublishIssues({ ...base, price: "199.00", filePreviews: on })).toEqual([]);
-    expect(getProductPublishIssues({ ...base, price: "0.00", filePreviews: off })).toEqual([]);
+    expect(getProductPublishIssues({ ...base, price: "0.00", filePreviews: off })).toEqual(["turn on a free preview of at least 1 page"]);
+    expect(getProductPublishIssues({ ...base, price: "0.00", filePreviews: on })).toEqual([]);
   });
 
   it("lists every missing piece in one sentence", () => {

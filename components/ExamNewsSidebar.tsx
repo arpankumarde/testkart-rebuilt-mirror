@@ -22,12 +22,14 @@ interface ExamNewsSidebarProps {
   activeExam?: string;
   /* The story page shows its related updates instead of the recently updated list. */
   showRecent?: boolean;
+  /* Untagged story pages must not fall back to unrelated exam products. */
+  showResources?: boolean;
   /* The listing pages leave out Browse by type and Prepare on Testkart. */
   showBrowse?: boolean;
   children?: React.ReactNode;
 }
 
-export const ExamNewsSidebar: React.FC<ExamNewsSidebarProps> = ({ data, isLoading, activeExam, showRecent = true, showBrowse = true, children }) => {
+export const ExamNewsSidebar: React.FC<ExamNewsSidebarProps> = ({ data, isLoading, activeExam, showRecent = true, showBrowse = true, showResources = true, children }) => {
   /*
    * Popular exams is switched off for now and replaced by the study resources card. To restore it,
    * add GraduationCap back to the lucide import and uncomment this block and the section below.
@@ -44,7 +46,7 @@ export const ExamNewsSidebar: React.FC<ExamNewsSidebarProps> = ({ data, isLoadin
     <aside className={styles.sidebar} aria-label="Exam News sections">
       {children}
 
-      <ExamNewsResources examSlug={activeExam} />
+      {showResources && <ExamNewsResources examSlug={activeExam} />}
 
       {/*
       <section className={styles.card} aria-labelledby="en-side-exams">

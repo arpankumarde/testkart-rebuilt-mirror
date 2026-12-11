@@ -281,7 +281,7 @@ export default function CourseDetailsPage() {
             />
           )}
 
-          <section className={styles.section}>
+          <section className={`${styles.section} ${styles.curriculumSection}`}>
             <CourseCurriculum courseId={course.id} sections={course.sections} />
           </section>
 

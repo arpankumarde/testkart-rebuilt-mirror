@@ -4,18 +4,22 @@ import styles from "./SponsorCostBreakdown.module.css";
 interface SponsorCostBreakdownProps {
   testPrice: number;
   discountPrice?: number | null;
+  commissionAmount: number;
+  platformFeePercentage: number;
 }
 
-/** Item price plus the platform fee row, which is always waived for sponsored enrollments. */
+/** Student pays nothing; teacher pays their platform fee. */
 export const SponsorCostBreakdown: React.FC<SponsorCostBreakdownProps> = ({
   testPrice,
   discountPrice,
+  commissionAmount,
+  platformFeePercentage,
 }) => {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-IN", {
       style: "currency",
       currency: "INR",
-      maximumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(amount);
   };
 
@@ -39,10 +43,12 @@ export const SponsorCostBreakdown: React.FC<SponsorCostBreakdownProps> = ({
           <span>{formatCurrency(testPrice)}</span>
         )}
       </div>
+      <div className={styles.costRow}><span>Student pays</span><span>{formatCurrency(0)}</span></div>
       <div className={`${styles.costRow} ${styles.totalRow}`}>
-        <span>Platform fee</span>
-        <span className={styles.freeAmount}>Waived - you pay {formatCurrency(0)}</span>
+        <span>Platform fee ({platformFeePercentage}%) — you pay</span>
+        <strong>{formatCurrency(commissionAmount)}</strong>
       </div>
     </div>
   );
 };
+

@@ -170,6 +170,7 @@ const API_RULES: Record<string, ApiRule> = {
   "admin/support": ["support"],
 
   "admin/catalogue": ["catalogue"],
+  "admin/exam-spotlights": ["catalogue"],
   "admin/content-reviews": ["content_reviews"],
   "admin/content-reviews/bonus-claims": ["bonus_programs"],
   "admin/content-reviews/bonus-decide": ["bonus_programs"],

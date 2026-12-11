@@ -1,75 +1,40 @@
 import type { PagePrefetchFn } from "@floot/prefetch";
 import { fetchHomepageDataServer } from "../helpers/fetchHomepageDataServer";
-import { fetchTeacherProfileServer } from "../helpers/fetchTeacherProfileServer";
-import { fetchExamBySlugServer } from "../helpers/fetchExamBySlugServer";
+import { fetchHomepageExamSpotlightsServer } from "../helpers/fetchHomepageExamSpotlightsServer";
 import { fetchTestsListServer } from "../helpers/fetchTestsListServer";
 import { fetchShopProductsListServer } from "../helpers/fetchShopProductsListServer";
+import { fetchCoursesListServer } from "../helpers/fetchCoursesListServer";
 import { fetchCourseDetailsServer } from "../helpers/fetchCourseDetailsServer";
 import { prefetchHomepageNews } from "../helpers/examNewsLatestPrefetch";
 import { HUB_CACHE_SECONDS } from "../helpers/hubListingQueries";
-import {
-  UGC_NET_EXAM_SLUG,
-  UGC_NET_FEATURED_TEACHER_SLUG,
-  pickFeaturedCourse,
-  ugcNetNotesFilters,
-  ugcNetTestsFilters,
-} from "../helpers/ugcNetSpotlightQueries";
+import { currentAffairsPublicServer } from "../helpers/currentAffairsPublicServer";
+import { quizCatalogueFilters } from "../helpers/currentAffairsMockTests";
+import { ugcNetTestsFilters,ugcNetNotesFilters } from "../helpers/ugcNetSpotlightQueries";
+import { spotlightQueryKey,spotlightCourseFilters,spotlightCourseKey } from "../helpers/homepageExamSpotlight";
 
-// Same query keys as HomepageUgcNetSpotlight, so the whole spotlight is in the served HTML.
-const prefetchUgcNetSpotlight: PagePrefetchFn = async ({ qc }) => {
-  const exam = await qc.fetchQuery({
-    queryKey: ["exam-detail", UGC_NET_EXAM_SLUG],
-    queryFn: () => fetchExamBySlugServer(UGC_NET_EXAM_SLUG),
-  });
-  if (!exam) return;
-
-  const testsFilters = ugcNetTestsFilters(exam.id);
-  const notesFilters = ugcNetNotesFilters(exam.id);
-  await Promise.all([
-    qc.prefetchQuery({
-      queryKey: ["tests", "list", testsFilters],
-      queryFn: () => fetchTestsListServer(testsFilters),
-    }),
-    qc.prefetchQuery({
-      queryKey: ["shop", "products", notesFilters],
-      queryFn: () => fetchShopProductsListServer(notesFilters),
-    }),
-  ]);
+const prefetchExamSpotlights:PagePrefetchFn=async({qc})=>{
+  const {exams}=await qc.fetchQuery({queryKey:spotlightQueryKey,queryFn:async()=>({exams:await fetchHomepageExamSpotlightsServer()})});
+  await Promise.all(exams.map(async exam=>{
+    const testsFilters=ugcNetTestsFilters(exam.examId);
+    const notesFilters=ugcNetNotesFilters(exam.examId);
+    await Promise.all([
+      qc.prefetchQuery({queryKey:["tests","list",testsFilters],queryFn:()=>fetchTestsListServer(testsFilters)}),
+      qc.prefetchQuery({queryKey:["shop","products",notesFilters],queryFn:()=>fetchShopProductsListServer(notesFilters)}),
+      (async()=>{
+        const courses=await qc.fetchQuery({queryKey:spotlightCourseKey(exam.examId),queryFn:()=>fetchCoursesListServer(spotlightCourseFilters(exam.examId))});
+        const featured=courses.courses[0];
+        if(featured)await qc.prefetchQuery({queryKey:["public","courses","details",featured.slug],queryFn:()=>fetchCourseDetailsServer(featured.slug)});
+      })(),
+    ]);
+  }));
 };
-
-// The featured course and its details (lesson count, pricing and the teacher's
-// automatic offer), under the course page's own key so both pages share the cache.
-const prefetchUgcNetFeaturedCourse: PagePrefetchFn = async ({ qc }) => {
-  const profile = await qc.fetchQuery({
-    queryKey: ["teacherProfile", UGC_NET_FEATURED_TEACHER_SLUG],
-    queryFn: () => fetchTeacherProfileServer(UGC_NET_FEATURED_TEACHER_SLUG),
-  });
-  const featured = pickFeaturedCourse(profile.courses);
-  if (!featured) return;
-  await qc.prefetchQuery({
-    queryKey: ["public", "courses", "details", featured.slug],
-    queryFn: () => fetchCourseDetailsServer(featured.slug),
-  });
-};
-
-export const prefetch: PagePrefetchFn = async (ctx) => {
-  const { qc } = ctx;
-
+export const prefetch:PagePrefetchFn=async(ctx)=>{
+  const {qc}=ctx;
   await Promise.all([
-    qc
-      .prefetchQuery({
-        queryKey: ["homepage", "data"],
-        queryFn: () => fetchHomepageDataServer(),
-      })
-      .catch((error) => console.error("Error prefetching homepage data:", error)),
-    Promise.resolve(prefetchUgcNetFeaturedCourse(ctx)).catch((error) =>
-      console.error("Error prefetching the UGC NET featured course:", error),
-    ),
-    Promise.resolve(prefetchUgcNetSpotlight(ctx)).catch((error) =>
-      console.error("Error prefetching the UGC NET spotlight lists:", error),
-    ),
+    qc.prefetchQuery({queryKey:["homepage","data"],queryFn:()=>fetchHomepageDataServer()}).catch(error=>console.error("Error prefetching homepage data:",error)),
+    Promise.resolve(prefetchExamSpotlights(ctx)).catch(error=>console.error("Error prefetching exam spotlights:",error)),
     prefetchHomepageNews(qc),
+    qc.prefetchQuery({queryKey:["current-affairs","list",quizCatalogueFilters()],queryFn:()=>currentAffairsPublicServer.fetchList(quizCatalogueFilters())}),
   ]);
-
-  return { maxAge: HUB_CACHE_SECONDS.home };
+  return {maxAge:HUB_CACHE_SECONDS.home};
 };

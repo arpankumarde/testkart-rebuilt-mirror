@@ -43,6 +43,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 const FIELD_LABELS: Record<ListKey, string> = {
   status: "Status",
+  kind: "Transaction type",
   platform: "Platform",
   os: "OS",
   browser: "Browser",
@@ -81,6 +82,8 @@ function facetOptions(facet: FacetOption[] | undefined, primary: string[], noneL
 export function filterValueLabeler(facets: Facets | undefined) {
   return (key: ListKey, value: string): string => {
     switch (key) {
+      case "kind":
+        return value === "sponsored" ? "Sponsorship" : "Regular order";
       case "status":
         return STATUS_LABELS[value] ?? value;
       case "platform":
@@ -246,6 +249,10 @@ export const AdminTransactionsFilters: React.FC<AdminTransactionsFiltersProps> =
               className={styles.searchInput}
             />
           </div>
+        </Field>
+
+        <Field label="Transaction type" htmlFor="tx-filter-kind">
+          {listSelect("kind", [{ value: "sponsored", label: "Sponsorship" }, { value: "regular", label: "Regular order" }], { allLabel: "All transactions", searchable: false })}
         </Field>
 
         <Field label="Status" htmlFor="tx-filter-status">
@@ -480,3 +487,4 @@ export const AdminTransactionsFilters: React.FC<AdminTransactionsFiltersProps> =
     </section>
   );
 };
+

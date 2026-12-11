@@ -3,7 +3,9 @@ import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { schema, OutputType, InputType } from "./check_POST.schema";
 import superjson from "superjson";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
-import { SPONSORSHIP_FEE_WAIVED_NOTE } from "../../../helpers/sponsorshipFee";
+import { sponsorshipPrice } from "../../../helpers/sponsorshipPricing";
+import { getTeacherPlatformFee } from "../../../helpers/getTeacherPlatformFee";
+import { getTeacherAvailableBalance } from "../../../helpers/getTeacherAvailableBalance";
 import { courseDiscountPrice } from "../../../helpers/coursePricing";
 import { productDiscountPrice } from "../../../helpers/digitalProductPricing";
 import { resolveSponsorAccount } from "../../../helpers/sponsorStudentAccount";
@@ -169,7 +171,7 @@ async function checkExistingEnrollment(
 
 export async function handle(request: Request): Promise<Response> {
   try {
-    const { user, effectiveTeacherId } = await getServerUserSession(request);
+    const { user, effectiveTeacherId, teacherRole } = await getServerUserSession(request);
 
     if (user.role !== "teacher" && user.role !== "admin") {
       return new Response(
@@ -249,11 +251,11 @@ export async function handle(request: Request): Promise<Response> {
       }
     }
 
-    // 4. Cost: the platform fee is waived for sponsored enrollments, so the teacher pays nothing.
-    const testPrice = content.price;
-    const discountPrice = content.discountPrice !== null && content.discountPrice < testPrice
-      ? content.discountPrice
-      : null;
+    const rate = await getTeacherPlatformFee(effectiveTeacherId);
+    const cost = sponsorshipPrice(content.price, content.discountPrice, rate);
+    const testPrice = cost.testPrice;
+    const availableBalance = teacherRole === "manager" ? 0 : (await getTeacherAvailableBalance(effectiveTeacherId)).availableBalance;
+    const hasSufficientBalance = teacherRole !== "manager" && availableBalance >= cost.commissionAmount;
 
     // Construct Response
     const responseData: OutputType = {
@@ -280,19 +282,13 @@ export async function handle(request: Request): Promise<Response> {
         isFree: content.isFree,
         contentType: input.contentType,
       },
-      cost: {
-        testPrice,
-        platformFeePercentage: 0,
-        commissionAmount: 0,
-        formula: SPONSORSHIP_FEE_WAIVED_NOTE,
-        discountPrice,
-      },
+      cost,
       teacher: {
-        availableBalance: 0,
-        hasSufficientBalance: true,
-        requiresPayment: false,
+        availableBalance,
+        hasSufficientBalance,
+        requiresPayment: cost.commissionAmount > 0,
       },
-      isFreeEnrollment: true,
+      isFreeEnrollment: cost.commissionAmount === 0,
       errors: errors.length > 0 ? errors : undefined,
     };
 

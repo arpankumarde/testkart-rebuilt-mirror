@@ -527,10 +527,6 @@
 }
 
 @media (max-width: 991px) {
-  .sidebarColumn {
-    order: -1;
-  }
-
   .contentWrapper {
     padding: var(--spacing-6) var(--spacing-4);
   }
@@ -610,5 +606,43 @@
   .errorContainer p {
     font-size: 0.875rem;
     line-height: 1.5;
+  }
+}
+
+/* Single column: the main column's sections become grid items so the
+   curriculum (with its free previews) sits above the purchase card, and the
+   coupons follow the price they apply to. Sections keep their own bottom
+   margins, so the grid adds no row gap. */
+@media (max-width: 991px) {
+  .contentWrapper {
+    row-gap: 0;
+  }
+
+  .mainColumn {
+    display: contents;
+  }
+
+  .mainColumn > * {
+    order: 4;
+    min-width: 0;
+  }
+
+  .mainColumn > .curriculumSection {
+    order: 1;
+  }
+
+  .sidebarColumn {
+    order: 2;
+    margin-bottom: var(--spacing-6);
+  }
+
+  .mainColumn > .couponsCard {
+    order: 3;
+  }
+}
+
+@media (max-width: 768px) {
+  .sidebarColumn {
+    margin-bottom: var(--spacing-4);
   }
 }

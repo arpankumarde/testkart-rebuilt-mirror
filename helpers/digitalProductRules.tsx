@@ -59,7 +59,7 @@ export function getProductPublishIssues(product: PublishCandidate): string[] {
   if (descriptionText.length === 0) issues.push("add a description");
   const price = parsePrice(product.price);
   if (price === null || price < 0) issues.push("set a price (0 for free)");
-  if (product.filePreviews && lacksRequiredPreview(price, product.filePreviews)) {
+  if (product.filePreviews && lacksRequiredPreview(product.filePreviews)) {
     issues.push("turn on a free preview of at least 1 page");
   }
   const hasRealFile =
@@ -103,6 +103,29 @@ export type IncomingFile = {
   /** Position shared with text notes. Omitted uses the file's place in the list. */
   orderIndex?: number;
 };
+
+// Pages a preview starts at when the teacher turns it on: 3, or the whole file when shorter.
+export const DEFAULT_PREVIEW_PAGES = 3;
+
+export const defaultPreviewPages = (pageCount: number | null | undefined): number =>
+  Math.max(1, Math.min(DEFAULT_PREVIEW_PAGES, pageCount && pageCount > 0 ? pageCount : DEFAULT_PREVIEW_PAGES));
+
+/**
+ * The editor's one-click fix for a note with no preview: turn the preview on
+ * for the first uploaded PDF in display order. Returns the files unchanged when a
+ * preview is already on or there is no PDF.
+ */
+export function withDefaultPreview<F extends { fileUrl: string; previewEnabled?: boolean; previewPages?: number | null; pageCount?: number | null }>(
+  filesInOrder: F[]
+): { files: F[]; changed: F | null } {
+  const hasPreview = filesInOrder.some(
+    (f) => isRealFileUrl(f.fileUrl) && f.previewEnabled && (f.previewPages ?? 0) >= 1
+  );
+  const target = hasPreview ? undefined : filesInOrder.find((f) => isRealFileUrl(f.fileUrl));
+  if (!target) return { files: filesInOrder, changed: null };
+  const changed = { ...target, previewEnabled: true, previewPages: defaultPreviewPages(target.pageCount) };
+  return { files: filesInOrder.map((f) => (f === target ? changed : f)), changed };
+}
 
 /** Why a file's preview setting is invalid, or null when it is fine. */
 export function filePreviewError(

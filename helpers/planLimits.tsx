@@ -45,7 +45,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
   Free: {
     publish: publishCap(10),
     activePromoCodes: 0,
-    sponsorshipsPerMonth: 0,
+    sponsorshipsPerMonth: null,
     aiQuestionsPerDay: 50,
     expiryPlans: false,
     noteThumbnails: false,
@@ -57,7 +57,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
   Starter: {
     publish: publishCap(25),
     activePromoCodes: 3,
-    sponsorshipsPerMonth: 10,
+    sponsorshipsPerMonth: null,
     aiQuestionsPerDay: 300,
     expiryPlans: true,
     noteThumbnails: false,
@@ -69,7 +69,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
   Individual: {
     publish: publishCap(50),
     activePromoCodes: 10,
-    sponsorshipsPerMonth: 100,
+    sponsorshipsPerMonth: null,
     aiQuestionsPerDay: 1000,
     expiryPlans: true,
     noteThumbnails: true,
@@ -196,7 +196,7 @@ export function sponsorshipLimitMessage(tier: PlanTier, limit: number, custom = 
       : `Your account allows ${limit} sponsored enrollments a month, and you have used them all this month. The count resets on the 1st.${CUSTOM_HINT}`;
   }
   if (limit === 0) {
-    return "Sponsoring and directly enrolling students is available on the Starter plan and above. Upgrade your plan to use it.";
+    return "Sponsorships are disabled for this account. Contact Testkart support.";
   }
   const next = nextTierFor(tier, (l) => l.sponsorshipsPerMonth === null || l.sponsorshipsPerMonth > limit);
   return `The ${tier} plan allows ${limit} sponsored enrollments a month, and you have used them all this month. The count resets on the 1st.${upgradeHint(next)}`;

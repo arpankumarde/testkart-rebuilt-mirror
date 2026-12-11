@@ -1,0 +1,12 @@
+.page{display:flex;flex-direction:column;gap:1rem;width:100%;max-width:90rem;margin:auto;color:var(--foreground)}
+.panel{padding:1.25rem;border:1px solid var(--border);border-radius:.75rem;background:var(--surface,var(--background));display:flex;flex-direction:column;gap:.85rem}
+.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}.heading>span{color:var(--muted-foreground);font-size:.85rem;white-space:nowrap}
+.panel h2{font-size:1.1rem;margin:0}.panel p{color:var(--muted-foreground);font-size:.86rem;margin:0;line-height:1.5}.heading p{margin-top:.3rem}
+.list,.results{display:flex;flex-direction:column;gap:.5rem}
+.item{display:grid;grid-template-columns:minmax(10rem,1.5fr) auto minmax(8rem,1fr) minmax(8rem,1fr) auto;align-items:center;gap:.8rem;padding:.85rem;border:1px solid var(--border);border-radius:.65rem}
+.exam{display:flex;flex-direction:column;gap:.2rem;min-width:0}.exam strong{font-size:.94rem;overflow-wrap:anywhere}.exam span{font-size:.75rem;color:var(--muted-foreground);overflow-wrap:anywhere}
+.toggle,.date{display:flex;gap:.4rem;font-size:.8rem;color:var(--muted-foreground)}.toggle{align-items:center;white-space:nowrap}.toggle input{accent-color:var(--primary)}
+.date{flex-direction:column}.date input,.search{min-width:0;width:100%;padding:.55rem .65rem;background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:.4rem;font:inherit}
+.actions,.footer{display:flex;align-items:center;gap:.35rem}.result{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem .9rem;border:1px solid var(--border);border-radius:.5rem}
+.empty{padding:1.3rem;border:1px dashed var(--border);border-radius:.6rem;text-align:center}.note{font-size:.8rem!important}.error{grid-column:1/-1;color:var(--destructive)!important}.footer{position:sticky;bottom:0;background:var(--background);padding:.75rem;border:1px solid var(--border);border-radius:.6rem;justify-content:flex-end}.footer span{margin-right:auto;font-size:.85rem;color:var(--muted-foreground)}
+@media(max-width:850px){.item{grid-template-columns:1fr 1fr;gap:.7rem}.exam{grid-column:1/-1}.actions{justify-content:flex-end}.toggle{grid-column:1/-1}.footer{flex-wrap:wrap}}

@@ -15,6 +15,7 @@ import { ExamContentExportButton } from "./ExamContentExportButton";
 import { PUBLIC_PAGE_SHARE_CAMPAIGN } from "../helpers/shareLinks";
 import { ExamNewsListItem, ExamNewsTypeBadge } from "./ExamNewsListItem";
 import { ExamNewsSidebar } from "./ExamNewsSidebar";
+import { ExamNewsRecommendations } from "./ExamNewsRecommendations";
 import styles from "./ExamNewsStoryView.module.css";
 
 const { SITE_ORIGIN } = examNewsPublicMeta;
@@ -253,6 +254,8 @@ export const ExamNewsStoryView: React.FC<{ slug: string }> = ({ slug }) => {
             </figure>
           )}
 
+          {story.exam && <ExamNewsRecommendations exam={story.exam} />}
+
           {keyDates.length > 0 && (
             <section className={styles.keyDates} aria-labelledby="en-key-dates">
               <h2 id="en-key-dates" className={styles.sectionTitle}>
@@ -371,7 +374,7 @@ export const ExamNewsStoryView: React.FC<{ slug: string }> = ({ slug }) => {
           </footer>
         </article>
 
-        <ExamNewsSidebar data={sidebar.data} isLoading={sidebar.isLoading} activeExam={story.exam?.slug} showRecent={false}>
+        <ExamNewsSidebar data={sidebar.data} isLoading={sidebar.isLoading} activeExam={story.exam?.slug} showRecent={false} showResources={!!story.exam}>
           {related.length > 0 && (
             <section className={styles.relatedCard} aria-labelledby="en-related">
               <h2 id="en-related" className={styles.relatedTitle}>

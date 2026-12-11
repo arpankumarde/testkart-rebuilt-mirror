@@ -97,6 +97,7 @@ const AdminDashboardPage: React.FC = () => {
         { value: adminFormat.count(data.totals.activeSubscriptions), label: "active subscriptions" },
         { value: adminFormat.count(data.totals.completedOrders), label: "orders, all time" },
         { value: adminFormat.inrCompact(data.totals.lifetimeRevenue), label: "revenue, all time" },
+        { value: adminFormat.inrCompact(data.totals.lifetimeSponsoredProductValue), label: "sponsored product value, all time (not revenue)" },
       ]
     : [];
 
@@ -178,3 +179,4 @@ const AdminDashboardPage: React.FC = () => {
 };
 
 export default AdminDashboardPage;
+

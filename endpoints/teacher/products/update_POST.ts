@@ -167,10 +167,11 @@ export async function handle(request: Request): Promise<Response> {
         : undefined;
     if (exams) Object.assign(updateSet, primaryExamFields(exams));
 
-    // A live note cannot lose its preview, or become paid without one.
+    // A live note that has a preview cannot lose it. Notes that went live before
+    // previews were required keep saving without one.
     const mustKeepPreview =
       existingProduct.isPublished &&
-      !lacksRequiredPreview(existingProduct.price, await listProductFiles(db, input.id));
+      !lacksRequiredPreview(await listProductFiles(db, input.id));
 
     // Only files new to this note are read; saved ones were checked when they were added.
     const incomingFiles = Array.isArray(input.files)
@@ -265,7 +266,7 @@ export async function handle(request: Request): Promise<Response> {
       }
       // Older readers (the mobile app, admin review) still read one product-wide count.
       const currentFiles = syncedFiles ?? (await listProductFiles(trx, input.id));
-      if (mustKeepPreview && lacksRequiredPreview(nextPrice, currentFiles)) {
+      if (mustKeepPreview && lacksRequiredPreview(currentFiles)) {
         throw new ProductRuleError(PREVIEW_REQUIRED_MESSAGE);
       }
       if (currentFiles.some((f) => isRealFileUrl(f.fileUrl))) {

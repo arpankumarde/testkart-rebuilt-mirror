@@ -1,4 +1,4 @@
-import { checkUploadTarget } from "./uploadFolderPolicy";
+import { checkUploadTarget, isAdminOnlyUploadFolder, isAdminOnlyUploadKey } from "./uploadFolderPolicy";
 
 const user = (folder: string, contentType: string, fileName: string) =>
   checkUploadTarget({ folder, contentType, fileName, isAdmin: false });
@@ -72,6 +72,14 @@ describe("checkUploadTarget", () => {
     expect(user("spin-win", "image/png", "a.png").ok).toBe(false);
     expect(user("editor-images/blog", "image/png", "a.png").ok).toBe(false);
     expect(user("avatars/admin", "image/png", "a.png").ok).toBe(false);
+    for (const folder of ["platform/exam-news", "platform/current-affairs", "platform/blog-images", "editor-images/blog", "editor-images/exam-news"]) {
+      expect(isAdminOnlyUploadFolder(folder)).withContext(folder).toBe(true);
+      expect(isAdminOnlyUploadKey(`${folder}/a.webp`)).toBe(true);
+      expect(admin(folder, "image/webp", "a.webp").ok).toBe(true);
+      expect(user(folder, "image/webp", "a.webp").ok).toBe(false);
+    }
+    expect(isAdminOnlyUploadFolder("course/812")).toBe(false);
+    expect(isAdminOnlyUploadFolder("platform/../x")).toBe(false);
   });
 
   it("refuses page, script and vector types anywhere", () => {
