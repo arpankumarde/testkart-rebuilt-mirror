@@ -21,6 +21,8 @@ const PILLS: Record<Domain["status"], { status: TeacherItemStatus; label: string
   connected: { status: "live", label: "Connected" },
 };
 
+const DOWN_PILL: { status: TeacherItemStatus; label: string } = { status: "rejected", label: "Not working" };
+
 const ConnectForm = () => {
   const [raw, setRaw] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -147,12 +149,40 @@ const SetupSteps = ({ domain }: { domain: Domain }) => {
   );
 };
 
-const ManageDomain = ({ handle, domain, canChange }: { handle: string; domain: Domain; canChange: boolean }) => {
+const RepairSteps = ({ handle, domain, subdomainEnabled }: { handle: string; domain: Domain; subdomainEnabled: boolean }) => (
+  <>
+    <p className={styles.text}>
+      Your website does not open at www.{domain.domain}.{" "}
+      {subdomainEnabled
+        ? `Until it does, students can use ${storeHost(handle)}.`
+        : `${storeHost(handle)} is switched off, so switch it on above to keep your website open.`}
+    </p>
+    <ul className={styles.list}>
+      <li>Check that the domain has not expired where you bought it.</li>
+      <li>In Cloudflare, open DNS and check that both records below are there and set to Proxied (orange cloud).</li>
+    </ul>
+    <Records target={domain.target} />
+    <p className={styles.text}>Then press Check now. Your domain takes over again once the check passes.</p>
+  </>
+);
+
+const ManageDomain = ({
+  handle,
+  domain,
+  subdomainEnabled,
+  canChange,
+}: {
+  handle: string;
+  domain: Domain;
+  subdomainEnabled: boolean;
+  canChange: boolean;
+}) => {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const check = useCheckStoreDomain();
   const remove = useRemoveStoreDomain();
   const connected = domain.status === "connected";
-  const pill = PILLS[domain.status];
+  const working = connected && !domain.down;
+  const pill = domain.down ? DOWN_PILL : PILLS[domain.status];
 
   return (
     <>
@@ -167,6 +197,8 @@ const ManageDomain = ({ handle, domain, canChange }: { handle: string; domain: D
             ? `Visitors to ${domain.domain} go to your Testkart profile for now. Your website opens there again when your plan includes one.`
             : "Setup can continue when your plan includes a website."}
         </p>
+      ) : domain.down ? (
+        <RepairSteps handle={handle} domain={domain} subdomainEnabled={subdomainEnabled} />
       ) : connected ? (
         <p className={styles.text}>
           Your website opens at www.{domain.domain}. {domain.domain} and {storeHost(handle)} send visitors there. Keep the two
@@ -189,11 +221,11 @@ const ManageDomain = ({ handle, domain, canChange }: { handle: string; domain: D
       <div className={styles.actions}>
         {canChange && (
           <Button
-            variant={connected ? "outline" : "primary"}
+            variant={working ? "outline" : "primary"}
             onClick={() =>
               check.mutate(undefined, {
                 onSuccess: (next) => {
-                  if (next.domain?.status === "connected" && !connected) toast.success("Your domain is connected.");
+                  if (next.domain?.status === "connected" && !next.domain.down && !working) toast.success("Your domain is connected.");
                 },
                 onError: (error) => toast.error(errorText(error)),
               })
@@ -213,9 +245,11 @@ const ManageDomain = ({ handle, domain, canChange }: { handle: string; domain: D
           <DialogHeader>
             <DialogTitle>Remove {domain.domain}?</DialogTitle>
             <DialogDescription>
-              {connected
+              {working
                 ? `Your website stops opening at www.${domain.domain}, and links students saved there stop working. ${storeHost(handle)} takes over if it is switched on.`
-                : "Your setup progress is lost. If you add this domain again, the records get a new target."}
+                : domain.down
+                  ? `${storeHost(handle)} stays your website address. If you add this domain again, the records get a new target.`
+                  : "Your setup progress is lost. If you add this domain again, the records get a new target."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -242,13 +276,23 @@ const ManageDomain = ({ handle, domain, canChange }: { handle: string; domain: D
 };
 
 /** Connects a domain the teacher owns, step by step, and shows its state afterwards. */
-export const StoreDomainSection = ({ handle, domain, canChange }: { handle: string; domain: Domain | null; canChange: boolean }) => (
+export const StoreDomainSection = ({
+  handle,
+  domain,
+  subdomainEnabled,
+  canChange,
+}: {
+  handle: string;
+  domain: Domain | null;
+  subdomainEnabled: boolean;
+  canChange: boolean;
+}) => (
   <section className={styles.panel} aria-labelledby="store-domain-title">
     <h2 id="store-domain-title" className={styles.title}>
       Your own domain
     </h2>
     {domain ? (
-      <ManageDomain handle={handle} domain={domain} canChange={canChange} />
+      <ManageDomain handle={handle} domain={domain} subdomainEnabled={subdomainEnabled} canChange={canChange} />
     ) : (
       <>
         <p className={styles.text}>

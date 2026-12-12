@@ -2772,6 +2772,23 @@ export interface StaticPages {
   updatedAt: Generated<Timestamp | null>;
 }
 
+export interface StoreDomains {
+  checkedAt: Timestamp | null;
+  code: string;
+  connectedAt: Timestamp | null;
+  createdAt: Generated<Timestamp>;
+  domain: string;
+  downAt: Timestamp | null;
+  downNotifiedAt: Timestamp | null;
+  failingSince: Timestamp | null;
+  id: Generated<number>;
+  problem: string | null;
+  status: Generated<string>;
+  storeId: number;
+  updatedAt: Generated<Timestamp>;
+  verifiedAt: Timestamp | null;
+}
+
 export interface StorefrontEvents {
   bucketHour: Timestamp;
   createdAt: Generated<Timestamp>;
@@ -2789,20 +2806,6 @@ export interface StorefrontEvents {
   utmCampaign: string | null;
   utmMedium: string | null;
   utmSource: string | null;
-}
-
-export interface StoreDomains {
-  checkedAt: Timestamp | null;
-  code: string;
-  connectedAt: Timestamp | null;
-  createdAt: Generated<Timestamp>;
-  domain: string;
-  id: Generated<number>;
-  problem: string | null;
-  status: Generated<string>;
-  storeId: number;
-  updatedAt: Generated<Timestamp>;
-  verifiedAt: Timestamp | null;
 }
 
 export interface StoreHandleHistory {

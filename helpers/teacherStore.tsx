@@ -108,7 +108,8 @@ export async function loadStoreOverview(teacherId: number): Promise<TeacherStore
   }
 
   const domain = await db.selectFrom("storeDomains").selectAll().where("storeId", "=", store.id).executeTakeFirst();
-  const connected = domain?.status === "connected";
+  const down = Boolean(domain?.downAt);
+  const connected = domain?.status === "connected" && !down;
   const state =
     store.status !== "active"
       ? "suspended"
@@ -132,6 +133,7 @@ export async function loadStoreOverview(teacherId: number): Promise<TeacherStore
           domain: domain.domain,
           target: domainTarget(domain.code),
           status: domain.status as StoreDomainStatus,
+          down,
           problem: domain.problem,
           checkedAt: domain.checkedAt,
         }

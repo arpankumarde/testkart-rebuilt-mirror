@@ -102,7 +102,14 @@ const Body = ({ data }: { data: TeacherStoreOverview }) => {
       {store.state !== "suspended" && (
         <>
           {canChange && <StoreNameSection store={store} domain={data.domain} />}
-          {(canChange || data.domain) && <StoreDomainSection handle={store.handle} domain={data.domain} canChange={canChange} />}
+          {(canChange || data.domain) && (
+            <StoreDomainSection
+              handle={store.handle}
+              domain={data.domain}
+              subdomainEnabled={store.subdomainEnabled}
+              canChange={canChange}
+            />
+          )}
         </>
       )}
     </>

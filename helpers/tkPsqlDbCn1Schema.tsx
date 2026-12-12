@@ -7,6 +7,8 @@ import type { ColumnType } from "kysely";
 
 export type AdminRole = "admin" | "billing_manager" | "manager" | "super_admin";
 
+export type AutopilotCheckStatus = "fail" | "pass" | "warn";
+
 export type BankVerificationStatus = "pending" | "rejected" | "verified";
 
 export type BlogCommentStatus = "approved" | "pending" | "rejected";
@@ -23,7 +25,15 @@ export type CertificateType = "course_completion" | "test_completion";
 
 export type ContactSubmissionStatus = "archived" | "new" | "read" | "responded";
 
+export type ContentReportCategory = "broken_link" | "copyright_violation" | "incorrect_answer" | "incorrect_information" | "missing_information" | "other" | "outdated_information" | "typo";
+
+export type ContentReportCopyrightMaterial = "document" | "image" | "other" | "text" | "video";
+
+export type ContentReportStatus = "dismissed" | "new" | "resolved" | "under_review";
+
 export type ContentType = "course" | "course_bundle" | "digital_product" | "live_test" | "mock_test";
+
+export type ContentVisibility = "public" | "unlisted";
 
 export type CourseLevel = "advanced" | "beginner" | "intermediate";
 
@@ -31,15 +41,53 @@ export type CourseStatus = "archived" | "draft" | "published";
 
 export type CourseTransactionStatus = "completed" | "failed" | "pending" | "refunded";
 
+export type CurrentAffairsContentType = "daily_digest" | "editorial_analysis" | "individual_item" | "monthly_digest" | "weekly_digest";
+
+export type CurrentAffairsLanguage = "en" | "hi";
+
+export type CurrentAffairsStatus = "archived" | "draft" | "published" | "scheduled";
+
+export type CurrentAffairsTagKind = "exam" | "syllabus" | "topic";
+
 export type DigitalProductStatus = "archived" | "draft" | "published";
 
 export type DiscountType = "fixed" | "percentage";
 
 export type EmploymentType = "contract" | "full_time" | "internship" | "part_time";
 
+export type ExamNewsStatus = "archived" | "draft" | "published" | "scheduled";
+
+export type ExamNewsType = "admit_card" | "answer_key" | "cut_off" | "date_change" | "notification" | "result" | "syllabus";
+
+export type GecCategory = "banking" | "central" | "railway" | "ssc" | "state" | "upsc";
+
+export type GecDateStatus = "confirmed" | "tba" | "tentative";
+
+export type GecEventType = "admit_card" | "answer_key" | "application_deadline" | "application_start" | "correction_window" | "exam" | "exam_city" | "interview" | "mains" | "notification" | "other" | "prelims" | "result" | "skill_test";
+
+export type GecLogKind = "auto" | "manual" | "publish";
+
+export type GecOverride = "auto" | "exclude" | "include";
+
+export type GecRecordType = "exam" | "recruitment";
+
+export type GecStatus = "concluded" | "extended" | "in_progress" | "open" | "revised" | "tba" | "tentative" | "upcoming";
+
+export type GecVerification = "needs_update" | "unverified" | "verified";
+
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
   : ColumnType<T, T | undefined, T>;
+
+export type GlossaryCategory = "delivery_and_creation" | "scoring_and_assessment" | "test_types";
+
+export type GlossaryTermStatus = "draft" | "published";
+
+export type GroupLessonMinEnrollmentPolicy = "cancel_if_not_met" | "run_anyway";
+
+export type GroupLessonStatus = "cancelled" | "completed" | "scheduled";
+
+export type GumletPushStatus = "failed" | "ready" | "submitted";
 
 export type ImageRecoveryStatus = "completed" | "failed" | "running";
 
@@ -65,33 +113,49 @@ export type LessonContentType = "pdf" | "quiz" | "text" | "video";
 
 export type MentorshipBookingStatus = "cancelled" | "completed" | "no_show" | "scheduled";
 
-export type MentorshipSubscriptionStatus = "active" | "cancelled" | "expired";
-
 export type Numeric = ColumnType<string, number | string, number | string>;
 
 export type OrderStatus = "cancelled" | "completed" | "failed" | "pending" | "refunded";
+
+export type OrganizationClaimMethod = "email" | "phone";
+
+export type OrganizationClaimRequestStatus = "expired" | "pending" | "rejected" | "verified";
+
+export type OrganizationClaimStatus = "claimed" | "pending_verification" | "unclaimed";
+
+export type OrganizationMembershipStatus = "approved" | "pending" | "rejected";
+
+export type OrganizationType = "coaching" | "college" | "other" | "school" | "university";
 
 export type PrizeDistributionStatus = "distributed" | "not_applicable" | "pending";
 
 export type PrizeFundSource = "enrollment" | "teacher_wallet";
 
-export type PromoCodeAppliesTo = "all" | "bundles" | "courses" | "digital_products" | "live_tests" | "tests";
+export type PromoCodeAppliesTo = "all" | "bundles" | "courses" | "digital_products" | "live_tests" | "subscription" | "tests";
 
 export type QuestionType = "assertion_reason" | "comprehension" | "match_the_following" | "multiple_correct_mcq" | "numerical" | "single_correct_mcq";
 
-export type ReviewStatus = "approved" | "pending" | "rejected";
+export type RevChannel = "email" | "onsite" | "push" | "whatsapp";
+
+export type ReviewStatus = "approved" | "pending" | "rejected" | "senior_review";
+
+export type RevMessageStatus = "bounced" | "complained" | "delivered" | "failed" | "queued" | "sent" | "skipped";
 
 export type SalesActivityType = "assignment_changed" | "call_logged" | "follow_up_changed" | "note_added" | "stage_changed";
 
 export type SalesContactSource = "demo_request" | "signup";
 
-export type SalesStage = "converted" | "follow_up" | "new" | "not_interested" | "qualified";
+export type SalesStage = "converted" | "follow_up" | "informed" | "new" | "not_interested" | "qualified";
 
 export type SubscriptionStatus = "active" | "cancelled" | "expired" | "pending";
 
 export type SupportMessageSenderType = "admin" | "teacher";
 
 export type SupportThreadStatus = "closed" | "open" | "resolved";
+
+export type TeacherAssetKind = "pdf" | "video";
+
+export type TeacherCampaignClaimStatus = "claimed" | "credited" | "declined" | "reversed" | "withdrawn";
 
 export type TeacherTeamRole = "manager" | "owner";
 
@@ -105,11 +169,65 @@ export type WalletTransactionType = "prize_credit" | "prize_lock_refund" | "purc
 
 export type WithdrawalStatus = "cancelled" | "completed" | "failed" | "pending";
 
+export interface AccessPlans {
+  contentId: number;
+  contentType: ContentType;
+  createdAt: Generated<Timestamp>;
+  discountPrice: Numeric | null;
+  id: Generated<number>;
+  months: number | null;
+  price: Numeric;
+  sortOrder: Generated<number>;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface Accounts {
+  avatarFileId: string | null;
+  avatarUrl: string | null;
+  billingDetails: Json | null;
+  bio: string | null;
+  createdAt: Timestamp | null;
+  displayName: string | null;
+  email: string | null;
+  emailBouncedAt: Timestamp | null;
+  emailVerified: boolean | null;
+  id: number | null;
+  isActive: boolean | null;
+  mobileNumber: string | null;
+  mobileVerified: boolean | null;
+  onboardingCompleted: boolean | null;
+  role: UserRole | null;
+  signupSource: string | null;
+  slug: string | null;
+  suspendedAt: Timestamp | null;
+  suspendedBy: string | null;
+  suspendedUntil: Timestamp | null;
+  suspensionKind: string | null;
+  suspensionReason: string | null;
+  timezone: string | null;
+  updatedAt: Timestamp | null;
+}
+
 export interface AdminLoginFailures {
   attemptedAt: Generated<Timestamp>;
   email: string;
   id: Generated<number>;
   ipAddress: string | null;
+}
+
+export interface AdminLoginLinks {
+  createdAt: Generated<Timestamp>;
+  createdBy: string;
+  expiresAt: Timestamp;
+  id: Generated<number>;
+  lastUsedAt: Timestamp | null;
+  note: string | null;
+  revokedAt: Timestamp | null;
+  revokedBy: string | null;
+  singleUse: Generated<boolean>;
+  tokenHash: string;
+  useCount: Generated<number>;
+  userId: number;
 }
 
 export interface AdminPasswordResets {
@@ -133,9 +251,51 @@ export interface Admins {
   isActive: Generated<boolean | null>;
   lastLoginAt: Timestamp | null;
   passwordHash: string;
+  permissions: Generated<string[]>;
   role: Generated<AdminRole>;
   sessionInvalidatedAt: Timestamp | null;
   updatedAt: Generated<Timestamp | null>;
+}
+
+export interface AdminSessions {
+  adminId: number;
+  createdAt: Generated<Timestamp>;
+  expiresAt: Timestamp;
+  id: string;
+  impersonatorAdminId: number | null;
+  ipAddress: string | null;
+  lastSeenAt: Generated<Timestamp>;
+  revokedAt: Timestamp | null;
+  userAgent: string | null;
+}
+
+export interface AffiliateLinks {
+  code: string;
+  createdAt: Generated<Timestamp>;
+  ownerRole: Generated<string>;
+  productId: string;
+  productKind: string;
+  studentId: number;
+  title: string;
+}
+
+export interface AffiliateRewardLedger {
+  amount: Numeric | null;
+  eligiblePlatformShare: Numeric | null;
+  linkCode: string | null;
+  orderId: number | null;
+  ownerRole: string | null;
+  paidAt: Timestamp | null;
+  productKind: string | null;
+  status: string | null;
+  studentId: number | null;
+  title: string | null;
+}
+
+export interface AffiliateVisits {
+  clickedAt: Generated<Timestamp>;
+  linkCode: string;
+  token: string;
 }
 
 export interface AiGenerationLogs {
@@ -148,6 +308,47 @@ export interface AiGenerationLogs {
   requestMeta: Json | null;
   status: Generated<string>;
   teacherId: number;
+}
+
+export interface AisheCollegeStaging {
+  collegeCode: string | null;
+  collegeName: string | null;
+  collegeType: string | null;
+  district: string | null;
+  locationType: string | null;
+  management: string | null;
+  state: string | null;
+  univCode: string | null;
+  univName: string | null;
+  univType: string | null;
+  website: string | null;
+  yearEstablished: string | null;
+}
+
+export interface AutopilotChecks {
+  checkKey: string;
+  detail: Json | null;
+  id: Generated<Int8>;
+  ranAt: Generated<Timestamp>;
+  status: AutopilotCheckStatus;
+  value: Numeric | null;
+}
+
+export interface AutopilotRuns {
+  converted: Generated<number>;
+  deferred: Generated<number>;
+  due: Generated<number>;
+  durationMs: Generated<number>;
+  enrolled: Generated<number>;
+  error: string | null;
+  errors: Generated<number>;
+  failed: Generated<number>;
+  id: Generated<Int8>;
+  rescued: Generated<number>;
+  sent: Generated<number>;
+  shadow: Generated<boolean>;
+  skipped: Generated<number>;
+  startedAt: Generated<Timestamp>;
 }
 
 export interface BlogCategories {
@@ -217,12 +418,27 @@ export interface BlogTags {
 }
 
 export interface BundleEnrollments {
+  accessExpiresAt: Timestamp | null;
   bundleId: number;
   createdAt: Generated<Timestamp>;
   enrolledAt: Generated<Timestamp>;
   id: Generated<number>;
   orderId: number | null;
   studentId: number;
+}
+
+export interface BusinessApplications {
+  adminNote: string | null;
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  note: string | null;
+  planId: number | null;
+  reviewedAt: Timestamp | null;
+  reviewedBy: number | null;
+  snapshot: Generated<Json>;
+  status: Generated<string>;
+  teacherId: number;
+  updatedAt: Generated<Timestamp>;
 }
 
 export interface CareerApplications {
@@ -256,12 +472,88 @@ export interface CareerPostings {
 }
 
 export interface CartItems {
+  accessPlanId: number | null;
   addedAt: Generated<Timestamp | null>;
   courseId: number | null;
   digitalProductId: number | null;
   id: Generated<number>;
   mockTestId: number | null;
   userId: number;
+}
+
+export interface CashfreeReconEvents {
+  cfPaymentId: string | null;
+  cfSettlementId: string | null;
+  eventAmount: Numeric | null;
+  eventId: string;
+  eventSettlementAmount: Numeric | null;
+  eventStatus: string | null;
+  eventTime: Timestamp | null;
+  eventType: string;
+  gatewayEnv: string;
+  gatewayOrderId: string | null;
+  orderId: number | null;
+  paymentGroup: string | null;
+  raw: Json | null;
+  refundId: string | null;
+  saleType: string | null;
+  serviceCharge: Numeric | null;
+  serviceTax: Numeric | null;
+  settlementDate: Timestamp | null;
+  settlementUtr: string | null;
+  syncedAt: Generated<Timestamp>;
+}
+
+export interface CashfreeReconRuns {
+  error: string | null;
+  eventsSynced: Generated<number>;
+  finishedAt: Timestamp | null;
+  gatewayEnv: string;
+  id: Generated<number>;
+  ordersHealed: Generated<number>;
+  settlementsSynced: Generated<number>;
+  startedAt: Generated<Timestamp>;
+  trigger: string;
+  windowEnd: Timestamp;
+  windowStart: Timestamp;
+}
+
+export interface CashfreeSettlements {
+  adjustment: Numeric | null;
+  amountSettled: Numeric | null;
+  cfSettlementId: string;
+  gatewayEnv: string;
+  initiatedOn: Timestamp | null;
+  paymentAmount: Numeric | null;
+  paymentFrom: Timestamp | null;
+  paymentTill: Timestamp | null;
+  processedOn: Timestamp | null;
+  raw: Json | null;
+  serviceCharge: Numeric | null;
+  serviceTax: Numeric | null;
+  settlementUtr: string | null;
+  status: string | null;
+  syncedAt: Generated<Timestamp>;
+}
+
+export interface CashfreeWebhookEvents {
+  channel: string;
+  eventType: string | null;
+  gatewayRef: string | null;
+  id: Generated<Int8>;
+  orderId: number | null;
+  outcome: string | null;
+  payload: Json | null;
+  receivedAt: Generated<Timestamp>;
+  signatureOk: boolean;
+}
+
+export interface CatalogueFeaturedItems {
+  createdAt: Generated<Timestamp>;
+  itemId: number;
+  position: number;
+  section: string;
+  updatedBy: number | null;
 }
 
 export interface Certificates {
@@ -285,8 +577,46 @@ export interface ContactSubmissions {
   id: Generated<number>;
   message: string;
   name: string;
+  phone: string | null;
   status: Generated<ContactSubmissionStatus | null>;
   subject: string | null;
+}
+
+export interface ContentReports {
+  adminNotes: string | null;
+  browserName: string | null;
+  captchaVerifiedAt: Timestamp | null;
+  category: ContentReportCategory;
+  clientToken: string | null;
+  contentId: number | null;
+  contentSlug: string | null;
+  contentType: string;
+  copyrightMaterialLocation: string | null;
+  copyrightMaterialType: ContentReportCopyrightMaterial | null;
+  copyrightOriginalSource: string | null;
+  createdAt: Generated<Timestamp>;
+  description: string;
+  detectedSection: string | null;
+  deviceType: string | null;
+  id: Generated<number>;
+  ipHash: string | null;
+  locationHint: string | null;
+  osName: string | null;
+  pageTitle: string | null;
+  pageUrl: string;
+  parentSlug: string | null;
+  reporterEmail: string | null;
+  reporterIp: string | null;
+  reporterName: string | null;
+  reporterPhone: string | null;
+  reporterUserId: number | null;
+  reviewedByAdminId: number | null;
+  selectedText: string | null;
+  status: Generated<ContentReportStatus>;
+  statusChangedAt: Timestamp | null;
+  suggestedCorrection: string | null;
+  updatedAt: Generated<Timestamp>;
+  userAgent: string | null;
 }
 
 export interface ContentReviews {
@@ -302,6 +632,13 @@ export interface ContentReviews {
   updatedAt: Generated<Timestamp>;
 }
 
+export interface ContentViewHits {
+  contentKind: string;
+  countedAt: Generated<Timestamp>;
+  postId: number;
+  visitorHash: string;
+}
+
 export interface CourseBundleItems {
   bundleId: number;
   courseId: number | null;
@@ -314,14 +651,18 @@ export interface CourseBundleItems {
 }
 
 export interface CourseBundles {
+  accessMonths: number | null;
   createdAt: Generated<Timestamp>;
   description: string | null;
   discountPercentage: Generated<Numeric | null>;
+  expiredAt: Timestamp | null;
+  expiresAt: Timestamp | null;
   id: Generated<number>;
   introVideoFileId: string | null;
   introVideoUrl: string | null;
   isPublished: Generated<boolean>;
   originalPrice: Numeric;
+  preExpiryVisibility: ContentVisibility | null;
   price: Numeric;
   publishedAt: Timestamp | null;
   slug: string;
@@ -330,9 +671,12 @@ export interface CourseBundles {
   thumbnailUrl: string | null;
   title: string;
   updatedAt: Generated<Timestamp>;
+  visibility: Generated<ContentVisibility>;
+  wasEverPublished: Generated<boolean>;
 }
 
 export interface CourseEnrollments {
+  accessExpiresAt: Timestamp | null;
   completedAt: Timestamp | null;
   completionPercentage: Generated<number>;
   courseId: number;
@@ -342,13 +686,27 @@ export interface CourseEnrollments {
   studentId: number;
 }
 
+export interface CourseExams {
+  courseId: number;
+  createdAt: Generated<Timestamp>;
+  examId: number | null;
+  examName: string;
+  id: Generated<number>;
+  position: Generated<number>;
+}
+
 export interface CourseLessons {
+  allowDownload: Generated<boolean | null>;
   contentFileId: string | null;
   contentType: LessonContentType;
   contentUrl: string | null;
   createdAt: Generated<Timestamp>;
   description: string | null;
   durationMinutes: Generated<number | null>;
+  gumletAssetId: string | null;
+  gumletError: string | null;
+  gumletSourceUrl: string | null;
+  gumletStatus: GumletPushStatus | null;
   id: Generated<number>;
   isPreview: Generated<boolean>;
   orderIndex: number;
@@ -376,17 +734,22 @@ export interface CourseProgress {
 }
 
 export interface Courses {
-  category: string | null;
+  accessMonths: number | null;
   createdAt: Generated<Timestamp>;
   description: string;
+  discountPrice: Numeric | null;
   estimatedDurationMinutes: Generated<number | null>;
   examId: number | null;
   examName: string | null;
+  expiredAt: Timestamp | null;
+  expiresAt: Timestamp | null;
   id: Generated<number>;
   introVideoFileId: string | null;
   introVideoUrl: string | null;
   language: string | null;
+  languages: Generated<string[]>;
   level: Generated<CourseLevel>;
+  preExpiryVisibility: ContentVisibility | null;
   price: Generated<Numeric>;
   publishedAt: Timestamp | null;
   rating: Numeric | null;
@@ -401,6 +764,8 @@ export interface Courses {
   title: string;
   updatedAt: Generated<Timestamp>;
   views: Generated<number>;
+  visibility: Generated<ContentVisibility>;
+  wasEverPublished: Generated<boolean>;
 }
 
 export interface CourseSections {
@@ -427,6 +792,121 @@ export interface CourseTransactions {
   studentId: number;
 }
 
+export interface CurrentAffairsCorrections {
+  correctedOn: Timestamp;
+  id: Generated<number>;
+  note: string;
+  position: Generated<number>;
+  postId: number;
+}
+
+export interface CurrentAffairsItems {
+  anchorSlug: Generated<string>;
+  background: Generated<string>;
+  createdAt: Generated<Timestamp>;
+  headline: Generated<string>;
+  id: Generated<number>;
+  imageAlt: string | null;
+  imageCredit: string | null;
+  imageFileId: string | null;
+  imageUrl: string | null;
+  keyPoints: Generated<string>;
+  position: Generated<number>;
+  postId: number;
+  slug: string | null;
+  updatedAt: Generated<Timestamp>;
+  whyInNews: Generated<string>;
+}
+
+export interface CurrentAffairsPosts {
+  archivedAt: Timestamp | null;
+  authorId: number | null;
+  body: Generated<string>;
+  contentType: CurrentAffairsContentType;
+  coverImageAlt: string | null;
+  coverImageCredit: string | null;
+  coverImageFileId: string | null;
+  coverImageUrl: string | null;
+  createdAt: Generated<Timestamp>;
+  createdBy: number | null;
+  digestDate: Timestamp | null;
+  firstPublishedAt: Timestamp | null;
+  glancePoints: Generated<string[]>;
+  id: Generated<number>;
+  language: Generated<CurrentAffairsLanguage>;
+  ogImageFileId: string | null;
+  ogImageUrl: string | null;
+  previousSlugs: Generated<string[]>;
+  publishAt: Timestamp | null;
+  publishedAt: Timestamp | null;
+  readingTimeIsManual: Generated<boolean>;
+  readingTimeMinutes: Generated<number>;
+  seoDescription: string | null;
+  seoTitle: string | null;
+  slug: string;
+  status: Generated<CurrentAffairsStatus>;
+  summary: string | null;
+  title: string;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: number | null;
+  viewCount: Generated<number>;
+}
+
+export interface CurrentAffairsQuizQuestions {
+  correctOption: number | null;
+  explanation: Generated<string>;
+  id: Generated<number>;
+  options: Generated<string[]>;
+  position: Generated<number>;
+  question: Generated<string>;
+  quizId: number;
+}
+
+export interface CurrentAffairsQuizzes {
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  isPublished: Generated<boolean>;
+  postId: number;
+  questionCount: Generated<number>;
+  title: Generated<string>;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface CurrentAffairsRelated {
+  position: Generated<number>;
+  postId: number;
+  relatedPostId: number;
+}
+
+export interface CurrentAffairsSources {
+  id: Generated<number>;
+  itemId: number | null;
+  name: string;
+  position: Generated<number>;
+  postId: number;
+  url: string;
+}
+
+export interface CurrentAffairsTagLinks {
+  id: Generated<number>;
+  itemId: number | null;
+  postId: number;
+  questionId: number | null;
+  tagId: number;
+}
+
+export interface CurrentAffairsTags {
+  createdAt: Generated<Timestamp>;
+  createdBy: number | null;
+  examId: number | null;
+  id: Generated<number>;
+  isPredefined: Generated<boolean>;
+  kind: CurrentAffairsTagKind;
+  name: string;
+  slug: string;
+  sortOrder: Generated<number>;
+}
+
 export interface DeletedAccounts {
   deletedAt: Generated<Timestamp>;
   displayName: string;
@@ -439,6 +919,25 @@ export interface DeletedAccounts {
   role: string;
 }
 
+export interface DigitalProductDownloadRequests {
+  createdAt: Generated<Timestamp>;
+  decidedAt: Timestamp | null;
+  id: Generated<number>;
+  message: string | null;
+  productId: number;
+  status: Generated<string>;
+  studentId: number;
+}
+
+export interface DigitalProductExams {
+  createdAt: Generated<Timestamp>;
+  digitalProductId: number;
+  examId: number | null;
+  examName: string;
+  id: Generated<number>;
+  position: Generated<number>;
+}
+
 export interface DigitalProductFiles {
   createdAt: Generated<Timestamp>;
   fileId: string | null;
@@ -447,11 +946,15 @@ export interface DigitalProductFiles {
   id: Generated<number>;
   orderIndex: Generated<number>;
   pageCount: number | null;
+  previewEnabled: Generated<boolean>;
+  previewPages: number | null;
   productId: number;
+  sectionId: number | null;
   title: string;
 }
 
 export interface DigitalProductPurchases {
+  accessExpiresAt: Timestamp | null;
   downloadCount: Generated<number | null>;
   id: Generated<number>;
   lastDownloadedAt: Timestamp | null;
@@ -462,18 +965,25 @@ export interface DigitalProductPurchases {
 }
 
 export interface DigitalProducts {
+  accessMonths: number | null;
+  allowDownload: Generated<boolean>;
   category: string | null;
   createdAt: Generated<Timestamp | null>;
   description: string | null;
+  discountPrice: Numeric | null;
   examId: number | null;
   examName: string | null;
+  expiredAt: Timestamp | null;
+  expiresAt: Timestamp | null;
   fileSizeBytes: Int8 | null;
   id: Generated<number>;
   isPublished: Generated<boolean | null>;
   language: string | null;
+  languages: Generated<string[]>;
   pageCount: number | null;
   pdfFileId: string | null;
   pdfUrl: string;
+  preExpiryVisibility: ContentVisibility | null;
   previewPages: Generated<number | null>;
   price: Generated<Numeric>;
   publishedAt: Timestamp | null;
@@ -490,6 +1000,40 @@ export interface DigitalProducts {
   totalPurchases: Generated<number | null>;
   updatedAt: Generated<Timestamp | null>;
   views: Generated<number>;
+  visibility: Generated<ContentVisibility>;
+  wasEverPublished: Generated<boolean>;
+}
+
+export interface DigitalProductSections {
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  orderIndex: Generated<number>;
+  productId: number;
+  title: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface DigitalProductTexts {
+  content: Generated<string>;
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  isPreview: Generated<boolean>;
+  orderIndex: Generated<number>;
+  productId: number;
+  sectionId: number | null;
+  title: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface DocumentPageViews {
+  createdAt: Generated<Timestamp>;
+  documentId: number;
+  documentType: string;
+  id: Generated<Int8>;
+  ip: string | null;
+  itemId: number | null;
+  pageNumber: number;
+  userId: number | null;
 }
 
 export interface EmailOtps {
@@ -499,6 +1043,7 @@ export interface EmailOtps {
   expiresAt: Timestamp;
   id: Generated<number>;
   otpCode: string;
+  sendCheck: string | null;
   userId: number | null;
   verifiedAt: Timestamp | null;
 }
@@ -515,6 +1060,26 @@ export interface EmailTemplates {
   templateKey: string;
   textContent: string | null;
   updatedAt: Generated<Timestamp | null>;
+}
+
+export interface EmailTemplatesBackup20261115Student {
+  createdAt: Timestamp | null;
+  description: string | null;
+  htmlContent: string | null;
+  id: number | null;
+  isActive: boolean | null;
+  name: string | null;
+  placeholders: Json | null;
+  subject: string | null;
+  templateKey: string | null;
+  textContent: string | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface EmailUnsubscribes {
+  createdAt: Generated<Timestamp>;
+  list: string;
+  userId: number;
 }
 
 export interface ExamCategories {
@@ -553,6 +1118,91 @@ export interface ExamContentPages {
   updatedAt: Generated<Timestamp>;
 }
 
+export interface ExamCustomPages {
+  createdAt: Generated<Timestamp>;
+  createdByAdminId: number | null;
+  examId: number;
+  id: Generated<number>;
+  label: string;
+  slug: string;
+  sortOrder: Generated<number>;
+}
+
+export interface ExamFeaturedEducators {
+  createdAt: Generated<Timestamp>;
+  examId: number;
+  position: number;
+  teacherId: number;
+}
+
+export interface ExamNewsCorrections {
+  correctedOn: Timestamp;
+  id: Generated<number>;
+  note: string;
+  position: Generated<number>;
+  postId: number;
+}
+
+export interface ExamNewsKeyDates {
+  endDate: Timestamp | null;
+  endLabel: string | null;
+  eventName: Generated<string>;
+  examDate: Timestamp | null;
+  examLabel: string | null;
+  id: Generated<number>;
+  note: string | null;
+  position: Generated<number>;
+  postId: number;
+  resultDate: Timestamp | null;
+  resultLabel: string | null;
+  startDate: Timestamp | null;
+  startLabel: string | null;
+}
+
+export interface ExamNewsPosts {
+  archivedAt: Timestamp | null;
+  authorId: number | null;
+  body: Generated<string>;
+  canonicalUrl: string | null;
+  createdAt: Generated<Timestamp>;
+  createdBy: number | null;
+  examId: number | null;
+  firstPublishedAt: Timestamp | null;
+  heroImageAlt: string | null;
+  heroImageCredit: string | null;
+  heroImageFileId: string | null;
+  heroImageUrl: string | null;
+  id: Generated<number>;
+  lastEditedAt: Timestamp | null;
+  newsType: Generated<ExamNewsType>;
+  officialSourceName: string | null;
+  officialSourceUrl: string | null;
+  ogDescription: string | null;
+  ogImageFileId: string | null;
+  ogImageUrl: string | null;
+  ogTitle: string | null;
+  previousSlugs: Generated<string[]>;
+  publishAt: Timestamp | null;
+  publishedAt: Timestamp | null;
+  seoDescription: string | null;
+  seoTitle: string | null;
+  slug: string;
+  status: Generated<ExamNewsStatus>;
+  summary: string | null;
+  title: string;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: number | null;
+  viewCount: Generated<number>;
+}
+
+export interface ExamNewsSources {
+  id: Generated<number>;
+  name: Generated<string>;
+  position: Generated<number>;
+  postId: number;
+  url: string;
+}
+
 export interface Exams {
   aiGenerationPrompt: string | null;
   categoryId: number;
@@ -581,6 +1231,229 @@ export interface ExamSubjects {
   updatedAt: Generated<Timestamp | null>;
 }
 
+export interface FunnelDaily {
+  day: Timestamp;
+  event: string;
+  events: Generated<number>;
+  platform: Generated<string>;
+  source: Generated<string>;
+  users: Generated<number>;
+  visitors: Generated<number>;
+}
+
+export interface FunnelEvents {
+  amount: Numeric | null;
+  entityId: number | null;
+  entityType: string | null;
+  event: string;
+  id: Generated<Int8>;
+  intentId: Int8 | null;
+  messageId: Int8 | null;
+  occurredAt: Generated<Timestamp>;
+  orderId: number | null;
+  platform: string | null;
+  props: Json | null;
+  referrerHost: string | null;
+  source: string | null;
+  userId: number | null;
+  utmCampaign: string | null;
+  utmMedium: string | null;
+  utmSource: string | null;
+  visitorId: string | null;
+}
+
+export interface GecEvents {
+  concludedOverride: Generated<GecOverride>;
+  createdAt: Generated<Timestamp>;
+  dateLabel: string | null;
+  dateStatus: Generated<GecDateStatus>;
+  endDate: Timestamp | null;
+  eventType: GecEventType;
+  gecExamId: number;
+  id: Generated<number>;
+  listingOverride: Generated<GecOverride>;
+  mode: string | null;
+  notes: string | null;
+  resultStatus: string | null;
+  resultUrl: string | null;
+  sortOrder: Generated<number>;
+  sourceUrl: string | null;
+  stage: string | null;
+  startDate: Timestamp | null;
+  statusOverride: GecStatus | null;
+  title: string | null;
+  updatedAt: Generated<Timestamp>;
+  watchNext: string | null;
+}
+
+export interface GecExams {
+  applyUrl: string | null;
+  category: GecCategory;
+  cellOverrides: Generated<Json>;
+  conductingBody: string;
+  createdAt: Generated<Timestamp>;
+  createdByAdminId: number | null;
+  id: Generated<number>;
+  isHidden: Generated<boolean>;
+  keywords: string | null;
+  name: string;
+  newsPostId: number | null;
+  noticeNumber: string | null;
+  notificationUrl: string | null;
+  officialUrl: string | null;
+  postName: string | null;
+  postsDescription: string | null;
+  recordType: Generated<GecRecordType>;
+  reviewNote: string | null;
+  shortName: string | null;
+  slug: string;
+  sortOrder: Generated<number>;
+  sourceNote: string | null;
+  statusLabel: string | null;
+  statusOverride: GecStatus | null;
+  tableName: string | null;
+  testkartExamId: number | null;
+  updatedAt: Generated<Timestamp>;
+  updatedByAdminId: number | null;
+  vacancies: number | null;
+  verification: Generated<GecVerification>;
+  verifiedAt: Timestamp | null;
+  verifiedByAdminId: number | null;
+}
+
+export interface GecPage {
+  draft: Json;
+  draftUpdatedAt: Generated<Timestamp>;
+  draftUpdatedByAdminId: number | null;
+  id: Generated<number>;
+}
+
+export interface GecPublications {
+  id: Generated<number>;
+  lastUpdated: Timestamp;
+  publishedAt: Generated<Timestamp>;
+  publishedByAdminId: number | null;
+  snapshot: Json;
+  summary: string | null;
+}
+
+export interface GecUpdateLog {
+  adminId: number | null;
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  isPublic: Generated<boolean>;
+  kind: GecLogKind;
+  logDate: Generated<Timestamp>;
+  publicationId: number | null;
+  section: string;
+  summary: string;
+}
+
+export interface GlossaryTermRelations {
+  position: number;
+  relatedTermId: number;
+  termId: number;
+}
+
+export interface GlossaryTerms {
+  canonicalUrl: string | null;
+  category: GlossaryCategory;
+  createdAt: Generated<Timestamp>;
+  createdBy: number | null;
+  definition: string;
+  explanationFirst: Generated<string>;
+  explanationHeading: string | null;
+  explanationSecond: Generated<string>;
+  extraBody: string | null;
+  extraHeading: string | null;
+  firstPublishedAt: Timestamp | null;
+  id: Generated<number>;
+  previousSlugs: Generated<string[]>;
+  productLabel: string | null;
+  productText: string | null;
+  productUrl: string | null;
+  publishedAt: Timestamp | null;
+  seoDescription: string | null;
+  seoTitle: string | null;
+  slug: string;
+  status: Generated<GlossaryTermStatus>;
+  term: string;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: number | null;
+}
+
+export interface GroupLessonEnrollments {
+  amountPaid: Generated<Numeric>;
+  attendance: string | null;
+  attendanceMarkedAt: Timestamp | null;
+  attendanceMarkedBy: string | null;
+  cancelledAt: Timestamp | null;
+  enrolledAt: Generated<Timestamp>;
+  groupLessonId: string;
+  id: Generated<string>;
+  orderId: number | null;
+  removedByTeacher: Generated<boolean>;
+  status: Generated<string>;
+  studentId: number;
+}
+
+export interface GroupLessons {
+  awaitingCompletionAt: Timestamp | null;
+  cancellationReason: string | null;
+  cancelledAt: Timestamp | null;
+  cancelledBy: string | null;
+  completedAt: Timestamp | null;
+  completedBy: string | null;
+  completionOverdueAt: Timestamp | null;
+  coverImageFileId: string | null;
+  coverImageUrl: string | null;
+  createdAt: Generated<Timestamp>;
+  description: string | null;
+  durationMinutes: Generated<number>;
+  enrolledCount: Generated<number>;
+  id: Generated<string>;
+  language: string | null;
+  level: string | null;
+  liveCourseId: string | null;
+  maxCapacity: number;
+  minEnrollment: number | null;
+  minEnrollmentPolicy: Generated<GroupLessonMinEnrollmentPolicy>;
+  missedAt: Timestamp | null;
+  pricePerLearner: Generated<Numeric>;
+  reminder1hSentAt: Timestamp | null;
+  reminder24hSentAt: Timestamp | null;
+  startTime: Timestamp;
+  status: Generated<GroupLessonStatus>;
+  subject: string | null;
+  teacherId: number;
+  title: string;
+  topicId: string | null;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface GumletFolders {
+  createdAt: Generated<Timestamp>;
+  folderId: string;
+  path: string;
+}
+
+export interface HomepageExamSpotlights {
+  enabled: Generated<boolean>;
+  endsOn: Timestamp | null;
+  examId: number;
+  position: number;
+  startsOn: Timestamp | null;
+}
+
+export interface IdentityLinks {
+  firstLinkedAt: Generated<Timestamp>;
+  id: Generated<Int8>;
+  lastLinkedAt: Generated<Timestamp>;
+  method: string;
+  userId: number;
+  visitorId: string;
+}
+
 export interface ImageRecoveryJobs {
   checked: Generated<number>;
   completedAt: Timestamp | null;
@@ -599,6 +1472,257 @@ export interface ImageRecoveryJobs {
 export interface InvoiceCounters {
   lastNumber: Generated<number>;
   series: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface LiveClassCredits {
+  amount: Numeric;
+  bookingId: string | null;
+  classMinutes: number;
+  createdAt: Generated<Timestamp>;
+  cycleId: string | null;
+  id: Generated<string>;
+  kind: string;
+  orderId: number | null;
+  packageId: string | null;
+  platformFeePercentage: Numeric;
+  releasedAt: Timestamp | null;
+  spentAt: Timestamp | null;
+  status: Generated<string>;
+  studentId: number;
+  teacherId: number;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface LiveCourseAttendance {
+  groupLessonId: string;
+  id: Generated<string>;
+  markedAt: Generated<Timestamp>;
+  markedBy: string | null;
+  present: boolean;
+  source: string;
+  studentId: number;
+}
+
+export interface LiveCourseEnrollments {
+  amountPaid: Generated<Numeric>;
+  createdAt: Generated<Timestamp>;
+  enrolledAt: Generated<Timestamp>;
+  id: Generated<string>;
+  liveCourseId: string;
+  orderId: number | null;
+  refundAmount: Numeric | null;
+  refundedAt: Timestamp | null;
+  refundedBy: string | null;
+  refundId: string | null;
+  refundRequestedAt: Timestamp | null;
+  refundStatus: string | null;
+  shortfallRefundAmount: Generated<Numeric>;
+  shortfallRefundedClasses: Generated<number>;
+  shortfallRefundId: string | null;
+  shortfallRefundRequestedAt: Timestamp | null;
+  shortfallRefundStatus: string | null;
+  status: Generated<string>;
+  studentId: number;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface LiveCourseModules {
+  createdAt: Generated<Timestamp>;
+  id: Generated<string>;
+  liveCourseId: string;
+  position: Generated<number>;
+  title: string;
+}
+
+export interface LiveCourses {
+  cancellationReason: string | null;
+  cancelledAt: Timestamp | null;
+  cancelledBy: string | null;
+  createdAt: Generated<Timestamp>;
+  defaultClassMinutes: Generated<number>;
+  description: Generated<string>;
+  endsOn: Timestamp | null;
+  enrolledCount: Generated<number>;
+  examId: number | null;
+  examName: string | null;
+  id: Generated<string>;
+  languages: Generated<string[]>;
+  level: Generated<CourseLevel>;
+  minClasses: number | null;
+  originalPrice: Numeric | null;
+  price: Generated<Numeric>;
+  publishedAt: Timestamp | null;
+  registrationDeadline: Timestamp | null;
+  seatLimit: Generated<number>;
+  slug: string;
+  startsOn: Timestamp | null;
+  status: Generated<string>;
+  teacherId: number;
+  thumbnailFileId: string | null;
+  thumbnailUrl: string | null;
+  title: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface LiveCourseTopics {
+  createdAt: Generated<Timestamp>;
+  id: Generated<string>;
+  moduleId: string;
+  position: Generated<number>;
+  title: string;
+}
+
+export interface LiveLessonAttendance {
+  createdAt: Generated<Timestamp>;
+  groupLessonId: string | null;
+  id: Generated<string>;
+  joinedAt: Generated<Timestamp>;
+  leftAt: Timestamp | null;
+  mentorshipBookingId: string | null;
+  role: string;
+  userId: number;
+}
+
+export interface LiveLessonChatMessages {
+  body: string;
+  createdAt: Generated<Timestamp>;
+  groupLessonId: string | null;
+  id: Generated<string>;
+  mentorshipBookingId: string | null;
+  senderId: number;
+}
+
+export interface LiveLessonMaterials {
+  createdAt: Generated<Timestamp>;
+  fileId: string | null;
+  fileUrl: string | null;
+  groupLessonId: string | null;
+  id: Generated<string>;
+  linkUrl: string | null;
+  mentorshipBookingId: string | null;
+  teacherId: number;
+  title: string;
+}
+
+export interface LiveLessonTeacherNotes {
+  createdAt: Generated<Timestamp>;
+  groupLessonId: string | null;
+  id: Generated<string>;
+  mentorshipBookingId: string | null;
+  note: string;
+  studentId: number | null;
+  teacherId: number;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface LiveLessonWhiteboards {
+  groupLessonId: string | null;
+  id: Generated<string>;
+  mentorshipBookingId: string | null;
+  ops: Generated<Json>;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: number | null;
+}
+
+export interface LiveMandates {
+  activatedAt: Timestamp | null;
+  authAmount: Numeric;
+  cancelledAt: Timestamp | null;
+  cfSubscriptionId: string | null;
+  createdAt: Generated<Timestamp>;
+  gateway: Generated<string>;
+  gatewayStatus: string | null;
+  id: Generated<string>;
+  maxAmount: Numeric;
+  packageId: string;
+  paymentMethod: string | null;
+  payuAuthId: string | null;
+  status: Generated<string>;
+  studentId: number;
+  subscriptionId: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface LivePackageCycles {
+  amount: Numeric;
+  chargeRequestedAt: Timestamp | null;
+  classCount: number;
+  classesPerWeek: number;
+  createdAt: Generated<Timestamp>;
+  cycleNumber: number;
+  debitDate: string | null;
+  endsAt: Timestamp;
+  failureReason: string | null;
+  graceUntil: Timestamp | null;
+  id: Generated<string>;
+  orderId: number | null;
+  packageId: string;
+  paidAt: Timestamp | null;
+  paymentId: string | null;
+  platformFeePercentage: Numeric;
+  preDebitSentAt: Timestamp | null;
+  pricePerClass: Numeric;
+  startsAt: Timestamp;
+  status: Generated<string>;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface LivePackages {
+  activatedAt: Timestamp | null;
+  autoRenew: Generated<boolean>;
+  billing: Generated<string>;
+  cancelledAt: Timestamp | null;
+  cancelledBy: string | null;
+  cancelReason: string | null;
+  classesPerWeek: number;
+  classMinutes: number;
+  createdAt: Generated<Timestamp>;
+  id: Generated<string>;
+  nextClassesPerWeek: number | null;
+  pricePerClass: Numeric;
+  status: Generated<string>;
+  studentId: number;
+  teacherId: number;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface LiveSessionEvents {
+  actorId: number | null;
+  actorLabel: string | null;
+  actorType: string;
+  createdAt: Generated<Timestamp>;
+  fromStatus: string | null;
+  id: Generated<string>;
+  reason: string | null;
+  sessionId: string;
+  sessionKind: string;
+  toStatus: string;
+}
+
+export interface LiveSlotHolds {
+  createdAt: Generated<Timestamp>;
+  cycleId: string;
+  durationMinutes: number;
+  expiresAt: Timestamp;
+  id: Generated<string>;
+  startsAt: Timestamp;
+  studentId: number;
+  teacherId: number;
+}
+
+export interface LiveTeachingApplications {
+  createdAt: Generated<Timestamp>;
+  decidedAt: Timestamp | null;
+  decidedBy: string | null;
+  decisionReason: string | null;
+  id: Generated<string>;
+  introVideoFileId: string | null;
+  introVideoUrl: string;
+  kind: Generated<string>;
+  ratePerUnit: Numeric | null;
+  status: Generated<string>;
+  teacherId: number;
   updatedAt: Generated<Timestamp>;
 }
 
@@ -628,6 +1752,8 @@ export interface LiveTests {
   discountPrice: Numeric | null;
   endTime: Timestamp;
   enrolledCount: Generated<number>;
+  expiredAt: Timestamp | null;
+  expiresAt: Timestamp | null;
   firstPrize: Generated<Numeric>;
   hasPrizes: Generated<boolean>;
   id: Generated<number>;
@@ -637,6 +1763,7 @@ export interface LiveTests {
   isFree: Generated<boolean>;
   maxSeats: number;
   mockTestId: number;
+  preExpiryVisibility: ContentVisibility | null;
   price: Generated<Numeric>;
   prizeDistributionStatus: Generated<PrizeDistributionStatus>;
   prizeFundSource: PrizeFundSource | null;
@@ -652,6 +1779,8 @@ export interface LiveTests {
   totalPrizePool: Generated<Numeric>;
   updatedAt: Generated<Timestamp>;
   viewCount: Generated<number>;
+  visibility: Generated<ContentVisibility>;
+  wasEverPublished: Generated<boolean>;
 }
 
 export interface LoginAttempts {
@@ -659,6 +1788,53 @@ export interface LoginAttempts {
   email: string;
   id: Generated<number>;
   success: Generated<boolean | null>;
+}
+
+export interface MarketingConsents {
+  channel: RevChannel;
+  decidedAt: Generated<Timestamp>;
+  granted: boolean;
+  noticeVersion: string;
+  source: string;
+  userId: number;
+}
+
+export interface Masterclasses {
+  capacity: number | null;
+  coHosts: Generated<Json>;
+  coverImageFileId: string | null;
+  coverImageUrl: string | null;
+  createdAt: Generated<Timestamp | null>;
+  createdByAdminId: number | null;
+  description: string | null;
+  durationMinutes: Generated<number | null>;
+  hostAdminId: number | null;
+  hostImageUrl: string | null;
+  hostName: string | null;
+  hostTitle: string | null;
+  id: Generated<number>;
+  joinUrl: string | null;
+  platformLabel: string | null;
+  slug: string;
+  startTime: Timestamp;
+  status: Generated<string>;
+  subtitle: string | null;
+  title: string;
+  updatedAt: Generated<Timestamp | null>;
+}
+
+export interface MasterclassRegistrations {
+  attended: boolean | null;
+  confirmationSentAt: Timestamp | null;
+  email: string;
+  id: Generated<number>;
+  masterclassId: number;
+  name: string;
+  phone: string | null;
+  registeredAt: Generated<Timestamp | null>;
+  reminder1DaySentAt: Timestamp | null;
+  reminder1HourSentAt: Timestamp | null;
+  userId: number | null;
 }
 
 export interface McpOauthClients {
@@ -705,7 +1881,7 @@ export interface MentorshipAvailability {
   createdAt: Generated<Timestamp | null>;
   dayOfWeek: number;
   endTime: string;
-  id: Generated<number>;
+  id: Generated<string>;
   isActive: Generated<boolean | null>;
   startTime: string;
   teacherId: number;
@@ -714,74 +1890,78 @@ export interface MentorshipAvailability {
 export interface MentorshipBlockedDates {
   blockedDate: Timestamp;
   createdAt: Generated<Timestamp | null>;
-  id: Generated<number>;
+  id: Generated<string>;
   reason: string | null;
   teacherId: number;
 }
 
 export interface MentorshipBookings {
   amountPaid: Generated<Numeric | null>;
+  attendanceMarkedAt: Timestamp | null;
+  attendanceMarkedBy: string | null;
+  awaitingCompletionAt: Timestamp | null;
   cancellationReason: string | null;
   cancelledAt: Timestamp | null;
   cancelledBy: string | null;
+  completedAt: Timestamp | null;
+  completedBy: string | null;
+  completionOverdueAt: Timestamp | null;
   createdAt: Generated<Timestamp | null>;
+  creditId: string | null;
   durationMinutes: number;
-  id: Generated<number>;
+  earningStatus: string | null;
+  id: Generated<string>;
+  issueNote: string | null;
+  issueReportedAt: Timestamp | null;
+  issueResolution: string | null;
+  issueResolvedAt: Timestamp | null;
+  issueResolvedBy: number | null;
+  isTrial: Generated<boolean>;
   meetingLink: string | null;
+  noShowParty: string | null;
+  noShowReason: string | null;
   notes: string | null;
   orderId: number | null;
+  packageId: string | null;
+  reminder1hSentAt: Timestamp | null;
+  reminder24hSentAt: Timestamp | null;
+  rescheduledFromBookingId: string | null;
   scheduledAt: Timestamp;
-  sessionTypeId: number | null;
   status: Generated<MentorshipBookingStatus | null>;
+  studentAttendance: string | null;
   studentId: number;
   studentNotes: string | null;
-  subscriptionId: number | null;
   teacherId: number;
   updatedAt: Generated<Timestamp | null>;
 }
 
-export interface MentorshipPlans {
-  callDurationMinutes: Generated<number>;
-  callsPerMonth: Generated<number>;
-  createdAt: Generated<Timestamp | null>;
-  currentMentees: Generated<number | null>;
-  description: string | null;
-  durationWeeks: Generated<number>;
-  features: Generated<Json | null>;
-  id: Generated<number>;
-  isActive: Generated<boolean | null>;
-  maxMentees: number | null;
-  price: Numeric;
-  teacherId: number;
-  title: string;
-  updatedAt: Generated<Timestamp | null>;
+export interface MessageEvents {
+  id: Generated<Int8>;
+  isPrefetch: Generated<boolean>;
+  messageId: Int8 | null;
+  occurredAt: Generated<Timestamp>;
+  provider: string;
+  providerEventId: string | null;
+  raw: Json | null;
+  type: string;
 }
 
-export interface MentorshipSessionTypes {
-  createdAt: Generated<Timestamp | null>;
-  description: string | null;
-  durationMinutes: Generated<number>;
-  id: Generated<number>;
-  isActive: Generated<boolean | null>;
-  price: Numeric;
-  teacherId: number;
-  title: string;
-  updatedAt: Generated<Timestamp | null>;
+export interface MessageLinks {
+  code: string;
+  createdAt: Generated<Timestamp>;
+  messageId: Int8 | null;
+  targetPath: string;
 }
 
-export interface MentorshipSubscriptions {
-  amountPaid: Numeric;
-  callsRemaining: number;
-  createdAt: Generated<Timestamp | null>;
-  endDate: Timestamp;
-  id: Generated<number>;
-  orderId: number | null;
-  planId: number;
-  startDate: Timestamp;
-  status: Generated<MentorshipSubscriptionStatus | null>;
-  studentId: number;
-  teacherId: number;
-  updatedAt: Generated<Timestamp | null>;
+export interface MessageReplies {
+  body: string;
+  channel: RevChannel;
+  handledAt: Timestamp | null;
+  handledByAdminId: number | null;
+  id: Generated<Int8>;
+  messageId: Int8 | null;
+  receivedAt: Generated<Timestamp>;
+  userId: number | null;
 }
 
 export interface Meta {
@@ -798,17 +1978,28 @@ export interface MobileOtps {
   ipAddress: string | null;
   mobileNumber: string;
   otpCode: string;
+  sendCheck: string | null;
   userId: number | null;
   verifiedAt: Timestamp | null;
 }
 
 export interface MockTestEnrollments {
+  accessExpiresAt: Timestamp | null;
   createdAt: Generated<Timestamp>;
   enrolledAt: Generated<Timestamp>;
   id: Generated<number>;
   mockTestId: number;
   orderId: number | null;
   studentId: number;
+}
+
+export interface MockTestExams {
+  createdAt: Generated<Timestamp>;
+  examId: number | null;
+  examName: string;
+  id: Generated<number>;
+  mockTestId: number;
+  position: Generated<number>;
 }
 
 export interface MockTestItems {
@@ -830,6 +2021,7 @@ export interface MockTestItems {
 }
 
 export interface MockTests {
+  accessMonths: number | null;
   createdAt: Generated<Timestamp | null>;
   creatorName: string | null;
   deletedAt: Timestamp | null;
@@ -838,6 +2030,8 @@ export interface MockTests {
   durationMinutes: Generated<number>;
   examId: number | null;
   examName: string | null;
+  expiredAt: Timestamp | null;
+  expiresAt: Timestamp | null;
   freeTestsCount: Generated<number>;
   id: Generated<number>;
   introVideoFileId: string | null;
@@ -845,7 +2039,9 @@ export interface MockTests {
   isFree: Generated<boolean>;
   isPublished: Generated<boolean>;
   language: string | null;
+  languages: Generated<string[]>;
   longDescription: string | null;
+  preExpiryVisibility: ContentVisibility | null;
   price: Generated<Numeric>;
   rating: Numeric | null;
   requirements: Json | null;
@@ -861,6 +2057,7 @@ export interface MockTests {
   totalTests: Generated<number>;
   updatedAt: Generated<Timestamp | null>;
   views: Generated<number>;
+  visibility: Generated<ContentVisibility>;
   wasEverPublished: Generated<boolean>;
   whatYouLearn: Json | null;
 }
@@ -907,14 +2104,20 @@ export interface OauthStates {
 }
 
 export interface OrderItems {
+  accessMonths: number | null;
+  accessPlanId: number | null;
+  autoDiscountAmount: Numeric | null;
   courseId: number | null;
   createdAt: Generated<Timestamp | null>;
   digitalProductId: number | null;
   discountAmount: Generated<Numeric>;
+  groupLessonId: string | null;
   id: Generated<number>;
-  mentorshipBookingId: number | null;
-  mentorshipPlanId: number | null;
-  mentorshipSessionTypeId: number | null;
+  liveCourseId: string | null;
+  mentorshipBookingId: string | null;
+  mentorshipDurationMinutes: number | null;
+  mentorshipRequestedStartTime: Timestamp | null;
+  mentorshipTeacherId: number | null;
   mockTestId: number | null;
   orderId: number;
   platformFeePercentage: Generated<Numeric>;
@@ -922,26 +2125,159 @@ export interface OrderItems {
   quantity: Generated<number>;
 }
 
+export interface OrderPaymentAttempts {
+  answeredAt: Timestamp | null;
+  createdAt: Generated<Timestamp>;
+  gatewayStatus: string | null;
+  id: Generated<number>;
+  orderId: number;
+  txnid: string;
+}
+
 export interface Orders {
+  accessAppliedAt: Timestamp | null;
+  affiliateVisitToken: string | null;
+  attributedIntentId: Int8 | null;
+  attributedMessageId: Int8 | null;
+  bundleAccessMonths: number | null;
+  bundleAccessPlanId: number | null;
   bundleId: number | null;
+  clientAppVersion: string | null;
+  clientBrowser: string | null;
+  clientBrowserName: string | null;
+  clientBrowserVersion: string | null;
+  clientDeviceBrand: string | null;
+  clientDeviceModel: string | null;
+  clientDeviceType: string | null;
+  clientIp: string | null;
+  clientOs: string | null;
+  clientOsName: string | null;
+  clientOsVersion: string | null;
+  clientReferrer: string | null;
+  clientScreen: string | null;
+  clientSource: string | null;
+  clientUserAgent: string | null;
   createdAt: Generated<Timestamp | null>;
   discountAmount: Generated<Numeric>;
   emailsSentAt: Timestamp | null;
+  firstTouchAt: Timestamp | null;
+  firstTouchSource: string | null;
+  gatewayEnv: string | null;
+  gatewayPaymentId: string | null;
   id: Generated<number>;
   invoiceEmailSentAt: Timestamp | null;
   invoiceNumber: string | null;
+  lastTouchCampaign: string | null;
+  lastTouchSource: string | null;
+  liveBalanceUsed: Generated<Numeric>;
+  liveHoldUntil: Timestamp | null;
+  paidAt: Timestamp | null;
   paymentBankMessage: string | null;
   paymentErrorCode: string | null;
   paymentErrorMessage: string | null;
   paymentGatewayStatus: string | null;
   paymentMethod: string | null;
+  paymentMode: string | null;
   paymentTransactionId: string | null;
+  payRequestId: number | null;
   platformFeePercentage: Numeric | null;
+  promoAutoApplied: boolean | null;
   promoCodeId: number | null;
+  promoCodeSnapshot: string | null;
+  refundedAt: Timestamp | null;
+  refundReason: string | null;
   status: Generated<OrderStatus>;
+  tcoinsCashback: Generated<number>;
+  tcoinsCashbackExpiresAt: Timestamp | null;
+  tcoinsRedeemed: Generated<number>;
+  teacherRef: string | null;
   totalAmount: Numeric;
   updatedAt: Generated<Timestamp | null>;
   userId: number;
+  visitorId: string | null;
+}
+
+export interface OrganizationClaimRequests {
+  attempts: Generated<number>;
+  contactValue: string;
+  createdAt: Generated<Timestamp>;
+  expiresAt: Timestamp;
+  id: Generated<number>;
+  ipAddress: string | null;
+  method: OrganizationClaimMethod;
+  organizationId: string;
+  otpCode: string;
+  status: Generated<OrganizationClaimRequestStatus>;
+  teacherId: number;
+  verifiedAt: Timestamp | null;
+}
+
+export interface OrganizationFollows {
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  organizationId: string;
+  studentId: number;
+}
+
+export interface OrganizationGalleryItems {
+  caption: string | null;
+  createdAt: Generated<Timestamp>;
+  fileId: string | null;
+  id: Generated<number>;
+  mediaType: string;
+  orderIndex: Generated<number>;
+  organizationId: string;
+  url: string;
+}
+
+export interface OrganizationReviews {
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  organizationId: string;
+  rating: number;
+  reviewText: string | null;
+  studentId: number;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface Organizations {
+  affiliatedUniversityId: string | null;
+  claimStatus: Generated<OrganizationClaimStatus>;
+  contactEmails: Json | null;
+  coverImageFileId: string | null;
+  coverImageUrl: string | null;
+  createdAt: Generated<Timestamp>;
+  createdByTeacherId: number | null;
+  description: string | null;
+  foundedYear: number | null;
+  id: Generated<string>;
+  importedAt: Timestamp | null;
+  instituteSize: string | null;
+  isActive: Generated<boolean>;
+  location: string | null;
+  logoFileId: string | null;
+  logoUrl: string | null;
+  name: string;
+  orgType: Generated<OrganizationType>;
+  phoneNumber: string | null;
+  slug: string;
+  socialLinks: Json | null;
+  source: string | null;
+  sourcePlaceId: string | null;
+  sourceSearchTerm: string | null;
+  specialties: Json | null;
+  updatedAt: Generated<Timestamp>;
+  websiteUrl: string | null;
+}
+
+export interface OrganizationTeachers {
+  id: Generated<number>;
+  organizationId: string;
+  requestedAt: Generated<Timestamp>;
+  respondedAt: Timestamp | null;
+  respondedByTeacherId: number | null;
+  status: Generated<OrganizationMembershipStatus>;
+  teacherId: number;
 }
 
 export interface OtpVerifyFailures {
@@ -949,6 +2285,53 @@ export interface OtpVerifyFailures {
   id: Generated<number>;
   identifier: string;
   ipAddress: string | null;
+}
+
+export interface PaymentDisputes {
+  amount: Numeric | null;
+  createdAt: Generated<Timestamp>;
+  disputeType: string | null;
+  gateway: Generated<string>;
+  gatewayDisputeId: string;
+  gatewayOrderId: string | null;
+  id: Generated<number>;
+  orderId: number | null;
+  raw: Json | null;
+  reason: string | null;
+  respondBy: Timestamp | null;
+  status: string | null;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface PaymentRefunds {
+  amount: Numeric;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  gateway: Generated<string>;
+  gatewayEnv: string | null;
+  gatewayRefundId: string | null;
+  id: Generated<number>;
+  orderId: number;
+  processedAt: Timestamp | null;
+  reason: string | null;
+  refundId: string;
+  source: string;
+  status: Generated<string>;
+  statusDescription: string | null;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface PayRequests {
+  createdAt: Generated<Timestamp>;
+  expiresAt: Timestamp;
+  firstOpenedAt: Timestamp | null;
+  id: Generated<number>;
+  items: Json;
+  lastOpenedAt: Timestamp | null;
+  openCount: Generated<number>;
+  quotedAmount: Numeric;
+  tokenHash: string;
+  userId: number;
 }
 
 export interface PdfPreviewPages {
@@ -992,19 +2375,38 @@ export interface PlatformSettings {
   updatedByAdminId: number | null;
 }
 
+export interface ProductPriceHistory {
+  changedAt: Generated<Timestamp>;
+  changedByAdminId: number | null;
+  changedByUserId: number | null;
+  changeSource: Generated<string>;
+  id: Generated<Int8>;
+  newListPrice: Numeric | null;
+  newPrice: Numeric;
+  previousListPrice: Numeric | null;
+  previousPrice: Numeric;
+  productId: string;
+  productTitle: string;
+  productType: string;
+  teacherId: number | null;
+}
+
 export interface PromoCodes {
   appliesTo: Generated<PromoCodeAppliesTo>;
   code: string;
   createdAt: Generated<Timestamp>;
   createdByAdminId: number | null;
   createdByTeacherId: number | null;
+  description: string | null;
   discountType: DiscountType;
   discountValue: Numeric;
   id: Generated<number>;
   isActive: Generated<boolean>;
+  isPublic: Generated<boolean>;
   maxDiscountAmount: Generated<Numeric | null>;
   minPurchaseAmount: Generated<Numeric | null>;
   perUserLimit: number | null;
+  recurringScope: string | null;
   targetItemIds: number[] | null;
   updatedAt: Generated<Timestamp>;
   usageCount: Generated<number>;
@@ -1020,6 +2422,17 @@ export interface PromoCodeUsages {
   orderId: number | null;
   promoCodeId: number;
   usedAt: Generated<Timestamp>;
+  userId: number;
+}
+
+export interface PushTokens {
+  createdAt: Generated<Timestamp>;
+  disabledAt: Timestamp | null;
+  disabledReason: string | null;
+  id: Generated<Int8>;
+  lastSeenAt: Generated<Timestamp>;
+  platform: string;
+  token: string;
   userId: number;
 }
 
@@ -1054,18 +2467,135 @@ export interface QuestionBank {
   updatedAt: Generated<Timestamp | null>;
 }
 
+export interface QuestionBankDedupeBackup {
+  correctOption: string | null;
+  correctOptions: string[] | null;
+  createdAt: Timestamp | null;
+  durationSeconds: number | null;
+  examId: number | null;
+  explanation: string | null;
+  id: number | null;
+  matchData: Json | null;
+  negativeMarks: Numeric | null;
+  numericalAnswer: Numeric | null;
+  numericalTolerance: Numeric | null;
+  optionA: string | null;
+  optionB: string | null;
+  optionC: string | null;
+  optionD: string | null;
+  optionE: string | null;
+  paragraphText: string | null;
+  partialMarking: boolean | null;
+  positiveMarks: Numeric | null;
+  questionText: string | null;
+  questionType: QuestionType | null;
+  sourceMockTestId: number | null;
+  sourceTestItemId: number | null;
+  sourceTestQuestionId: number | null;
+  subjectName: string | null;
+  tags: string[] | null;
+  teacherId: number | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface QuestionBankDedupeMap {
+  deletedId: number | null;
+  keeperId: number | null;
+  teacherId: number | null;
+}
+
+export interface RevCopyVariants {
+  aiModel: string | null;
+  body: string | null;
+  brief: string | null;
+  builtinKey: string | null;
+  createdAt: Generated<Timestamp>;
+  createdByAdminId: number | null;
+  cta: string | null;
+  decidedByAdminId: number | null;
+  heading: string | null;
+  id: Generated<number>;
+  liveAt: Timestamp | null;
+  playbookKey: string;
+  retiredAt: Timestamp | null;
+  source: Generated<string>;
+  status: Generated<string>;
+  step: number;
+  subject: string | null;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface RevEnrolments {
+  context: Json | null;
+  convertedAt: Timestamp | null;
+  convertedOrderId: number | null;
+  createdAt: Generated<Timestamp>;
+  exitReason: string | null;
+  id: Generated<Int8>;
+  isHoldout: boolean;
+  nextDueAt: Timestamp | null;
+  nextStep: Generated<number>;
+  playbookKey: string;
+  state: Generated<string>;
+  triggerAt: Timestamp;
+  triggerRef: string;
+  updatedAt: Generated<Timestamp>;
+  userId: number;
+}
+
 export interface Reviews {
   courseId: number | null;
   createdAt: Generated<Timestamp | null>;
   digitalProductId: number | null;
+  groupLessonId: string | null;
   id: Generated<number>;
+  mentorshipBookingId: string | null;
   mockTestId: number | null;
   rating: number;
   reviewerName: string;
   reviewText: string | null;
+  teacherRepliedAt: Timestamp | null;
+  teacherReply: string | null;
   testItemId: number | null;
   updatedAt: Generated<Timestamp | null>;
   userId: number;
+}
+
+export interface RevMessages {
+  channel: RevChannel;
+  clickCount: Generated<number>;
+  costPaise: Generated<Numeric>;
+  createdAt: Generated<Timestamp>;
+  deliveredAt: Timestamp | null;
+  error: string | null;
+  firstClickedAt: Timestamp | null;
+  id: Generated<Int8>;
+  intentId: Int8 | null;
+  openedAt: Timestamp | null;
+  playbookKey: string;
+  providerMessageId: string | null;
+  readAt: Timestamp | null;
+  repliedAt: Timestamp | null;
+  sentAt: Timestamp | null;
+  shadow: Generated<boolean>;
+  status: Generated<RevMessageStatus>;
+  step: Generated<number>;
+  templateKey: string | null;
+  userId: number | null;
+  variantKey: string | null;
+}
+
+export interface RevOffers {
+  coins: Generated<number>;
+  costRupees: Generated<Numeric>;
+  createdAt: Generated<Timestamp>;
+  enrolmentId: Int8 | null;
+  id: Generated<Int8>;
+  messageId: Int8 | null;
+  offerType: string;
+  shadow: Generated<boolean>;
+  tcoinGrantId: number | null;
+  userId: number | null;
 }
 
 export interface SalesContactActivities {
@@ -1116,6 +2646,123 @@ export interface Sessions {
   userId: number;
 }
 
+export interface SpinCampaignAuditLogs {
+  action: string;
+  adminId: number | null;
+  after: Json | null;
+  before: Json | null;
+  campaignId: number | null;
+  createdAt: Generated<Timestamp>;
+  entity: string;
+  entityId: Int8 | null;
+  id: Generated<Int8>;
+}
+
+export interface SpinCampaignRewards {
+  activatesAt: Timestamp | null;
+  campaignId: number;
+  createdAt: Generated<Timestamp>;
+  description: string | null;
+  discountType: string | null;
+  discountValue: Numeric | null;
+  icon: string | null;
+  id: Generated<number>;
+  imageUrl: string | null;
+  isActive: Generated<boolean>;
+  maxDiscountAmount: Numeric | null;
+  minOrderValue: Numeric | null;
+  name: string;
+  probability: Generated<Numeric>;
+  quantityLimit: number | null;
+  rewardType: string;
+  segmentColor: Generated<string>;
+  sortOrder: Generated<number>;
+  updatedAt: Generated<Timestamp>;
+  wheelLabel: string;
+}
+
+export interface SpinCampaigns {
+  allowGuestSpins: Generated<boolean>;
+  bannerUrl: string | null;
+  claimDeadline: Timestamp | null;
+  couponPrefix: string | null;
+  createdAt: Generated<Timestamp>;
+  createdByAdminId: number | null;
+  description: string | null;
+  discountFunding: Generated<string>;
+  eligibleCategories: Generated<string[]>;
+  endsAt: Timestamp;
+  id: Generated<number>;
+  loginRequiredToSpin: Generated<boolean>;
+  maxDiscountPercent: Generated<Numeric>;
+  maxTotalSpins: number | null;
+  name: string;
+  popupDelaySeconds: Generated<number>;
+  popupEnabled: Generated<boolean>;
+  redemptionDeadline: Timestamp | null;
+  slug: string;
+  startsAt: Timestamp;
+  status: Generated<string>;
+  terms: string | null;
+  timezone: Generated<string>;
+  updatedAt: Generated<Timestamp>;
+  updatedByAdminId: number | null;
+}
+
+export interface SpinCouponRedemptions {
+  campaignId: number;
+  couponCode: string;
+  couponId: number;
+  createdAt: Generated<Timestamp>;
+  discountAmount: Numeric;
+  discountType: string;
+  discountValue: Numeric;
+  eligibleAmount: Numeric;
+  finalAmount: Numeric;
+  id: Generated<number>;
+  orderId: number;
+  originalTotal: Numeric;
+  paymentMethod: string;
+  promoCodeId: number;
+  rewardId: number;
+  userId: number;
+}
+
+export interface SpinCoupons {
+  campaignId: number;
+  discountType: string;
+  discountValue: Numeric;
+  eligibleCategories: string[];
+  expiresAt: Timestamp;
+  id: Generated<number>;
+  issuedAt: Generated<Timestamp>;
+  maxDiscountAmount: Numeric | null;
+  maxDiscountPercent: Numeric;
+  minOrderValue: Generated<Numeric>;
+  promoCodeId: number;
+  rewardId: number;
+  spinRecordId: Int8;
+  userId: number;
+  voidedAt: Timestamp | null;
+  voidedByAdminId: number | null;
+  voidedReason: string | null;
+}
+
+export interface SpinRecords {
+  campaignId: number;
+  claimedAt: Timestamp | null;
+  claimStatus: Generated<string>;
+  forfeitedByUserId: number | null;
+  forfeitReason: string | null;
+  guestSessionId: string | null;
+  id: Generated<Int8>;
+  rewardId: number;
+  rewardSnapshot: Json;
+  spunAs: string;
+  spunAt: Generated<Timestamp>;
+  userId: number | null;
+}
+
 export interface StaticPages {
   content: string;
   createdAt: Generated<Timestamp | null>;
@@ -1125,20 +2772,119 @@ export interface StaticPages {
   updatedAt: Generated<Timestamp | null>;
 }
 
-export interface StudentBankDetails {
-  bankAccountHolderName: string;
-  bankAccountNumber: string;
-  bankIfscCode: string;
-  bankName: string;
+export interface StoreDomains {
+  checkedAt: Timestamp | null;
+  code: string;
+  connectedAt: Timestamp | null;
   createdAt: Generated<Timestamp>;
+  domain: string;
+  downAt: Timestamp | null;
+  downNotifiedAt: Timestamp | null;
+  failingSince: Timestamp | null;
   id: Generated<number>;
-  panCardImageBase64: string;
-  panNumber: string;
+  problem: string | null;
+  status: Generated<string>;
+  storeId: number;
+  updatedAt: Generated<Timestamp>;
+  verifiedAt: Timestamp | null;
+}
+
+export interface StorefrontEvents {
+  bucketHour: Timestamp;
+  createdAt: Generated<Timestamp>;
+  device: string | null;
+  entityId: number;
+  entityType: string;
+  eventType: string;
+  id: Generated<Int8>;
+  platform: Generated<string>;
+  referrerHost: string | null;
+  sessionId: string;
+  source: string;
+  teacherId: number;
+  userId: number | null;
+  utmCampaign: string | null;
+  utmMedium: string | null;
+  utmSource: string | null;
+}
+
+export interface StoreHandleHistory {
+  createdAt: Generated<Timestamp>;
+  handle: string;
+  heldUntil: Timestamp;
+  id: Generated<number>;
+  storeId: number;
+}
+
+export interface StorePolicies {
+  content: Generated<string>;
+  createdAt: Generated<Timestamp>;
+  kind: string;
+  published: Generated<boolean>;
+  storeId: number;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface Stores {
+  branding: Generated<Json>;
+  createdAt: Generated<Timestamp>;
+  handle: string;
+  handleChangedAt: Timestamp | null;
+  id: Generated<number>;
+  settings: Generated<Json>;
+  status: Generated<string>;
+  subdomainEnabled: Generated<boolean>;
+  suspendedAt: Timestamp | null;
+  suspendedBy: string | null;
+  suspendedReason: string | null;
+  teacherId: number;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface StudentBankDetails {
+  ageDeclaration: Generated<string>;
+  bankAccountHolderName: string | null;
+  bankAccountNumber: string | null;
+  bankIfscCode: string | null;
+  bankName: string | null;
+  createdAt: Generated<Timestamp>;
+  guardianName: string | null;
+  guardianRelationship: string | null;
+  id: Generated<number>;
+  panCardImageBase64: string | null;
+  panNumber: string | null;
+  payoutEligibility: Generated<string>;
+  payoutReviewedAt: Timestamp | null;
+  payoutReviewedBy: number | null;
   rejectionReason: string | null;
   studentId: number;
   updatedAt: Generated<Timestamp>;
   upiId: string | null;
   verificationStatus: Generated<BankVerificationStatus>;
+}
+
+export interface Students {
+  avatarFileId: string | null;
+  avatarUrl: string | null;
+  billingDetails: Json | null;
+  createdAt: Generated<Timestamp | null>;
+  displayName: string;
+  email: string | null;
+  emailBouncedAt: Timestamp | null;
+  emailVerified: Generated<boolean>;
+  id: Generated<number>;
+  isActive: Generated<boolean>;
+  mobileNumber: string | null;
+  mobileVerified: Generated<boolean>;
+  signupSource: string | null;
+  suspendedAt: Timestamp | null;
+  suspendedBy: string | null;
+  suspendedUntil: Timestamp | null;
+  suspensionKind: string | null;
+  suspensionReason: string | null;
+  timezone: Generated<string>;
+  updatedAt: Generated<Timestamp | null>;
+  whatsappNumber: string | null;
 }
 
 export interface StudentWalletTransactions {
@@ -1153,6 +2899,10 @@ export interface StudentWalletTransactions {
 
 export interface StudentWithdrawals {
   amount: Numeric;
+  balanceAtRequest: Numeric | null;
+  cancelledAt: Timestamp | null;
+  cancelledByAdminId: number | null;
+  cancelledByUserId: number | null;
   createdAt: Generated<Timestamp | null>;
   id: Generated<number>;
   notes: string | null;
@@ -1188,7 +2938,24 @@ export interface SubscriptionPlans {
 
 export interface SubscriptionTransactions {
   amount: Numeric;
+  clientAppVersion: string | null;
+  clientBrowser: string | null;
+  clientBrowserName: string | null;
+  clientBrowserVersion: string | null;
+  clientDeviceBrand: string | null;
+  clientDeviceModel: string | null;
+  clientDeviceType: string | null;
+  clientInheritedFrom: number | null;
+  clientIp: string | null;
+  clientOs: string | null;
+  clientOsName: string | null;
+  clientOsVersion: string | null;
+  clientReferrer: string | null;
+  clientScreen: string | null;
+  clientSource: string | null;
+  clientUserAgent: string | null;
   createdAt: Generated<Timestamp | null>;
+  discountAmount: Numeric | null;
   id: Generated<number>;
   invoiceEmailSentAt: Timestamp | null;
   invoiceNumber: string | null;
@@ -1199,11 +2966,27 @@ export interface SubscriptionTransactions {
   paymentGatewayStatus: string | null;
   paymentMethod: string | null;
   planId: number;
+  promoCodeId: number | null;
+  refundedAt: Timestamp | null;
+  refundedBy: string | null;
+  refundGatewayId: string | null;
+  refundReason: string | null;
   status: Generated<TransactionStatus>;
   subscriptionId: number | null;
   teacherId: number;
   transactionDate: Generated<Timestamp | null>;
   transactionId: string | null;
+}
+
+export interface SupportMessageAttachments {
+  contentType: string;
+  createdAt: Generated<Timestamp>;
+  fileKey: string;
+  fileName: string;
+  fileUrl: string;
+  id: Generated<number>;
+  messageId: number;
+  sizeBytes: number;
 }
 
 export interface SupportMessages {
@@ -1226,7 +3009,33 @@ export interface SupportThreads {
   updatedAt: Generated<Timestamp>;
 }
 
+export interface TcoinGrants {
+  coins: number;
+  createdAt: Generated<Timestamp>;
+  expiresAt: Generated<Timestamp>;
+  grantedBy: string | null;
+  id: Generated<number>;
+  reason: string | null;
+  userId: number;
+}
+
+export interface TeacherAssets {
+  createdAt: Generated<Timestamp>;
+  durationSeconds: number | null;
+  id: Generated<number>;
+  key: string;
+  kind: TeacherAssetKind;
+  mimeType: string | null;
+  name: string;
+  sizeBytes: Int8 | null;
+  teacherId: number;
+  updatedAt: Generated<Timestamp>;
+  url: string;
+}
+
 export interface TeacherBankDetails {
+  affiliateAdultVerifiedAt: Timestamp | null;
+  affiliateAdultVerifiedBy: number | null;
   bankAccountHolderName: string;
   bankAccountNumber: string;
   bankIfscCode: string;
@@ -1242,6 +3051,75 @@ export interface TeacherBankDetails {
   verificationStatus: Generated<BankVerificationStatus>;
 }
 
+export interface TeacherCampaignClaims {
+  amount: Numeric;
+  campaignId: number;
+  contentId: number;
+  contentReviewId: number | null;
+  contentType: ContentType;
+  createdAt: Generated<Timestamp>;
+  creditedAt: Timestamp | null;
+  criteriaAtClaim: Json;
+  criteriaAtCredit: Json | null;
+  decidedAt: Timestamp | null;
+  decidedBy: number | null;
+  decisionNote: string | null;
+  id: Generated<number>;
+  reversedAt: Timestamp | null;
+  reversedBy: number | null;
+  reverseReason: string | null;
+  status: Generated<TeacherCampaignClaimStatus>;
+  teacherId: number;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface TeacherCampaignExcludedContent {
+  campaignId: number;
+  contentId: number;
+  contentType: ContentType;
+}
+
+export interface TeacherCampaigns {
+  courseAmount: Numeric;
+  createdAt: Generated<Timestamp>;
+  endsAt: Timestamp | null;
+  examId: number | null;
+  examNewsPostId: number | null;
+  id: Generated<number>;
+  isActive: Generated<boolean>;
+  kind: Generated<string>;
+  maxCourses: number;
+  maxDeclinesPerItem: Generated<number>;
+  maxMockTests: number;
+  minMinutesPerVideo: Generated<number>;
+  minQuestions: number;
+  minTests: number;
+  minVideoMinutes: number;
+  minVideos: number;
+  mockTestAmount: Numeric;
+  slug: string;
+  startsAt: Timestamp;
+  title: string;
+  totalSlots: number | null;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface TeacherFeaturedResources {
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  itemId: string;
+  kind: string;
+  position: number;
+  teacherId: number;
+}
+
+export interface TeacherFollows {
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  studentId: number;
+  teacherId: number;
+}
+
 export interface TeacherInquiries {
   adminNotes: string | null;
   createdAt: Generated<Timestamp>;
@@ -1253,6 +3131,127 @@ export interface TeacherInquiries {
   phone: string;
   status: Generated<InquiryStatus>;
   updatedAt: Generated<Timestamp>;
+}
+
+export interface TeacherIntroOffers {
+  createdAt: Generated<Timestamp>;
+  expiresAt: Timestamp;
+  grantedBy: string;
+  id: Generated<number>;
+  note: string | null;
+  planId: number;
+  price: Numeric;
+  revokedAt: Timestamp | null;
+  revokedBy: string | null;
+  teacherId: number;
+  usedAt: Timestamp | null;
+  usedTransactionId: number | null;
+}
+
+export interface TeacherLimitOverrides {
+  note: string | null;
+  overrides: Generated<Json>;
+  teacherId: number;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: number | null;
+}
+
+export interface TeacherOnboarding {
+  enrolledAt: Generated<Timestamp>;
+  firstPublishedAt: Timestamp | null;
+  teacherId: number;
+}
+
+export interface TeacherOnboardingEmails {
+  attempts: Generated<number>;
+  createdAt: Generated<Timestamp>;
+  emailKey: string;
+  id: Generated<number>;
+  reason: string | null;
+  resendEmailId: string | null;
+  status: string;
+  teacherId: number;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface TeacherPostLikes {
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  postId: number;
+  studentId: number;
+}
+
+export interface TeacherPosts {
+  body: string;
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  imageFileId: string | null;
+  imageUrl: string | null;
+  teacherId: number;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface Teachers {
+  academyName: string | null;
+  avatarFileId: string | null;
+  avatarUrl: string | null;
+  awardsCertificates: Generated<Json | null>;
+  billingDetails: Json | null;
+  bio: string | null;
+  createdAt: Generated<Timestamp | null>;
+  currentOccupation: string | null;
+  discoverySource: string | null;
+  displayName: string;
+  drmEnabled: Generated<boolean>;
+  email: string | null;
+  emailBouncedAt: Timestamp | null;
+  emailVerified: Generated<boolean>;
+  expertiseAreas: Generated<Json | null>;
+  followersCountOverride: number | null;
+  goals: string | null;
+  id: Generated<number>;
+  instituteType: InstituteType | null;
+  introVideoFileId: string | null;
+  introVideoUrl: string | null;
+  isActive: Generated<boolean>;
+  isVerified: Generated<boolean>;
+  languages: Generated<Json | null>;
+  liveTeachingStatus: Generated<string>;
+  location: string | null;
+  mentorshipClassPrice50: Numeric | null;
+  mentorshipClassPrice60: Numeric | null;
+  mentorshipEnabled: Generated<boolean>;
+  mentorshipRatePerUnit: Numeric | null;
+  mentorshipTrialDiscount: Generated<boolean>;
+  mentorshipTrialPrice25: Numeric | null;
+  mentorshipTrialPrice50: Numeric | null;
+  mobileNumber: string | null;
+  mobileVerified: Generated<boolean>;
+  onboardingCompleted: Generated<boolean>;
+  platformFeeOverride: Numeric | null;
+  productInterest: Json | null;
+  publicEmail: string | null;
+  publicPhone: string | null;
+  relationshipManagerAdminId: number | null;
+  responseTime: string | null;
+  schoolCollegeName: string | null;
+  signupSource: string | null;
+  slug: string | null;
+  socialLinks: Generated<Json | null>;
+  suspendedAt: Timestamp | null;
+  suspendedBy: string | null;
+  suspendedUntil: Timestamp | null;
+  suspensionKind: string | null;
+  suspensionReason: string | null;
+  tagline: string | null;
+  targetExams: Json | null;
+  teachingCategories: Json | null;
+  teachingExperienceLevel: string | null;
+  timezone: Generated<string>;
+  updatedAt: Generated<Timestamp | null>;
+  websiteUrl: string | null;
+  whatsappNumber: string | null;
+  yearsOfExperience: number | null;
 }
 
 export interface TeacherSponsoredEnrollments {
@@ -1297,6 +3296,9 @@ export interface TeacherSubscriptions {
   planId: number;
   platformFeeOverride: Generated<Numeric | null>;
   preDebitSentAt: Timestamp | null;
+  promoCodeId: number | null;
+  promoDiscountAmount: Numeric | null;
+  promoDuration: string | null;
   startDate: Timestamp | null;
   status: Generated<SubscriptionStatus>;
   teacherId: number;
@@ -1313,8 +3315,19 @@ export interface TeacherTeamMembers {
   teacherId: number;
 }
 
+export interface TeacherUnfollows {
+  studentId: number;
+  teacherId: number;
+  unfollowedAt: Generated<Timestamp>;
+}
+
 export interface TeacherWithdrawals {
+  affiliateAmount: Generated<Numeric>;
   amount: Numeric;
+  balanceAtRequest: Numeric | null;
+  cancelledAt: Timestamp | null;
+  cancelledByAdminId: number | null;
+  cancelledByUserId: number | null;
   createdAt: Generated<Timestamp | null>;
   id: Generated<number>;
   notes: string | null;
@@ -1353,6 +3366,16 @@ export interface TestAttemptAnswers {
   testAttemptId: number;
 }
 
+export interface TestAttemptProgress {
+  answeredCount: Generated<number>;
+  attemptId: number;
+  elapsedSeconds: Generated<number>;
+  state: Generated<Json>;
+  studentId: number;
+  testId: number;
+  updatedAt: Generated<Timestamp>;
+}
+
 export interface TestAttempts {
   completedAt: Timestamp | null;
   id: Generated<number>;
@@ -1379,6 +3402,7 @@ export interface TestQuestions {
   correctOption: string | null;
   correctOptions: string[] | null;
   createdAt: Generated<Timestamp | null>;
+  creationSource: string | null;
   durationSeconds: number | null;
   explanation: string | null;
   id: Generated<number>;
@@ -1425,6 +3449,24 @@ export interface UploadLimits {
   updatedAt: Generated<Timestamp>;
 }
 
+export interface UserAccountActions {
+  action: string;
+  adminName: string;
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  reason: string | null;
+  suspendedUntil: Timestamp | null;
+  userId: number;
+}
+
+export interface UserExamFocus {
+  createdAt: Generated<Timestamp>;
+  examId: number;
+  id: Generated<number>;
+  position: Generated<number>;
+  userId: number;
+}
+
 export interface UserPasswords {
   createdAt: Generated<Timestamp | null>;
   id: Generated<number>;
@@ -1433,48 +3475,16 @@ export interface UserPasswords {
 }
 
 export interface Users {
-  academyName: string | null;
-  avatarFileId: string | null;
-  avatarUrl: string | null;
-  awardsCertificates: Generated<Json | null>;
-  billingDetails: Json | null;
-  bio: string | null;
   createdAt: Generated<Timestamp | null>;
-  currentOccupation: string | null;
-  discoverySource: string | null;
-  displayName: string;
-  email: string | null;
-  emailVerified: Generated<boolean>;
-  expertiseAreas: Generated<Json | null>;
-  goals: string | null;
   id: Generated<number>;
-  instituteType: InstituteType | null;
-  isActive: Generated<boolean>;
-  isVerified: Generated<boolean>;
-  languages: Generated<Json | null>;
-  location: string | null;
-  mentorshipPrice15Min: Generated<Numeric | null>;
-  mentorshipPrice30Min: Generated<Numeric | null>;
-  mentorshipPrice60Min: Generated<Numeric | null>;
-  mobileNumber: string | null;
-  mobileVerified: Generated<boolean>;
-  onboardingCompleted: Generated<boolean>;
-  productInterest: Json | null;
-  publicEmail: string | null;
-  publicPhone: string | null;
-  responseTime: string | null;
   role: UserRole;
-  schoolCollegeName: string | null;
-  signupSource: string | null;
-  slug: string | null;
-  socialLinks: Generated<Json | null>;
-  tagline: string | null;
-  targetExams: Json | null;
-  teachingCategories: Json | null;
-  teachingExperienceLevel: string | null;
-  updatedAt: Generated<Timestamp | null>;
-  websiteUrl: string | null;
-  yearsOfExperience: number | null;
+}
+
+export interface UserSplitTwins {
+  createdAt: Generated<Timestamp>;
+  rowsMoved: number;
+  studentId: number;
+  teacherId: number;
 }
 
 export interface WellKnownFiles {
@@ -1485,11 +3495,35 @@ export interface WellKnownFiles {
   updatedAt: Generated<Timestamp>;
 }
 
+export interface WithdrawalStatusHistory {
+  amount: Numeric;
+  changedAt: Generated<Timestamp>;
+  changedByAdminId: number | null;
+  changedByUserId: number | null;
+  changeSource: Generated<string>;
+  id: Generated<Int8>;
+  newStatus: WithdrawalStatus;
+  ownerId: number;
+  previousStatus: WithdrawalStatus | null;
+  withdrawalId: number;
+  withdrawalKind: string;
+}
+
 export interface DB {
+  accessPlans: AccessPlans;
+  accounts: Accounts;
   adminLoginFailures: AdminLoginFailures;
+  adminLoginLinks: AdminLoginLinks;
   adminPasswordResets: AdminPasswordResets;
   admins: Admins;
+  adminSessions: AdminSessions;
+  affiliateLinks: AffiliateLinks;
+  affiliateRewardLedger: AffiliateRewardLedger;
+  affiliateVisits: AffiliateVisits;
   aiGenerationLogs: AiGenerationLogs;
+  aisheCollegeStaging: AisheCollegeStaging;
+  autopilotChecks: AutopilotChecks;
+  autopilotRuns: AutopilotRuns;
   blogCategories: BlogCategories;
   blogComments: BlogComments;
   blogPostReactions: BlogPostReactions;
@@ -1497,94 +3531,211 @@ export interface DB {
   blogPostTags: BlogPostTags;
   blogTags: BlogTags;
   bundleEnrollments: BundleEnrollments;
+  businessApplications: BusinessApplications;
   careerApplications: CareerApplications;
   careerPostings: CareerPostings;
   cartItems: CartItems;
+  cashfreeReconEvents: CashfreeReconEvents;
+  cashfreeReconRuns: CashfreeReconRuns;
+  cashfreeSettlements: CashfreeSettlements;
+  cashfreeWebhookEvents: CashfreeWebhookEvents;
+  catalogueFeaturedItems: CatalogueFeaturedItems;
   certificates: Certificates;
   contactSubmissions: ContactSubmissions;
+  contentReports: ContentReports;
   contentReviews: ContentReviews;
+  contentViewHits: ContentViewHits;
   courseBundleItems: CourseBundleItems;
   courseBundles: CourseBundles;
   courseEnrollments: CourseEnrollments;
+  courseExams: CourseExams;
   courseLessons: CourseLessons;
   courseMedia: CourseMedia;
   courseProgress: CourseProgress;
   courses: Courses;
   courseSections: CourseSections;
   courseTransactions: CourseTransactions;
+  currentAffairsCorrections: CurrentAffairsCorrections;
+  currentAffairsItems: CurrentAffairsItems;
+  currentAffairsPosts: CurrentAffairsPosts;
+  currentAffairsQuizQuestions: CurrentAffairsQuizQuestions;
+  currentAffairsQuizzes: CurrentAffairsQuizzes;
+  currentAffairsRelated: CurrentAffairsRelated;
+  currentAffairsSources: CurrentAffairsSources;
+  currentAffairsTagLinks: CurrentAffairsTagLinks;
+  currentAffairsTags: CurrentAffairsTags;
   deletedAccounts: DeletedAccounts;
+  digitalProductDownloadRequests: DigitalProductDownloadRequests;
+  digitalProductExams: DigitalProductExams;
   digitalProductFiles: DigitalProductFiles;
   digitalProductPurchases: DigitalProductPurchases;
   digitalProducts: DigitalProducts;
+  digitalProductSections: DigitalProductSections;
+  digitalProductTexts: DigitalProductTexts;
+  documentPageViews: DocumentPageViews;
   emailOtps: EmailOtps;
   emailTemplates: EmailTemplates;
+  emailTemplatesBackup20261115Student: EmailTemplatesBackup20261115Student;
+  emailUnsubscribes: EmailUnsubscribes;
   examCategories: ExamCategories;
   examContentPages: ExamContentPages;
+  examCustomPages: ExamCustomPages;
+  examFeaturedEducators: ExamFeaturedEducators;
+  examNewsCorrections: ExamNewsCorrections;
+  examNewsKeyDates: ExamNewsKeyDates;
+  examNewsPosts: ExamNewsPosts;
+  examNewsSources: ExamNewsSources;
   exams: Exams;
   examSubjects: ExamSubjects;
+  funnelDaily: FunnelDaily;
+  funnelEvents: FunnelEvents;
+  gecEvents: GecEvents;
+  gecExams: GecExams;
+  gecPage: GecPage;
+  gecPublications: GecPublications;
+  gecUpdateLog: GecUpdateLog;
+  glossaryTermRelations: GlossaryTermRelations;
+  glossaryTerms: GlossaryTerms;
+  groupLessonEnrollments: GroupLessonEnrollments;
+  groupLessons: GroupLessons;
+  gumletFolders: GumletFolders;
+  homepageExamSpotlights: HomepageExamSpotlights;
+  identityLinks: IdentityLinks;
   imageRecoveryJobs: ImageRecoveryJobs;
   invoiceCounters: InvoiceCounters;
+  liveClassCredits: LiveClassCredits;
+  liveCourseAttendance: LiveCourseAttendance;
+  liveCourseEnrollments: LiveCourseEnrollments;
+  liveCourseModules: LiveCourseModules;
+  liveCourses: LiveCourses;
+  liveCourseTopics: LiveCourseTopics;
+  liveLessonAttendance: LiveLessonAttendance;
+  liveLessonChatMessages: LiveLessonChatMessages;
+  liveLessonMaterials: LiveLessonMaterials;
+  liveLessonTeacherNotes: LiveLessonTeacherNotes;
+  liveLessonWhiteboards: LiveLessonWhiteboards;
+  liveMandates: LiveMandates;
+  livePackageCycles: LivePackageCycles;
+  livePackages: LivePackages;
+  liveSessionEvents: LiveSessionEvents;
+  liveSlotHolds: LiveSlotHolds;
+  liveTeachingApplications: LiveTeachingApplications;
   liveTestEnrollments: LiveTestEnrollments;
   liveTestPrizeDistributions: LiveTestPrizeDistributions;
   liveTests: LiveTests;
   loginAttempts: LoginAttempts;
+  marketingConsents: MarketingConsents;
+  masterclasses: Masterclasses;
+  masterclassRegistrations: MasterclassRegistrations;
   mcpOauthClients: McpOauthClients;
   mcpOauthCodes: McpOauthCodes;
   mcpOauthTokens: McpOauthTokens;
   mentorshipAvailability: MentorshipAvailability;
   mentorshipBlockedDates: MentorshipBlockedDates;
   mentorshipBookings: MentorshipBookings;
-  mentorshipPlans: MentorshipPlans;
-  mentorshipSessionTypes: MentorshipSessionTypes;
-  mentorshipSubscriptions: MentorshipSubscriptions;
+  messageEvents: MessageEvents;
+  messageLinks: MessageLinks;
+  messageReplies: MessageReplies;
   meta: Meta;
   mobileOtps: MobileOtps;
   mockTestEnrollments: MockTestEnrollments;
+  mockTestExams: MockTestExams;
   mockTestItems: MockTestItems;
   mockTests: MockTests;
   newsCoverage: NewsCoverage;
   oauthAccounts: OauthAccounts;
   oauthStates: OauthStates;
   orderItems: OrderItems;
+  orderPaymentAttempts: OrderPaymentAttempts;
   orders: Orders;
+  organizationClaimRequests: OrganizationClaimRequests;
+  organizationFollows: OrganizationFollows;
+  organizationGalleryItems: OrganizationGalleryItems;
+  organizationReviews: OrganizationReviews;
+  organizations: Organizations;
+  organizationTeachers: OrganizationTeachers;
   otpVerifyFailures: OtpVerifyFailures;
+  paymentDisputes: PaymentDisputes;
+  paymentRefunds: PaymentRefunds;
+  payRequests: PayRequests;
   pdfPreviewPages: PdfPreviewPages;
   pdfRecoveryJobs: PdfRecoveryJobs;
   platformScripts: PlatformScripts;
   platformSettings: PlatformSettings;
+  productPriceHistory: ProductPriceHistory;
   promoCodes: PromoCodes;
   promoCodeUsages: PromoCodeUsages;
+  pushTokens: PushTokens;
   questionBank: QuestionBank;
+  questionBankDedupeBackup: QuestionBankDedupeBackup;
+  questionBankDedupeMap: QuestionBankDedupeMap;
+  revCopyVariants: RevCopyVariants;
+  revEnrolments: RevEnrolments;
   reviews: Reviews;
+  revMessages: RevMessages;
+  revOffers: RevOffers;
   salesContactActivities: SalesContactActivities;
   salesContactNotes: SalesContactNotes;
   salesContacts: SalesContacts;
   sessions: Sessions;
+  spinCampaignAuditLogs: SpinCampaignAuditLogs;
+  spinCampaignRewards: SpinCampaignRewards;
+  spinCampaigns: SpinCampaigns;
+  spinCouponRedemptions: SpinCouponRedemptions;
+  spinCoupons: SpinCoupons;
+  spinRecords: SpinRecords;
   staticPages: StaticPages;
+  storeDomains: StoreDomains;
+  storefrontEvents: StorefrontEvents;
+  storeHandleHistory: StoreHandleHistory;
+  storePolicies: StorePolicies;
+  stores: Stores;
   studentBankDetails: StudentBankDetails;
+  students: Students;
   studentWalletTransactions: StudentWalletTransactions;
   studentWithdrawals: StudentWithdrawals;
   subjectSections: SubjectSections;
   subscriptionPlans: SubscriptionPlans;
   subscriptionTransactions: SubscriptionTransactions;
+  supportMessageAttachments: SupportMessageAttachments;
   supportMessages: SupportMessages;
   supportThreads: SupportThreads;
+  tcoinGrants: TcoinGrants;
+  teacherAssets: TeacherAssets;
   teacherBankDetails: TeacherBankDetails;
+  teacherCampaignClaims: TeacherCampaignClaims;
+  teacherCampaignExcludedContent: TeacherCampaignExcludedContent;
+  teacherCampaigns: TeacherCampaigns;
+  teacherFeaturedResources: TeacherFeaturedResources;
+  teacherFollows: TeacherFollows;
   teacherInquiries: TeacherInquiries;
+  teacherIntroOffers: TeacherIntroOffers;
+  teacherLimitOverrides: TeacherLimitOverrides;
+  teacherOnboarding: TeacherOnboarding;
+  teacherOnboardingEmails: TeacherOnboardingEmails;
+  teacherPostLikes: TeacherPostLikes;
+  teacherPosts: TeacherPosts;
+  teachers: Teachers;
   teacherSponsoredEnrollments: TeacherSponsoredEnrollments;
   teacherSubscriptions: TeacherSubscriptions;
   teacherTeamMembers: TeacherTeamMembers;
+  teacherUnfollows: TeacherUnfollows;
   teacherWithdrawals: TeacherWithdrawals;
   teacherWorkExperiences: TeacherWorkExperiences;
   testAttemptAnswers: TestAttemptAnswers;
+  testAttemptProgress: TestAttemptProgress;
   testAttempts: TestAttempts;
   testItemSubjects: TestItemSubjects;
   testQuestions: TestQuestions;
   uploadedFiles: UploadedFiles;
   uploadLimits: UploadLimits;
+  userAccountActions: UserAccountActions;
+  userExamFocus: UserExamFocus;
   userPasswords: UserPasswords;
   users: Users;
+  userSplitTwins: UserSplitTwins;
   wellKnownFiles: WellKnownFiles;
+  withdrawalStatusHistory: WithdrawalStatusHistory;
 }
 
 
@@ -1610,16 +3761,15 @@ export const InquiryStatusArrayValues: [InquiryStatus, ...InquiryStatus[]] = ["a
 export const InstituteTypeArrayValues: [InstituteType, ...InstituteType[]] = ["coaching","individual","institute","school"];
 export const LessonContentTypeArrayValues: [LessonContentType, ...LessonContentType[]] = ["pdf","quiz","text","video"];
 export const MentorshipBookingStatusArrayValues: [MentorshipBookingStatus, ...MentorshipBookingStatus[]] = ["cancelled","completed","no_show","scheduled"];
-export const MentorshipSubscriptionStatusArrayValues: [MentorshipSubscriptionStatus, ...MentorshipSubscriptionStatus[]] = ["active","cancelled","expired"];
 export const OrderStatusArrayValues: [OrderStatus, ...OrderStatus[]] = ["cancelled","completed","failed","pending","refunded"];
 export const PrizeDistributionStatusArrayValues: [PrizeDistributionStatus, ...PrizeDistributionStatus[]] = ["distributed","not_applicable","pending"];
 export const PrizeFundSourceArrayValues: [PrizeFundSource, ...PrizeFundSource[]] = ["enrollment","teacher_wallet"];
-export const PromoCodeAppliesToArrayValues: [PromoCodeAppliesTo, ...PromoCodeAppliesTo[]] = ["all","bundles","courses","digital_products","live_tests","tests"];
+export const PromoCodeAppliesToArrayValues: [PromoCodeAppliesTo, ...PromoCodeAppliesTo[]] = ["all","bundles","courses","digital_products","live_tests","subscription","tests"];
 export const QuestionTypeArrayValues: [QuestionType, ...QuestionType[]] = ["assertion_reason","comprehension","match_the_following","multiple_correct_mcq","numerical","single_correct_mcq"];
-export const ReviewStatusArrayValues: [ReviewStatus, ...ReviewStatus[]] = ["approved","pending","rejected"];
+export const ReviewStatusArrayValues: [ReviewStatus, ...ReviewStatus[]] = ["approved","pending","rejected","senior_review"];
 export const SalesActivityTypeArrayValues: [SalesActivityType, ...SalesActivityType[]] = ["assignment_changed","call_logged","follow_up_changed","note_added","stage_changed"];
 export const SalesContactSourceArrayValues: [SalesContactSource, ...SalesContactSource[]] = ["demo_request","signup"];
-export const SalesStageArrayValues: [SalesStage, ...SalesStage[]] = ["converted","follow_up","new","not_interested","qualified"];
+export const SalesStageArrayValues: [SalesStage, ...SalesStage[]] = ["converted","follow_up","informed","new","not_interested","qualified"];
 export const SubscriptionStatusArrayValues: [SubscriptionStatus, ...SubscriptionStatus[]] = ["active","cancelled","expired","pending"];
 export const SupportMessageSenderTypeArrayValues: [SupportMessageSenderType, ...SupportMessageSenderType[]] = ["admin","teacher"];
 export const SupportThreadStatusArrayValues: [SupportThreadStatus, ...SupportThreadStatus[]] = ["closed","open","resolved"];
@@ -1628,11 +3778,52 @@ export const TransactionStatusArrayValues: [TransactionStatus, ...TransactionSta
 export const UserRoleArrayValues: [UserRole, ...UserRole[]] = ["admin","student","teacher"];
 export const WalletTransactionTypeArrayValues: [WalletTransactionType, ...WalletTransactionType[]] = ["prize_credit","prize_lock_refund","purchase_debit","withdrawal_debit"];
 export const WithdrawalStatusArrayValues: [WithdrawalStatus, ...WithdrawalStatus[]] = ["cancelled","completed","failed","pending"];
+export const GumletPushStatusArrayValues: [GumletPushStatus, ...GumletPushStatus[]] = ["failed","ready","submitted"];
+export const TeacherAssetKindArrayValues: [TeacherAssetKind, ...TeacherAssetKind[]] = ["pdf","video"];
+export const TeacherCampaignClaimStatusArrayValues: [TeacherCampaignClaimStatus, ...TeacherCampaignClaimStatus[]] = ["claimed","credited","declined","reversed","withdrawn"];
+export const OrganizationTypeArrayValues: [OrganizationType, ...OrganizationType[]] = ["coaching","college","other","school","university"];
+export const OrganizationMembershipStatusArrayValues: [OrganizationMembershipStatus, ...OrganizationMembershipStatus[]] = ["approved","pending","rejected"];
+export const OrganizationClaimStatusArrayValues: [OrganizationClaimStatus, ...OrganizationClaimStatus[]] = ["claimed","pending_verification","unclaimed"];
+export const OrganizationClaimRequestStatusArrayValues: [OrganizationClaimRequestStatus, ...OrganizationClaimRequestStatus[]] = ["expired","pending","rejected","verified"];
+export const OrganizationClaimMethodArrayValues: [OrganizationClaimMethod, ...OrganizationClaimMethod[]] = ["email","phone"];
+export const CurrentAffairsContentTypeArrayValues: [CurrentAffairsContentType, ...CurrentAffairsContentType[]] = ["daily_digest","editorial_analysis","individual_item","monthly_digest","weekly_digest"];
+export const CurrentAffairsStatusArrayValues: [CurrentAffairsStatus, ...CurrentAffairsStatus[]] = ["archived","draft","published","scheduled"];
+export const CurrentAffairsLanguageArrayValues: [CurrentAffairsLanguage, ...CurrentAffairsLanguage[]] = ["en","hi"];
+export const CurrentAffairsTagKindArrayValues: [CurrentAffairsTagKind, ...CurrentAffairsTagKind[]] = ["exam","syllabus","topic"];
+export const ExamNewsStatusArrayValues: [ExamNewsStatus, ...ExamNewsStatus[]] = ["archived","draft","published","scheduled"];
+export const ExamNewsTypeArrayValues: [ExamNewsType, ...ExamNewsType[]] = ["admit_card","answer_key","cut_off","date_change","notification","result","syllabus"];
+export const ContentVisibilityArrayValues: [ContentVisibility, ...ContentVisibility[]] = ["public","unlisted"];
+export const GlossaryCategoryArrayValues: [GlossaryCategory, ...GlossaryCategory[]] = ["delivery_and_creation","scoring_and_assessment","test_types"];
+export const GlossaryTermStatusArrayValues: [GlossaryTermStatus, ...GlossaryTermStatus[]] = ["draft","published"];
+export const GecCategoryArrayValues: [GecCategory, ...GecCategory[]] = ["banking","central","railway","ssc","state","upsc"];
+export const GecRecordTypeArrayValues: [GecRecordType, ...GecRecordType[]] = ["exam","recruitment"];
+export const GecStatusArrayValues: [GecStatus, ...GecStatus[]] = ["concluded","extended","in_progress","open","revised","tba","tentative","upcoming"];
+export const GecEventTypeArrayValues: [GecEventType, ...GecEventType[]] = ["admit_card","answer_key","application_deadline","application_start","correction_window","exam","exam_city","interview","mains","notification","other","prelims","result","skill_test"];
+export const GecDateStatusArrayValues: [GecDateStatus, ...GecDateStatus[]] = ["confirmed","tba","tentative"];
+export const GecOverrideArrayValues: [GecOverride, ...GecOverride[]] = ["auto","exclude","include"];
+export const GecVerificationArrayValues: [GecVerification, ...GecVerification[]] = ["needs_update","unverified","verified"];
+export const GecLogKindArrayValues: [GecLogKind, ...GecLogKind[]] = ["auto","manual","publish"];
+export const RevChannelArrayValues: [RevChannel, ...RevChannel[]] = ["email","onsite","push","whatsapp"];
+export const RevMessageStatusArrayValues: [RevMessageStatus, ...RevMessageStatus[]] = ["bounced","complained","delivered","failed","queued","sent","skipped"];
+export const AutopilotCheckStatusArrayValues: [AutopilotCheckStatus, ...AutopilotCheckStatus[]] = ["fail","pass","warn"];
+export const GroupLessonStatusArrayValues: [GroupLessonStatus, ...GroupLessonStatus[]] = ["cancelled","completed","scheduled"];
+export const GroupLessonMinEnrollmentPolicyArrayValues: [GroupLessonMinEnrollmentPolicy, ...GroupLessonMinEnrollmentPolicy[]] = ["cancel_if_not_met","run_anyway"];
+export const ContentReportStatusArrayValues: [ContentReportStatus, ...ContentReportStatus[]] = ["dismissed","new","resolved","under_review"];
+export const ContentReportCategoryArrayValues: [ContentReportCategory, ...ContentReportCategory[]] = ["broken_link","copyright_violation","incorrect_answer","incorrect_information","missing_information","other","outdated_information","typo"];
+export const ContentReportCopyrightMaterialArrayValues: [ContentReportCopyrightMaterial, ...ContentReportCopyrightMaterial[]] = ["document","image","other","text","video"];
 // Table/column names whose snake_case spelling kysely's default CamelCasePlugin
 // cannot recover from the camelCase name used in code (an underscore directly
 // before a digit, e.g. reminder_48h_sent ⇄ reminder48hSent). The db helper's
 // CamelCasePlugin subclass consults this map so those identifiers work in
 // queries. Regenerated on every schema pull.
-export const kyselyIdentifierOverrides: Record<string, string> = {};
+// If the db helper still creates a bare `new CamelCasePlugin()`, replace it with:
+//   class FlootCamelCasePlugin extends CamelCasePlugin {
+//     protected override snakeCase(str: string): string {
+//       return kyselyIdentifierOverrides[str] ?? super.snakeCase(str)
+//     }
+//   }
+// and pass `new FlootCamelCasePlugin()` in plugins, otherwise queries on these
+// columns fail with "column does not exist".
+export const kyselyIdentifierOverrides: Record<string, string> = {"emailTemplatesBackup20261115Student":"email_templates_backup_20261115_student","reminder1DaySentAt":"reminder_1_day_sent_at","reminder1HourSentAt":"reminder_1_hour_sent_at"};
 
 // Note: kysely maps the table/column/enum names from snake_case to camelCase and PascalCase. When running SQL statements, make sure to use snake_case, but TypeScript code should use camelCase or PascalCase.

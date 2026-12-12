@@ -8,7 +8,7 @@ export type InputType = z.infer<typeof schema>;
 /**
  * pending: the store code has not been seen in the domain's DNS yet.
  * verified: ownership proven and the site opens there, but Cloudflare protection is not on.
- * connected: fully set up; the teachapp.in address redirects to it.
+ * connected: fully set up; the teachapp.in address redirects to it unless it is down.
  */
 export type StoreDomainStatus = "pending" | "verified" | "connected";
 
@@ -19,7 +19,7 @@ export type TeacherStoreOverview = {
   suggestedName: string;
   store: {
     handle: string;
-    /** Where students land: the connected domain, or the teachapp.in address. */
+    /** Where students land: the connected domain while it works, or the teachapp.in address. */
     host: string;
     subdomainEnabled: boolean;
     state: "live" | "off" | "plan_ended" | "suspended";
@@ -31,6 +31,8 @@ export type TeacherStoreOverview = {
     /** The value both DNS records point at. */
     target: string;
     status: StoreDomainStatus;
+    /** A connected domain that stopped working, so the teachapp.in address no longer redirects to it. */
+    down: boolean;
     /** What the last check found wrong, ready to show. */
     problem: string | null;
     checkedAt: Date | null;

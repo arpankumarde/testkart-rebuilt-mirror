@@ -243,7 +243,7 @@ type Props =
 /** Creates the website, or manages its teachapp.in name once it exists. */
 export const StoreNameSection = (props: Props) =>
   props.store ? (
-    <ManageStore store={props.store} connectedDomain={props.domain?.status === "connected" ? props.domain.domain : null} />
+    <ManageStore store={props.store} connectedDomain={props.domain?.status === "connected" && !props.domain.down ? props.domain.domain : null} />
   ) : (
     <CreateStore suggestedName={props.suggestedName} />
   );
