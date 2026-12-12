@@ -11,6 +11,7 @@ export type InputType = ReaderDocumentRef;
 
 export type OutputType = {
   title: string;
+  allowDownload?: boolean;
   // Pages this viewer can open: the whole document, or a public preview's share of it.
   totalPages: number;
   firstPage: { width: number; height: number };

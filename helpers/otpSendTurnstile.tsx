@@ -82,9 +82,10 @@ export async function checkOtpSendTurnstile(
     const result = await verifyTurnstileToken(token, remoteIp);
     return result.status === "not_configured" ? { status: "invalid", reason: "missing" } : result;
   }
-  // allowAppHeader false (email codes, 20 Dec 2026): a script copied the app header to have sign-in codes
-  // emailed with no check at all, and a script can read an inbox where it cannot receive an SMS. Mobile
-  // sends keep the app pass, so the Expo app still signs people in by SMS.
+  // allowAppHeader false: a script copied the app header to have sign-in codes emailed with no check at
+  // all (20 Dec 2026), and a script can read an inbox where it cannot receive an SMS. Email login passes
+  // false unless the address belongs to student accounts only (21 Dec 2026), so the Expo app can still
+  // email a sign-in code to an existing student. Mobile sends keep the app pass.
   if (options?.allowAppHeader !== false && !token && request.headers.get(APP_CLIENT_HEADER) === "app") {
     return { status: "app_exempt" };
   }

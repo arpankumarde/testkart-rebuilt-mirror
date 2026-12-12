@@ -37,6 +37,7 @@ export async function handle(request: Request): Promise<Response> {
 
     const output: OutputType = {
       title: document.title,
+      allowDownload: document.allowDownload === true,
       totalPages: Math.min(firstPage.sourcePageCount, document.lastPage ?? firstPage.sourcePageCount),
       firstPage: { width: firstPage.width, height: firstPage.height },
     };

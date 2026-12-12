@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import {
   AlertCircle,
   ExternalLink,
+  Download,
   Loader2,
   Maximize2,
   Minimize2,
@@ -60,6 +61,8 @@ export interface PdfReaderProps {
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
+  onDownload?: () => void;
+  isDownloading?: boolean;
   openInNewTabHref?: string;
   onClose?: () => void;
   restricted?: boolean;
@@ -220,6 +223,8 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
   loading = false,
   error = null,
   onRetry,
+  onDownload,
+  isDownloading = false,
   openInNewTabHref,
   onClose,
   restricted = false,
@@ -571,10 +576,17 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
               </Button>
             </div>
 
-            {(openInNewTabHref || canFullscreen) && (
+            {(onDownload || openInNewTabHref || canFullscreen) && (
               <>
                 <span className={styles.divider} aria-hidden="true" />
                 <div className={styles.actions}>
+                  {onDownload && (
+                    <Button variant="ghost" size="icon" className={styles.iconButton}
+                      onClick={onDownload} disabled={isDownloading}
+                      aria-label="Download PDF" title="Download PDF">
+                      {isDownloading ? <Loader2 /> : <Download />}
+                    </Button>
+                  )}
                   {openInNewTabHref && (
                     <Button variant="ghost" size="icon" className={styles.iconButton} asChild>
                       <a
@@ -650,3 +662,4 @@ export const PdfReader: React.FC<PdfReaderProps> = ({
     </PdfReaderContext.Provider>
   );
 };
+

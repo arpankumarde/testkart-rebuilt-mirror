@@ -313,7 +313,16 @@
 }
 
 .price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   font-weight: 700;
+}
+
+.wasPrice {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
 }
 
 .free {
@@ -550,6 +559,12 @@
   .price,
   .figure {
     text-align: left;
+  }
+
+  .price {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--spacing-2);
   }
 
   .figureUnit {

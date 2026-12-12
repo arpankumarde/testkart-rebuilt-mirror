@@ -2,6 +2,7 @@ import { db } from "../../../helpers/db";
 import { activeAccessSql } from "../../../helpers/accessPlansServer";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { isBearerRequest } from "../../../helpers/requestAuthTransport";
+import { exposeCoursePdfOriginal } from "../../../helpers/coursePdfDownloadPolicy";
 import { OutputType } from "./lessons_GET.schema";
 import superjson from "superjson";
 import { z } from "zod";
@@ -13,6 +14,9 @@ const schema = z.object({
 export async function handle(request: Request): Promise<Response> {
   try {
     const { user } = await getServerUserSession(request);
+    if (user.role !== "student" && user.role !== "admin") {
+      return new Response(superjson.stringify({ error: "Unauthorized access" }), { status: 403 });
+    }
     const url = new URL(request.url);
     const courseId = url.searchParams.get("courseId");
     const validation = schema.safeParse({ courseId });
@@ -56,14 +60,15 @@ export async function handle(request: Request): Promise<Response> {
       .orderBy("orderIndex", "asc")
       .execute();
 
-    // Only the mobile app, which still opens PDF lessons from their file, gets the storage link.
-    const hideDocumentLinks = !isBearerRequest(request);
+    // Legacy lessons retain the older native viewer's access until a teacher sets a policy.
+    // An explicit off must never expose the storage link, even to bearer clients.
+    const isBearer = isBearerRequest(request);
     const sectionsWithLessons = sections.map((section) => ({
       ...section,
       lessons: lessons
         .filter((lesson) => lesson.sectionId === section.id)
         .map((lesson) =>
-          hideDocumentLinks && lesson.contentType === "pdf"
+          lesson.contentType === "pdf" && !exposeCoursePdfOriginal(lesson.allowDownload, isBearer)
             ? { ...lesson, contentUrl: null, contentFileId: null }
             : lesson
         ),

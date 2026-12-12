@@ -36,6 +36,7 @@ export async function handle(request: Request): Promise<Response> {
     const updatedLesson = await db.updateTable("courseLessons")
         .set({
             ...updateData,
+            ...(updateData.contentType !== 'pdf' ? { allowDownload: false } : {}),
             textContent: sanitizeOptionalHtml(updateData.textContent),
             updatedAt: new Date(),
         })

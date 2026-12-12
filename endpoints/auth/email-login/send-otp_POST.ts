@@ -42,17 +42,19 @@ export async function handle(request: Request) {
       .execute();
     const user = accounts[0];
 
-    // 0. Turnstile challenge - the same bot check the SMS OTP routes use. The mobile app skips it
-    // when signing in to an existing account (see helpers/otpSendTurnstile.tsx). A code for an
-    // address with no verified account would create one, so that send needs a real token, or a
-    // TeachApp signature for a teacher store's student (helpers/teacherTurnstileGate).
+    // 0. Turnstile challenge - the same bot check the SMS OTP routes use. A code for an address with
+    // no verified account would create one, so that send needs a real token, or a TeachApp signature
+    // for a teacher store's student (helpers/teacherTurnstileGate). The Expo app (no captcha) keeps
+    // its app-header pass only for addresses held by student accounts alone (21 Dec 2026): the code
+    // goes to the owner's inbox and cannot create an account, and teacher accounts still need a
+    // Turnstile-checked send at verify, so their addresses get no app pass.
     const createsAccount = accounts.length === 0;
+    const studentsOnly = !createsAccount && accounts.every((account) => account.role === "student");
     const turnstileResult = await checkOtpSendTurnstile(
       request,
       turnstileToken,
       getClientIp(request),
-      // No app-header pass for emailed codes (helpers/otpSendTurnstile, allowAppHeader).
-      createsAccount ? { strict: true, allowTeachApp: true } : { allowAppHeader: false }
+      createsAccount ? { strict: true, allowTeachApp: true } : { allowAppHeader: studentsOnly }
     );
     if (turnstileResult.status === "invalid") {
       if (createsAccount && !turnstileToken) {

@@ -54,6 +54,7 @@ import { TeacherListingBadges } from './TeacherListingBadges';
 import { buildPublicAssetUrl, TEACHER_CONSOLE_SHARE_CAMPAIGN } from '../helpers/shareLinks';
 import { performanceHref } from '../helpers/teacherPerformanceFormat';
 import { DIGITAL_PRODUCT_CATEGORIES } from '../helpers/digitalProductRules';
+import { productDiscountPrice } from '../helpers/digitalProductPricing';
 import type { TeacherProductListItem } from '../endpoints/teacher/products/list_GET.schema';
 import { cardTapProps } from '../helpers/cardTap';
 import styles from './TeacherProductManager.module.css';
@@ -159,6 +160,8 @@ const ProductRow: React.FC<ProductRowProps> = ({
   const editPath = `/teacher/products/${product.id}/edit`;
   const sales = product.totalPurchases ?? 0;
   const views = product.views ?? 0;
+  // What students pay: the discount when it is valid, as the store applies it.
+  const discountPrice = productDiscountPrice(product.price, product.discountPrice);
   // Live or already bought: there may be readers to follow in Student performance.
   const hasReaders = sales > 0 || state === 'published';
   const readersPath = performanceHref('notes', { note: product.id });
@@ -241,6 +244,14 @@ const ProductRow: React.FC<ProductRowProps> = ({
         <span className={styles.price}>
           {product.price === 0 ? (
             <span className={styles.free}>Free</span>
+          ) : discountPrice !== null ? (
+            <>
+              <span>
+                {priceFormatter.format(discountPrice)}
+                <span className={styles.visuallyHidden}> discounted from </span>
+              </span>
+              <s className={styles.wasPrice}>{priceFormatter.format(product.price)}</s>
+            </>
           ) : (
             priceFormatter.format(product.price)
           )}

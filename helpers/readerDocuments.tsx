@@ -6,6 +6,7 @@ import { PdfPreviewUnavailableError } from "./pdfPreviewRender";
 import { isRealFileUrl } from "./digitalProductRules";
 import type { ReaderDocumentRef } from "./readerDocumentRef";
 import type { User } from "./User";
+import { canDownloadCoursePdf } from "./coursePdfDownloadPolicy";
 
 export class ReaderAccessError extends Error {
   constructor(
@@ -22,6 +23,8 @@ export type ReaderDocument = {
   // Pages past this are not part of the document for this viewer (a public preview's page count).
   lastPage: number | null;
   viewer: User | null;
+  /** Full-file download is permitted only for an explicitly enabled enrolled lesson. */
+  allowDownload?: boolean;
 };
 
 async function requireViewer(request: Request): Promise<User> {
@@ -110,6 +113,7 @@ async function pdfLesson(courseId: number, lessonId: number) {
       "courseLessons.contentUrl",
       "courseLessons.contentType",
       "courseLessons.isPreview",
+      "courseLessons.allowDownload",
       "courseLessons.title",
     ])
     .where("courseLessons.id", "=", lessonId)
@@ -170,7 +174,7 @@ export async function resolveReaderDocument(request: Request, ref: ReaderDocumen
           throw new ReaderAccessError(403, "You are not enrolled in this course, or your access has ended.");
         }
       }
-      return { sourceUrl: lesson.contentUrl, title: lesson.title, lastPage: null, viewer };
+      return { sourceUrl: lesson.contentUrl, title: lesson.title, lastPage: null, viewer, allowDownload: canDownloadCoursePdf(lesson.allowDownload, viewer.role) };
     }
     case "lessonPreview": {
       const lesson = await pdfLesson(ref.courseId, ref.lessonId);

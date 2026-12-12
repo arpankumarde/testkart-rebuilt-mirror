@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Outlet } from "react-router";
 import { GlobalContextProviders } from "./components/_globalContextProviders";
 import Page_0 from "./pages/$.tsx";
 import PageLayout_0 from "./pages/$.pageLayout.tsx";
@@ -475,76 +475,84 @@ import Page_235 from "./pages/admin.govt-exams-calendar.preview-frame.tsx";
 import PageLayout_235 from "./pages/admin.govt-exams-calendar.preview-frame.pageLayout.tsx";
 import Page_236 from "./pages/admin.govt-exams-calendar.preview.tsx";
 import PageLayout_236 from "./pages/admin.govt-exams-calendar.preview.pageLayout.tsx";
-import Page_237 from "./pages/admin.product-expiry.tsx";
-import PageLayout_237 from "./pages/admin.product-expiry.pageLayout.tsx";
-import Page_238 from "./pages/app.tsx";
-import PageLayout_238 from "./pages/app.pageLayout.tsx";
-import Page_239 from "./pages/content-guidelines.tsx";
-import PageLayout_239 from "./pages/content-guidelines.pageLayout.tsx";
-import Page_240 from "./pages/account-suspension.tsx";
-import PageLayout_240 from "./pages/account-suspension.pageLayout.tsx";
-import Page_241 from "./pages/teacher.dashboard-previous.tsx";
-import PageLayout_241 from "./pages/teacher.dashboard-previous.pageLayout.tsx";
-import Page_242 from "./pages/login-link.tsx";
-import PageLayout_242 from "./pages/login-link.pageLayout.tsx";
-import Page_243 from "./pages/admin.autopilot.tsx";
-import PageLayout_243 from "./pages/admin.autopilot.pageLayout.tsx";
-import Page_244 from "./pages/admin.tcoins.tsx";
-import PageLayout_244 from "./pages/admin.tcoins.pageLayout.tsx";
-import Page_245 from "./pages/pay.$token.tsx";
-import PageLayout_245 from "./pages/pay.$token.pageLayout.tsx";
-import Page_246 from "./pages/pay-status.tsx";
-import PageLayout_246 from "./pages/pay-status.pageLayout.tsx";
-import Page_247 from "./pages/admin.live-lessons.tsx";
-import PageLayout_247 from "./pages/admin.live-lessons.pageLayout.tsx";
-import Page_248 from "./pages/teacher.mentorship.tsx";
-import PageLayout_248 from "./pages/teacher.mentorship.pageLayout.tsx";
-import Page_249 from "./pages/teacher.mentorship.bookings.tsx";
-import PageLayout_249 from "./pages/teacher.mentorship.bookings.pageLayout.tsx";
-import Page_250 from "./pages/live-teaching.tsx";
-import PageLayout_250 from "./pages/live-teaching.pageLayout.tsx";
-import Page_251 from "./pages/live-teaching.group.$id.tsx";
-import PageLayout_251 from "./pages/live-teaching.group.$id.pageLayout.tsx";
-import Page_252 from "./pages/student.live-teaching.tsx";
-import PageLayout_252 from "./pages/student.live-teaching.pageLayout.tsx";
-import Page_253 from "./pages/mentorship.classroom.booking.$id.tsx";
-import PageLayout_253 from "./pages/mentorship.classroom.booking.$id.pageLayout.tsx";
-import Page_254 from "./pages/mentorship.classroom.group.$id.tsx";
-import PageLayout_254 from "./pages/mentorship.classroom.group.$id.pageLayout.tsx";
-import Page_255 from "./pages/mock-test.live.$liveTestSlug.tsx";
-import PageLayout_255 from "./pages/mock-test.live.$liveTestSlug.pageLayout.tsx";
-import Page_256 from "./pages/course.live.tsx";
-import PageLayout_256 from "./pages/course.live.pageLayout.tsx";
-import Page_257 from "./pages/course.live.$id.tsx";
-import PageLayout_257 from "./pages/course.live.$id.pageLayout.tsx";
-import Page_258 from "./pages/expert.tsx";
-import PageLayout_258 from "./pages/expert.pageLayout.tsx";
-import Page_259 from "./pages/admin.teachers.live-teaching.tsx";
-import PageLayout_259 from "./pages/admin.teachers.live-teaching.pageLayout.tsx";
-import Page_260 from "./pages/live-teaching.book.$teacherSlug.tsx";
-import PageLayout_260 from "./pages/live-teaching.book.$teacherSlug.pageLayout.tsx";
-import Page_261 from "./pages/admin.content-reports.tsx";
-import PageLayout_261 from "./pages/admin.content-reports.pageLayout.tsx";
-import Page_262 from "./pages/teacher.live-courses.tsx";
-import PageLayout_262 from "./pages/teacher.live-courses.pageLayout.tsx";
-import Page_263 from "./pages/teacher.live-courses.$id.tsx";
-import PageLayout_263 from "./pages/teacher.live-courses.$id.pageLayout.tsx";
-import Page_264 from "./pages/live-courses.$slug.tsx";
-import PageLayout_264 from "./pages/live-courses.$slug.pageLayout.tsx";
-import Page_265 from "./pages/student.live-courses.tsx";
-import PageLayout_265 from "./pages/student.live-courses.pageLayout.tsx";
-import Page_266 from "./pages/student.live-courses.$id.tsx";
-import PageLayout_266 from "./pages/student.live-courses.$id.pageLayout.tsx";
-import Page_267 from "./pages/admin.live-courses.tsx";
-import PageLayout_267 from "./pages/admin.live-courses.pageLayout.tsx";
-import Page_268 from "./pages/admin.live-courses.$id.tsx";
-import PageLayout_268 from "./pages/admin.live-courses.$id.pageLayout.tsx";
-import Page_269 from "./pages/admin.price-history.tsx";
-import PageLayout_269 from "./pages/admin.price-history.pageLayout.tsx";
-import Page_270 from "./pages/sell.bundles.tsx";
-import PageLayout_270 from "./pages/sell.bundles.pageLayout.tsx";
-import Page_271 from "./pages/admin.help.tsx";
-import PageLayout_271 from "./pages/admin.help.pageLayout.tsx";
+import Page_237 from "./pages/app.tsx";
+import PageLayout_237 from "./pages/app.pageLayout.tsx";
+import Page_238 from "./pages/content-guidelines.tsx";
+import PageLayout_238 from "./pages/content-guidelines.pageLayout.tsx";
+import Page_239 from "./pages/account-suspension.tsx";
+import PageLayout_239 from "./pages/account-suspension.pageLayout.tsx";
+import Page_240 from "./pages/login-link.tsx";
+import PageLayout_240 from "./pages/login-link.pageLayout.tsx";
+import Page_241 from "./pages/admin.autopilot.tsx";
+import PageLayout_241 from "./pages/admin.autopilot.pageLayout.tsx";
+import Page_242 from "./pages/admin.tcoins.tsx";
+import PageLayout_242 from "./pages/admin.tcoins.pageLayout.tsx";
+import Page_243 from "./pages/pay.$token.tsx";
+import PageLayout_243 from "./pages/pay.$token.pageLayout.tsx";
+import Page_244 from "./pages/pay-status.tsx";
+import PageLayout_244 from "./pages/pay-status.pageLayout.tsx";
+import Page_245 from "./pages/admin.live-lessons.tsx";
+import PageLayout_245 from "./pages/admin.live-lessons.pageLayout.tsx";
+import Page_246 from "./pages/teacher.mentorship.tsx";
+import PageLayout_246 from "./pages/teacher.mentorship.pageLayout.tsx";
+import Page_247 from "./pages/teacher.mentorship.bookings.tsx";
+import PageLayout_247 from "./pages/teacher.mentorship.bookings.pageLayout.tsx";
+import Page_248 from "./pages/live-teaching.tsx";
+import PageLayout_248 from "./pages/live-teaching.pageLayout.tsx";
+import Page_249 from "./pages/live-teaching.group.$id.tsx";
+import PageLayout_249 from "./pages/live-teaching.group.$id.pageLayout.tsx";
+import Page_250 from "./pages/student.live-teaching.tsx";
+import PageLayout_250 from "./pages/student.live-teaching.pageLayout.tsx";
+import Page_251 from "./pages/mentorship.classroom.booking.$id.tsx";
+import PageLayout_251 from "./pages/mentorship.classroom.booking.$id.pageLayout.tsx";
+import Page_252 from "./pages/mentorship.classroom.group.$id.tsx";
+import PageLayout_252 from "./pages/mentorship.classroom.group.$id.pageLayout.tsx";
+import Page_253 from "./pages/mock-test.live.$liveTestSlug.tsx";
+import PageLayout_253 from "./pages/mock-test.live.$liveTestSlug.pageLayout.tsx";
+import Page_254 from "./pages/course.live.tsx";
+import PageLayout_254 from "./pages/course.live.pageLayout.tsx";
+import Page_255 from "./pages/course.live.$id.tsx";
+import PageLayout_255 from "./pages/course.live.$id.pageLayout.tsx";
+import Page_256 from "./pages/expert.tsx";
+import PageLayout_256 from "./pages/expert.pageLayout.tsx";
+import Page_257 from "./pages/admin.teachers.live-teaching.tsx";
+import PageLayout_257 from "./pages/admin.teachers.live-teaching.pageLayout.tsx";
+import Page_258 from "./pages/live-teaching.book.$teacherSlug.tsx";
+import PageLayout_258 from "./pages/live-teaching.book.$teacherSlug.pageLayout.tsx";
+import Page_259 from "./pages/admin.content-reports.tsx";
+import PageLayout_259 from "./pages/admin.content-reports.pageLayout.tsx";
+import Page_260 from "./pages/teacher.live-courses.tsx";
+import PageLayout_260 from "./pages/teacher.live-courses.pageLayout.tsx";
+import Page_261 from "./pages/teacher.live-courses.$id.tsx";
+import PageLayout_261 from "./pages/teacher.live-courses.$id.pageLayout.tsx";
+import Page_262 from "./pages/live-courses.$slug.tsx";
+import PageLayout_262 from "./pages/live-courses.$slug.pageLayout.tsx";
+import Page_263 from "./pages/student.live-courses.tsx";
+import PageLayout_263 from "./pages/student.live-courses.pageLayout.tsx";
+import Page_264 from "./pages/student.live-courses.$id.tsx";
+import PageLayout_264 from "./pages/student.live-courses.$id.pageLayout.tsx";
+import Page_265 from "./pages/admin.live-courses.tsx";
+import PageLayout_265 from "./pages/admin.live-courses.pageLayout.tsx";
+import Page_266 from "./pages/admin.live-courses.$id.tsx";
+import PageLayout_266 from "./pages/admin.live-courses.$id.pageLayout.tsx";
+import Page_267 from "./pages/admin.price-history.tsx";
+import PageLayout_267 from "./pages/admin.price-history.pageLayout.tsx";
+import Page_268 from "./pages/sell.bundles.tsx";
+import PageLayout_268 from "./pages/sell.bundles.pageLayout.tsx";
+import Page_269 from "./pages/admin.help.tsx";
+import PageLayout_269 from "./pages/admin.help.pageLayout.tsx";
+import Page_270 from "./pages/student.affiliate.tsx";
+import PageLayout_270 from "./pages/student.affiliate.pageLayout.tsx";
+import Page_271 from "./pages/admin.affiliates.tsx";
+import PageLayout_271 from "./pages/admin.affiliates.pageLayout.tsx";
+import Page_272 from "./pages/teacher.affiliate.tsx";
+import PageLayout_272 from "./pages/teacher.affiliate.pageLayout.tsx";
+import Page_273 from "./pages/affiliate-partner-program.tsx";
+import PageLayout_273 from "./pages/affiliate-partner-program.pageLayout.tsx";
+import Page_274 from "./pages/affiliate-policy.tsx";
+import PageLayout_274 from "./pages/affiliate-policy.pageLayout.tsx";
+import Page_275 from "./pages/admin.exam-spotlights.tsx";
+import PageLayout_275 from "./pages/admin.exam-spotlights.pageLayout.tsx";
 
 if (!window.requestIdleCallback) {
   window.requestIdleCallback = (cb) => {
@@ -554,7 +562,7 @@ if (!window.requestIdleCallback) {
 
 import "./base.css";
 
-const fileNameToRoute = new Map([["./pages/$.tsx","/*"],["./pages/blog.tsx","/blog"],["./pages/cart.tsx","/cart"],["./pages/demo.tsx","/demo"],["./pages/help.tsx","/help"],["./pages/sell.tsx","/sell"],["./pages/about.tsx","/about"],["./pages/admin.tsx","/admin"],["./pages/exams.tsx","/exams"],["./pages/login.tsx","/login"],["./pages/teach.tsx","/teach"],["./pages/terms.tsx","/terms"],["./pages/_index.tsx","/"],["./pages/course.tsx","/course"],["./pages/refund.tsx","/refund"],["./pages/search.tsx","/search"],["./pages/signup.tsx","/signup"],["./pages/bundles.tsx","/bundles"],["./pages/careers.tsx","/careers"],["./pages/contact.tsx","/contact"],["./pages/privacy.tsx","/privacy"],["./pages/teachers.tsx","/teachers"],["./pages/mock-test.tsx","/mock-test"],["./pages/admin.blog.tsx","/admin/blog"],["./pages/admin.login.tsx","/admin/login"],["./pages/admin.notes.tsx","/admin/notes"],["./pages/admin.sales.tsx","/admin/sales"],["./pages/study-notes.tsx","/study-notes"],["./pages/sell.courses.tsx","/sell/courses"],["./pages/student.live.tsx","/student/live"],["./pages/student.shop.tsx","/student/shop"],["./pages/admin.bundles.tsx","/admin/bundles"],["./pages/admin.careers.tsx","/admin/careers"],["./pages/admin.content.tsx","/admin/content"],["./pages/admin.courses.tsx","/admin/courses"],["./pages/admin.finance.tsx","/admin/finance"],["./pages/admin.profile.tsx","/admin/profile"],["./pages/admin.support.tsx","/admin/support"],["./pages/app-turnstile.tsx","/app-turnstile"],["./pages/close-account.tsx","/close-account"],["./pages/student.tests.tsx","/student/tests"],["./pages/teacher.login.tsx","/teacher/login"],["./pages/teacher.trash.tsx","/teacher/trash"],["./pages/verify-mobile.tsx","/verify-mobile"],["./pages/admin.ai-usage.tsx","/admin/ai-usage"],["./pages/admin.api-docs.tsx","/admin/api-docs"],["./pages/admin.settings.tsx","/admin/settings"],["./pages/admin.students.tsx","/admin/students"],["./pages/admin.teachers.tsx","/admin/teachers"],["./pages/blog.$blogSlug.tsx","/blog/:blogSlug"],["./pages/order.$orderId.tsx","/order/:orderId"],["./pages/sell.mock-test.tsx","/sell/mock-test"],["./pages/student.orders.tsx","/student/orders"],["./pages/student.wallet.tsx","/student/wallet"],["./pages/teacher.assets.tsx","/teacher/assets"],["./pages/teacher.signup.tsx","/teacher/signup"],["./pages/admin.catalogue.tsx","/admin/catalogue"],["./pages/admin.dashboard.tsx","/admin/dashboard"],["./pages/exams.$examSlug.tsx","/exams/:examSlug"],["./pages/student.courses.tsx","/student/courses"],["./pages/student.profile.tsx","/student/profile"],["./pages/teacher.bundles.tsx","/teacher/bundles"],["./pages/teacher.courses.tsx","/teacher/courses"],["./pages/teacher.reviews.tsx","/teacher/reviews"],["./pages/teacher.support.tsx","/teacher/support"],["./pages/admin.blog.e.$id.tsx","/admin/blog/e/:id"],["./pages/admin.live-tests.tsx","/admin/live-tests"],["./pages/payment.callback.tsx","/payment/callback"],["./pages/teacher.earnings.tsx","/teacher/earnings"],["./pages/teacher.products.tsx","/teacher/products"],["./pages/teacher.settings.tsx","/teacher/settings"],["./pages/teacher.students.tsx","/teacher/students"],["./pages/admin.test-series.tsx","/admin/test-series"],["./pages/ai-quiz-generator.tsx","/ai-quiz-generator"],["./pages/courses.$courseId.tsx","/courses/:courseId"],["./pages/email.unsubscribe.tsx","/email/unsubscribe"],["./pages/help.$articleSlug.tsx","/help/:articleSlug"],["./pages/student.dashboard.tsx","/student/dashboard"],["./pages/teacher.analytics.tsx","/teacher/analytics"],["./pages/teacher.dashboard.tsx","/teacher/dashboard"],["./pages/admin.ai-questions.tsx","/admin/ai-questions"],["./pages/admin.exam-content.tsx","/admin/exam-content"],["./pages/admin.static-pages.tsx","/admin/static-pages"],["./pages/admin.transactions.tsx","/admin/transactions"],["./pages/course.$courseSlug.tsx","/course/:courseSlug"],["./pages/portal.$testItemId.tsx","/portal/:testItemId"],["./pages/teacher.live-tests.tsx","/teacher/live-tests"],["./pages/teacher.onboarding.tsx","/teacher/onboarding"],["./pages/admin.blog.category.tsx","/admin/blog/category"],["./pages/admin.blog.comments.tsx","/admin/blog/comments"],["./pages/admin.subscriptions.tsx","/admin/subscriptions"],["./pages/bundles.$bundleSlug.tsx","/bundles/:bundleSlug"],["./pages/careers.$careerSlug.tsx","/careers/:careerSlug"],["./pages/expert.$teacherSlug.tsx","/expert/:teacherSlug"],["./pages/mock-test.$testSlug.tsx","/mock-test/:testSlug"],["./pages/sell.host-live-exam.tsx","/sell/host-live-exam"],["./pages/teacher.create-test.tsx","/teacher/create-test"],["./pages/teacher.promo-codes.tsx","/teacher/promo-codes"],["./pages/teacher.test-series.tsx","/teacher/test-series"],["./pages/admin.reset-password.tsx","/admin/reset-password"],["./pages/student.certificates.tsx","/student/certificates"],["./pages/teacher.edit-profile.tsx","/teacher/edit-profile"],["./pages/teacher.subscription.tsx","/teacher/subscription"],["./pages/admin.content-reviews.tsx","/admin/content-reviews"],["./pages/admin.email-templates.tsx","/admin/email-templates"],["./pages/admin.forgot-password.tsx","/admin/forgot-password"],["./pages/sell.study-notes-pdfs.tsx","/sell/study-notes-pdfs"],["./pages/study-notes.$noteSlug.tsx","/study-notes/:noteSlug"],["./pages/teacher.question-bank.tsx","/teacher/question-bank"],["./pages/admin.deleted-accounts.tsx","/admin/deleted-accounts"],["./pages/ai-mock-test-generator.tsx","/ai-mock-test-generator"],["./pages/exams.$examSlug.cutoff.tsx","/exams/:examSlug/cutoff"],["./pages/teacher.bundles.create.tsx","/teacher/bundles/create"],["./pages/teacher.courses.create.tsx","/teacher/courses/create"],["./pages/admin.preview.$type.$id.tsx","/admin/preview/:type/:id"],["./pages/admin.teachers.earnings.tsx","/admin/teachers/earnings"],["./pages/exams.$examSlug.bundles.tsx","/exams/:examSlug/bundles"],["./pages/exams.$examSlug.courses.tsx","/exams/:examSlug/courses"],["./pages/live-portal.$liveTestId.tsx","/live-portal/:liveTestId"],["./pages/student.shop.$productId.tsx","/student/shop/:productId"],["./pages/teacher.products.create.tsx","/teacher/products/create"],["./pages/teachers.live-mock-test.tsx","/teachers/live-mock-test"],["./pages/admin.teachers.inquiries.tsx","/admin/teachers/inquiries"],["./pages/exams.$examSlug.syllabus.tsx","/exams/:examSlug/syllabus"],["./pages/teacher.create-live-test.tsx","/teacher/create-live-test"],["./pages/admin.contact-submissions.tsx","/admin/contact-submissions"],["./pages/exams.$examSlug.$pageSlug.tsx","/exams/:examSlug/:pageSlug"],["./pages/student.courses.$courseId.tsx","/student/courses/:courseId"],["./pages/teacher.test.$testId.edit.tsx","/teacher/test/:testId/edit"],["./pages/admin.exam-content.$examId.tsx","/admin/exam-content/:examId"],["./pages/admin.students.withdrawals.tsx","/admin/students/withdrawals"],["./pages/admin.teachers.withdrawals.tsx","/admin/teachers/withdrawals"],["./pages/compare.graphy-vs-testkart.tsx","/compare/graphy-vs-testkart"],["./pages/exams.$examSlug.mock-tests.tsx","/exams/:examSlug/mock-tests"],["./pages/portal.$testItemId.results.tsx","/portal/:testItemId/results"],["./pages/admin.notes.$productId.edit.tsx","/admin/notes/:productId/edit"],["./pages/admin.students.bank-details.tsx","/admin/students/bank-details"],["./pages/admin.teachers.bank-details.tsx","/admin/teachers/bank-details"],["./pages/certificates.$certificateId.tsx","/certificates/:certificateId"],["./pages/exams.$examSlug.eligibility.tsx","/exams/:examSlug/eligibility"],["./pages/exams.$examSlug.study-notes.tsx","/exams/:examSlug/study-notes"],["./pages/admin.bundles.$bundleId.edit.tsx","/admin/bundles/:bundleId/edit"],["./pages/admin.courses.$courseId.edit.tsx","/admin/courses/:courseId/edit"],["./pages/compare.learnyst-vs-testkart.tsx","/compare/learnyst-vs-testkart"],["./pages/compare.tagmango-vs-testkart.tsx","/compare/tagmango-vs-testkart"],["./pages/exams.$examSlug.exam-pattern.tsx","/exams/:examSlug/exam-pattern"],["./pages/student.shop.$productId.read.tsx","/student/shop/:productId/read"],["./pages/teacher.students.performance.tsx","/teacher/students/performance"],["./pages/teachers.sell-online-courses.tsx","/teachers/sell-online-courses"],["./pages/compare.classplus-vs-testkart.tsx","/compare/classplus-vs-testkart"],["./pages/student.tests.$enrolledTestId.tsx","/student/tests/:enrolledTestId"],["./pages/admin.test-series.$testId.edit.tsx","/admin/test-series/:testId/edit"],["./pages/teacher.bundles.$bundleId.edit.tsx","/teacher/bundles/:bundleId/edit"],["./pages/teacher.courses.$courseId.edit.tsx","/teacher/courses/:courseId/edit"],["./pages/teacher.create-test.basic-info.tsx","/teacher/create-test/basic-info"],["./pages/teachers.sell-digital-products.tsx","/teachers/sell-digital-products"],["./pages/teacher.products.$productId.edit.tsx","/teacher/products/:productId/edit"],["./pages/admin.live-tests.$liveTestId.edit.tsx","/admin/live-tests/:liveTestId/edit"],["./pages/teacher.create-test.$testId.review.tsx","/teacher/create-test/:testId/review"],["./pages/teacher.live-test.$liveTestId.edit.tsx","/teacher/live-test/:liveTestId/edit"],["./pages/teacher.create-test.$testId.test-items.tsx","/teacher/create-test/:testId/test-items"],["./pages/ugc-net-swmg-success-with-mukesh-goyal.tsx","/ugc-net-swmg-success-with-mukesh-goyal"],["./pages/teacher.live-test.$liveTestId.questions.tsx","/teacher/live-test/:liveTestId/questions"],["./pages/student.courses.$courseId.read.$lessonId.tsx","/student/courses/:courseId/read/:lessonId"],["./pages/teacher.courses.$courseId.lessons.$lessonId.tsx","/teacher/courses/:courseId/lessons/:lessonId"],["./pages/ugc-net-swmg-success-with-mukesh-goyal.reviews.tsx","/ugc-net-swmg-success-with-mukesh-goyal/reviews"],["./pages/admin.test-series.$testId.items.$itemId.questions.tsx","/admin/test-series/:testId/items/:itemId/questions"],["./pages/teacher.create-test.$testId.test-items.$itemId.preview.tsx","/teacher/create-test/:testId/test-items/:itemId/preview"],["./pages/teacher.create-test.$testId.test-items.$itemId.questions.tsx","/teacher/create-test/:testId/test-items/:itemId/questions"],["./pages/teacher.create-test.$testId.test-items.$itemId.questions.new.tsx","/teacher/create-test/:testId/test-items/:itemId/questions/new"],["./pages/teacher.create-test.$testId.test-items.$itemId.questions.$questionId.edit.tsx","/teacher/create-test/:testId/test-items/:itemId/questions/:questionId/edit"],["./pages/admin.content-reviews.bonus-claims.tsx","/admin/content-reviews/bonus-claims"],["./pages/teacher.creator-bonus.tsx","/teacher/creator-bonus"],["./pages/teacher.posts.tsx","/teacher/posts"],["./pages/teacher.organizations.tsx","/teacher/organizations"],["./pages/organisation.$orgSlug.tsx","/organisation/:orgSlug"],["./pages/school.$orgSlug.tsx","/school/:orgSlug"],["./pages/college.$orgSlug.tsx","/college/:orgSlug"],["./pages/coaching.$orgSlug.tsx","/coaching/:orgSlug"],["./pages/university.$orgSlug.tsx","/university/:orgSlug"],["./pages/teacher.organizations.$organizationId.edit.tsx","/teacher/organizations/:organizationId/edit"],["./pages/school.$orgSlug.$tab.tsx","/school/:orgSlug/:tab"],["./pages/college.$orgSlug.$tab.tsx","/college/:orgSlug/:tab"],["./pages/coaching.$orgSlug.$tab.tsx","/coaching/:orgSlug/:tab"],["./pages/university.$orgSlug.$tab.tsx","/university/:orgSlug/:tab"],["./pages/organisation.$orgSlug.$tab.tsx","/organisation/:orgSlug/:tab"],["./pages/admin.organizations.tsx","/admin/organizations"],["./pages/admin.organizations.$organizationId.tsx","/admin/organizations/:organizationId"],["./pages/live-test.tsx","/live-test"],["./pages/live-test.$liveTestSlug.tsx","/live-test/:liveTestSlug"],["./pages/mock-test.live.tsx","/mock-test/live"],["./pages/admin.current-affairs.tsx","/admin/current-affairs"],["./pages/admin.current-affairs.e.$id.tsx","/admin/current-affairs/e/:id"],["./pages/admin.current-affairs.preview.$id.tsx","/admin/current-affairs/preview/:id"],["./pages/current-affairs.tsx","/current-affairs"],["./pages/current-affairs.$digestSlug.tsx","/current-affairs/:digestSlug"],["./pages/admin.news.preview.$id.tsx","/admin/news/preview/:id"],["./pages/admin.news.tsx","/admin/news"],["./pages/admin.news.e.$id.tsx","/admin/news/e/:id"],["./pages/current-affairs.daily.tsx","/current-affairs/daily"],["./pages/current-affairs.weekly.tsx","/current-affairs/weekly"],["./pages/current-affairs.monthly.tsx","/current-affairs/monthly"],["./pages/exam-news.tsx","/exam-news"],["./pages/exam-news.page.$page.tsx","/exam-news/page/:page"],["./pages/exam-news.type.$type.tsx","/exam-news/type/:type"],["./pages/exam-news.type.$type.page.$page.tsx","/exam-news/type/:type/page/:page"],["./pages/exam-news.$slug.tsx","/exam-news/:slug"],["./pages/press.tsx","/press"],["./pages/press.$newsSlug.tsx","/press/:newsSlug"],["./pages/admin.press.tsx","/admin/press"],["./pages/admin.press.e.$id.tsx","/admin/press/e/:id"],["./pages/news-and-events.tsx","/news-and-events"],["./pages/news-and-events.$newsSlug.tsx","/news-and-events/:newsSlug"],["./pages/admin.news-and-events.tsx","/admin/news-and-events"],["./pages/admin.news-and-events.e.$id.tsx","/admin/news-and-events/e/:id"],["./pages/masterclass.tsx","/masterclass"],["./pages/masterclass.$slug.tsx","/masterclass/:slug"],["./pages/admin.masterclasses.tsx","/admin/masterclasses"],["./pages/admin.content-reviews.exam-bonus.tsx","/admin/content-reviews/exam-bonus"],["./pages/current-affairs.$type.$slug.tsx","/current-affairs/:type/:slug"],["./pages/mcp.tsx","/mcp"],["./pages/glossary.tsx","/glossary"],["./pages/glossary.$slug.tsx","/glossary/:slug"],["./pages/admin.glossary.tsx","/admin/glossary"],["./pages/admin.glossary.preview.$id.tsx","/admin/glossary/preview/:id"],["./pages/admin.glossary.e.$id.tsx","/admin/glossary/e/:id"],["./pages/student.tests.leaderboards.tsx","/student/tests/leaderboards"],["./pages/student.tests.$enrolledTestId.leaderboard.$testItemId.tsx","/student/tests/:enrolledTestId/leaderboard/:testItemId"],["./pages/admin.spin-win.tsx","/admin/spin-win"],["./pages/admin.spin-win.$campaignId.tsx","/admin/spin-win/:campaignId"],["./pages/student.coupons.tsx","/student/coupons"],["./pages/govt-exams-calendar.tsx","/govt-exams-calendar"],["./pages/admin.govt-exams-calendar.tsx","/admin/govt-exams-calendar"],["./pages/admin.govt-exams-calendar.exam.$id.tsx","/admin/govt-exams-calendar/exam/:id"],["./pages/admin.govt-exams-calendar.content.tsx","/admin/govt-exams-calendar/content"],["./pages/admin.govt-exams-calendar.preview-frame.tsx","/admin/govt-exams-calendar/preview-frame"],["./pages/admin.govt-exams-calendar.preview.tsx","/admin/govt-exams-calendar/preview"],["./pages/admin.product-expiry.tsx","/admin/product-expiry"],["./pages/app.tsx","/app"],["./pages/content-guidelines.tsx","/content-guidelines"],["./pages/account-suspension.tsx","/account-suspension"],["./pages/teacher.dashboard-previous.tsx","/teacher/dashboard-previous"],["./pages/login-link.tsx","/login-link"],["./pages/admin.autopilot.tsx","/admin/autopilot"],["./pages/admin.tcoins.tsx","/admin/tcoins"],["./pages/pay.$token.tsx","/pay/:token"],["./pages/pay-status.tsx","/pay-status"],["./pages/admin.live-lessons.tsx","/admin/live-lessons"],["./pages/teacher.mentorship.tsx","/teacher/mentorship"],["./pages/teacher.mentorship.bookings.tsx","/teacher/mentorship/bookings"],["./pages/live-teaching.tsx","/live-teaching"],["./pages/live-teaching.group.$id.tsx","/live-teaching/group/:id"],["./pages/student.live-teaching.tsx","/student/live-teaching"],["./pages/mentorship.classroom.booking.$id.tsx","/mentorship/classroom/booking/:id"],["./pages/mentorship.classroom.group.$id.tsx","/mentorship/classroom/group/:id"],["./pages/mock-test.live.$liveTestSlug.tsx","/mock-test/live/:liveTestSlug"],["./pages/course.live.tsx","/course/live"],["./pages/course.live.$id.tsx","/course/live/:id"],["./pages/expert.tsx","/expert"],["./pages/admin.teachers.live-teaching.tsx","/admin/teachers/live-teaching"],["./pages/live-teaching.book.$teacherSlug.tsx","/live-teaching/book/:teacherSlug"],["./pages/admin.content-reports.tsx","/admin/content-reports"],["./pages/teacher.live-courses.tsx","/teacher/live-courses"],["./pages/teacher.live-courses.$id.tsx","/teacher/live-courses/:id"],["./pages/live-courses.$slug.tsx","/live-courses/:slug"],["./pages/student.live-courses.tsx","/student/live-courses"],["./pages/student.live-courses.$id.tsx","/student/live-courses/:id"],["./pages/admin.live-courses.tsx","/admin/live-courses"],["./pages/admin.live-courses.$id.tsx","/admin/live-courses/:id"],["./pages/admin.price-history.tsx","/admin/price-history"],["./pages/sell.bundles.tsx","/sell/bundles"],["./pages/admin.help.tsx","/admin/help"]]);
+const fileNameToRoute = new Map([["./pages/$.tsx","/*"],["./pages/blog.tsx","/blog"],["./pages/cart.tsx","/cart"],["./pages/demo.tsx","/demo"],["./pages/help.tsx","/help"],["./pages/sell.tsx","/sell"],["./pages/about.tsx","/about"],["./pages/admin.tsx","/admin"],["./pages/exams.tsx","/exams"],["./pages/login.tsx","/login"],["./pages/teach.tsx","/teach"],["./pages/terms.tsx","/terms"],["./pages/_index.tsx","/"],["./pages/course.tsx","/course"],["./pages/refund.tsx","/refund"],["./pages/search.tsx","/search"],["./pages/signup.tsx","/signup"],["./pages/bundles.tsx","/bundles"],["./pages/careers.tsx","/careers"],["./pages/contact.tsx","/contact"],["./pages/privacy.tsx","/privacy"],["./pages/teachers.tsx","/teachers"],["./pages/mock-test.tsx","/mock-test"],["./pages/admin.blog.tsx","/admin/blog"],["./pages/admin.login.tsx","/admin/login"],["./pages/admin.notes.tsx","/admin/notes"],["./pages/admin.sales.tsx","/admin/sales"],["./pages/study-notes.tsx","/study-notes"],["./pages/sell.courses.tsx","/sell/courses"],["./pages/student.live.tsx","/student/live"],["./pages/student.shop.tsx","/student/shop"],["./pages/admin.bundles.tsx","/admin/bundles"],["./pages/admin.careers.tsx","/admin/careers"],["./pages/admin.content.tsx","/admin/content"],["./pages/admin.courses.tsx","/admin/courses"],["./pages/admin.finance.tsx","/admin/finance"],["./pages/admin.profile.tsx","/admin/profile"],["./pages/admin.support.tsx","/admin/support"],["./pages/app-turnstile.tsx","/app-turnstile"],["./pages/close-account.tsx","/close-account"],["./pages/student.tests.tsx","/student/tests"],["./pages/teacher.login.tsx","/teacher/login"],["./pages/teacher.trash.tsx","/teacher/trash"],["./pages/verify-mobile.tsx","/verify-mobile"],["./pages/admin.ai-usage.tsx","/admin/ai-usage"],["./pages/admin.api-docs.tsx","/admin/api-docs"],["./pages/admin.settings.tsx","/admin/settings"],["./pages/admin.students.tsx","/admin/students"],["./pages/admin.teachers.tsx","/admin/teachers"],["./pages/blog.$blogSlug.tsx","/blog/:blogSlug"],["./pages/order.$orderId.tsx","/order/:orderId"],["./pages/sell.mock-test.tsx","/sell/mock-test"],["./pages/student.orders.tsx","/student/orders"],["./pages/student.wallet.tsx","/student/wallet"],["./pages/teacher.assets.tsx","/teacher/assets"],["./pages/teacher.signup.tsx","/teacher/signup"],["./pages/admin.catalogue.tsx","/admin/catalogue"],["./pages/admin.dashboard.tsx","/admin/dashboard"],["./pages/exams.$examSlug.tsx","/exams/:examSlug"],["./pages/student.courses.tsx","/student/courses"],["./pages/student.profile.tsx","/student/profile"],["./pages/teacher.bundles.tsx","/teacher/bundles"],["./pages/teacher.courses.tsx","/teacher/courses"],["./pages/teacher.reviews.tsx","/teacher/reviews"],["./pages/teacher.support.tsx","/teacher/support"],["./pages/admin.blog.e.$id.tsx","/admin/blog/e/:id"],["./pages/admin.live-tests.tsx","/admin/live-tests"],["./pages/payment.callback.tsx","/payment/callback"],["./pages/teacher.earnings.tsx","/teacher/earnings"],["./pages/teacher.products.tsx","/teacher/products"],["./pages/teacher.settings.tsx","/teacher/settings"],["./pages/teacher.students.tsx","/teacher/students"],["./pages/admin.test-series.tsx","/admin/test-series"],["./pages/ai-quiz-generator.tsx","/ai-quiz-generator"],["./pages/courses.$courseId.tsx","/courses/:courseId"],["./pages/email.unsubscribe.tsx","/email/unsubscribe"],["./pages/help.$articleSlug.tsx","/help/:articleSlug"],["./pages/student.dashboard.tsx","/student/dashboard"],["./pages/teacher.analytics.tsx","/teacher/analytics"],["./pages/teacher.dashboard.tsx","/teacher/dashboard"],["./pages/admin.ai-questions.tsx","/admin/ai-questions"],["./pages/admin.exam-content.tsx","/admin/exam-content"],["./pages/admin.static-pages.tsx","/admin/static-pages"],["./pages/admin.transactions.tsx","/admin/transactions"],["./pages/course.$courseSlug.tsx","/course/:courseSlug"],["./pages/portal.$testItemId.tsx","/portal/:testItemId"],["./pages/teacher.live-tests.tsx","/teacher/live-tests"],["./pages/teacher.onboarding.tsx","/teacher/onboarding"],["./pages/admin.blog.category.tsx","/admin/blog/category"],["./pages/admin.blog.comments.tsx","/admin/blog/comments"],["./pages/admin.subscriptions.tsx","/admin/subscriptions"],["./pages/bundles.$bundleSlug.tsx","/bundles/:bundleSlug"],["./pages/careers.$careerSlug.tsx","/careers/:careerSlug"],["./pages/expert.$teacherSlug.tsx","/expert/:teacherSlug"],["./pages/mock-test.$testSlug.tsx","/mock-test/:testSlug"],["./pages/sell.host-live-exam.tsx","/sell/host-live-exam"],["./pages/teacher.create-test.tsx","/teacher/create-test"],["./pages/teacher.promo-codes.tsx","/teacher/promo-codes"],["./pages/teacher.test-series.tsx","/teacher/test-series"],["./pages/admin.reset-password.tsx","/admin/reset-password"],["./pages/student.certificates.tsx","/student/certificates"],["./pages/teacher.edit-profile.tsx","/teacher/edit-profile"],["./pages/teacher.subscription.tsx","/teacher/subscription"],["./pages/admin.content-reviews.tsx","/admin/content-reviews"],["./pages/admin.email-templates.tsx","/admin/email-templates"],["./pages/admin.forgot-password.tsx","/admin/forgot-password"],["./pages/sell.study-notes-pdfs.tsx","/sell/study-notes-pdfs"],["./pages/study-notes.$noteSlug.tsx","/study-notes/:noteSlug"],["./pages/teacher.question-bank.tsx","/teacher/question-bank"],["./pages/admin.deleted-accounts.tsx","/admin/deleted-accounts"],["./pages/ai-mock-test-generator.tsx","/ai-mock-test-generator"],["./pages/exams.$examSlug.cutoff.tsx","/exams/:examSlug/cutoff"],["./pages/teacher.bundles.create.tsx","/teacher/bundles/create"],["./pages/teacher.courses.create.tsx","/teacher/courses/create"],["./pages/admin.preview.$type.$id.tsx","/admin/preview/:type/:id"],["./pages/admin.teachers.earnings.tsx","/admin/teachers/earnings"],["./pages/exams.$examSlug.bundles.tsx","/exams/:examSlug/bundles"],["./pages/exams.$examSlug.courses.tsx","/exams/:examSlug/courses"],["./pages/live-portal.$liveTestId.tsx","/live-portal/:liveTestId"],["./pages/student.shop.$productId.tsx","/student/shop/:productId"],["./pages/teacher.products.create.tsx","/teacher/products/create"],["./pages/teachers.live-mock-test.tsx","/teachers/live-mock-test"],["./pages/admin.teachers.inquiries.tsx","/admin/teachers/inquiries"],["./pages/exams.$examSlug.syllabus.tsx","/exams/:examSlug/syllabus"],["./pages/teacher.create-live-test.tsx","/teacher/create-live-test"],["./pages/admin.contact-submissions.tsx","/admin/contact-submissions"],["./pages/exams.$examSlug.$pageSlug.tsx","/exams/:examSlug/:pageSlug"],["./pages/student.courses.$courseId.tsx","/student/courses/:courseId"],["./pages/teacher.test.$testId.edit.tsx","/teacher/test/:testId/edit"],["./pages/admin.exam-content.$examId.tsx","/admin/exam-content/:examId"],["./pages/admin.students.withdrawals.tsx","/admin/students/withdrawals"],["./pages/admin.teachers.withdrawals.tsx","/admin/teachers/withdrawals"],["./pages/compare.graphy-vs-testkart.tsx","/compare/graphy-vs-testkart"],["./pages/exams.$examSlug.mock-tests.tsx","/exams/:examSlug/mock-tests"],["./pages/portal.$testItemId.results.tsx","/portal/:testItemId/results"],["./pages/admin.notes.$productId.edit.tsx","/admin/notes/:productId/edit"],["./pages/admin.students.bank-details.tsx","/admin/students/bank-details"],["./pages/admin.teachers.bank-details.tsx","/admin/teachers/bank-details"],["./pages/certificates.$certificateId.tsx","/certificates/:certificateId"],["./pages/exams.$examSlug.eligibility.tsx","/exams/:examSlug/eligibility"],["./pages/exams.$examSlug.study-notes.tsx","/exams/:examSlug/study-notes"],["./pages/admin.bundles.$bundleId.edit.tsx","/admin/bundles/:bundleId/edit"],["./pages/admin.courses.$courseId.edit.tsx","/admin/courses/:courseId/edit"],["./pages/compare.learnyst-vs-testkart.tsx","/compare/learnyst-vs-testkart"],["./pages/compare.tagmango-vs-testkart.tsx","/compare/tagmango-vs-testkart"],["./pages/exams.$examSlug.exam-pattern.tsx","/exams/:examSlug/exam-pattern"],["./pages/student.shop.$productId.read.tsx","/student/shop/:productId/read"],["./pages/teacher.students.performance.tsx","/teacher/students/performance"],["./pages/teachers.sell-online-courses.tsx","/teachers/sell-online-courses"],["./pages/compare.classplus-vs-testkart.tsx","/compare/classplus-vs-testkart"],["./pages/student.tests.$enrolledTestId.tsx","/student/tests/:enrolledTestId"],["./pages/admin.test-series.$testId.edit.tsx","/admin/test-series/:testId/edit"],["./pages/teacher.bundles.$bundleId.edit.tsx","/teacher/bundles/:bundleId/edit"],["./pages/teacher.courses.$courseId.edit.tsx","/teacher/courses/:courseId/edit"],["./pages/teacher.create-test.basic-info.tsx","/teacher/create-test/basic-info"],["./pages/teachers.sell-digital-products.tsx","/teachers/sell-digital-products"],["./pages/teacher.products.$productId.edit.tsx","/teacher/products/:productId/edit"],["./pages/admin.live-tests.$liveTestId.edit.tsx","/admin/live-tests/:liveTestId/edit"],["./pages/teacher.create-test.$testId.review.tsx","/teacher/create-test/:testId/review"],["./pages/teacher.live-test.$liveTestId.edit.tsx","/teacher/live-test/:liveTestId/edit"],["./pages/teacher.create-test.$testId.test-items.tsx","/teacher/create-test/:testId/test-items"],["./pages/ugc-net-swmg-success-with-mukesh-goyal.tsx","/ugc-net-swmg-success-with-mukesh-goyal"],["./pages/teacher.live-test.$liveTestId.questions.tsx","/teacher/live-test/:liveTestId/questions"],["./pages/student.courses.$courseId.read.$lessonId.tsx","/student/courses/:courseId/read/:lessonId"],["./pages/teacher.courses.$courseId.lessons.$lessonId.tsx","/teacher/courses/:courseId/lessons/:lessonId"],["./pages/ugc-net-swmg-success-with-mukesh-goyal.reviews.tsx","/ugc-net-swmg-success-with-mukesh-goyal/reviews"],["./pages/admin.test-series.$testId.items.$itemId.questions.tsx","/admin/test-series/:testId/items/:itemId/questions"],["./pages/teacher.create-test.$testId.test-items.$itemId.preview.tsx","/teacher/create-test/:testId/test-items/:itemId/preview"],["./pages/teacher.create-test.$testId.test-items.$itemId.questions.tsx","/teacher/create-test/:testId/test-items/:itemId/questions"],["./pages/teacher.create-test.$testId.test-items.$itemId.questions.new.tsx","/teacher/create-test/:testId/test-items/:itemId/questions/new"],["./pages/teacher.create-test.$testId.test-items.$itemId.questions.$questionId.edit.tsx","/teacher/create-test/:testId/test-items/:itemId/questions/:questionId/edit"],["./pages/admin.content-reviews.bonus-claims.tsx","/admin/content-reviews/bonus-claims"],["./pages/teacher.creator-bonus.tsx","/teacher/creator-bonus"],["./pages/teacher.posts.tsx","/teacher/posts"],["./pages/teacher.organizations.tsx","/teacher/organizations"],["./pages/organisation.$orgSlug.tsx","/organisation/:orgSlug"],["./pages/school.$orgSlug.tsx","/school/:orgSlug"],["./pages/college.$orgSlug.tsx","/college/:orgSlug"],["./pages/coaching.$orgSlug.tsx","/coaching/:orgSlug"],["./pages/university.$orgSlug.tsx","/university/:orgSlug"],["./pages/teacher.organizations.$organizationId.edit.tsx","/teacher/organizations/:organizationId/edit"],["./pages/school.$orgSlug.$tab.tsx","/school/:orgSlug/:tab"],["./pages/college.$orgSlug.$tab.tsx","/college/:orgSlug/:tab"],["./pages/coaching.$orgSlug.$tab.tsx","/coaching/:orgSlug/:tab"],["./pages/university.$orgSlug.$tab.tsx","/university/:orgSlug/:tab"],["./pages/organisation.$orgSlug.$tab.tsx","/organisation/:orgSlug/:tab"],["./pages/admin.organizations.tsx","/admin/organizations"],["./pages/admin.organizations.$organizationId.tsx","/admin/organizations/:organizationId"],["./pages/live-test.tsx","/live-test"],["./pages/live-test.$liveTestSlug.tsx","/live-test/:liveTestSlug"],["./pages/mock-test.live.tsx","/mock-test/live"],["./pages/admin.current-affairs.tsx","/admin/current-affairs"],["./pages/admin.current-affairs.e.$id.tsx","/admin/current-affairs/e/:id"],["./pages/admin.current-affairs.preview.$id.tsx","/admin/current-affairs/preview/:id"],["./pages/current-affairs.tsx","/current-affairs"],["./pages/current-affairs.$digestSlug.tsx","/current-affairs/:digestSlug"],["./pages/admin.news.preview.$id.tsx","/admin/news/preview/:id"],["./pages/admin.news.tsx","/admin/news"],["./pages/admin.news.e.$id.tsx","/admin/news/e/:id"],["./pages/current-affairs.daily.tsx","/current-affairs/daily"],["./pages/current-affairs.weekly.tsx","/current-affairs/weekly"],["./pages/current-affairs.monthly.tsx","/current-affairs/monthly"],["./pages/exam-news.tsx","/exam-news"],["./pages/exam-news.page.$page.tsx","/exam-news/page/:page"],["./pages/exam-news.type.$type.tsx","/exam-news/type/:type"],["./pages/exam-news.type.$type.page.$page.tsx","/exam-news/type/:type/page/:page"],["./pages/exam-news.$slug.tsx","/exam-news/:slug"],["./pages/press.tsx","/press"],["./pages/press.$newsSlug.tsx","/press/:newsSlug"],["./pages/admin.press.tsx","/admin/press"],["./pages/admin.press.e.$id.tsx","/admin/press/e/:id"],["./pages/news-and-events.tsx","/news-and-events"],["./pages/news-and-events.$newsSlug.tsx","/news-and-events/:newsSlug"],["./pages/admin.news-and-events.tsx","/admin/news-and-events"],["./pages/admin.news-and-events.e.$id.tsx","/admin/news-and-events/e/:id"],["./pages/masterclass.tsx","/masterclass"],["./pages/masterclass.$slug.tsx","/masterclass/:slug"],["./pages/admin.masterclasses.tsx","/admin/masterclasses"],["./pages/admin.content-reviews.exam-bonus.tsx","/admin/content-reviews/exam-bonus"],["./pages/current-affairs.$type.$slug.tsx","/current-affairs/:type/:slug"],["./pages/mcp.tsx","/mcp"],["./pages/glossary.tsx","/glossary"],["./pages/glossary.$slug.tsx","/glossary/:slug"],["./pages/admin.glossary.tsx","/admin/glossary"],["./pages/admin.glossary.preview.$id.tsx","/admin/glossary/preview/:id"],["./pages/admin.glossary.e.$id.tsx","/admin/glossary/e/:id"],["./pages/student.tests.leaderboards.tsx","/student/tests/leaderboards"],["./pages/student.tests.$enrolledTestId.leaderboard.$testItemId.tsx","/student/tests/:enrolledTestId/leaderboard/:testItemId"],["./pages/admin.spin-win.tsx","/admin/spin-win"],["./pages/admin.spin-win.$campaignId.tsx","/admin/spin-win/:campaignId"],["./pages/student.coupons.tsx","/student/coupons"],["./pages/govt-exams-calendar.tsx","/govt-exams-calendar"],["./pages/admin.govt-exams-calendar.tsx","/admin/govt-exams-calendar"],["./pages/admin.govt-exams-calendar.exam.$id.tsx","/admin/govt-exams-calendar/exam/:id"],["./pages/admin.govt-exams-calendar.content.tsx","/admin/govt-exams-calendar/content"],["./pages/admin.govt-exams-calendar.preview-frame.tsx","/admin/govt-exams-calendar/preview-frame"],["./pages/admin.govt-exams-calendar.preview.tsx","/admin/govt-exams-calendar/preview"],["./pages/app.tsx","/app"],["./pages/content-guidelines.tsx","/content-guidelines"],["./pages/account-suspension.tsx","/account-suspension"],["./pages/login-link.tsx","/login-link"],["./pages/admin.autopilot.tsx","/admin/autopilot"],["./pages/admin.tcoins.tsx","/admin/tcoins"],["./pages/pay.$token.tsx","/pay/:token"],["./pages/pay-status.tsx","/pay-status"],["./pages/admin.live-lessons.tsx","/admin/live-lessons"],["./pages/teacher.mentorship.tsx","/teacher/mentorship"],["./pages/teacher.mentorship.bookings.tsx","/teacher/mentorship/bookings"],["./pages/live-teaching.tsx","/live-teaching"],["./pages/live-teaching.group.$id.tsx","/live-teaching/group/:id"],["./pages/student.live-teaching.tsx","/student/live-teaching"],["./pages/mentorship.classroom.booking.$id.tsx","/mentorship/classroom/booking/:id"],["./pages/mentorship.classroom.group.$id.tsx","/mentorship/classroom/group/:id"],["./pages/mock-test.live.$liveTestSlug.tsx","/mock-test/live/:liveTestSlug"],["./pages/course.live.tsx","/course/live"],["./pages/course.live.$id.tsx","/course/live/:id"],["./pages/expert.tsx","/expert"],["./pages/admin.teachers.live-teaching.tsx","/admin/teachers/live-teaching"],["./pages/live-teaching.book.$teacherSlug.tsx","/live-teaching/book/:teacherSlug"],["./pages/admin.content-reports.tsx","/admin/content-reports"],["./pages/teacher.live-courses.tsx","/teacher/live-courses"],["./pages/teacher.live-courses.$id.tsx","/teacher/live-courses/:id"],["./pages/live-courses.$slug.tsx","/live-courses/:slug"],["./pages/student.live-courses.tsx","/student/live-courses"],["./pages/student.live-courses.$id.tsx","/student/live-courses/:id"],["./pages/admin.live-courses.tsx","/admin/live-courses"],["./pages/admin.live-courses.$id.tsx","/admin/live-courses/:id"],["./pages/admin.price-history.tsx","/admin/price-history"],["./pages/sell.bundles.tsx","/sell/bundles"],["./pages/admin.help.tsx","/admin/help"],["./pages/student.affiliate.tsx","/student/affiliate"],["./pages/admin.affiliates.tsx","/admin/affiliates"],["./pages/teacher.affiliate.tsx","/teacher/affiliate"],["./pages/affiliate-partner-program.tsx","/affiliate-partner-program"],["./pages/affiliate-policy.tsx","/affiliate-policy"],["./pages/admin.exam-spotlights.tsx","/admin/exam-spotlights"]]);
 const fileNameToComponent = new Map([
     ["./pages/$.tsx", Page_0],
 ["./pages/blog.tsx", Page_1],
@@ -793,41 +801,45 @@ const fileNameToComponent = new Map([
 ["./pages/admin.govt-exams-calendar.content.tsx", Page_234],
 ["./pages/admin.govt-exams-calendar.preview-frame.tsx", Page_235],
 ["./pages/admin.govt-exams-calendar.preview.tsx", Page_236],
-["./pages/admin.product-expiry.tsx", Page_237],
-["./pages/app.tsx", Page_238],
-["./pages/content-guidelines.tsx", Page_239],
-["./pages/account-suspension.tsx", Page_240],
-["./pages/teacher.dashboard-previous.tsx", Page_241],
-["./pages/login-link.tsx", Page_242],
-["./pages/admin.autopilot.tsx", Page_243],
-["./pages/admin.tcoins.tsx", Page_244],
-["./pages/pay.$token.tsx", Page_245],
-["./pages/pay-status.tsx", Page_246],
-["./pages/admin.live-lessons.tsx", Page_247],
-["./pages/teacher.mentorship.tsx", Page_248],
-["./pages/teacher.mentorship.bookings.tsx", Page_249],
-["./pages/live-teaching.tsx", Page_250],
-["./pages/live-teaching.group.$id.tsx", Page_251],
-["./pages/student.live-teaching.tsx", Page_252],
-["./pages/mentorship.classroom.booking.$id.tsx", Page_253],
-["./pages/mentorship.classroom.group.$id.tsx", Page_254],
-["./pages/mock-test.live.$liveTestSlug.tsx", Page_255],
-["./pages/course.live.tsx", Page_256],
-["./pages/course.live.$id.tsx", Page_257],
-["./pages/expert.tsx", Page_258],
-["./pages/admin.teachers.live-teaching.tsx", Page_259],
-["./pages/live-teaching.book.$teacherSlug.tsx", Page_260],
-["./pages/admin.content-reports.tsx", Page_261],
-["./pages/teacher.live-courses.tsx", Page_262],
-["./pages/teacher.live-courses.$id.tsx", Page_263],
-["./pages/live-courses.$slug.tsx", Page_264],
-["./pages/student.live-courses.tsx", Page_265],
-["./pages/student.live-courses.$id.tsx", Page_266],
-["./pages/admin.live-courses.tsx", Page_267],
-["./pages/admin.live-courses.$id.tsx", Page_268],
-["./pages/admin.price-history.tsx", Page_269],
-["./pages/sell.bundles.tsx", Page_270],
-["./pages/admin.help.tsx", Page_271],
+["./pages/app.tsx", Page_237],
+["./pages/content-guidelines.tsx", Page_238],
+["./pages/account-suspension.tsx", Page_239],
+["./pages/login-link.tsx", Page_240],
+["./pages/admin.autopilot.tsx", Page_241],
+["./pages/admin.tcoins.tsx", Page_242],
+["./pages/pay.$token.tsx", Page_243],
+["./pages/pay-status.tsx", Page_244],
+["./pages/admin.live-lessons.tsx", Page_245],
+["./pages/teacher.mentorship.tsx", Page_246],
+["./pages/teacher.mentorship.bookings.tsx", Page_247],
+["./pages/live-teaching.tsx", Page_248],
+["./pages/live-teaching.group.$id.tsx", Page_249],
+["./pages/student.live-teaching.tsx", Page_250],
+["./pages/mentorship.classroom.booking.$id.tsx", Page_251],
+["./pages/mentorship.classroom.group.$id.tsx", Page_252],
+["./pages/mock-test.live.$liveTestSlug.tsx", Page_253],
+["./pages/course.live.tsx", Page_254],
+["./pages/course.live.$id.tsx", Page_255],
+["./pages/expert.tsx", Page_256],
+["./pages/admin.teachers.live-teaching.tsx", Page_257],
+["./pages/live-teaching.book.$teacherSlug.tsx", Page_258],
+["./pages/admin.content-reports.tsx", Page_259],
+["./pages/teacher.live-courses.tsx", Page_260],
+["./pages/teacher.live-courses.$id.tsx", Page_261],
+["./pages/live-courses.$slug.tsx", Page_262],
+["./pages/student.live-courses.tsx", Page_263],
+["./pages/student.live-courses.$id.tsx", Page_264],
+["./pages/admin.live-courses.tsx", Page_265],
+["./pages/admin.live-courses.$id.tsx", Page_266],
+["./pages/admin.price-history.tsx", Page_267],
+["./pages/sell.bundles.tsx", Page_268],
+["./pages/admin.help.tsx", Page_269],
+["./pages/student.affiliate.tsx", Page_270],
+["./pages/admin.affiliates.tsx", Page_271],
+["./pages/teacher.affiliate.tsx", Page_272],
+["./pages/affiliate-partner-program.tsx", Page_273],
+["./pages/affiliate-policy.tsx", Page_274],
+["./pages/admin.exam-spotlights.tsx", Page_275],
   ]);
 
 // Tells flootNativeHead (nativeHeadTags.ts) that a page's own render is on
@@ -917,7 +929,7 @@ function NotFound() {
   );
 }
 
-import { useLocation, useNavigationType } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router";
 
 export default function ScrollManager() {
   const { pathname, search, hash } = useLocation();
@@ -938,7 +950,7 @@ export default function ScrollManager() {
 
 export function App() {
   return (
-    <BrowserRouter future={{ v7_startTransition: false, v7_relativeSplatPath: false }}>
+    <BrowserRouter useTransitions={false}>
       <ScrollManager />
       <GlobalContextProviders>
         <Routes>
@@ -1180,41 +1192,45 @@ export function App() {
 "./pages/admin.govt-exams-calendar.content.tsx": PageLayout_234,
 "./pages/admin.govt-exams-calendar.preview-frame.tsx": PageLayout_235,
 "./pages/admin.govt-exams-calendar.preview.tsx": PageLayout_236,
-"./pages/admin.product-expiry.tsx": PageLayout_237,
-"./pages/app.tsx": PageLayout_238,
-"./pages/content-guidelines.tsx": PageLayout_239,
-"./pages/account-suspension.tsx": PageLayout_240,
-"./pages/teacher.dashboard-previous.tsx": PageLayout_241,
-"./pages/login-link.tsx": PageLayout_242,
-"./pages/admin.autopilot.tsx": PageLayout_243,
-"./pages/admin.tcoins.tsx": PageLayout_244,
-"./pages/pay.$token.tsx": PageLayout_245,
-"./pages/pay-status.tsx": PageLayout_246,
-"./pages/admin.live-lessons.tsx": PageLayout_247,
-"./pages/teacher.mentorship.tsx": PageLayout_248,
-"./pages/teacher.mentorship.bookings.tsx": PageLayout_249,
-"./pages/live-teaching.tsx": PageLayout_250,
-"./pages/live-teaching.group.$id.tsx": PageLayout_251,
-"./pages/student.live-teaching.tsx": PageLayout_252,
-"./pages/mentorship.classroom.booking.$id.tsx": PageLayout_253,
-"./pages/mentorship.classroom.group.$id.tsx": PageLayout_254,
-"./pages/mock-test.live.$liveTestSlug.tsx": PageLayout_255,
-"./pages/course.live.tsx": PageLayout_256,
-"./pages/course.live.$id.tsx": PageLayout_257,
-"./pages/expert.tsx": PageLayout_258,
-"./pages/admin.teachers.live-teaching.tsx": PageLayout_259,
-"./pages/live-teaching.book.$teacherSlug.tsx": PageLayout_260,
-"./pages/admin.content-reports.tsx": PageLayout_261,
-"./pages/teacher.live-courses.tsx": PageLayout_262,
-"./pages/teacher.live-courses.$id.tsx": PageLayout_263,
-"./pages/live-courses.$slug.tsx": PageLayout_264,
-"./pages/student.live-courses.tsx": PageLayout_265,
-"./pages/student.live-courses.$id.tsx": PageLayout_266,
-"./pages/admin.live-courses.tsx": PageLayout_267,
-"./pages/admin.live-courses.$id.tsx": PageLayout_268,
-"./pages/admin.price-history.tsx": PageLayout_269,
-"./pages/sell.bundles.tsx": PageLayout_270,
-"./pages/admin.help.tsx": PageLayout_271,
+"./pages/app.tsx": PageLayout_237,
+"./pages/content-guidelines.tsx": PageLayout_238,
+"./pages/account-suspension.tsx": PageLayout_239,
+"./pages/login-link.tsx": PageLayout_240,
+"./pages/admin.autopilot.tsx": PageLayout_241,
+"./pages/admin.tcoins.tsx": PageLayout_242,
+"./pages/pay.$token.tsx": PageLayout_243,
+"./pages/pay-status.tsx": PageLayout_244,
+"./pages/admin.live-lessons.tsx": PageLayout_245,
+"./pages/teacher.mentorship.tsx": PageLayout_246,
+"./pages/teacher.mentorship.bookings.tsx": PageLayout_247,
+"./pages/live-teaching.tsx": PageLayout_248,
+"./pages/live-teaching.group.$id.tsx": PageLayout_249,
+"./pages/student.live-teaching.tsx": PageLayout_250,
+"./pages/mentorship.classroom.booking.$id.tsx": PageLayout_251,
+"./pages/mentorship.classroom.group.$id.tsx": PageLayout_252,
+"./pages/mock-test.live.$liveTestSlug.tsx": PageLayout_253,
+"./pages/course.live.tsx": PageLayout_254,
+"./pages/course.live.$id.tsx": PageLayout_255,
+"./pages/expert.tsx": PageLayout_256,
+"./pages/admin.teachers.live-teaching.tsx": PageLayout_257,
+"./pages/live-teaching.book.$teacherSlug.tsx": PageLayout_258,
+"./pages/admin.content-reports.tsx": PageLayout_259,
+"./pages/teacher.live-courses.tsx": PageLayout_260,
+"./pages/teacher.live-courses.$id.tsx": PageLayout_261,
+"./pages/live-courses.$slug.tsx": PageLayout_262,
+"./pages/student.live-courses.tsx": PageLayout_263,
+"./pages/student.live-courses.$id.tsx": PageLayout_264,
+"./pages/admin.live-courses.tsx": PageLayout_265,
+"./pages/admin.live-courses.$id.tsx": PageLayout_266,
+"./pages/admin.price-history.tsx": PageLayout_267,
+"./pages/sell.bundles.tsx": PageLayout_268,
+"./pages/admin.help.tsx": PageLayout_269,
+"./pages/student.affiliate.tsx": PageLayout_270,
+"./pages/admin.affiliates.tsx": PageLayout_271,
+"./pages/teacher.affiliate.tsx": PageLayout_272,
+"./pages/affiliate-partner-program.tsx": PageLayout_273,
+"./pages/affiliate-policy.tsx": PageLayout_274,
+"./pages/admin.exam-spotlights.tsx": PageLayout_275,
 }), fileNameToRoute, makePageRoute })} 
           <Route path="*" element={<NotFound />} />
         </Routes>

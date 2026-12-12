@@ -12,6 +12,8 @@ export const schema = z.object({
   textContent: z.string().optional().nullable(),
   durationMinutes: z.number().int().min(0).optional().nullable(),
   isPreview: z.boolean().default(false),
+  /** PDF lessons are read-only unless the teacher explicitly enables downloads. */
+  allowDownload: z.boolean().optional(),
   description: z.string().optional().nullable(),
   contentFileId: z.string().optional().nullable(),
 });

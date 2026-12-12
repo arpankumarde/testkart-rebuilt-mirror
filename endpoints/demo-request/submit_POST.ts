@@ -9,88 +9,12 @@ import {
   istMinutesOfDay,
 } from "./submit_POST.schema";
 import { sendTemplateEmail, ADMIN_EMAIL } from "../../helpers/sendTemplateEmail";
-import { assignUserSlug } from "../../helpers/assignUserSlug";
-import { insertAccount, updateAccount } from "../../helpers/accountRows";
 import superjson from "superjson";
 import { sql } from "kysely";
 import { ZodError } from "zod";
 
 /** Author recorded on notes/activities created by this public form. */
 const LEAD_AUTHOR = "Website (Demo Request)";
-
-/** Stamped on teachers.signup_source so demo-created accounts stay identifiable. */
-const DEMO_SIGNUP_SOURCE = "demo_request";
-
-/**
- * Creates the teacher account behind a demo request, mirroring what the mobile
- * signup flow does: user row, unique slug, avatar, free plan. Deliberately does
- * NOT create a session or password — the visitor never chose a credential, so
- * they sign in later through the normal mobile-OTP path on the same number.
- *
- * Returns null on failure: a lead must never be lost because account creation
- * tripped (e.g. an email that got claimed between our lookup and this insert).
- */
-async function createTeacherAccountForLead(input: {
-  name: string;
-  phone: string;
-  email: string | null;
-  expertise: string;
-}): Promise<number | null> {
-  try {
-    const newUser = await insertAccount(db, "teacher", {
-      displayName: input.name,
-      mobileNumber: input.phone,
-      email: input.email,
-      // Neither was confirmed - they filled a marketing form, not a signup.
-      mobileVerified: false,
-      emailVerified: false,
-      isActive: true,
-      onboardingCompleted: false,
-      signupSource: DEMO_SIGNUP_SOURCE,
-      // Same vocabulary the onboarding quiz uses, so the profile lines up.
-      teachingCategories: [input.expertise],
-    });
-
-    await assignUserSlug(newUser.id, input.name);
-
-    await updateAccount(db, "teacher", newUser.id, {
-      avatarUrl: `https://api.dicebear.com/9.x/fun-emoji/png?seed=${newUser.id}`,
-    });
-
-    const freePlan = await db
-      .selectFrom("subscriptionPlans")
-      .select(["id", "durationDays"])
-      .where("price", "=", "0")
-      .where("isActive", "=", true)
-      .executeTakeFirst();
-
-    if (freePlan) {
-      const now = new Date();
-      await db
-        .insertInto("teacherSubscriptions")
-        .values({
-          teacherId: newUser.id,
-          planId: freePlan.id,
-          status: "active",
-          startDate: now,
-          endDate: freePlan.durationDays
-            ? new Date(now.getTime() + freePlan.durationDays * 24 * 60 * 60 * 1000)
-            : null,
-          nextChargeDate: null,
-        })
-        .execute();
-    } else {
-      console.warn(
-        `No active free plan found (price = 0); demo teacher ${newUser.id} created without a subscription.`
-      );
-    }
-
-    return newUser.id;
-  } catch (error) {
-    console.error("Failed to create teacher account for demo lead:", error);
-    return null;
-  }
-}
 
 // A repeat submission updates the existing lead instead of creating a second
 // one; we only append another note if the last website note is older than this,
@@ -179,17 +103,10 @@ export async function handle(request: Request): Promise<Response> {
       }
     }
 
-    // No teacher account behind this number/email - stand one up as a teacher,
-    // tagged as demo-sourced. From here the pipeline treats it like any signup.
-    const createdNewAccount = matchedUserId === null;
-    if (createdNewAccount) {
-      matchedUserId = await createTeacherAccountForLead({
-        name,
-        phone,
-        email,
-        expertise,
-      });
-    }
+    // A demo request is a lead, never a signup: with no teacher behind this
+    // number or email the lead is saved without an account. The account comes
+    // from the teacher sign-up, which verifies the number or email and then links
+    // this lead (helpers/addTeacherToSalesContacts).
 
     const { contactId, alreadyInPipeline, slotChanged } = await db
       .transaction()
@@ -240,7 +157,7 @@ export async function handle(request: Request): Promise<Response> {
               // Email is optional on the form — a later submission that leaves
               // it blank must not erase an address we already captured.
               ...(email ? { leadEmail: email } : {}),
-              // Link an older account-less lead to the account we just made.
+              // Link an account-less lead to the existing teacher this number or email matched.
               ...(existing.userId === null && matchedUserId
                 ? { userId: matchedUserId }
                 : {}),
@@ -304,11 +221,9 @@ export async function handle(request: Request): Promise<Response> {
           NOTE_DEDUPE_WINDOW_MS;
 
       if (!isDuplicateBurst) {
-        const accountNote = createdNewAccount
-          ? matchedUserId
-            ? " Teacher account created from this request."
-            : " Teacher account could not be created — lead saved without one."
-          : " Matched an existing account.";
+        const accountNote = matchedUserId
+          ? " Matched an existing account."
+          : " No account yet - the teacher signs up separately.";
         const repeatPrefix = slotChanged
           ? "Rescheduled demo request."
           : "Repeat demo request.";

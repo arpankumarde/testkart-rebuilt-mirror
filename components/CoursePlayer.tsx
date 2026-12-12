@@ -11,6 +11,7 @@ import { ReviewDialog } from './ReviewDialog';
 import { useStudentEnrolledCoursesQuery } from '../helpers/useStudentCoursesQuery';
 import { useSignedVideoUrl } from '../helpers/useSignedVideoUrl';
 import { useProtectedDocument } from '../helpers/useProtectedDocument';
+import { useCoursePdfDownload } from '../helpers/useCoursePdfDownload';
 import { wrapContentTables } from '../helpers/contentTables';
 import { sanitizeHtml } from '../helpers/sanitizeHtml';
 import type { CourseReturnTarget } from '../helpers/courseReturnTarget';
@@ -77,8 +78,9 @@ const LessonContent: React.FC<{
   });
 
   const isPdfLesson = lesson.contentType === 'pdf';
+  const downloadPdf = useCoursePdfDownload();
   // The web never receives a PDF lesson's file link; its pages come rendered from the server.
-  const { source: pdfSource, isLoading: isLoadingPdf, error: pdfError, refetch: refetchPdf } = useProtectedDocument(
+  const { source: pdfSource, allowDownload, isLoading: isLoadingPdf, error: pdfError, refetch: refetchPdf } = useProtectedDocument(
     isPdfLesson ? { type: 'lesson', courseId, lessonId: lesson.id } : null,
   );
 
@@ -207,6 +209,9 @@ const LessonContent: React.FC<{
           loading={isLoadingPdf}
           error={pdfError ? `${pdfError.message || 'Unable to load this PDF.'} Try again, or contact the course instructor if it keeps failing.` : null}
           onRetry={refetchPdf}
+          note={allowDownload ? 'Download available' : 'Read only'}
+          onDownload={allowDownload ? () => downloadPdf.mutate({ courseId, lessonId: lesson.id }) : undefined}
+          isDownloading={downloadPdf.isPending}
           restricted
           openInNewTabHref={`/student/courses/${courseId}/read/${lesson.id}`}
         />
@@ -606,3 +611,4 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
     </>
   );
 };
+

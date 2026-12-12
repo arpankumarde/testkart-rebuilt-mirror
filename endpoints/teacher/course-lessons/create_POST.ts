@@ -43,6 +43,7 @@ export async function handle(request: Request): Promise<Response> {
     const newLesson = await db.insertInto("courseLessons")
         .values({
             ...input,
+            allowDownload: input.contentType === 'pdf' && input.allowDownload === true,
             textContent: sanitizeOptionalHtml(input.textContent),
             orderIndex: newOrderIndex,
         })

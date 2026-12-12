@@ -696,6 +696,7 @@ export interface CourseExams {
 }
 
 export interface CourseLessons {
+  allowDownload: Generated<boolean | null>;
   contentFileId: string | null;
   contentType: LessonContentType;
   contentUrl: string | null;

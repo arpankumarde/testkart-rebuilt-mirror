@@ -34,6 +34,7 @@ export async function handle(request: Request): Promise<Response> {
         "courseLessons.contentUrl",
       ])
       .where("courseLessons.id", "=", lessonId)
+      .where("courseLessons.contentType", "=", "video")
       .executeTakeFirst();
 
     if (!lesson) {

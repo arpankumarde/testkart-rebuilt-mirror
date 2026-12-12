@@ -9,6 +9,7 @@ import { PRODUCT_DISCLAIMER } from "../../helpers/productDisclaimer";
 import { computeCourseSeo } from "../../helpers/seoIndexability";
 import { courseDiscountPrice } from "../../helpers/coursePricing";
 import { isBearerRequest } from "../../helpers/requestAuthTransport";
+import { exposeCoursePdfOriginal } from "../../helpers/coursePdfDownloadPolicy";
 import { loadCourseCouponOffers } from "../../helpers/courseCouponOffersServer";
 import { activeAccessSql } from "../../helpers/accessPlansServer";
 
@@ -90,7 +91,7 @@ export async function handle(request: Request): Promise<Response> {
     // A course with no sections has no lessons, and an empty IN list is invalid SQL.
     const lessons = sections.length === 0 ? [] : await db
       .selectFrom("courseLessons")
-    .select(["id", "sectionId", "title", "contentType", "durationMinutes", "isPreview", "orderIndex", "contentUrl", "textContent", "description"])
+    .select(["id", "sectionId", "title", "contentType", "durationMinutes", "isPreview", "orderIndex", "contentUrl", "textContent", "description", "allowDownload"])
       .where("sectionId", "in", sections.map((s) => s.id))
       .orderBy("orderIndex", "asc")
       .execute();
@@ -145,7 +146,7 @@ export async function handle(request: Request): Promise<Response> {
         .map((lesson) => {
           // Only include contentUrl and textContent for preview lessons
           if (lesson.isPreview) {
-            return hideDocumentLinks && lesson.contentType === "pdf" ? { ...lesson, contentUrl: null } : lesson;
+            return lesson.contentType === "pdf" && !exposeCoursePdfOriginal(lesson.allowDownload, !hideDocumentLinks, true) ? { ...lesson, contentUrl: null } : lesson;
           } else {
             const { contentUrl, textContent, ...lessonWithoutContent } = lesson;
             return lessonWithoutContent;

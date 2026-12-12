@@ -11,6 +11,7 @@ import { useForm, Form, FormItem, FormLabel, FormControl, FormDescription, FormM
 import { Input } from './Input';
 import { Textarea } from './Textarea';
 import { Checkbox } from './Checkbox';
+import { Switch } from './Switch';
 import { SegmentedControl } from './SegmentedControl';
 import { VideoUploader } from './VideoUploader';
 import { R2FileUploader } from './R2FileUploader';
@@ -54,6 +55,7 @@ const FIELD_KEYS: (keyof LessonFormValues)[] = [
   'textContent',
   'durationMinutes',
   'isPreview',
+  'allowDownload',
 ];
 
 const normalize = (value: unknown) => (value === undefined || value === '' ? null : value);
@@ -68,6 +70,7 @@ type EditableLesson = {
   textContent: string | null;
   durationMinutes: number | null;
   isPreview: boolean;
+  allowDownload?: boolean | null;
 };
 
 export interface CourseLessonEditorHandle {
@@ -115,6 +118,7 @@ export const CourseLessonEditor = forwardRef<CourseLessonEditorHandle, CourseLes
             textContent: lesson.textContent,
             durationMinutes: lesson.durationMinutes,
             isPreview: lesson.isPreview,
+            allowDownload: lesson.allowDownload === true,
           }
         : {
             title: '',
@@ -125,6 +129,7 @@ export const CourseLessonEditor = forwardRef<CourseLessonEditorHandle, CourseLes
             textContent: null,
             durationMinutes: null,
             isPreview: false,
+            allowDownload: false,
           }
     );
 
@@ -388,6 +393,21 @@ export const CourseLessonEditor = forwardRef<CourseLessonEditorHandle, CourseLes
                   )}
                 </div>
                 <FormMessage />
+              </FormItem>
+            )}
+
+            {selectedContentType === 'pdf' && (
+              <FormItem name="allowDownload" className={styles.field}>
+                <div className={styles.checkboxGroup}>
+                  <FormLabel className={styles.checkboxLabel}>Allow students to download this PDF</FormLabel>
+                  <FormControl>
+                    <Switch
+                      checked={form.values.allowDownload === true}
+                      onCheckedChange={(checked) => form.setValues((prev) => ({ ...prev, allowDownload: checked }))}
+                    />
+                  </FormControl>
+                </div>
+                <FormDescription>When enabled, enrolled students can save the PDF. Otherwise, they can read it in the protected reader. {lesson?.contentType === 'pdf' && lesson.allowDownload == null ? 'Saving applies this setting to this existing lesson.' : 'Off by default.'}</FormDescription>
               </FormItem>
             )}
 

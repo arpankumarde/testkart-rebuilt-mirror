@@ -36,6 +36,7 @@ export const useProtectedDocument = (ref: ReaderDocumentRef | null, enabled = tr
   return {
     source,
     title: info?.title ?? null,
+    allowDownload: info?.allowDownload === true,
     totalPages: info?.totalPages ?? null,
     isLoading: enabled && refKey !== null && query.isLoading,
     error: query.error instanceof Error ? query.error : null,
