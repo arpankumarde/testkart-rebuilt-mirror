@@ -2791,6 +2791,20 @@ export interface StorefrontEvents {
   utmSource: string | null;
 }
 
+export interface StoreDomains {
+  checkedAt: Timestamp | null;
+  code: string;
+  connectedAt: Timestamp | null;
+  createdAt: Generated<Timestamp>;
+  domain: string;
+  id: Generated<number>;
+  problem: string | null;
+  status: Generated<string>;
+  storeId: number;
+  updatedAt: Generated<Timestamp>;
+  verifiedAt: Timestamp | null;
+}
+
 export interface StoreHandleHistory {
   createdAt: Generated<Timestamp>;
   handle: string;
@@ -3668,6 +3682,7 @@ export interface DB {
   spinCoupons: SpinCoupons;
   spinRecords: SpinRecords;
   staticPages: StaticPages;
+  storeDomains: StoreDomains;
   storefrontEvents: StorefrontEvents;
   storeHandleHistory: StoreHandleHistory;
   storePolicies: StorePolicies;
