@@ -11,6 +11,7 @@ import { getTeacherPlatformFee } from "../../helpers/getTeacherPlatformFee";
 import { followTeacher } from "../../helpers/ensureTeacherFollow";
 import { planTcoinsForOrder } from "../../helpers/tcoins";
 import { getOrderClientInfo } from "../../helpers/orderClientInfo";
+import { verifyTeachAppCall } from "../../helpers/teachAppSignature";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { affiliateOrderVisit } from "../../helpers/affiliateOrderVisit";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
@@ -29,6 +30,8 @@ export async function handle(request: Request): Promise<Response> {
   }
 
   try {
+    // A TeachApp store call carries the student's address and device; verify it before reading the body.
+    await verifyTeachAppCall(request);
     const { user } = await getServerUserSession(request);
     if (!isStudentAccount(user)) {
       return new Response(superjson.stringify({ error: STUDENT_ACCOUNT_REQUIRED }), { status: 403 });

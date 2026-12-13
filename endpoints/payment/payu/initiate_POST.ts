@@ -18,6 +18,7 @@ import {
 import { planTcoinsForOrder } from "../../../helpers/tcoins";
 import { ONE_OFFER_MESSAGE } from "../../../helpers/tcoinsMath";
 import { getOrderClientInfo } from "../../../helpers/orderClientInfo";
+import { verifyTeachAppCall } from "../../../helpers/teachAppSignature";
 import { getOrderAttribution } from "../../../helpers/getOrderAttribution";
 import { affiliateOrderVisit } from "../../../helpers/affiliateOrderVisit";
 import { recordFunnelEvent } from "../../../helpers/recordFunnelEvent";
@@ -39,6 +40,8 @@ export async function handle(request: Request) {
   try {
     // Always use production domain for PayU callback URLs
     const baseUrl = "https://testkart.in";
+    // A TeachApp store call carries the student's address and device; verify it before reading the body.
+    await verifyTeachAppCall(request);
     const { user } = await getServerUserSession(request);
     if (!isStudentAccount(user)) {
       return new Response(superjson.stringify({ error: STUDENT_ACCOUNT_REQUIRED }), { status: 403 });

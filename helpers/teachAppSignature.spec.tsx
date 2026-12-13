@@ -2,12 +2,15 @@ import { createHmac } from "crypto";
 import { teachAppSigningInput, verifyTeachAppCall, verifiedTeachAppCall } from "./teachAppSignature";
 import { getTrustedClientIp } from "./trustedClientIp";
 import { checkOtpSendTurnstile } from "./otpSendTurnstile";
+import { getOrderClientInfo } from "./orderClientInfo";
 
 const SECRET = "a".repeat(64);
 const OLD_SECRET = "b".repeat(64);
 const NOW = 1_800_000_000;
 const BODY = JSON.stringify({ json: { mobileNumber: "9876543210" } });
 const ROUTE = "auth/mobile-login/send-otp";
+const PHONE_UA =
+  "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36";
 
 type Overrides = Partial<{ secret: string; timestamp: number; ip: string; store: string; body: string; route: string; url: string }>;
 
@@ -27,6 +30,9 @@ function signed(o: Overrides = {}) {
       "x-teachapp-store": store,
       "x-teachapp-client-ip": ip,
       "x-teachapp-signature": signature,
+      "x-teachapp-client-user-agent": PHONE_UA,
+      "x-teachapp-client-context": encodeURIComponent(JSON.stringify({ s: "1080x2400", tp: 5, m: "SM-A546E", pv: "16.0.0" })),
+      "user-agent": "node",
       "x-floot-client-ip": "3.90.1.2",
     },
   });
@@ -61,6 +67,30 @@ describe("verifyTeachAppCall", () => {
     expect(await verifyTeachAppCall(signed({ body: BODY.replace("9876", "9999") }), NOW)).toBeNull();
     expect(await verifyTeachAppCall(signed({ url: "https://testkart.in/_api/auth/email-login/send-otp" }), NOW)).toBeNull();
     expect(await verifyTeachAppCall(signed({ ip: "not-an-ip" }), NOW)).toBeNull();
+  });
+
+  it("records the student's address and device on a store order, not the server's", async () => {
+    const request = signed();
+    await verifyTeachAppCall(request, NOW);
+    const info = getOrderClientInfo(request);
+    expect(info.clientIp).toBe("122.161.53.65");
+    expect(info.clientUserAgent).toBe(PHONE_UA);
+    expect(info.clientSource).toBe("web");
+    expect(info.clientDeviceType).toBe("mobile");
+    expect(info.clientOs).toBe("Android 16");
+    expect(info.clientBrowser).toBe("Chrome 143");
+    expect(info.clientDeviceBrand).toBe("Samsung");
+    expect(info.clientDeviceModel).toBe("SM-A546E");
+    expect(info.clientScreen).toBe("1080x2400");
+  });
+
+  it("ignores the store's device headers on an unverified call", async () => {
+    const request = signed({ secret: "c".repeat(64) });
+    await verifyTeachAppCall(request, NOW);
+    const info = getOrderClientInfo(request);
+    expect(info.clientIp).toBe("3.90.1.2");
+    expect(info.clientUserAgent).not.toBe(PHONE_UA);
+    expect(info.clientDeviceModel).toBeNull();
   });
 
   it("does nothing when no secret is configured", async () => {

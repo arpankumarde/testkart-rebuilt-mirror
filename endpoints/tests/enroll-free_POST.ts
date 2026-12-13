@@ -8,6 +8,7 @@ import { sendEmail } from "../../helpers/sendEmail";
 import { emailTemplatesExtra } from "../../helpers/emailTemplatesExtra";
 import { followTeachersForOrder } from "../../helpers/ensureTeacherFollow";
 import { getOrderClientInfo, type OrderClientInfo } from "../../helpers/orderClientInfo";
+import { verifyTeachAppCall } from "../../helpers/teachAppSignature";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
 
 
@@ -110,6 +111,8 @@ async function enrollInFreeTest(
 
 export async function handle(request: Request) {
   try {
+    // A TeachApp store call carries the student's address and device; verify it before reading the body.
+    await verifyTeachAppCall(request);
     const { user } = await getServerUserSession(request);
 
     // Prevent teachers from enrolling in tests

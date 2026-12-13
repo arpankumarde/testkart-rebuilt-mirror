@@ -10,6 +10,10 @@ import { isIP } from "net";
  * connecting address (helpers/trustedClientIp) and lets the OTP send skip Turnstile
  * (helpers/otpSendTurnstile). A call without a valid signature is treated exactly as before.
  *
+ * The student's User-Agent and browser context travel in clientUserAgent and clientContext, because
+ * the call's own User-Agent is the server's. They are outside the signature, being self-reported by
+ * the browser anyway, and helpers/orderClientInfo reads them only on a verified call.
+ *
  * The signature is an HMAC-SHA256, hex, over these lines joined by "\n": the unix timestamp in
  * seconds, the method, the route key with its query ("auth/email-login/send-otp", no "/_api/"),
  * the store id (or empty), the client IP and the SHA-256 hex of the raw body. TEACHAPP_SHARED_SECRET_PREVIOUS
@@ -20,6 +24,8 @@ export const TEACHAPP_HEADERS = {
   timestamp: "x-teachapp-timestamp",
   store: "x-teachapp-store",
   clientIp: "x-teachapp-client-ip",
+  clientUserAgent: "x-teachapp-client-user-agent",
+  clientContext: "x-teachapp-client-context",
   signature: "x-teachapp-signature",
 } as const;
 

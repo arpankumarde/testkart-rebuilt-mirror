@@ -11,12 +11,15 @@ import { sanitizePayuText } from "../../helpers/sanitizePayuText";
 import { liveTestEffectivePrice } from "../../helpers/liveTestPricing";
 import { liveTestRegistrationDeadline } from "../../helpers/liveTestRegistration";
 import { getOrderClientInfo } from "../../helpers/orderClientInfo";
+import { verifyTeachAppCall } from "../../helpers/teachAppSignature";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
 import { checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../helpers/checkoutGateway";
 
 export async function handle(request: Request) {
   try {
+    // A TeachApp store call carries the student's address and device; verify it before reading the body.
+    await verifyTeachAppCall(request);
     const { user } = await getServerUserSession(request);
     if (user.role !== "student") {
       throw new NotAuthenticatedError("Only students can purchase live tests.");

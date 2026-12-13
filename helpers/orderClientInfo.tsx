@@ -1,4 +1,5 @@
 import { getClientIp } from "./getClientIp";
+import { TEACHAPP_HEADERS, verifiedTeachAppCall } from "./teachAppSignature";
 import type { OrderClientDeviceType, OrderClientSource } from "./orderAttribution";
 
 export type { OrderClientDeviceType, OrderClientSource } from "./orderAttribution";
@@ -14,6 +15,10 @@ export type { OrderClientDeviceType, OrderClientSource } from "./orderAttributio
  * (helpers/clientContextCookie), which carries what a reduced User-Agent no
  * longer does: the real Android version and model from User-Agent Client
  * Hints, screen size, touch support and the first-touch referrer.
+ *
+ * An order from a TeachApp store is placed by TeachApp's server, which passes
+ * on the student's User-Agent and the same context in its own headers. They are
+ * read once the endpoint has verified the call (helpers/teachAppSignature).
  *
  * Everything here is self-reported by the client. Each value is shape-checked
  * and anything that does not fit is dropped rather than guessed, so use it for
@@ -283,16 +288,19 @@ type ClientContext = {
   referrer: string | null;
 };
 
-function readClientContext(cookieHeader: string | null): ClientContext {
-  const empty: ClientContext = { screen: null, model: null, platformVersion: null, touchPoints: 0, referrer: null };
-  if (!cookieHeader) return empty;
-  const raw = cookieHeader
-    .split(";")
+function contextCookie(cookieHeader: string | null): string | null {
+  const cookie = cookieHeader
+    ?.split(";")
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${CLIENT_CONTEXT_COOKIE}=`));
+  return cookie?.slice(CLIENT_CONTEXT_COOKIE.length + 1) ?? null;
+}
+
+function readClientContext(raw: string | null): ClientContext {
+  const empty: ClientContext = { screen: null, model: null, platformVersion: null, touchPoints: 0, referrer: null };
   if (!raw) return empty;
   try {
-    const parsed = JSON.parse(decodeURIComponent(raw.slice(CLIENT_CONTEXT_COOKIE.length + 1)));
+    const parsed = JSON.parse(decodeURIComponent(raw));
     if (!parsed || typeof parsed !== "object") return empty;
     const touch = Number(parsed.tp);
     return {
@@ -327,7 +335,8 @@ function label(name: string | null, version: string | null): string | null {
 
 export function getOrderClientInfo(request: Request): OrderClientInfo {
   const headers = request.headers;
-  const userAgent = clean(headers.get("user-agent"), 1000);
+  const fromStore = verifiedTeachAppCall(request) !== null;
+  const userAgent = clean(headers.get(fromStore ? TEACHAPP_HEADERS.clientUserAgent : "user-agent"), 1000);
   const ua = userAgent ?? "";
   const parsed = parseUserAgent(ua);
   const platformHeader = headers.get("x-client-platform")?.trim().toLowerCase();
@@ -379,7 +388,9 @@ export function getOrderClientInfo(request: Request): OrderClientInfo {
     browserName = requestedWith === ANDROID_APP_PACKAGE ? parsed.browserName : null;
     browserVersion = requestedWith === ANDROID_APP_PACKAGE ? parsed.browserVersion : null;
   } else if (clientSource === "web") {
-    const context = readClientContext(headers.get("cookie"));
+    const context = readClientContext(
+      fromStore ? headers.get(TEACHAPP_HEADERS.clientContext) : contextCookie(headers.get("cookie"))
+    );
     screen = context.screen;
     referrer = context.referrer;
 
