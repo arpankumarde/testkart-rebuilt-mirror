@@ -578,6 +578,7 @@ export interface ContactSubmissions {
   message: string;
   name: string;
   phone: string | null;
+  source: string | null;
   status: Generated<ContactSubmissionStatus | null>;
   subject: string | null;
 }
@@ -790,6 +791,35 @@ export interface CourseTransactions {
   promoCodeId: number | null;
   status: Generated<CourseTransactionStatus>;
   studentId: number;
+}
+
+export interface CreatorInvoiceSequences {
+  financialYear: string;
+  lastNumber: number;
+  supplierKey: string;
+}
+
+export interface CreatorProductTaxProfiles {
+  approvedAt: Generated<Timestamp>;
+  approvedBy: number;
+  documentType: string;
+  hsnSac: string;
+  productId: number;
+  productKind: string;
+  rateBps: number;
+  supplierGstin: string;
+  teacherId: number;
+}
+
+export interface CreatorSalesInvoices {
+  grossPaise: Int8;
+  id: Generated<Int8>;
+  invoiceNumber: string;
+  issuedAt: Timestamp;
+  orderId: number;
+  snapshot: Json;
+  supplierKey: string;
+  teacherId: number;
 }
 
 export interface CurrentAffairsCorrections {
@@ -2158,6 +2188,7 @@ export interface Orders {
   clientSource: string | null;
   clientUserAgent: string | null;
   createdAt: Generated<Timestamp | null>;
+  creatorInvoiceMode: Generated<boolean>;
   discountAmount: Generated<Numeric>;
   emailsSentAt: Timestamp | null;
   firstTouchAt: Timestamp | null;
@@ -2357,6 +2388,37 @@ export interface PdfRecoveryJobs {
   startedAt: Generated<Timestamp>;
   status: Generated<string>;
   totalKeys: Generated<number>;
+}
+
+export interface PlatformCommissionInvoices {
+  cgstPaise: Int8;
+  commissionPaise: Int8;
+  grossPaise: Int8;
+  id: Generated<number>;
+  igstPaise: Int8;
+  invoiceNumber: string;
+  issuanceMode: Generated<string>;
+  issuedAt: Generated<Timestamp>;
+  issuedBy: number | null;
+  orderId: number;
+  sgstPaise: Int8;
+  snapshot: Json;
+  taxablePaise: Int8;
+  teacherId: number;
+}
+
+export interface PlatformCommissionInvoiceSequences {
+  financialYear: string;
+  lastNumber: Generated<number>;
+}
+
+export interface PlatformInvoiceAutomationSettings {
+  approvalSource: Generated<string>;
+  approvedAt: Generated<Timestamp>;
+  approvedBy: number | null;
+  commissionSac: string;
+  enabled: Generated<boolean>;
+  id: number;
 }
 
 export interface PlatformScripts {
@@ -2959,6 +3021,7 @@ export interface SubscriptionTransactions {
   id: Generated<number>;
   invoiceEmailSentAt: Timestamp | null;
   invoiceNumber: string | null;
+  invoiceRecipientSnapshot: Json | null;
   notes: string | null;
   paymentBankMessage: string | null;
   paymentErrorCode: string | null;
@@ -3042,6 +3105,17 @@ export interface TeacherBankDetails {
   bankName: string;
   createdAt: Generated<Timestamp>;
   id: Generated<number>;
+  invoiceAddress: string | null;
+  invoiceAddressLine1: string | null;
+  invoiceAddressLine2: string | null;
+  invoiceCity: string | null;
+  invoiceEmail: string | null;
+  invoiceGstin: string | null;
+  invoiceIdentityVerifiedAt: Timestamp | null;
+  invoiceLegalName: string | null;
+  invoicePhone: string | null;
+  invoicePinCode: string | null;
+  invoiceState: string | null;
   panCardImageBase64: string;
   panNumber: string;
   rejectionReason: string | null;
@@ -3555,6 +3629,9 @@ export interface DB {
   courses: Courses;
   courseSections: CourseSections;
   courseTransactions: CourseTransactions;
+  creatorInvoiceSequences: CreatorInvoiceSequences;
+  creatorProductTaxProfiles: CreatorProductTaxProfiles;
+  creatorSalesInvoices: CreatorSalesInvoices;
   currentAffairsCorrections: CurrentAffairsCorrections;
   currentAffairsItems: CurrentAffairsItems;
   currentAffairsPosts: CurrentAffairsPosts;
@@ -3660,6 +3737,9 @@ export interface DB {
   payRequests: PayRequests;
   pdfPreviewPages: PdfPreviewPages;
   pdfRecoveryJobs: PdfRecoveryJobs;
+  platformCommissionInvoices: PlatformCommissionInvoices;
+  platformCommissionInvoiceSequences: PlatformCommissionInvoiceSequences;
+  platformInvoiceAutomationSettings: PlatformInvoiceAutomationSettings;
   platformScripts: PlatformScripts;
   platformSettings: PlatformSettings;
   productPriceHistory: ProductPriceHistory;

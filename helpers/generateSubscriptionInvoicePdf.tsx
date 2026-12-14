@@ -2,9 +2,10 @@ import { db } from "./db";
 import PdfPrinter from "pdfmake";
 import type { TDocumentDefinitions, TableCell } from "pdfmake/interfaces";
 import { getRobotoFonts } from "./robotoPdfFonts";
-import { processSubscriptionInvoiceQueue } from "./invoiceNumbering";
 import { buildBilledToStack, buildInvoiceMetaBox, getInvoiceLogoDataUri, getInvoiceSupplier } from "./invoicePdfShared";
 import type { BillingDetails } from "../endpoints/account/billing-details_GET.schema";
+import { GST_STATE_CODES,isIndianState } from "./indianLocationsData";
+import { splitInclusiveCommission } from "./commissionInvoiceMath";
 
 export class InvoiceNotEligibleError extends Error {}
 
@@ -31,18 +32,12 @@ export type SubscriptionInvoiceResult = {
  * generateSalesInvoicePdf.tsx's design/layout, but billed to the teacher,
  * with SAC 998314 and its own "S-YY-MM-NNNNN" invoice number series.
  *
- * Pass skipQueueProcessing: true when calling this in a loop (e.g. bulk ZIP
- * export) — the caller should run processSubscriptionInvoiceQueue() itself
- * ONCE before the loop instead of once per transaction.
+ * Renders existing invoices only; recovery is admin-initiated.
  */
 export async function generateSubscriptionInvoicePdf(
   transactionId: number,
   options?: { skipQueueProcessing?: boolean }
 ): Promise<SubscriptionInvoiceResult> {
-  if (!options?.skipQueueProcessing) {
-    await processSubscriptionInvoiceQueue();
-  }
-
   const txn = await db
     .selectFrom("subscriptionTransactions")
     .innerJoin("teachers", "teachers.id", "subscriptionTransactions.teacherId")
@@ -56,6 +51,7 @@ export async function generateSubscriptionInvoicePdf(
       "subscriptionTransactions.paymentMethod",
       "subscriptionTransactions.transactionId as paymentTransactionId",
       "subscriptionTransactions.invoiceNumber",
+      "subscriptionTransactions.invoiceRecipientSnapshot",
       "subscriptionPlans.name as planName",
       "subscriptionPlans.durationDays",
       "teachers.displayName as teacherName",
@@ -74,23 +70,26 @@ export async function generateSubscriptionInvoicePdf(
   }
   if (!txn.invoiceNumber) {
     throw new InvoiceNotEligibleError(
-      "Invoice cannot be generated for this transaction (it may be free, or its number hasn't been assigned yet — please try again shortly)"
+      "No invoice has been issued for this transaction. Check that it is paid and your billing identity is verified, or contact support."
     );
   }
 
   const amount = parseFloat(txn.amount as unknown as string);
 
-  const { companyName, companyAddress, companyGstin, companyEmail } = getInvoiceSupplier(txn.createdAt);
+  const recipientSnapshot=txn.invoiceRecipientSnapshot as (BillingDetails & {issuedAt?:string}) | null;
+  const invoiceDate=recipientSnapshot?.issuedAt?new Date(recipientSnapshot.issuedAt):txn.createdAt;
+  const { companyName, companyAddress, companyGstin, companyEmail } = getInvoiceSupplier(invoiceDate);
   const hsnSacCode = "998314";
-  const taxRate = 0.18; // 18% IGST
 
   const invoiceNumber = txn.invoiceNumber;
   const description = `Subscription - ${txn.planName}${txn.durationDays ? ` (${txn.durationDays} days)` : ""}`;
 
-  const taxableValue = amount / (1 + taxRate);
-  const igstTotal = amount - taxableValue;
-
-  const billingDetails = (txn.teacherBillingDetails as BillingDetails | null) ?? null;
+  const billingDetails = recipientSnapshot ?? (txn.teacherBillingDetails as BillingDetails | null) ?? null;
+  // Preserve legacy tax presentation; new numbered invoices use verified place of supply.
+  const intraState=!!txn.invoiceRecipientSnapshot && isIndianState(billingDetails?.state) && GST_STATE_CODES[billingDetails.state]===companyGstin.slice(0,2);
+  const split=splitInclusiveCommission(Math.round(amount*100),intraState);
+  const taxableValue=split.taxablePaise/100;
+  const igstTotal=split.igstPaise/100;
   const logoDataUri = await getInvoiceLogoDataUri();
 
   const tableBody: TableCell[][] = [
@@ -156,7 +155,7 @@ export async function generateSubscriptionInvoicePdf(
     },
     buildInvoiceMetaBox({
       invoiceNumber,
-      invoiceDate: formatDate(txn.createdAt),
+      invoiceDate: formatDate(invoiceDate),
       paymentReference: txn.paymentTransactionId,
     }),
     {
@@ -189,10 +188,15 @@ export async function generateSubscriptionInvoicePdf(
                 { text: "Taxable Value", margin: [5, 5, 5, 5], border: [false, false, false, false] },
                 { text: formatCurrency(taxableValue), alignment: "right", margin: [5, 5, 5, 5], border: [false, false, false, false] },
               ],
+              ...(intraState ? [
+                [{ text: "CGST @ 9%", margin: [5,5,5,5] }, { text: formatCurrency(split.cgstPaise/100), alignment: "right", margin:[5,5,5,5] }],
+                [{ text: "SGST @ 9%", margin: [5,5,5,5] }, { text: formatCurrency(split.sgstPaise/100), alignment: "right", margin:[5,5,5,5] }],
+              ] : [
               [
                 { text: "IGST @ 18%", margin: [5, 5, 5, 5], border: [false, false, false, false] },
                 { text: formatCurrency(igstTotal), alignment: "right", margin: [5, 5, 5, 5], border: [false, false, false, false] },
               ],
+              ]),
               [
                 { text: "TOTAL AMOUNT", bold: true, fillColor: "#F5F5F5", margin: [8, 8, 8, 8], border: [false, false, false, false] },
                 { text: formatCurrency(amount), alignment: "right", bold: true, fillColor: "#F5F5F5", margin: [8, 8, 8, 8], border: [false, false, false, false] },

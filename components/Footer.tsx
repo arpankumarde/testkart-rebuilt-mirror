@@ -96,6 +96,11 @@ export const Footer: React.FC = () => {
           <div className={styles.linksColumn}>
             <h3 className={styles.columnTitle}>Platform Features</h3>
             <ul className={styles.linkList}>
+              <li><Link to="/sell" className={styles.footerLink}>Sell on Testkart</Link></li>
+              <li><Link to="/white-label" className={styles.footerLink}>White-Label Platform</Link></li>
+              <li><Link to="/affiliate-partner-program" className={styles.footerLink}>Affiliate Partner Program</Link></li>
+              <li><Link to="/course/live" className={styles.footerLink}>Live Teaching</Link></li>
+              <li><Link to="/expert" className={styles.footerLink}>Find Online Tutors</Link></li>
               <li>
                 <Link to="/sell/bundles" className={styles.footerLink}>
                   Course Bundles
@@ -129,26 +134,13 @@ export const Footer: React.FC = () => {
             <ul className={styles.linkList}>
               <li><Link to="/about" className={styles.footerLink}>About Us</Link></li>
               <li><Link to="/blog" className={styles.footerLink}>Blog</Link></li>
-              <li><Link to="/affiliate-partner-program" className={styles.footerLink}>Affiliate Partner Program</Link></li>
               <li><Link to="/press" className={styles.footerLink}>Press</Link></li>
               <li><Link to="/help" className={styles.footerLink}>Help Doc</Link></li>
               <li><Link to="/contact" className={styles.footerLink}>Contact Us</Link></li>
               <li><Link to="/careers" className={styles.footerLink}>Careers</Link></li>
               <li><Link to="/masterclass" className={styles.footerLink}>Masterclass</Link></li>
-              <li><Link to="/course/live" className={styles.footerLink}>Live Teaching</Link></li>
-              <li><Link to="/expert" className={styles.footerLink}>Find Online Tutors</Link></li>
               <li><Link to="/exams" className={styles.footerLink}>Exams</Link></li>
               <li><Link to="/glossary" className={styles.footerLink}>Glossary</Link></li>
-              <li>
-                <a
-                  href="https://teachapp.in/?utm_source=testkart&utm_medium=referral&utm_campaign=teachapp_crosssell&utm_content=footer"
-                  className={styles.footerLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  TeachApp - Your Own App
-                </a>
-              </li>
             </ul>
           </div>
 
@@ -199,3 +191,4 @@ export const Footer: React.FC = () => {
     </footer>
   );
 };
+

@@ -8,6 +8,7 @@ import {
 
 export const schema = z.object({
   status: z.enum(ContactSubmissionStatusArrayValues).optional().nullable(),
+  source: z.enum(["white-label", "general"]).optional().nullable(),
   sortBy: z.enum(["name", "status", "createdAt"]).optional().nullable(),
   sortOrder: z.enum(["asc", "desc"]).optional().nullable(),
   limit: z.coerce.number().int().min(1).max(100).default(20),
@@ -30,6 +31,7 @@ export const getAdminContactSubmissions = async (
   if (validatedParams.status) {
     queryParams.append("status", validatedParams.status);
   }
+  if (validatedParams.source) queryParams.append("source", validatedParams.source);
   if (validatedParams.sortBy) queryParams.append("sortBy", validatedParams.sortBy);
   if (validatedParams.sortOrder) queryParams.append("sortOrder", validatedParams.sortOrder);
   queryParams.append("limit", validatedParams.limit.toString());

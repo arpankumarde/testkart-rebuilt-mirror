@@ -134,7 +134,8 @@ const groups: AdminNavGroup[] = [
     key: "finance",
     label: "Finance",
     items: [
-      { href: "/admin/finance", label: "Finance overview", icon: PieChart, modules: ["finance"], keywords: "revenue fees payouts" },
+      { href: "/admin/finance", label: "Finance overview", icon: PieChart, end: true, modules: ["finance"], keywords: "revenue fees payouts" },
+      { href: "/admin/finance/invoices", label: "Commission invoices", icon: Receipt, modules: ["finance"], keywords: "GST platform fees tax invoices teacher" },
       { href: "/admin/affiliates", label: "Affiliate program", icon: Gift, modules: ["finance"], keywords: "educational referrals commissions rewards" },
       { href: "/admin/transactions", label: "Transactions", icon: Receipt, modules: ["transactions"], countKeys: ["staleOrders"], keywords: "orders payments payu cashfree invoices reconciliation refunds disputes" },
       { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard, modules: ["subscriptions"], countKeys: ["subscriptionsExpiring7d"], keywords: "plans trials mandates" },

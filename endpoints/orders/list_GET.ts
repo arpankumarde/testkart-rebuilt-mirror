@@ -28,6 +28,8 @@ export async function handle(request: Request) {
         "orders.paymentMethod",
         "orders.paymentTransactionId",
         "courseBundles.title as bundleTitle",
+        sql<boolean>`(orders.invoice_number IS NOT NULL OR EXISTS(SELECT 1 FROM creator_sales_invoices i WHERE i.order_id=orders.id))`.as("invoiceAvailable"),
+        sql<boolean>`(orders.invoice_number IS NULL AND coalesce((SELECT sum(i.gross_paise) FROM creator_sales_invoices i WHERE i.order_id=orders.id),0)<round(orders.total_amount*100))`.as("invoicePartial"),
         // Use sql.raw to cast the count to an integer, as it comes back as a bigint string by default
         sql<number>`CAST(COUNT(oi.id) AS INTEGER)`.as("itemCount"),
       ])

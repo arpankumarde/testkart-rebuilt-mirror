@@ -3,7 +3,6 @@ import { schema } from "./invoice-zip_POST.schema";
 import superjson from "superjson";
 import JSZip from "jszip";
 import { generateSalesInvoicePdf, InvoiceNotEligibleError } from "../../../helpers/generateSalesInvoicePdf";
-import { processSalesInvoiceQueue } from "../../../helpers/invoiceNumbering";
 
 export async function handle(request: Request) {
   try {
@@ -11,11 +10,6 @@ export async function handle(request: Request) {
 
     const json = superjson.parse(await request.text());
     const { orderIds } = schema.parse(json);
-
-    // Run the numbering queue ONCE up front rather than once per invoice
-    // (generateSalesInvoicePdf normally does this itself, but that would
-    // mean one advisory-lock transaction per order in this loop).
-    await processSalesInvoiceQueue();
 
     const zip = new JSZip();
     let includedCount = 0;
@@ -47,7 +41,7 @@ export async function handle(request: Request) {
 
     const zipBuffer = await zip.generateAsync({ type: "nodebuffer" });
 
-    return new Response(zipBuffer, {
+    return new Response(new Uint8Array(zipBuffer).buffer, {
       status: 200,
       headers: {
         "Content-Type": "application/zip",

@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
 import { useAiConnections } from '../helpers/useAiConnections';
 import { useTeacherSignIns } from '../helpers/useTeacherSignIns';
 import { EditProfilePrivateSection } from '../components/EditProfilePrivateSection';
 import { ConnectedAppsSection, OtherDevicesSection } from '../components/TeacherAccountAccess';
-import { BillingDetailsSection } from '../components/BillingDetailsSection';
 // import { CommunicationPreferencesSection } from '../components/CommunicationPreferencesSection';
 import { TeamManagementSection } from '../components/TeamManagementSection';
 import { TeacherPageHeader } from '../components/TeacherPageHeader';
@@ -65,6 +64,7 @@ const prefersReducedMotion = () =>
 const TeacherSettingsPage: React.FC = () => {
   const { authState } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const isAuthenticated = authState.type === 'authenticated';
   const isOwner = isAuthenticated && authState.user.teacherRole !== 'manager';
 
@@ -75,7 +75,6 @@ const TeacherSettingsPage: React.FC = () => {
     { id: 'sign-in', label: 'Sign-in details' },
     { id: 'ai-apps', label: 'Connected AI apps', count: apps?.connections.length },
     { id: 'devices', label: 'Other devices', count: signIns?.count },
-    { id: 'billing', label: 'Billing details' },
     // Communication preferences, hidden for now - see the panel below.
     // { id: 'communication', label: 'Communication' },
     ...(isOwner ? [{ id: 'team', label: 'Team' }] : []),
@@ -88,12 +87,17 @@ const TeacherSettingsPage: React.FC = () => {
     if (!isAuthenticated) return;
     const id = location.hash.slice(1);
     if (!id) return;
+    if (id === 'billing' || id === 'bank-details') {
+      if (isOwner) navigate('/teacher/invoices#bank-and-billing', { replace: true });
+      else navigate('/teacher/settings', { replace: true });
+      return;
+    }
     const frame = window.requestAnimationFrame(() => {
       document.getElementById(id)?.scrollIntoView({ block: 'start' });
       setActive(id);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [isAuthenticated, location.hash, setActive]);
+  }, [isAuthenticated, isOwner, location.hash, navigate, setActive]);
 
   const jumpTo = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
     const target = document.getElementById(id);
@@ -131,7 +135,7 @@ const TeacherSettingsPage: React.FC = () => {
         <title>Settings - Testkart</title>
         <meta
           name="description"
-          content="Manage how you sign in, the AI apps and devices that can reach your account, billing and your team."
+          content="Manage how you sign in, the AI apps and devices that can reach your account, and your team."
         />
       </Helmet>
 
@@ -144,7 +148,7 @@ const TeacherSettingsPage: React.FC = () => {
               {sections.map((section) => (
                 <li
                   key={section.id}
-                  className={section.id === 'billing' || section.id === 'close-account' ? styles.indexBreak : undefined}
+                  className={section.id === 'close-account' ? styles.indexBreak : undefined}
                 >
                   <a
                     href={`#${section.id}`}
@@ -170,10 +174,6 @@ const TeacherSettingsPage: React.FC = () => {
             <ConnectedAppsSection id="ai-apps" />
 
             <OtherDevicesSection id="devices" />
-
-            <div id="billing" className={styles.anchor}>
-              <BillingDetailsSection />
-            </div>
 
             {/*
              * Communication preferences - built and working, deliberately not

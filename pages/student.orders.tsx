@@ -98,7 +98,8 @@ const StudentOrdersPage: React.FC = () => {
         {data.orders.map((order) => {
           const status = STATUS[order.status as OrderStatus] ?? { label: order.status, variant: "outline" as const };
           const amount = Number(order.totalAmount);
-          const hasInvoice = order.status === "completed" && amount > 0;
+          const paid = order.status === "completed" && amount > 0;
+          const hasInvoice = paid && order.invoiceAvailable;
 
           return (
             <li key={order.id} className={styles.row}>
@@ -130,9 +131,10 @@ const StudentOrdersPage: React.FC = () => {
                     disabled={downloadingOrderId === order.id}
                   >
                     <Download size={15} />
-                    {downloadingOrderId === order.id ? "Downloading..." : "Invoice"}
+                    {downloadingOrderId === order.id ? "Downloading..." : order.invoicePartial ? "Available invoices" : "Invoice"}
                   </Button>
                 )}
+                {paid&&!hasInvoice&&<span title="The seller must have verified billing details and applicable tax classification.">Invoice unavailable</span>}
                 <Button asChild variant="outline" size="sm">
                   <Link to={`/order/${order.id}`}>
                     View <ChevronRight size={15} />

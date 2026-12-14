@@ -81,6 +81,7 @@ export async function handle(request: Request) {
       { loc: `${BASE_URL}/sell/host-live-exam`, changefreq: "monthly", priority: 0.6 },
       { loc: `${BASE_URL}/teach`, changefreq: "monthly", priority: 0.6 },
       { loc: `${BASE_URL}/affiliate-partner-program`, changefreq: "monthly", priority: 0.7 },
+      { loc: `${BASE_URL}/white-label`, changefreq: "monthly", priority: 0.7 },
       { loc: `${BASE_URL}/masterclass`, changefreq: "weekly", priority: 0.6 },
       { loc: `${BASE_URL}/app`, changefreq: "monthly", priority: 0.6 },
       { loc: `${BASE_URL}/govt-exams-calendar`, changefreq: "weekly", priority: 0.7 },

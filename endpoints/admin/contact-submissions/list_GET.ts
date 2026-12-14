@@ -13,18 +13,22 @@ export async function handle(request: Request) {
     const url = new URL(request.url);
     const params = {
       status: url.searchParams.get("status"),
+      source: url.searchParams.get("source"),
       sortBy: url.searchParams.get("sortBy"),
       sortOrder: url.searchParams.get("sortOrder"),
       limit: url.searchParams.get("limit"),
       offset: url.searchParams.get("offset"),
     };
 
-    const { status, sortBy, sortOrder, limit, offset } = schema.parse(params);
+    const { status, source, sortBy, sortOrder, limit, offset } = schema.parse(params);
 
     let query = db.selectFrom("contactSubmissions");
     if (status) {
       query = query.where("status", "=", status);
     }
+
+    if (source === "white-label") query = query.where("source", "=", "white-label");
+    else if (source === "general") query = query.where("source", "is", null);
 
     let listQuery = query.selectAll();
     if (sortBy) {

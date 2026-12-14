@@ -113,6 +113,7 @@ const SubmissionDetailsDialog: React.FC<{
         />
         <ConsoleDialogBody>
           <dl className={styles.details}>
+            {submission.source === "white-label" && <div className={styles.detailItem}><dt className={styles.detailLabel}>Request type</dt><dd className={styles.detailValue}><Badge variant="lavender">White-label request</Badge></dd></div>}
             <div className={styles.detailItem}>
               <dt className={styles.detailLabel}>Email</dt>
               <dd className={styles.detailValue}>{submission.email}</dd>
@@ -145,6 +146,8 @@ const AdminContactSubmissions = () => {
   const [selectedSubmission, setSelectedSubmission] = useState<Submission | null>(null);
 
   const status = (searchParams.get("status") || "all") as ContactSubmissionStatus | "all";
+  const sourceParam = searchParams.get("source");
+  const source = sourceParam === "white-label" || sourceParam === "general" ? sourceParam : null;
   const page = parseInt(searchParams.get("page") || "1", 10);
   const limit = 20;
   const offset = (page - 1) * limit;
@@ -153,6 +156,7 @@ const AdminContactSubmissions = () => {
 
   const { data, isFetching, error, refetch } = useAdminContactSubmissionsQuery({
     status: status === "all" ? null : (status as ContactSubmissionStatus),
+    source,
     sortBy,
     sortOrder: sortBy ? sortOrder : null,
     limit,
@@ -240,6 +244,7 @@ const AdminContactSubmissions = () => {
 
         {submission.subject || "No subject"}
       </span>
+      {submission.source === "white-label" && <div><Badge variant="lavender">White-label request</Badge></div>}
       <span className={styles.secondaryLine} title={submission.message}>{submission.message}</span>
     </div>
   );
@@ -362,7 +367,17 @@ const AdminContactSubmissions = () => {
           value={status}
           onValueChange={handleStatusChange}
           tabsLabel="Submission status"
-        />
+        >
+          <Select value={source ?? "all"} onValueChange={(value) => setSearchParams(prev => {
+            const next = new URLSearchParams(prev);
+            if (value === "all") next.delete("source"); else next.set("source", value);
+            next.set("page", "1");
+            return next;
+          })}>
+            <SelectTrigger aria-label="Filter by request type"><SelectValue placeholder="Request type" /></SelectTrigger>
+            <SelectContent><SelectItem value="all">All request types</SelectItem><SelectItem value="white-label">White-label requests</SelectItem><SelectItem value="general">General enquiries</SelectItem></SelectContent>
+          </Select>
+        </ConsoleListToolbar>
 
         <div className={styles.results}>{renderContent()}</div>
 
@@ -384,3 +399,4 @@ const AdminContactSubmissions = () => {
 };
 
 export default AdminContactSubmissions;
+

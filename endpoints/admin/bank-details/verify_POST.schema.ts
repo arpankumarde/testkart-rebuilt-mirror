@@ -9,17 +9,18 @@ export const schema = z
     status: z.enum(["verified", "rejected"]),
     rejectionReason: z.string().optional(),
     affiliateAdultVerified: z.boolean().optional(),
+    invoiceIdentityVerified: z.boolean().optional(),
+    expectedUpdatedAt: z.string().optional(),
   })
   .refine(
     (data) => {
       if (data.status === "rejected") {
         return data.rejectionReason && data.rejectionReason.trim().length > 0;
       }
-      return true;
+      return data.invoiceIdentityVerified === true;
     },
     {
-      message: "Rejection reason is required when rejecting bank details.",
-      path: ["rejectionReason"],
+      message: "Confirm that both bank and billing details have been reviewed to approve, or provide a rejection reason.",
     }
   );
 

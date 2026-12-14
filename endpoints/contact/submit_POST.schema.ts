@@ -8,6 +8,7 @@ export const schema = z.object({
     .union([z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"), z.literal("")])
     .optional(),
   subject: z.string().max(255).optional(),
+  source: z.literal("white-label").optional(),
   message: z.string().min(1, "Message is required").max(5000),
   turnstileToken: z.string().max(4096).optional(),
 });

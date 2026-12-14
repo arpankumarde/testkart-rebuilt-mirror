@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
+import { useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { useForm, Form, FormItem, FormLabel, FormControl, FormMessage } from '../components/Form';
 import { Input } from '../components/Input';
@@ -27,9 +28,11 @@ const MESSAGE_MAX = 5000;
 const EMPTY_VALUES: ContactFormValues = { name: '', email: '', phone: '', subject: '', message: '' };
 
 const ContactPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const isWhiteLabelInquiry = searchParams.get('from') === 'white-label';
   const form = useForm({
     schema: contactFormSchema,
-    defaultValues: EMPTY_VALUES,
+    defaultValues: isWhiteLabelInquiry ? { ...EMPTY_VALUES, subject: 'White-label platform enquiry' } : EMPTY_VALUES,
   });
 
   const contactMutation = useContactFormMutation();

@@ -1,0 +1,22 @@
+import {useState} from "react";
+import {useQuery,useMutation,useQueryClient} from "@tanstack/react-query";
+import {Button} from "./Button";
+import {Input} from "./Input";
+import {Badge} from "./Badge";
+import {toast} from "sonner";
+import {getCreatorTaxProducts,saveCreatorTaxProduct,type CreatorTaxProduct} from "../helpers/creatorTaxProfileApi";
+import styles from "./CreatorTaxProfilesPanel.module.css";
+export function CreatorTaxProfilesPanel(){
+ const [open,setOpen]=useState(false),[search,setSearch]=useState(""),[term,setTerm]=useState("");
+ const [selected,setSelected]=useState<CreatorTaxProduct|null>(null),[kind,setKind]=useState<"tax_invoice"|"bill_of_supply">("tax_invoice"),[code,setCode]=useState(""),[rate,setRate]=useState(""),[confirmed,setConfirmed]=useState(false);
+ const qc=useQueryClient();
+ const query=useQuery({queryKey:["creatorTaxProfiles",term],queryFn:()=>getCreatorTaxProducts(term),enabled:open});
+ const edit=(row:CreatorTaxProduct)=>{setSelected(row);setKind(row.document_type||"tax_invoice");setCode(row.hsn_sac||"");setRate(row.rate_bps===null?"":String(row.rate_bps/100));setConfirmed(false);};
+ const mutation=useMutation({mutationFn:()=>saveCreatorTaxProduct({teacherId:selected!.teacher_id,productKind:selected!.product_kind,productId:selected!.product_id,supplierGstin:selected!.gstin,documentType:kind,hsnSac:code,rateBps:kind==="bill_of_supply"?0:Math.round(Number(rate)*100),confirmed:true}),onSuccess:()=>{toast.success("Tax classification saved");setSelected(null);qc.invalidateQueries({queryKey:["creatorTaxProfiles"]});},onError:e=>toast.error(e.message)});
+ return <section className={styles.panel}><div className={styles.header}><div><h2>Teacher product tax classifications</h2><p>Approve GST treatment once per product from a registered teacher. Future eligible invoices issue automatically. Unregistered suppliers receive non-GST receipts instead.</p></div><Button variant="outline" onClick={()=>setOpen(v=>!v)}>{open?"Hide":"Manage tax classifications"}</Button></div>
+ {open&&<><form className={styles.search} onSubmit={e=>{e.preventDefault();setTerm(search.trim())}}><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search teacher, product name or ID"/><Button type="submit">Search</Button></form>
+ {query.isPending?<p>Loading products…</p>:query.isError?<p>{query.error.message}</p>:!query.data?.length?<p>No verified GST-registered teacher products match this search.</p>:<div className={styles.table}><table><thead><tr><th>Product</th><th>Teacher</th><th>Tax status</th><th/></tr></thead><tbody>{query.data.map(row=><tr key={row.product_kind+":"+row.product_id}><td>{row.title}<small>{row.product_kind.replaceAll("_"," ")} · #{row.product_id}</small></td><td>{row.teacher_name}</td><td><Badge variant={row.document_type?"success":"warning"}>{row.document_type?row.hsn_sac+" · "+(row.rate_bps??0)/100+"%":"Needs classification"}</Badge></td><td><Button size="sm" variant="outline" onClick={()=>edit(row)}>Configure</Button></td></tr>)}</tbody></table></div>}
+ {selected&&<form className={styles.editor} onSubmit={e=>{e.preventDefault();if(confirmed)mutation.mutate()}}><h3>{selected.title}</h3><p>{selected.teacher_name} · GSTIN {selected.gstin}</p><label>Document type<select value={kind} onChange={e=>setKind(e.target.value as typeof kind)}><option value="tax_invoice">Tax invoice</option><option value="bill_of_supply">Bill of supply</option></select></label><label>Accountant-approved HSN / SAC<Input required value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,8))}/></label>{kind==="tax_invoice"&&<label>GST rate (%)<Input required type="number" min="0" max="100" step="0.01" value={rate} onChange={e=>setRate(e.target.value)}/></label>}<label className={styles.check}><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> I confirm this product's tax treatment, classification, GST-inclusive pricing and supplier invoice authority, including whether separate e-invoicing is required.</label><div className={styles.actions}><Button type="button" variant="outline" onClick={()=>setSelected(null)}>Cancel</Button><Button type="submit" disabled={!confirmed||!/^\d{4,8}$/.test(code)||(kind==="tax_invoice"&&rate==="")||mutation.isPending}>Save classification</Button></div></form>}
+ </>}
+ </section>;
+}

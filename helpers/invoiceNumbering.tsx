@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { sql, type Transaction } from "kysely";
 import type { DB } from "./schema";
+import { verifiedInvoiceIdentity,invoiceBillingDetails } from "./verifiedInvoiceIdentity";
 
 /**
  * Gapless, chronologically-ordered invoice numbering.
@@ -72,34 +73,38 @@ async function assignOneSalesInvoiceNumberInTrx(trx: Transaction<DB>, orderId: n
   const totalAmount = parseFloat(order.totalAmount as unknown as string);
   if (totalAmount <= 0) return null;
 
-  const seq = await incrementCounter(trx, "sales");
-  const invoiceNumber = formatSalesInvoiceNumber(seq, order.createdAt ?? new Date());
-
-  await trx.updateTable("orders").set({ invoiceNumber }).where("id", "=", orderId).execute();
-
-  return invoiceNumber;
+  // Existing historical invoice numbers stay untouched. New orders receive
+  // separate seller-issued documents; never allocate a legacy Testkart number.
+  await sql`SELECT tk_issue_creator_invoices(${orderId})`.execute(trx);
+  const sellerInvoice=await trx.selectFrom("creatorSalesInvoices").select("invoiceNumber").where("orderId","=",orderId).orderBy("id","asc").executeTakeFirst();
+  return sellerInvoice?.invoiceNumber??null;
 }
 
 async function assignOneSubscriptionInvoiceNumberInTrx(trx: Transaction<DB>, transactionId: number): Promise<string | null> {
   const txn = await trx
     .selectFrom("subscriptionTransactions")
-    .select(["id", "amount", "status", "invoiceNumber", "createdAt"])
+    .select(["id", "amount", "status", "invoiceNumber", "createdAt","teacherId","refundedAt"])
     .where("id", "=", transactionId)
     .forUpdate()
     .executeTakeFirst();
 
-  if (!txn || txn.status !== "completed") return null;
+  if (!txn || txn.status !== "completed" || txn.refundedAt) return null;
   if (txn.invoiceNumber) return txn.invoiceNumber;
 
   const amount = parseFloat(txn.amount as unknown as string);
   if (amount <= 0) return null;
 
+  const bank=await trx.selectFrom("teacherBankDetails").select(["invoiceLegalName","invoiceAddress","invoiceState","invoiceGstin","invoiceEmail","invoicePhone","panNumber","verificationStatus","invoiceIdentityVerifiedAt"]).where("teacherId","=",txn.teacherId).where(sql<boolean>`tk_verified_invoice_party(teacher_id) IS NOT NULL`).executeTakeFirst();
+  const identity=verifiedInvoiceIdentity(bank);
+  // Existing numbered documents stay untouched; newly numbered ones use the verified legal identity.
+  if(!identity)return null;
   const seq = await incrementCounter(trx, "subscription");
-  const invoiceNumber = formatSubscriptionInvoiceNumber(seq, txn.createdAt ?? new Date());
+  const issuedAt=new Date();
+  const invoiceNumber = formatSubscriptionInvoiceNumber(seq, issuedAt);
 
   await trx
     .updateTable("subscriptionTransactions")
-    .set({ invoiceNumber })
+    .set({ invoiceNumber,invoiceRecipientSnapshot:JSON.stringify({...invoiceBillingDetails(identity),issuedAt:issuedAt.toISOString()}) })
     .where("id", "=", transactionId)
     .execute();
 
@@ -119,6 +124,18 @@ export async function assignOneSalesInvoiceNumber(orderId: number): Promise<stri
 /** Same as assignOneSalesInvoiceNumber, for teacher subscription payments. */
 export async function assignOneSubscriptionInvoiceNumber(transactionId: number): Promise<string | null> {
   return db.transaction().execute((trx) => assignOneSubscriptionInvoiceNumberInTrx(trx, transactionId));
+}
+
+/** Count only newly issued documents, even if a payment callback races reconciliation. */
+export async function reconcileOneSubscriptionInvoice(transactionId:number):Promise<boolean>{
+  return db.transaction().execute(async trx=>{
+    const row=await trx.selectFrom("subscriptionTransactions").select(["id","invoiceNumber"])
+      .where("id","=",transactionId)
+      .where(sql<boolean>`created_at >= now()-interval '30 days'`)
+      .forUpdate().executeTakeFirst();
+    if(!row||row.invoiceNumber)return false;
+    return !!(await assignOneSubscriptionInvoiceNumberInTrx(trx,transactionId));
+  });
 }
 
 /**
@@ -146,7 +163,9 @@ export async function processSalesInvoiceQueue(limit = 2000): Promise<number> {
       .select(["id"])
       .where("status", "=", "completed")
       .where("invoiceNumber", "is", null)
+      .where("creatorInvoiceMode","=",false)
       .where("totalAmount", ">", "0")
+      .where(sql<boolean>`coalesce(paid_at,created_at)>=now()-interval '30 days'`)
       .orderBy("createdAt", "asc")
       .orderBy("id", "asc")
       .limit(limit)
@@ -161,7 +180,7 @@ export async function processSalesInvoiceQueue(limit = 2000): Promise<number> {
 }
 
 /** Same as processSalesInvoiceQueue, for teacher subscription payments. */
-export async function processSubscriptionInvoiceQueue(limit = 2000): Promise<number> {
+export async function processSubscriptionInvoiceQueue(limit = 2000, teacherId?:number): Promise<number> {
   let assignedCount = 0;
   await db.transaction().execute(async (trx) => {
     const lockResult = await sql<{ locked: boolean }>`SELECT pg_try_advisory_xact_lock(hashtext('invoice_subscription_queue')) as locked`.execute(trx);
@@ -173,6 +192,9 @@ export async function processSubscriptionInvoiceQueue(limit = 2000): Promise<num
     const pending = await trx
       .selectFrom("subscriptionTransactions")
       .select(["id"])
+      .$if(teacherId!==undefined,q=>q.where("teacherId","=",teacherId!))
+      .where("refundedAt","is",null)
+      .where(({exists,selectFrom})=>exists(selectFrom("teacherBankDetails").select("teacherBankDetails.id").whereRef("teacherBankDetails.teacherId","=","subscriptionTransactions.teacherId").where("teacherBankDetails.verificationStatus","=","verified").where("teacherBankDetails.invoiceIdentityVerifiedAt","is not",null)))
       .where("status", "=", "completed")
       .where("invoiceNumber", "is", null)
       .where("amount", ">", "0")

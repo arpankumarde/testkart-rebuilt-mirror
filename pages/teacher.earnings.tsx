@@ -26,8 +26,6 @@ import { useWithdrawalDailyLock } from '../helpers/useWithdrawalDailyLock';
 import { formatIstDateTime, WITHDRAWAL_DAILY_LIMIT_MESSAGE } from '../helpers/withdrawalDailyLimit';
 import { Button } from '../components/Button';
 import { Skeleton } from '../components/Skeleton';
-import { BankDetailsDialog } from '../components/BankDetailsDialog';
-import { TeacherBankAccountDialog } from '../components/TeacherBankAccountDialog';
 import { TeacherWithdrawalSection } from '../components/TeacherWithdrawalSection';
 import { WithdrawalRequestDialog } from '../components/WithdrawalRequestDialog';
 import { TeacherPageHeader } from '../components/TeacherPageHeader';
@@ -51,7 +49,7 @@ const rupees = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 2,
 });
 
-type OpenDialog = 'account' | 'editBank' | 'withdraw' | null;
+type OpenDialog = 'withdraw' | null;
 
 const LedgerRow = ({ label, value, isLoading }: { label: string; value: string; isLoading: boolean }) => (
   <div className={styles.ledgerRow}>
@@ -376,10 +374,12 @@ const TeacherEarningsPage: React.FC = () => {
                   size="lg"
                   variant="outline"
                   className={styles.bankButton}
-                  onClick={() => setOpenDialog('account')}
+                  asChild
                 >
-                  <Landmark aria-hidden="true" />
-                  Bank account
+                  <Link to="/teacher/invoices#bank-and-billing">
+                    <Landmark aria-hidden="true" />
+                    Bank details
+                  </Link>
                 </Button>
               </div>
             </div>
@@ -648,18 +648,6 @@ const TeacherEarningsPage: React.FC = () => {
         </section>
         )}
 
-        <TeacherBankAccountDialog
-          open={openDialog === 'account'}
-          onOpenChange={closeDialog}
-          bankDetails={bankDetails ?? null}
-          canManage={hasMinimum}
-          onEdit={() => setOpenDialog('editBank')}
-        />
-        <BankDetailsDialog
-          open={openDialog === 'editBank'}
-          onOpenChange={closeDialog}
-          existingDetails={bankDetails ?? null}
-        />
         <WithdrawalRequestDialog
           open={openDialog === 'withdraw'}
           onOpenChange={closeDialog}

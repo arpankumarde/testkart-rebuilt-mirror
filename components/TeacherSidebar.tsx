@@ -30,6 +30,7 @@ import {
   Plus,
   Video,
   ClipboardList,
+  Receipt,
   SlidersHorizontal,
 } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
@@ -193,6 +194,7 @@ const NAV_GROUPS: TeacherNavGroup[] = [
     label: 'Money',
     items: [
       { href: '/teacher/earnings', label: 'Earnings', icon: BarChart3, ownerOnly: true },
+      { href: '/teacher/invoices', label: 'Invoices', icon: Receipt, ownerOnly: true },
       { href: '/teacher/affiliate', label: 'Affiliate Program', icon: Gift, ownerOnly: true },
       { href: '/teacher/subscription', label: 'Fees and billing', icon: CreditCard, ownerOnly: true },
     ],

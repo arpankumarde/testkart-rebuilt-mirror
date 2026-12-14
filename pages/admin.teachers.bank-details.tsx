@@ -153,10 +153,10 @@ const AdminBankDetailsPage: React.FC = () => {
   const handleVerify = () => {
     if (!selectedDetail) return;
     verifyMutation.mutate(
-      { teacherId: selectedDetail.teacherId, status: 'verified', affiliateAdultVerified: adultConfirmed },
+      { teacherId: selectedDetail.teacherId, status: 'verified', affiliateAdultVerified: adultConfirmed || !!selectedDetail.affiliateAdultVerifiedAt, invoiceIdentityVerified: true, expectedUpdatedAt: new Date(selectedDetail.updatedAt).toISOString() },
       {
         onSuccess: () => {
-          toast.success("Bank details verified.");
+          toast.success("Bank and billing details verified.");
           closeDialog();
         },
         onError: (err) => {
@@ -213,8 +213,8 @@ const AdminBankDetailsPage: React.FC = () => {
   };
 
   const renderStatusFlag = (detail: BankDetailsAdminView) => (
-    <Badge variant={getStatusBadgeVariant(detail.verificationStatus)} className={styles.flag}>
-      {sentenceCase(detail.verificationStatus)}
+    <Badge variant={detail.verificationStatus==="verified"&&!detail.invoiceIdentityVerifiedAt?"warning":getStatusBadgeVariant(detail.verificationStatus)} className={styles.flag}>
+      {detail.verificationStatus==="verified"&&!detail.invoiceIdentityVerifiedAt?"Billing review needed":sentenceCase(detail.verificationStatus)}
     </Badge>
   );
 
@@ -248,20 +248,20 @@ const AdminBankDetailsPage: React.FC = () => {
         </TooltipTrigger>
         <TooltipContent>View details</TooltipContent>
       </Tooltip>
-      {(detail.verificationStatus === 'pending' || detail.verificationStatus === 'rejected' || (detail.verificationStatus === 'verified' && !detail.affiliateAdultVerifiedAt)) && (
+      {(detail.verificationStatus === 'pending' || detail.verificationStatus === 'rejected' || (detail.verificationStatus === 'verified' && (!detail.affiliateAdultVerifiedAt || !detail.invoiceIdentityVerifiedAt))) && (
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
               size="icon-md"
               className={styles.iconButton}
-              aria-label={`Verify bank details for ${detail.teacherName}`}
+              aria-label={`Approve bank and billing details for ${detail.teacherName}`}
               onClick={() => openDialog('verify', detail)}
             >
               <BadgeCheck />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Verify</TooltipContent>
+          <TooltipContent>Approve bank &amp; billing details</TooltipContent>
         </Tooltip>
       )}
       {(detail.verificationStatus === 'pending' || detail.verificationStatus === 'verified') && (
@@ -431,7 +431,7 @@ const AdminBankDetailsPage: React.FC = () => {
         <meta name="description" content="Teacher payout details awaiting verification." />
       </Helmet>
       <div className={styles.page}>
-        <ConsolePageHeader title="Bank details" />
+        <ConsolePageHeader title="Bank & billing details" />
 
         <ConsoleListToolbar
           tabs={STATUS_TABS}
@@ -465,8 +465,8 @@ const AdminBankDetailsPage: React.FC = () => {
           >
             {selectedDetail && (
               <div className={styles.headerBadges}>
-                <Badge variant={getStatusBadgeVariant(selectedDetail.verificationStatus)}>
-                  {sentenceCase(selectedDetail.verificationStatus)}
+                <Badge variant={selectedDetail.verificationStatus==="verified"&&!selectedDetail.invoiceIdentityVerifiedAt?"warning":getStatusBadgeVariant(selectedDetail.verificationStatus)}>
+                  {selectedDetail.verificationStatus==="verified"&&!selectedDetail.invoiceIdentityVerifiedAt?"Bank verified · billing review needed":sentenceCase(selectedDetail.verificationStatus)}
                 </Badge>
                 <Badge variant={selectedDetail.verificationStatus === "verified" && selectedDetail.affiliateAdultVerifiedAt ? "success" : "warning"}>
                   {selectedDetail.verificationStatus === "verified" && selectedDetail.affiliateAdultVerifiedAt ? "Affiliate adult review verified" : "Affiliate payouts on hold"}
@@ -504,6 +504,7 @@ const AdminBankDetailsPage: React.FC = () => {
                     <div className={styles.detailItem}>
                       <dt>PAN number</dt>
                       <dd>{selectedDetail.panNumber}</dd>
+                    </div><div><dt>Invoice legal name</dt><dd>{selectedDetail.invoiceLegalName||"Not supplied"}</dd></div><div><dt>Legal address</dt><dd>{selectedDetail.invoiceAddress||"Not supplied"}</dd></div><div><dt>State / GSTIN</dt><dd>{selectedDetail.invoiceState||"Not supplied"} · {selectedDetail.invoiceGstin||"Not supplied"}</dd></div><div><dt>Invoice identity</dt><dd>{selectedDetail.invoiceIdentityVerifiedAt?"Verified":"Awaiting review"}</dd>
                     </div>
                     <div className={styles.detailItem}>
                       <dt>UPI</dt>
@@ -532,14 +533,14 @@ const AdminBankDetailsPage: React.FC = () => {
       <ConsoleConfirmDialog
         open={dialogState === 'verify' && !!selectedDetail}
         onOpenChange={(open) => !open && closeDialog()}
-        title="Verify these bank details?"
+        title="Approve bank and billing details?"
         description={
           selectedDetail ? (
-            <>Review bank details for <strong>{selectedDetail.teacherName}</strong>. Affiliate payouts remain on hold unless adult eligibility is confirmed. <label style={{display:"block",marginTop:12}}><input type="checkbox" checked={adultConfirmed} onChange={e=>setAdultConfirmed(e.target.checked)}/> I have manually checked identity evidence and verified that the teacher is aged 18 or older and is the bank account holder.</label></>
+            <>Review the bank account, PAN legal name, billing address, state and GST registration status for <strong>{selectedDetail.teacherName}</strong> against supporting documents. By clicking Approve bank &amp; billing details, you confirm both have been reviewed and verified. <span style={{display:"block",marginTop:12,whiteSpace:"pre-wrap"}}>{selectedDetail.invoiceLegalName||"Missing name"}{"\n"}{selectedDetail.invoiceAddress||"Missing address"}{"\n"}{selectedDetail.invoiceState||"Missing state"}{"\n"}{selectedDetail.invoiceGstin||"No GSTIN supplied"}</span> <label style={{display:"block",marginTop:12}}><input type="checkbox" checked={adultConfirmed} onChange={e=>setAdultConfirmed(e.target.checked)}/> I have manually checked identity evidence and verified that the teacher is aged 18 or older and is the bank account holder.</label><span>Affiliate payouts remain on hold unless adult eligibility is confirmed.</span></>
           ) : undefined
         }
         icon={<BadgeCheck size={20} />}
-        confirmLabel="Verify bank details"
+        confirmLabel="Approve bank & billing details"
         pendingLabel="Verifying..."
         isPending={verifyMutation.isPending}
         onConfirm={handleVerify}

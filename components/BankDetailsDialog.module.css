@@ -1,7 +1,31 @@
 .dialogContent {
   max-width: 48rem;
   width: 90vw;
+  max-height: 90dvh;
+  overflow-y: auto;
 }
+
+.stateSelect {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}
+.legalNamePreview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--spacing-3);
+  background: var(--muted);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.legalNamePreview span { font-size: .875rem; color: var(--muted-foreground); }
+.legalNamePreview strong { font-size: .9rem; font-weight: 500; }
 
 .statusContainer {
   background-color: var(--muted);

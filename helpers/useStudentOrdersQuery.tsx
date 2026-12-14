@@ -7,6 +7,7 @@ export const useStudentOrdersQuery = () => {
   return useQuery({
     queryKey: STUDENT_ORDERS_QUERY_KEY,
     queryFn: () => getOrdersList(),
-    staleTime: 10 * 60 * 1000,
+    staleTime: 15 * 1000,
+    refetchOnMount: "always",
   });
 };

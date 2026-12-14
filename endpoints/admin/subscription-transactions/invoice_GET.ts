@@ -14,7 +14,7 @@ export async function handle(request: Request) {
 
     const { pdfBuffer, invoiceNumber } = await generateSubscriptionInvoicePdf(transactionId);
 
-    return new Response(pdfBuffer, {
+    return new Response(new Uint8Array(pdfBuffer).buffer, {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",

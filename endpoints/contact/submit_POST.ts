@@ -42,6 +42,9 @@ export async function handle(request: Request) {
     if (captchaRefusal) return captchaRefusal;
 
     const phone = validatedInput.phone || null;
+    const source = validatedInput.source ?? null;
+    const subject = source === "white-label" ? "White-label request" : validatedInput.subject;
+    const adminMessage = [source === "white-label" ? "[White-label request]" : null, phone ? `Phone: +91 ${phone}` : null, validatedInput.message].filter(Boolean).join("\n");
 
     const result = await db
       .insertInto("contactSubmissions")
@@ -49,7 +52,8 @@ export async function handle(request: Request) {
         name: validatedInput.name,
         email: validatedInput.email,
         phone,
-        subject: validatedInput.subject,
+        subject,
+        source,
         message: validatedInput.message,
         status: "new",
         createdAt: new Date(),
@@ -67,7 +71,7 @@ export async function handle(request: Request) {
         email: validatedInput.email,
         phone: phone ? `+91 ${phone}` : "",
         // The template body shows only {{message}}, so the phone rides on it.
-        message: phone ? `Phone: +91 ${phone}. ${validatedInput.message}` : validatedInput.message,
+        message: adminMessage,
       }).catch(err => console.error("Failed to send admin alert email:", err)),
     ]);
 

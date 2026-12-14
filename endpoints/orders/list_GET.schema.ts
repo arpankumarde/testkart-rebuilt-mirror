@@ -12,6 +12,8 @@ type OrderListItem = Pick<
   "id" | "createdAt" | "status" | "totalAmount"
 > & {
   itemCount: number;
+  invoiceAvailable: boolean;
+  invoicePartial: boolean;
   /**
    * What was bought: the bundle's name, or the first item's with "and N more". Live courses and
    * 1:1 classes name their item; a 1:1 plan order (which has no items) names the plan's teacher.

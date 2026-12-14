@@ -4,6 +4,7 @@ import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { hasAdminModule } from "../../../helpers/adminPermissions";
 import { sendTemplateEmail } from "../../../helpers/sendTemplateEmail";
 import superjson from "superjson";
+import { hasCompleteTeacherBankVerification } from "../../../helpers/verifiedInvoiceIdentity";
 
 export async function handle(request: Request) {
   try {
@@ -15,16 +16,21 @@ export async function handle(request: Request) {
 
     const { teacherId, status, rejectionReason } = validatedInput;
 
+    const current=await db.selectFrom("teacherBankDetails").selectAll().where("teacherId","=",teacherId).executeTakeFirstOrThrow();
+    if(validatedInput.expectedUpdatedAt && new Date(current.updatedAt).toISOString()!==validatedInput.expectedUpdatedAt) throw new Error("Details changed. Refresh and review again.");
+    if(status==="verified" && !hasCompleteTeacherBankVerification(current)) throw new Error("The teacher must resubmit complete bank and billing details before verification. Check the legal name, PAN document, bank account, registered address, state and GSTIN if applicable.");
     const updatedRecord = await db
       .updateTable("teacherBankDetails")
       .set({
         verificationStatus: status,
+        invoiceIdentityVerifiedAt: status==="verified" ? (current.invoiceIdentityVerifiedAt ?? new Date()) : null,
         affiliateAdultVerifiedAt: status === "verified" && validatedInput.affiliateAdultVerified === true ? new Date() : null,
         affiliateAdultVerifiedBy: status === "verified" && validatedInput.affiliateAdultVerified === true ? admin.id : null,
         rejectionReason: status === "rejected" ? rejectionReason : null,
         updatedAt: new Date(),
       })
       .where("teacherId", "=", teacherId)
+      .where("updatedAt","=",current.updatedAt)
       .returningAll()
     .executeTakeFirstOrThrow();
 
@@ -37,7 +43,7 @@ export async function handle(request: Request) {
           .executeTakeFirst();
           
         if (teacher?.email) {
-          if (status === "verified") {
+          if (status === "verified" && current.verificationStatus !== "verified") {
             await sendTemplateEmail("bank_details_verified", teacher.email, { displayName: teacher.displayName });
           } else if (status === "rejected") {
             await sendTemplateEmail("bank_details_rejected", teacher.email, {

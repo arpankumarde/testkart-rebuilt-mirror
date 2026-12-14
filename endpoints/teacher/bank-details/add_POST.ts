@@ -1,12 +1,10 @@
-import { schema, OutputType } from "./add_POST.schema";
+import { toVerifiedBankSubmission, OutputType } from "./add_POST.schema";
 import { db } from "../../../helpers/db";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import superjson from "superjson";
 import { Insertable } from "kysely";
 import { TeacherBankDetails } from "../../../helpers/schema";
 import { sendAdminNotification } from "../../../helpers/sendAdminNotification";
-import { getTeacherAvailableBalance } from "../../../helpers/getTeacherAvailableBalance";
-import { getTeacherAffiliatePayoutBalance } from "../../../helpers/getTeacherAffiliatePayoutBalance";
 import { kycImageUrl, resolveKycImage } from "../../../helpers/kycImage";
 
 export async function handle(request: Request) {
@@ -25,18 +23,11 @@ export async function handle(request: Request) {
       );
     }
 
-    // Check if teacher has at least ₹100 in available balance
-    const balanceData = await getTeacherAvailableBalance(effectiveTeacherId);
-    const affiliate = await getTeacherAffiliatePayoutBalance(effectiveTeacherId);
-    if (balanceData.availableBalance + Math.max(0,affiliate.raw) < 100) {
-      return new Response(
-        superjson.stringify({ error: "You need at least ₹100 in earnings before you can add bank details." }),
-        { status: 400 }
-      );
-    }
+    // Teachers may verify invoice identity before their first sale or subscription.
+    // Withdrawal eligibility and minimums remain enforced by withdrawal endpoints.
 
     const json = superjson.parse(await request.text());
-    const validatedInput = schema.parse(json);
+    const validatedInput = toVerifiedBankSubmission(json);
 
     const existing = await db
       .selectFrom("teacherBankDetails")
@@ -61,6 +52,7 @@ export async function handle(request: Request) {
       ...validatedInput,
       panCardImageBase64: panCardImage,
       teacherId: effectiveTeacherId,
+      invoiceIdentityVerifiedAt: null,
       verificationStatus: "pending",
       affiliateAdultVerifiedAt: null,
       affiliateAdultVerifiedBy: null,
@@ -74,6 +66,7 @@ export async function handle(request: Request) {
         oc.column("teacherId").doUpdateSet({
           ...validatedInput,
           panCardImageBase64: panCardImage,
+          invoiceIdentityVerifiedAt: null,
           verificationStatus: "pending", // Reset on update
           affiliateAdultVerifiedAt: null,
           affiliateAdultVerifiedBy: null,

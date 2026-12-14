@@ -2,7 +2,7 @@ import { db } from "./db";
 import PdfPrinter from "pdfmake";
 import type { TDocumentDefinitions, TableCell } from "pdfmake/interfaces";
 import { getRobotoFonts } from "./robotoPdfFonts";
-import { processSalesInvoiceQueue } from "./invoiceNumbering";
+import { creatorSalesInvoicePdf, type CreatorInvoiceSnapshot } from "./creatorSalesInvoicePdf";
 import { buildBilledToStack, buildInvoiceMetaBox, getInvoiceLogoDataUri, getInvoiceSupplier } from "./invoicePdfShared";
 import type { BillingDetails } from "../endpoints/account/billing-details_GET.schema";
 
@@ -36,20 +36,12 @@ export type SalesInvoiceResult = {
  * email sweep, so the PDF and invoice number are always identical wherever
  * this invoice is seen.
  *
- * Pass skipQueueProcessing: true when calling this in a loop (e.g. bulk ZIP
- * export) — the caller should run processSalesInvoiceQueue() itself ONCE
- * before the loop instead of once per order.
+ * Renders existing invoices only; recovery is admin-initiated.
  */
 export async function generateSalesInvoicePdf(
   orderId: number,
   options?: { skipQueueProcessing?: boolean }
 ): Promise<SalesInvoiceResult> {
-  // Catch up any earlier-completed orders that haven't been numbered yet so
-  // this order's number (if it gets one) is never assigned out of order.
-  if (!options?.skipQueueProcessing) {
-    await processSalesInvoiceQueue();
-  }
-
   const order = await db
     .selectFrom("orders")
     .innerJoin("students", "students.id", "orders.userId")
@@ -85,9 +77,11 @@ export async function generateSalesInvoicePdf(
   const invoiceNumber = order.invoiceNumber;
 
   if (!invoiceNumber) {
-    throw new InvoiceNotEligibleError(
-      "This order's invoice number hasn't been assigned yet — please try again in a few minutes"
-    );
+    // Never generate a new invoice naming Testkart as the supplier of a
+    // teacher's product. Only render immutable seller documents already issued.
+    const docs=await db.selectFrom("creatorSalesInvoices").select("snapshot").where("orderId","=",orderId).orderBy("id","asc").execute();
+    if(!docs.length)throw new InvoiceNotEligibleError("The seller invoice is not available. The teacher's bank and billing details or applicable tax classification require verification.");
+    return {pdfBuffer:await creatorSalesInvoicePdf(docs.map(d=>d.snapshot as unknown as CreatorInvoiceSnapshot)),invoiceNumber:"order-"+orderId,studentName:order.studentName,studentEmail:order.studentEmail};
   }
 
   const rawItems = await db

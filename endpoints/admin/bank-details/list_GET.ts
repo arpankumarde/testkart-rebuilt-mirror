@@ -4,11 +4,13 @@ import { OutputType, schema } from "./list_GET.schema";
 import superjson from "superjson";
 import { ExpressionBuilder, sql } from "kysely";
 import { DB } from "../../../helpers/schema";
+import { hasAdminModule } from "../../../helpers/adminPermissions";
 import { adminKycImagePath } from "../../../helpers/kycImage";
 
 export async function handle(request: Request): Promise<Response> {
   try {
-    await getAdminServerSessionOrThrow(request);
+    const admin=await getAdminServerSessionOrThrow(request);
+    if(!hasAdminModule(admin.permissions,["teacher_bank_details"]))return new Response(superjson.stringify({error:"Forbidden"}),{status:403});
 
     const url = new URL(request.url);
     const params = Object.fromEntries(url.searchParams.entries());

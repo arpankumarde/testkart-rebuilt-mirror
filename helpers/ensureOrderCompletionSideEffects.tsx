@@ -1,3 +1,4 @@
+import { issueCreatorInvoicesForOrder } from "./creatorInvoiceServer";
 import { db } from "./db";
 import { sql } from "kysely";
 import { sendOrderConfirmationEmails } from "./sendOrderConfirmationEmails";
@@ -775,6 +776,9 @@ export async function ensureOrderCompletionSideEffects(orderId: number): Promise
   }
 
   if (orderUserId !== null && !liveCourseRefundReason) {
+    // The payment transaction has committed. Issue seller documents synchronously,
+    // but never fail a successful purchase due to invoice data needing review.
+    try{await issueCreatorInvoicesForOrder(orderId);}catch(error){console.error("Creator invoice issuance failed for order",orderId,error);}
     await recordOrderOutcome(orderId, "payment_succeeded");
 
     // After transaction completes, check if we need to send emails
