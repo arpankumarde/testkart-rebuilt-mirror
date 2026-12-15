@@ -219,9 +219,34 @@ async function fetchDigitalProductMeta(
     .where("id", "in", ids)
     .execute();
 
+  const fileRows = await db
+    .selectFrom("digitalProductFiles")
+    .select(["productId", "previewEnabled", "previewPages"])
+    .where("productId", "in", ids)
+    .execute();
+  const fileStats = new Map<number, { files: number; previewFiles: number; previewPages: number }>();
+  for (const f of fileRows) {
+    const stats = fileStats.get(f.productId) ?? { files: 0, previewFiles: 0, previewPages: 0 };
+    stats.files += 1;
+    if (f.previewEnabled && (f.previewPages ?? 0) > 0) {
+      stats.previewFiles += 1;
+      stats.previewPages += f.previewPages ?? 0;
+    }
+    fileStats.set(f.productId, stats);
+  }
+
   const result = new Map<number, DigitalProductMeta>();
   for (const row of rows) {
+    // Notes from before multi-file uploads keep their single file and preview on the product row.
+    const stats = fileStats.get(row.id) ?? {
+      files: row.pdfUrl ? 1 : 0,
+      previewFiles: (row.previewPages ?? 0) > 0 ? 1 : 0,
+      previewPages: row.previewPages ?? 0,
+    };
     result.set(row.id, {
+      filesCount: stats.files,
+      previewFilesCount: stats.previewFiles,
+      previewPagesTotal: stats.previewPages,
       type: "digital_product",
       pageCount: row.pageCount ?? null,
       price: row.price,

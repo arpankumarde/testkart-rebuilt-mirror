@@ -110,6 +110,7 @@
   margin: 0;
   padding-right: var(--spacing-4);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   color: var(--sp-text);
   font-size: 0.9375rem;
   line-height: 1.55;

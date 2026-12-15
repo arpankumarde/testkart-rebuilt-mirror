@@ -39,13 +39,13 @@ const renderDialog = () => {
 };
 
 describe("RequiredOccupationDialog", () => {
-  it("has no close or skip, only the options, save and log out", () => {
+  it("has no close, skip or log out, only the options and save", () => {
     renderDialog();
     expect(screen.getByText("What best describes you right now?")).toBeTruthy();
     expect(screen.getAllByRole("radio").length).toBe(7);
     expect(screen.queryByText(/Skip/)).toBeNull();
     expect(screen.queryByRole("button", { name: /close/i })).toBeNull();
-    expect(screen.getByText("Log out")).toBeTruthy();
+    expect(screen.queryByText("Log out")).toBeNull();
   });
 
   it("does not save without a pick or with Other left blank", () => {

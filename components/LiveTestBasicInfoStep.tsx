@@ -12,6 +12,7 @@ import { VideoUploader } from './VideoUploader';
 import { AIRewriteButton } from './AIRewriteButton';
 import { AIListGenerateButton } from './AIListGenerateButton';
 import { Button } from './Button';
+import { EarningsEstimate } from './EarningsEstimate';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from './Collapsible';
 import { ChevronDown, Plus, X, FileText, SlidersHorizontal, Wallet } from 'lucide-react';
 import styles from './LiveTestBasicInfoStep.module.css';
@@ -259,6 +260,10 @@ export const LiveTestBasicInfoStep: React.FC<LiveTestBasicInfoStepProps> = ({
               <FormMessage />
             </FormItem>
           </div>
+
+          {!values.isFree && (
+            <EarningsEstimate price={values.price} discountPrice={values.discountPrice} unit="enrollment" />
+          )}
 
           <FormItem name="isFree">
             <div className={styles.checkboxContainer}>

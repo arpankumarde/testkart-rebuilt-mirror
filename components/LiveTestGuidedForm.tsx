@@ -5,6 +5,7 @@ import { AlertTriangle, CalendarClock, Lock, Plus, X } from 'lucide-react';
 import { useForm, Form, FormItem, FormLabel, FormControl, FormDescription, FormMessage } from './Form';
 import { Input } from './Input';
 import { minPriceHint } from '../helpers/minimumPrice';
+import { EarningsEstimate } from './EarningsEstimate';
 import { Button } from './Button';
 import { Checkbox } from './Checkbox';
 import { DatePicker } from './DatePicker';
@@ -651,6 +652,10 @@ export const LiveTestGuidedForm = ({ liveTest, intro }: LiveTestGuidedFormProps)
                   <FormMessage />
                 </FormItem>
               </div>
+            )}
+
+            {!values.isFree && (
+              <EarningsEstimate price={values.price} discountPrice={values.discountPrice} unit="enrollment" />
             )}
 
             <FormItem name="maxSeats">

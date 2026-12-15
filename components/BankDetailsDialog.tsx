@@ -30,6 +30,7 @@ import { AlertCircle, CheckCircle, Clock } from 'lucide-react';
 import { type Selectable } from 'kysely';
 import { type TeacherBankDetails } from '../helpers/schema';
 import { useUploadLimits } from '../helpers/useUploadLimits';
+import { parseErrorMessage } from '../helpers/parseErrorMessage';
 import type { BillingDetails } from "../endpoints/account/billing-details_GET.schema";
 import { INDIAN_STATES } from "../helpers/indianLocationsData";
 import styles from './BankDetailsDialog.module.css';
@@ -112,7 +113,7 @@ export const BankDetailsDialog: React.FC<BankDetailsDialogProps> = ({
         invoiceEmail: existingDetails.invoiceEmail ?? legacyBillingDetails?.email ?? '',
         invoicePhone: existingDetails.invoicePhone ?? legacyBillingDetails?.phone ?? '',
         bankAccountHolderName: existingDetails.bankAccountHolderName,
-        bankAccountNumber: existingDetails.bankAccountNumber,
+        bankAccountNumber: existingDetails.bankAccountNumber.replace(/\s/g, ''),
         bankIfscCode: existingDetails.bankIfscCode,
         bankName: existingDetails.bankName,
         upiId: existingDetails.upiId || '',
@@ -167,10 +168,12 @@ export const BankDetailsDialog: React.FC<BankDetailsDialogProps> = ({
         });
       }),
       {
-        loading: 'Submitting details...',
-        success: 'Bank and billing details submitted for verification.',
-        error: (err) =>
-          err instanceof Error ? err.message : 'Failed to submit details.',
+        loading: 'Checking your PAN and bank account...',
+        success: (response) =>
+          (response as Selectable<TeacherBankDetails>).verificationStatus === 'verified'
+            ? 'Your PAN and bank account are verified.'
+            : 'Details saved. Our team will review them.',
+        error: (err) => parseErrorMessage(err),
       },
     );
   };
@@ -183,7 +186,7 @@ export const BankDetailsDialog: React.FC<BankDetailsDialogProps> = ({
             {existingDetails ? 'Update bank and billing details' : 'Add bank and billing details'}
           </DialogTitle>
           <DialogDescription>
-            Submit bank details and your legal billing address together for review. Updates require re-verification; approved information is used on new invoices.
+            Your PAN and bank account are checked automatically with Cashfree when submitted. Our team reviews your billing details. Updates are checked again.
           </DialogDescription>
         </DialogHeader>
 
@@ -241,7 +244,7 @@ export const BankDetailsDialog: React.FC<BankDetailsDialogProps> = ({
                     onChange={(e) =>
                       form.setValues((prev) => ({
                         ...prev,
-                        bankAccountNumber: e.target.value,
+                        bankAccountNumber: e.target.value.replace(/\s/g, ''),
                       }))
                     }
                   />
@@ -363,7 +366,7 @@ export const BankDetailsDialog: React.FC<BankDetailsDialogProps> = ({
             form="bank-details-form"
             disabled={isPending}
           >
-            {isPending ? 'Submitting...' : 'Submit for Verification'}
+            {isPending ? 'Checking...' : 'Verify and save'}
           </Button>
         </DialogFooter>
       </DialogContent>

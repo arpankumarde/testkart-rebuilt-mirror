@@ -2,6 +2,7 @@ import { z } from "zod";
 import superjson from "superjson";
 import { type Selectable } from "kysely";
 import { type TeacherBankDetails, BankVerificationStatusArrayValues } from "../../../helpers/schema";
+import type { TeacherKycCheckSummary } from "../../../helpers/verifyTeacherKyc";
 
 export const BankDetailsVerificationStatusFilterArray = ["all", ...BankVerificationStatusArrayValues] as const;
 export const TeacherBankDetailsSortColumns = ["name", "bank", "status", "submitted"] as const;
@@ -21,6 +22,7 @@ export type InputType = z.infer<typeof schema>;
 export type BankDetailsAdminView = Selectable<TeacherBankDetails> & {
   teacherName: string;
   teacherEmail: string;
+  kycChecks: TeacherKycCheckSummary;
 };
 
 export type OutputType = {

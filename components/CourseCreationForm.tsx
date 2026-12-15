@@ -18,6 +18,7 @@ import { AIRewriteButton } from './AIRewriteButton';
 import { schema as updateSchema } from '../endpoints/teacher/courses/update_POST.schema';
 import { useTeacherCourseMutations } from '../helpers/useTeacherCoursesQuery';
 import { courseDiscountError } from '../helpers/coursePricing';
+import { EarningsEstimate } from './EarningsEstimate';
 import type { TeacherCourseListItem } from '../endpoints/teacher/courses/list_GET.schema';
 import styles from './CourseCreationForm.module.css';
 
@@ -385,6 +386,12 @@ export const CourseCreationForm = forwardRef<CourseDetailsFormHandle, CourseCrea
                     </FormItem>
                   ) : null}
                 </div>
+
+                {priceMode === 'paid' ? (
+                  <div className={`${styles.field} ${styles.wide}`}>
+                    <EarningsEstimate price={form.values.price} discountPrice={form.values.discountPrice} unit="enrollment" />
+                  </div>
+                ) : null}
 
                 <div className={`${styles.field} ${styles.wide}`}>
                   <span className={styles.fieldLabel} aria-hidden="true">Level</span>

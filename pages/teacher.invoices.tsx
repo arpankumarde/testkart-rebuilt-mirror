@@ -43,7 +43,7 @@ function BankAndBillingPanel(){
       </div>}
       {details?.verificationStatus==="rejected"&&details.rejectionReason&&<p className={styles.notice}>Rejection reason: {details.rejectionReason}</p>}
       {!invoiceReady&&<p className={styles.note}>{details?.verificationStatus==="verified"?"Your bank verification remains approved. Our team needs to complete the existing billing review; you do not need to resubmit your details.":<>{oldBilling&&!hasBilling?"Your previously saved billing details will be pre-filled for review. ":""}Complete the legal name, PAN, building and street, city, state and PIN code to submit. GSTIN is required if registered. New invoice details are used after approval.</>}</p>}
-      {details?.verificationStatus==="verified"&&<p className={styles.note}>Updating details submits a new verification request and may temporarily pause payouts until approved.</p>}
+      {details?.verificationStatus==="verified"&&<p className={styles.note}>Updated details are checked again. Payouts pause if they need a manual review.</p>}
     </>}
     <BankDetailsDialog open={open} onOpenChange={setOpen} existingDetails={details??null} legacyBillingDetails={oldBilling}/>
   </section>;

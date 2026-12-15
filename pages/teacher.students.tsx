@@ -472,7 +472,7 @@ const TeacherStudentsPage: React.FC = () => {
         {activeTab === 'purchases' && isDataMasked && (
           <div className={styles.notice}>
             <Lock size={16} className={styles.noticeIcon} aria-hidden="true" />
-            <span>Student email and phone numbers are hidden on your account.</span>
+            <span>Student email and phone numbers are available on the Individual plan and above.</span>
             <Button asChild variant="link" className={styles.noticeLink}>
               <Link to="/teacher/subscription">See plans</Link>
             </Button>

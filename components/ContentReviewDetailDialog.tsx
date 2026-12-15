@@ -350,8 +350,12 @@ const DigitalProductDetails = ({ meta }: { meta: DigitalProductMeta }) => (
         icon={<BarChart2 size={12} />}
       />
       <GridItem
-        label="Preview pages"
-        value={meta.previewPages !== null ? formatNumber(meta.previewPages) : "-"}
+        label="Free preview"
+        value={
+          meta.previewFilesCount > 0
+            ? `${formatNumber(meta.previewPagesTotal)} ${meta.previewPagesTotal === 1 ? "page" : "pages"} across ${meta.previewFilesCount} of ${meta.filesCount} ${meta.filesCount === 1 ? "file" : "files"}`
+            : "None"
+        }
         icon={<BookOpen size={12} />}
       />
       <GridItem

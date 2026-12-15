@@ -485,6 +485,7 @@ export const TestingInterface: React.FC<TestingInterfaceProps> = ({
           onClick={() => currentQuestion && onAnswerChange(currentQuestion.id, undefined)}
           disabled={clearDisabled}
           className={styles.clearBtn}
+          aria-label="Clear response"
         >
           <Eraser size={16} /> <span className={styles.navText}>Clear response</span><span className={styles.mobileNavText}>Clear</span>
         </Button>

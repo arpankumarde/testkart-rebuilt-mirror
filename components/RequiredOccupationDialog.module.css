@@ -75,21 +75,6 @@
   color: currentColor;
 }
 
-.footer {
-  display: flex;
-  justify-content: center;
-  margin-top: var(--spacing-2);
-}
-
-.logoutButton {
-  font-size: 0.875rem;
-  color: var(--muted-foreground);
-}
-
-.logoutButton:hover {
-  color: var(--foreground);
-}
-
 @media (max-width: 480px) {
   .form {
     gap: var(--spacing-3);

@@ -23,6 +23,7 @@ import { useEffect } from "react";
 import { X, Plus } from "lucide-react";
 import { Checkbox } from "./Checkbox";
 import { AIRewriteButton } from "./AIRewriteButton";
+import { EarningsEstimate } from "./EarningsEstimate";
 import styles from "./TestBasicInfoForm.module.css";
 
 type TestBasicInfoFormProps = {
@@ -290,6 +291,10 @@ export const TestBasicInfoForm = ({ onSave, testPackageId }: TestBasicInfoFormPr
             </FormDescription>
             <FormMessage />
           </FormItem>
+
+          {!form.values.isFree && (
+            <EarningsEstimate price={form.values.price} discountPrice={form.values.discountPrice} unit="sale" />
+          )}
         </div>
 
         <FormItem name="isFree">

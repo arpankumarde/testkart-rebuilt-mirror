@@ -4,7 +4,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from "./Input";
 import { Button } from "./Button";
 import { Spinner } from "./Spinner";
-import { useAuth } from "../helpers/useAuth";
 import { useSaveOccupationMutation } from "../helpers/useTeacherOccupation";
 import {
   OCCUPATION_HINT,
@@ -20,10 +19,9 @@ import styles from "./RequiredOccupationDialog.module.css";
  * Blocking popup for academy owners who finished onboarding without an
  * occupation (signups from when the quiz did not ask it). It cannot be closed
  * or skipped; saving writes the answer into the session, which unlocks the
- * console on its own. The only way out is to log out.
+ * console on its own. There is no log out here, so answering is the only way on.
  */
 export const RequiredOccupationDialog: React.FC = () => {
-  const { logout } = useAuth();
   const [choice, setChoice] = useState("");
   const [otherText, setOtherText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -110,18 +108,6 @@ export const RequiredOccupationDialog: React.FC = () => {
             )}
           </Button>
         </form>
-
-        <div className={styles.footer}>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => logout()}
-            disabled={isSaving}
-            className={styles.logoutButton}
-          >
-            Log out
-          </Button>
-        </div>
       </DialogContent>
     </Dialog>
   );

@@ -185,22 +185,21 @@ const DigestRow: React.FC<{ card: PublicDigestCard }> = ({ card }) => {
               </time>
             )}
             <span className={styles.rowType}>{typeLabel(card.contentType)}</span>
+            {tags.length > 0 && (
+              <span className={styles.rowTags}>
+                {tags.map((t) => (
+                  <span key={`${t.kind}-${t.slug}`} className={`${styles.tag} ${t.kind === "exam" ? styles.tagExam : ""}`}>
+                    {t.name}
+                  </span>
+                ))}
+              </span>
+            )}
             {card.itemCount > 0 && <span className={styles.rowStat}>{plural(card.itemCount, "story", "stories")}</span>}
+            <span className={styles.rowStat}>{card.readingTimeMinutes} min read</span>
             {card.language === "hi" && <span className={styles.rowStat}>हिंदी</span>}
           </span>
           <span className={styles.rowTitle}>{card.title}</span>
           {card.summary && <span className={styles.rowSummary}>{card.summary}</span>}
-          <span className={styles.rowMeta}>
-            {tags.map((t) => (
-              <span key={`${t.kind}-${t.slug}`} className={`${styles.tag} ${t.kind === "exam" ? styles.tagExam : ""}`}>
-                {t.name}
-              </span>
-            ))}
-            <span className={styles.rowStat}>{card.readingTimeMinutes} min read</span>
-          </span>
-        </span>
-        <span className={styles.rowAction}>
-          Read digest <ArrowRight size={15} aria-hidden="true" />
         </span>
       </Link>
     </li>

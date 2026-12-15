@@ -4,6 +4,7 @@ import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { hasAdminModule } from "../../../helpers/adminPermissions";
 import { sendTemplateEmail } from "../../../helpers/sendTemplateEmail";
 import superjson from "superjson";
+import { sql } from "kysely";
 import { hasCompleteTeacherBankVerification } from "../../../helpers/verifiedInvoiceIdentity";
 
 export async function handle(request: Request) {
@@ -23,6 +24,7 @@ export async function handle(request: Request) {
       .updateTable("teacherBankDetails")
       .set({
         verificationStatus: status,
+        manualReviewRequired: status === "rejected",
         invoiceIdentityVerifiedAt: status==="verified" ? (current.invoiceIdentityVerifiedAt ?? new Date()) : null,
         affiliateAdultVerifiedAt: status === "verified" && validatedInput.affiliateAdultVerified === true ? new Date() : null,
         affiliateAdultVerifiedBy: status === "verified" && validatedInput.affiliateAdultVerified === true ? admin.id : null,
@@ -30,7 +32,8 @@ export async function handle(request: Request) {
         updatedAt: new Date(),
       })
       .where("teacherId", "=", teacherId)
-      .where("updatedAt","=",current.updatedAt)
+      // JS dates drop microseconds, so compare at the precision we read.
+      .where(sql<Date>`date_trunc('milliseconds', updated_at)`, "=", current.updatedAt)
       .returningAll()
     .executeTakeFirstOrThrow();
 

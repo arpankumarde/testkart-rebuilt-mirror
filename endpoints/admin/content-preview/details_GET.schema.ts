@@ -52,6 +52,9 @@ export type PreviewNoteFile = {
   fileSizeBytes: number | null;
   sectionId: number | null;
   orderIndex: number;
+  /** Free preview set by the teacher: the first previewPages pages are readable without buying. */
+  previewEnabled: boolean;
+  previewPages: number | null;
 };
 
 export type PreviewNoteSection = { id: number; title: string };

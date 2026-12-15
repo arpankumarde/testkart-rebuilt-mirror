@@ -71,6 +71,11 @@ export type DigitalProductMeta = {
   rating: string | null;
   reviewsCount: number;
   previewPages: number | null;
+  /** Files in the note, and how many of them offer a free preview. */
+  filesCount: number;
+  previewFilesCount: number;
+  /** Total free pages across the files with a free preview. */
+  previewPagesTotal: number;
   /** The teacher lets buyers download the note's PDFs. */
   allowDownload: boolean;
 };

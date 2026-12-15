@@ -24,6 +24,7 @@ import { ThumbnailUploader } from "./ThumbnailUploader";
 import { TestSeriesSteps } from "./TestSeriesSteps";
 import { TestSeriesCardPreview } from "./TestSeriesCardPreview";
 import { AIRewriteButton } from "./AIRewriteButton";
+import { EarningsEstimate } from "./EarningsEstimate";
 import { AIListGenerateButton } from "./AIListGenerateButton";
 import { RichTextEditor } from "./RichTextEditor";
 import { AccessPlansPanel } from "./AccessPlansPanel";
@@ -622,6 +623,9 @@ export const TestSeriesDetailsEditor = ({ testId }: { testId: number }) => {
                             <FormMessage />
                           </FormItem>
                         </div>
+                      )}
+                      {!values.isFree && (
+                        <EarningsEstimate price={values.price} discountPrice={values.discountPrice} unit="sale" />
                       )}
                     </div>
                     {!values.isFree && <AccessPlansPanel contentType="mock_test" contentId={testId} />}

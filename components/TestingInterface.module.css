@@ -575,8 +575,21 @@
     padding: 1.25rem var(--spacing-6) var(--spacing-6);
   }
 
+  .navigationButtons {
+    padding-left: var(--spacing-4);
+    padding-right: var(--spacing-4);
+  }
+
   .navButtonsRight .navText {
-    font-size: 0.875rem;
+    display: none;
+  }
+
+  .navButtonsRight .mobileNavText {
+    display: inline;
+  }
+
+  .nextBtn {
+    min-width: 0;
   }
 }
 
@@ -715,6 +728,32 @@
     padding: 0;
     border: none;
     gap: var(--spacing-2);
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .navigationFooter .navButtonsRight {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+    gap: var(--spacing-2);
+  }
+
+  .navigationFooter .navButtonsRight > button {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    padding-left: var(--spacing-3);
+    padding-right: var(--spacing-3);
+  }
+
+  .navigationFooter .clearBtn .mobileNavText {
+    display: none;
+  }
+
+  .navigationFooter .navButtonIconOnly {
+    flex: 0 0 auto;
   }
 
   .navText {

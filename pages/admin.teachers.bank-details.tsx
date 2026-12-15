@@ -24,6 +24,7 @@ import {
   ConsoleDialogFooter,
 } from "../components/ConsoleDialog";
 import { ConsoleConfirmDialog } from "../components/ConsoleConfirmDialog";
+import { AdminKycCheckSummary } from "../components/AdminKycCheckSummary";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../components/Tooltip";
 import { Landmark, XCircle, BadgeCheck, AlertCircle, Eye } from "lucide-react";
 import { toast } from "sonner";
@@ -525,6 +526,12 @@ const AdminBankDetailsPage: React.FC = () => {
                   )}
                 </section>
               </div>
+              <AdminKycCheckSummary {...selectedDetail.kycChecks} />
+              {selectedDetail.manualReviewRequired && (
+                <p className={styles.naText}>
+                  Needs an admin decision: the PAN changed on a verified account, or these details were rejected before.
+                </p>
+              )}
             </ConsoleDialogBody>
           )}
         </ConsoleDialogContent>

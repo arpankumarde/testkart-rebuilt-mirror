@@ -1,0 +1,37 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-4);
+  background-color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  font-size: 0.875rem;
+  color: var(--foreground);
+}
+
+.total {
+  margin-top: var(--spacing-1);
+  padding-top: var(--spacing-2);
+  border-top: 1px solid var(--border);
+  font-weight: 500;
+}
+
+.earn {
+  color: var(--success-text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.hint,
+.note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}

@@ -6,6 +6,7 @@ import { ExpressionBuilder, sql } from "kysely";
 import { DB } from "../../../helpers/schema";
 import { hasAdminModule } from "../../../helpers/adminPermissions";
 import { adminKycImagePath } from "../../../helpers/kycImage";
+import { getKycChecksForDetails } from "../../../helpers/verifyTeacherKyc";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -84,12 +85,21 @@ export async function handle(request: Request): Promise<Response> {
     const totalCount = parseInt(totalResult.count, 10);
     const totalPages = Math.ceil(totalCount / limit);
 
+    let kycChecks: Awaited<ReturnType<typeof getKycChecksForDetails>>;
+    try {
+      kycChecks = await getKycChecksForDetails(details);
+    } catch (error) {
+      console.error("Could not load teacher KYC checks:", error instanceof Error ? error.name : "UnknownError");
+      kycChecks = new Map();
+    }
+
     const output: OutputType = {
       bankDetails: details.map(d => ({
         ...d,
         panCardImageBase64: adminKycImagePath("teacher", d.id, d.panCardImageBase64, d.updatedAt),
         teacherName: d.teacherName,
         teacherEmail: d.teacherEmail ?? 'N/A',
+        kycChecks: kycChecks.get(d.teacherId) ?? { pan: null, bank: null },
       })),
       totalCount,
       currentPage: page,

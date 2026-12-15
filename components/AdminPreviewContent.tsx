@@ -334,10 +334,12 @@ type NoteItem =
 const NoteFileRow = ({
   file,
   number,
+  isFree,
   onOpenPdf,
 }: {
   file: NoteData["files"][number];
   number: number;
+  isFree: boolean;
   onOpenPdf: (pdf: PdfTarget) => void;
 }) => (
   <li className={styles.row}>
@@ -355,6 +357,18 @@ const NoteFileRow = ({
             .join(" - ")}
         </span>
       </span>
+      {!isFree &&
+        (file.previewEnabled && (file.previewPages ?? 0) > 0 ? (
+          <Badge variant="secondary">
+            <Unlock size={12} aria-hidden="true" /> Free preview: first {file.previewPages}{" "}
+            {file.previewPages === 1 ? "page" : "pages"}
+            {file.pageCount ? ` of ${file.pageCount}` : ""}
+          </Badge>
+        ) : (
+          <Badge variant="outline">
+            <Lock size={12} aria-hidden="true" /> Buyers only
+          </Badge>
+        ))}
       <Button variant="outline" size="sm" onClick={() => onOpenPdf({ url: file.fileUrl, title: file.title })}>
         <Eye size={14} />
         Open
@@ -382,7 +396,7 @@ const NoteContents = ({ data, onOpenPdf }: { data: NoteData; onOpenPdf: (pdf: Pd
     <ul className={styles.rows}>
       {items.map((item, index) =>
         item.kind === "file" ? (
-          <NoteFileRow key={`file-${item.file.id}`} file={item.file} number={index + 1} onOpenPdf={onOpenPdf} />
+          <NoteFileRow key={`file-${item.file.id}`} file={item.file} number={index + 1} isFree={isFree} onOpenPdf={onOpenPdf} />
         ) : (
           <Disclosure
             key={`text-${item.text.id}`}

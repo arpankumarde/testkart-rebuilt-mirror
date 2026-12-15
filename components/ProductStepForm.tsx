@@ -45,6 +45,7 @@ import { AccessPlansPanel } from './AccessPlansPanel';
 import type { ContentVisibility } from '../helpers/schema';
 import { useAdminContentEdit } from '../helpers/useAdminContentEdit';
 import { noEmoji } from '../helpers/emojiText';
+import { EarningsEstimate } from './EarningsEstimate';
 import { productDiscountError, productDiscountPercent } from '../helpers/digitalProductPricing';
 
 const LazyPdfReaderDialog = React.lazy(() => import('./PdfReaderDialog').then(m => ({ default: m.PdfReaderDialog })));
@@ -1621,6 +1622,10 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
                   )}
                 </FormItem>
               </div>
+              )}
+
+              {!isFreeChecked && !(guided && isFreeChecked) && (
+                <EarningsEstimate price={form.values.price} discountPrice={form.values.discountPrice} unit="sale" />
               )}
 
               {guided ? (

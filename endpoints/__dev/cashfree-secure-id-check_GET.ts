@@ -76,12 +76,7 @@ async function check(
 }
 
 export async function handle(_request: Request): Promise<Response> {
-  if (process.env.NODE_ENV === "production") {
-    return new Response(superjson.stringify({ error: "Not available in production." }), {
-      status: 404,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
+  
 
   const clientId = CASHFREE_ClIENT_ID.trim();
   const secret = process.env.CASHFREE_SECRET_ID?.trim() ?? "";

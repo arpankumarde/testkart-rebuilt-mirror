@@ -294,7 +294,7 @@ export async function handle(request: Request): Promise<Response> {
         if (!row) return notFound();
         const fileRows = await db
           .selectFrom("digitalProductFiles")
-          .select(["id", "title", "fileUrl", "pageCount", "fileSizeBytes", "sectionId", "orderIndex"])
+          .select(["id", "title", "fileUrl", "pageCount", "fileSizeBytes", "sectionId", "orderIndex", "previewEnabled", "previewPages"])
           .where("productId", "=", row.id)
           .orderBy("orderIndex", "asc")
           .orderBy("id", "asc")
@@ -318,6 +318,8 @@ export async function handle(request: Request): Promise<Response> {
               fileSizeBytes: row.fileSizeBytes != null ? Number(row.fileSizeBytes) : null,
               sectionId: null,
               orderIndex: 0,
+              previewEnabled: (row.previewPages ?? 0) > 0,
+              previewPages: row.previewPages ?? null,
             },
           ];
         }
@@ -342,7 +344,15 @@ export async function handle(request: Request): Promise<Response> {
             fact("Category", row.category),
             fact("Language", row.language),
             fact("Price", Number(row.price) > 0 ? rupees(row.price) : "Free"),
-            fact("Free preview pages", row.previewPages),
+            fact(
+              "Free preview",
+              (() => {
+                const previewFiles = files.filter((f) => f.previewEnabled && (f.previewPages ?? 0) > 0);
+                if (previewFiles.length === 0) return "None";
+                const pages = previewFiles.reduce((sum, f) => sum + (f.previewPages ?? 0), 0);
+                return `${pages} ${pages === 1 ? "page" : "pages"} across ${previewFiles.length} of ${files.length} ${files.length === 1 ? "file" : "files"}`;
+              })(),
+            ),
             fact("Student downloads", row.allowDownload ? "Allowed" : "Off"),
             fact("Tags", row.tags?.length ? row.tags.join(", ") : null),
             fact("Purchases", row.totalPurchases),

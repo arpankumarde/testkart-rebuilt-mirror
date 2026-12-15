@@ -3,13 +3,31 @@ import { db } from "./db";
 import { sanitizeUrl } from "./sanitizeUrl";
 import { productDiscountPrice, productEffectivePriceSql } from "./digitalProductPricing";
 import { HomepageNoteItem } from "../endpoints/homepage/data_GET.schema";
+import {
+  homepageGuaranteedPicks,
+  HOMEPAGE_FINISHED_EXAMS,
+  SARKARI_PATHSHALA_TEACHER_ID,
+} from "./homepageGuaranteedPicks";
 
-/** The homepage's "Popular study notes": paid notes only, ranked by recent purchases, then views. */
+/**
+ * The homepage's "Popular study notes": paid notes only, ranked by recent purchases, then views,
+ * with at least 3 from Sarkari Pathshala among the first 4 (all that phones show).
+ */
 export async function homepageFetchPopularNotes(): Promise<HomepageNoteItem[]> {
+  const [ranked, sarkari] = await Promise.all([
+    fetchRankedNotes(),
+    fetchRankedNotes(SARKARI_PATHSHALA_TEACHER_ID),
+  ]);
+  return homepageGuaranteedPicks(ranked, sarkari, 3, 4);
+}
+
+async function fetchRankedNotes(teacherId?: number): Promise<HomepageNoteItem[]> {
   const notes = await db
     .selectFrom("digitalProducts")
     .innerJoin("teachers", "teachers.id", "digitalProducts.teacherId")
+    .$if(teacherId !== undefined, (qb) => qb.where("digitalProducts.teacherId", "=", teacherId!))
     .where("digitalProducts.status", "=", "published")
+    .where(sql<string>`COALESCE(digital_products.exam_name, '')`, "not in", HOMEPAGE_FINISHED_EXAMS)
     .where("digitalProducts.isPublished", "=", true)
     .where("digitalProducts.visibility", "=", "public")
     .where(productEffectivePriceSql, ">", sql<string>`0`)

@@ -4,6 +4,7 @@ import { OutputType, TeacherStudent } from "./list_GET.schema";
 import superjson from "superjson";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { sql } from "kysely";
+import { getTeacherLimits } from "../../../helpers/teacherPlanAccess";
 
 
 export async function handle(request: Request): Promise<Response> {
@@ -19,18 +20,9 @@ export async function handle(request: Request): Promise<Response> {
 
     const teacherId = effectiveTeacherId;
 
-    // Check if teacher has an active PAID subscription (price > 0, not free plan)
-    const paidSub = await db
-      .selectFrom("teacherSubscriptions")
-      .innerJoin("subscriptionPlans", "subscriptionPlans.id", "teacherSubscriptions.planId")
-      .select("teacherSubscriptions.id")
-      .where("teacherSubscriptions.teacherId", "=", teacherId)
-      .where("teacherSubscriptions.status", "=", "active")
-      .where("teacherSubscriptions.endDate", ">", new Date())
-      .where("subscriptionPlans.price", ">", "0")
-      .executeTakeFirst();
-
-    const hasPaidSubscription = !!paidSub;
+    // Student contact details (leads) are for Individual and above; Starter and Free see names only.
+    const { limits } = await getTeacherLimits(teacherId);
+    const hasPaidSubscription = limits.studentContacts;
     // Team managers see who enrolled and whether it was paid, not how much.
     const showAmounts = teacherRole !== "manager";
 

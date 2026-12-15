@@ -18,7 +18,10 @@ export const schema = z.object({
   invoiceEmail: z.string().trim().email("Enter a valid billing email").max(200).or(z.literal("")).optional().default(""),
   invoicePhone: z.string().trim().max(30).optional().default(""),
   bankAccountHolderName: z.string().trim().min(2, "Account holder legal name is required.").max(200),
-  bankAccountNumber: z.string().min(5, "Valid account number is required."),
+  bankAccountNumber: z.string().refine(
+    (value) => value.replace(/\s/g, "").length >= 5,
+    "Valid account number is required."
+  ),
   bankIfscCode: z
     .string()
     .regex(
@@ -66,7 +69,12 @@ export type InputType = z.infer<typeof schema>;
 export function toVerifiedBankSubmission(input: unknown) {
   const {invoiceGstRegistration, ...values} = schema.parse(input);
   const invoiceAddress=[values.invoiceAddressLine1,values.invoiceAddressLine2,`${values.invoiceCity}, ${values.invoiceState} - ${values.invoicePinCode}`,"INDIA"].filter(Boolean).join("\n");
-  return { ...values, invoiceLegalName: values.bankAccountHolderName, invoiceAddress };
+  return {
+    ...values,
+    bankAccountNumber: values.bankAccountNumber.replace(/\s/g, ""),
+    invoiceLegalName: values.bankAccountHolderName,
+    invoiceAddress,
+  };
 }
 
 export type OutputType = Selectable<TeacherBankDetails>;

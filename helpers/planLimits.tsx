@@ -28,6 +28,8 @@ export type PlanLimits = {
   expiryPlans: boolean;
   /** A cover image on study notes. Covers added on a higher plan stay after a downgrade. */
   noteThumbnails: boolean;
+  /** Student email and phone numbers (leads) on the Enrollments page. */
+  studentContacts: boolean;
   verifiedBadge: boolean;
   customDomain: boolean;
   brandedApp: boolean;
@@ -49,6 +51,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     aiQuestionsPerDay: 50,
     expiryPlans: false,
     noteThumbnails: false,
+    studentContacts: false,
     verifiedBadge: false,
     customDomain: false,
     brandedApp: false,
@@ -61,6 +64,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     aiQuestionsPerDay: 300,
     expiryPlans: true,
     noteThumbnails: false,
+    studentContacts: false,
     verifiedBadge: true,
     customDomain: false,
     brandedApp: false,
@@ -73,6 +77,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     aiQuestionsPerDay: 1000,
     expiryPlans: true,
     noteThumbnails: true,
+    studentContacts: true,
     verifiedBadge: true,
     customDomain: true,
     brandedApp: false,
@@ -85,6 +90,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     aiQuestionsPerDay: null,
     expiryPlans: true,
     noteThumbnails: true,
+    studentContacts: true,
     verifiedBadge: true,
     customDomain: true,
     brandedApp: true,

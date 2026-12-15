@@ -157,6 +157,10 @@ export type TeacherAssetKind = "pdf" | "video";
 
 export type TeacherCampaignClaimStatus = "claimed" | "credited" | "declined" | "reversed" | "withdrawn";
 
+export type TeacherKycCheckKind = "bank_account" | "pan";
+
+export type TeacherKycCheckOutcome = "invalid" | "needs_review" | "passed" | "started" | "unavailable";
+
 export type TeacherTeamRole = "manager" | "owner";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
@@ -3129,6 +3133,7 @@ export interface TeacherBankDetails {
   invoicePhone: string | null;
   invoicePinCode: string | null;
   invoiceState: string | null;
+  manualReviewRequired: Generated<boolean>;
   panCardImageBase64: string;
   panNumber: string;
   rejectionReason: string | null;
@@ -3233,6 +3238,21 @@ export interface TeacherIntroOffers {
   teacherId: number;
   usedAt: Timestamp | null;
   usedTransactionId: number | null;
+}
+
+export interface TeacherKycChecks {
+  completedAt: Timestamp | null;
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  inputFingerprint: string;
+  kind: TeacherKycCheckKind;
+  nameMatchResult: string | null;
+  nameMatchScore: Numeric | null;
+  outcome: Generated<TeacherKycCheckOutcome>;
+  providerReferenceId: string | null;
+  providerStatusCode: string | null;
+  registeredName: string | null;
+  teacherId: number;
 }
 
 export interface TeacherLimitOverrides {
@@ -3804,6 +3824,7 @@ export interface DB {
   teacherFollows: TeacherFollows;
   teacherInquiries: TeacherInquiries;
   teacherIntroOffers: TeacherIntroOffers;
+  teacherKycChecks: TeacherKycChecks;
   teacherLimitOverrides: TeacherLimitOverrides;
   teacherOnboarding: TeacherOnboarding;
   teacherOnboardingEmails: TeacherOnboardingEmails;
@@ -3905,6 +3926,8 @@ export const GroupLessonMinEnrollmentPolicyArrayValues: [GroupLessonMinEnrollmen
 export const ContentReportStatusArrayValues: [ContentReportStatus, ...ContentReportStatus[]] = ["dismissed","new","resolved","under_review"];
 export const ContentReportCategoryArrayValues: [ContentReportCategory, ...ContentReportCategory[]] = ["broken_link","copyright_violation","incorrect_answer","incorrect_information","missing_information","other","outdated_information","typo"];
 export const ContentReportCopyrightMaterialArrayValues: [ContentReportCopyrightMaterial, ...ContentReportCopyrightMaterial[]] = ["document","image","other","text","video"];
+export const TeacherKycCheckKindArrayValues: [TeacherKycCheckKind, ...TeacherKycCheckKind[]] = ["bank_account","pan"];
+export const TeacherKycCheckOutcomeArrayValues: [TeacherKycCheckOutcome, ...TeacherKycCheckOutcome[]] = ["invalid","needs_review","passed","started","unavailable"];
 // Table/column names whose snake_case spelling kysely's default CamelCasePlugin
 // cannot recover from the camelCase name used in code (an underscore directly
 // before a digit, e.g. reminder_48h_sent ⇄ reminder48hSent). The db helper's
