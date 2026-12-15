@@ -43,7 +43,7 @@ const publishCap = (n: number | null): Record<PublishKind, number | null> => ({
   bundle: n,
 });
 
-export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
+export const LEGACY_PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
   Free: {
     publish: publishCap(10),
     activePromoCodes: 0,
@@ -58,7 +58,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     support: "Email",
   },
   Starter: {
-    publish: publishCap(25),
+    publish: publishCap(null),
     activePromoCodes: 3,
     sponsorshipsPerMonth: null,
     aiQuestionsPerDay: 300,
@@ -71,7 +71,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     support: "Email and WhatsApp",
   },
   Individual: {
-    publish: publishCap(50),
+    publish: publishCap(null),
     activePromoCodes: 10,
     sponsorshipsPerMonth: null,
     aiQuestionsPerDay: 1000,
@@ -97,6 +97,18 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     support: "Dedicated",
   },
 };
+
+/** 2026 yearly catalogue. Legacy paid plans also have unlimited products; other entitlements are unchanged. */
+export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
+  Free: { ...LEGACY_PLAN_LIMITS.Free, publish: publishCap(50), expiryPlans: true },
+  Starter: { ...LEGACY_PLAN_LIMITS.Starter, publish: publishCap(null), activePromoCodes: null, studentContacts: true, support: "Priority" },
+  Individual: LEGACY_PLAN_LIMITS.Individual,
+  Business: { ...LEGACY_PLAN_LIMITS.Business, aiQuestionsPerDay: 1000 },
+};
+
+export const PUBLIC_PLAN_TIERS = ["Free", "Starter", "Business"] as const;
+export const planLimitsFor = (tier: PlanTier, catalogVersion: number | undefined): PlanLimits =>
+  tier === "Free" || catalogVersion === 2 ? PLAN_LIMITS[tier] : LEGACY_PLAN_LIMITS[tier];
 
 export const PUBLISH_KIND_NOUNS: Record<PublishKind, { one: string; many: string }> = {
   testSeries: { one: "test series", many: "test series" },
@@ -161,7 +173,7 @@ export function applyLimitOverrides(base: PlanLimits, o: LimitOverrides): PlanLi
 
 /** The cheapest plan above this one that allows more of the thing capped, or null at the top. */
 export function nextTierFor(tier: PlanTier, allowsMore: (limits: PlanLimits) => boolean): PlanTier | null {
-  for (const candidate of PLAN_TIERS.slice(PLAN_TIERS.indexOf(tier) + 1)) {
+  for (const candidate of PLAN_TIERS.slice(PLAN_TIERS.indexOf(tier) + 1).filter(t => t !== "Individual")) {
     if (allowsMore(PLAN_LIMITS[candidate])) return candidate;
   }
   return null;
@@ -209,9 +221,10 @@ export function sponsorshipLimitMessage(tier: PlanTier, limit: number, custom = 
 }
 
 export const EXPIRY_PLANS_REQUIRED_MESSAGE =
-  "Selling access for a set period, and extra price plans, are available on the Starter plan and above. Upgrade your plan to use them.";
+  "Selling access for a set period, and extra price plans, are not available on your current plan.";
 
 export const EXPIRY_PLANS_OFF_MESSAGE = `Selling access for a set period, and extra price plans, are switched off for your account.${CUSTOM_HINT}`;
 
 export const NOTE_THUMBNAIL_REQUIRED_MESSAGE =
-  "Adding a thumbnail to study notes is available on the Individual plan and above. Upgrade your plan to use it.";
+  "Adding a thumbnail to study notes is available on Business or a qualifying legacy plan. Upgrade your plan to use it.";
+  218

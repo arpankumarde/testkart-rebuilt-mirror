@@ -1,0 +1,254 @@
+/* --walk is how long they take to arrive; --step times --steps should match it. */
+.track {
+  --walk: 3600ms;
+  --step: 450ms;
+  --steps: 4;
+
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  overflow: hidden;
+  margin: 0.75rem calc(-1 * var(--spacing-4)) calc(-1 * var(--hero-pad-y));
+  padding: 0.5rem var(--spacing-4) 0.375rem;
+}
+
+.guide {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 560px;
+  padding: 0;
+  font-family: var(--font-family-base);
+  text-align: left;
+  color: #33201a;
+  background: none;
+  border: 0;
+  border-radius: 1rem;
+  cursor: pointer;
+}
+
+.guide:focus-visible {
+  outline: 3px solid var(--foreground);
+  outline-offset: -3px;
+}
+
+.bubble {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-left: auto;
+  padding: 0.625rem 0.75rem 0.75rem;
+  background: #fff6e3;
+  border: 2px solid #33201a;
+  border-radius: 1rem;
+  transform-origin: 100% 50%;
+  animation: pop 420ms cubic-bezier(0.34, 1.5, 0.64, 1) var(--walk) both;
+}
+
+.bubble::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -0.5rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: #fff6e3;
+  border: solid #33201a;
+  border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.line {
+  font-family: var(--font-family-heading);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: #ffffff;
+  background: #a83b47;
+  border-radius: 999px;
+  transition: background-color 150ms ease;
+}
+
+.cta svg {
+  transition: transform 150ms ease;
+}
+
+.guide:hover .cta {
+  background: #872c37;
+}
+
+.guide:hover .cta svg {
+  transform: translateX(3px);
+}
+
+.pair {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  animation: walkIn var(--walk) cubic-bezier(0.3, 0.3, 0.6, 1) both;
+  --walk-from: 100vw;
+}
+
+.princess {
+  width: 4.25rem;
+  transform-origin: 50% 100%;
+  animation: bob var(--step) ease-in-out calc(var(--steps) * 2);
+}
+
+.dwarf {
+  width: 3.25rem;
+  margin-left: 0.25rem;
+  transform-origin: 50% 100%;
+  animation: waddle calc(var(--step) * 2) ease-in-out var(--steps);
+}
+
+.guide:hover .princess,
+.guide:hover .dwarf {
+  animation: hop 520ms ease-in-out infinite;
+}
+
+.guide:hover .dwarf {
+  animation-delay: 120ms;
+}
+
+/* Beside the search box, whose right edge is 560px into the hero's 1336px column. */
+@media (min-width: 1024px) {
+  .track {
+    --walk: 7200ms;
+    --steps: 8;
+
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .guide {
+    position: absolute;
+    bottom: 0.375rem;
+    left: calc(max(var(--spacing-4), 50% - 668px) + 580px);
+    display: block;
+    width: auto;
+    pointer-events: auto;
+    animation: walkIn var(--walk) cubic-bezier(0.3, 0.3, 0.6, 1) both;
+    --walk-from: calc(100vw - 580px);
+  }
+
+  /* Holds still under the pointer, so it can be clicked on the way in. */
+  .guide:hover,
+  .guide:focus-visible {
+    animation-play-state: paused;
+  }
+
+  .pair {
+    animation: none;
+  }
+
+  .princess {
+    width: 5rem;
+  }
+
+  .dwarf {
+    width: 4rem;
+  }
+
+  .bubble {
+    position: absolute;
+    bottom: calc(100% + 0.625rem);
+    left: 0;
+    margin: 0;
+    width: max-content;
+    transform-origin: 2.5rem 100%;
+    animation-delay: 1500ms;
+  }
+
+  .bubble::after {
+    top: auto;
+    right: auto;
+    bottom: -0.5rem;
+    left: 2.125rem;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+}
+
+@media (min-width: 1280px) {
+  .guide {
+    left: calc(max(var(--spacing-4), 50% - 668px) + 640px);
+    --walk-from: calc(50vw + 28px);
+  }
+
+  .line {
+    font-size: 1rem;
+  }
+}
+
+.waiting {
+  visibility: hidden;
+}
+
+.waiting .guide,
+.waiting .pair,
+.waiting .princess,
+.waiting .dwarf,
+.waiting .bubble {
+  animation-play-state: paused;
+}
+
+@keyframes walkIn {
+  from { transform: translateX(var(--walk-from)); }
+  to { transform: translateX(0); }
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes waddle {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+
+@keyframes hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide,
+  .pair,
+  .princess,
+  .dwarf,
+  .bubble,
+  .guide:hover .princess,
+  .guide:hover .dwarf {
+    animation: none;
+  }
+
+  .cta,
+  .cta svg {
+    transition: none;
+  }
+}

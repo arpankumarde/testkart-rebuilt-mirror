@@ -1,5 +1,4 @@
 import { db } from "./db";
-import { PLAN_LIMITS } from "./planLimits";
 import { getPlanUsage } from "./planUsage";
 import { getTeacherLimits } from "./teacherPlanAccess";
 import { checkAiQuestionQuota } from "./aiQuestionQuota";
@@ -10,7 +9,7 @@ export async function loadAdminTeacherPlanLimits(teacherId: number): Promise<Out
   const teacher = await db.selectFrom("teachers").select("id").where("id", "=", teacherId).executeTakeFirst();
   if (!teacher) return null;
 
-  const [{ planBaseName, limits, overrides }, usage, ai, row] = await Promise.all([
+  const [{ planBaseName, limits, overrides, baseLimits }, usage, ai, row] = await Promise.all([
     getTeacherLimits(teacherId),
     getPlanUsage(teacherId),
     checkAiQuestionQuota(teacherId, 0),
@@ -24,7 +23,7 @@ export async function loadAdminTeacherPlanLimits(teacherId: number): Promise<Out
   return {
     teacherId,
     planBaseName,
-    planLimits: PLAN_LIMITS[planBaseName],
+    planLimits: baseLimits,
     overrides,
     effective: limits,
     usage: { ...usage, aiQuestionsToday: ai.usedToday },

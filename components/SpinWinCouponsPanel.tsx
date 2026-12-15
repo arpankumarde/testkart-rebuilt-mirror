@@ -125,7 +125,7 @@ export const SpinWinCouponsPanel: React.FC<Props> = ({ campaignId }) => {
             rows={data.rows}
             columns={columns}
             rowKey={(c) => c.id}
-            caption="Spin & Win coupons"
+            caption="Campaign coupons"
             busy={query.isFetching}
             cardTitle={(c) => <SpinCell.Stack primary={<SpinCell.Code>{c.code}</SpinCell.Code>} secondary={c.rewardName} />}
             cardAside={(c) => <SpinCouponBadge status={c.status} />}

@@ -5,7 +5,7 @@ import { getServerUserSession } from "./getServerUserSession";
 import type { SpinCampaigns, SpinRecords } from "./schema";
 import { getAdminServerSessionOrThrow } from "./getAdminSession";
 import { claimSpin, couponExpiry, findSpin, readGuestSessionId, spinCouponStatusSql, spinLimitReached, SpinWinError, type RewardSnapshot } from "./spinWinServer";
-import { spinCampaignPhase, type SpinCouponStatus } from "./spinWinRules";
+import { spinCampaignPhase, spinGameOf, type SpinCouponStatus, type SpinGame } from "./spinWinRules";
 import type { OutputType as CampaignView } from "../endpoints/spin-win/campaign_GET.schema";
 
 export type SpinViewCoupon = {
@@ -109,22 +109,27 @@ export async function loadCampaignBySlug(slug: string): Promise<Selectable<SpinC
   return db.selectFrom("spinCampaigns").selectAll().where("slug", "=", slug).executeTakeFirst();
 }
 
-/** The published campaign running now; the latest start wins if two overlap. */
-export async function loadActiveCampaign(): Promise<Selectable<SpinCampaigns> | undefined> {
-  return db
+/**
+ * The published campaign of one game running now; the latest start wins if two overlap. A wheel
+ * and a dwarf campaign can run side by side, and the wheel surfaces (the site popup and the
+ * mobile app) never receive the dwarf one.
+ */
+export async function loadActiveCampaign(game: SpinGame = "wheel"): Promise<Selectable<SpinCampaigns> | undefined> {
+  const live = await db
     .selectFrom("spinCampaigns")
     .selectAll()
     .where("status", "=", "published")
     .where("startsAt", "<=", sql<Date>`now()`)
     .where("endsAt", ">", sql<Date>`now()`)
     .orderBy("startsAt", "desc")
-    .executeTakeFirst();
+    .execute();
+  return live.find((campaign) => spinGameOf(campaign.slug) === game);
 }
 
 export async function activeSegments(campaignId: number) {
   return db
     .selectFrom("spinCampaignRewards")
-    .select(["id", "wheelLabel", "segmentColor", "icon", "probability", "rewardType", "discountType", "discountValue"])
+    .select(["id", "wheelLabel", "segmentColor", "icon", "probability", "rewardType", "discountType", "discountValue", "minOrderValue"])
     .where("campaignId", "=", campaignId)
     .where("isActive", "=", true)
     .orderBy("sortOrder", "asc")
@@ -238,6 +243,7 @@ export async function buildCampaignView(campaign: Selectable<SpinCampaigns>, req
       probability: Number(s.probability),
       discountType: (s.discountType as "percentage" | "flat" | null) ?? null,
       discountValue: s.discountValue === null ? null : Number(s.discountValue),
+      minOrderValue: s.minOrderValue === null ? null : Number(s.minOrderValue),
     })),
     viewer: {
       loggedIn: viewer.userId !== null,

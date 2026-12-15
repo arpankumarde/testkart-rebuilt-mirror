@@ -17,6 +17,30 @@ export const SPIN_CATEGORY_LABELS: Record<SpinCategory, string> = {
   study_notes: "Study notes",
 };
 
+/**
+ * What students play for the campaign's rewards: the spin wheel, or the winter "Pick your lucky
+ * dwarf" page at /lucky-dwarf. The slug carries it, because a slug is locked once published.
+ */
+export const SPIN_GAMES = ["wheel", "dwarfs"] as const;
+export type SpinGame = (typeof SPIN_GAMES)[number];
+
+export const SPIN_GAME_LABELS: Record<SpinGame, string> = {
+  wheel: "Spin wheel",
+  dwarfs: "Pick your lucky dwarf",
+};
+
+export const DWARF_SLUG = "lucky-dwarf";
+
+export const spinGameOf = (slug: string): SpinGame =>
+  slug === DWARF_SLUG || slug.startsWith(`${DWARF_SLUG}-`) ? "dwarfs" : "wheel";
+
+/** The slug with the game's marker added or removed. */
+export function slugForGame(slug: string, game: SpinGame): string {
+  if (spinGameOf(slug) === game) return slug;
+  if (game === "dwarfs") return (slug ? `${DWARF_SLUG}-${slug}` : DWARF_SLUG).slice(0, 80).replace(/-+$/, "");
+  return slug.slice(DWARF_SLUG.length + 1);
+}
+
 /** Hard ceiling from the PRD; the database enforces it too. */
 export const SPIN_MAX_DISCOUNT_PERCENT = 18;
 
@@ -109,10 +133,15 @@ export type SpinRewardTerms = {
   maxDiscountAmount: number | null;
 };
 
-/** Checks a reward's discount terms against the campaign cap. Returns problems, empty when fine. */
+/**
+ * Checks a reward's discount terms against the campaign cap. Returns problems, empty when fine.
+ * The dwarf game's flat rewards need no minimum order: on a small cart they pay the capped
+ * percentage instead, which computeSpinDiscount applies to every coupon anyway.
+ */
 export function rewardTermsProblems(
   reward: SpinRewardTerms & { rewardType: SpinRewardType },
-  maxPercent: number
+  maxPercent: number,
+  game: SpinGame = "wheel"
 ): string[] {
   const problems: string[] = [];
   const { rewardType, discountType, discountValue, minOrderValue } = reward;
@@ -122,7 +151,7 @@ export function rewardTermsProblems(
   if (discountType === "percentage" && discountValue && discountValue > maxPercent) {
     problems.push(`Percentage discounts can be at most ${maxPercent}%.`);
   }
-  if (discountType === "flat" && discountValue) {
+  if (discountType === "flat" && discountValue && game === "wheel") {
     const needed = flatMinimumOrder(discountValue, maxPercent);
     if (minOrderValue === null || minOrderValue < needed) {
       problems.push(`A ₹${discountValue} discount needs a minimum eligible order of at least ₹${needed} to stay within ${maxPercent}%.`);
@@ -171,7 +200,7 @@ export function computeSpinDiscount(terms: SpinCouponTerms, lines: SpinCheckoutL
     return category !== null && terms.eligibleCategories.includes(category);
   });
   if (eligible.length === 0) {
-    return { ok: false, eligible, message: `This Spin & Win coupon works only on ${listCategories(terms.eligibleCategories)}.` };
+    return { ok: false, eligible, message: `This coupon works only on ${listCategories(terms.eligibleCategories)}.` };
   }
   const eligibleAmount = Math.round(eligible.reduce((sum, line) => sum + line.price, 0) * 100) / 100;
   if (eligibleAmount < terms.minOrderValue) {
@@ -224,6 +253,26 @@ export const DEFAULT_REWARD_PRESETS: SpinRewardPreset[] = [
   { name: "₹150 OFF", rewardType: "flat", discountType: "flat", discountValue: 150, wheelLabel: "₹150 OFF", minOrderValue: 834, icon: "ticket" },
   { name: "Grand Prize", rewardType: "grand_prize", discountType: null, discountValue: null, wheelLabel: "Grand Prize", minOrderValue: null, icon: "gift" },
 ];
+
+const dwarfPercent = (value: number): SpinRewardPreset => ({
+  name: `${value}% OFF`, rewardType: "percentage", discountType: "percentage", discountValue: value, wheelLabel: `${value}% OFF`, minOrderValue: null, icon: "percent",
+});
+const dwarfFlat = (value: number): SpinRewardPreset => ({
+  name: `₹${value} OFF`, rewardType: "flat", discountType: "flat", discountValue: value, wheelLabel: `₹${value} OFF`, minOrderValue: null, icon: "ticket",
+});
+
+/** The winter campaign's rewards. They start off at 0% like the wheel's. */
+export const DWARF_REWARD_PRESETS: SpinRewardPreset[] = [
+  dwarfPercent(5),
+  dwarfPercent(10),
+  dwarfPercent(18),
+  dwarfFlat(50),
+  dwarfFlat(100),
+  dwarfFlat(200),
+  { name: "Rare winter prize", rewardType: "grand_prize", discountType: null, discountValue: null, wheelLabel: "Rare winter prize", minOrderValue: null, icon: "gift" },
+];
+
+export const rewardPresetsFor = (game: SpinGame) => (game === "dwarfs" ? DWARF_REWARD_PRESETS : DEFAULT_REWARD_PRESETS);
 
 /** Milliseconds a zone is ahead of UTC at an instant. */
 function zoneOffset(instant: number, timeZone: string): number {

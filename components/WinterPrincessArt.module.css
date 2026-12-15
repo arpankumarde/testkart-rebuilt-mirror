@@ -1,0 +1,105 @@
+/* The parent sets --step (one footfall) and --steps (how many) while she walks in. */
+.princess {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.slipperLeft,
+.slipperRight {
+  animation: footfall calc(var(--step, 450ms) * 2) ease-in-out var(--steps, 0);
+}
+
+.slipperRight {
+  animation-delay: var(--step, 450ms);
+}
+
+.skirt {
+  transform-origin: 80px 122px;
+  animation: swish calc(var(--step, 450ms) * 2) ease-in-out var(--steps, 0);
+}
+
+.braid {
+  transform-origin: 106px 86px;
+  animation: braidSwing 3.2s ease-in-out infinite alternate;
+}
+
+.head {
+  transform-origin: 80px 92px;
+  animation: nod 3.6s ease-in-out infinite alternate;
+}
+
+.keyArm {
+  transform-origin: 63px 104px;
+  animation: showKey 2.6s ease-in-out infinite;
+}
+
+.eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 4.8s linear infinite;
+}
+
+.glint {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: glint 2.1s ease-in-out infinite;
+}
+
+.glint:nth-child(2) {
+  animation-delay: -0.7s;
+}
+
+.glint:nth-child(3) {
+  animation-delay: -1.4s;
+}
+
+@keyframes footfall {
+  0%, 100% { transform: translate(0, 0); }
+  40% { transform: translate(-7px, -3px); }
+}
+
+@keyframes swish {
+  0%, 100% { transform: skewX(3deg); }
+  50% { transform: skewX(-3deg); }
+}
+
+@keyframes braidSwing {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(4deg); }
+}
+
+@keyframes nod {
+  from { transform: rotate(-2.5deg); }
+  to { transform: rotate(2.5deg); }
+}
+
+@keyframes showKey {
+  0%, 55%, 100% { transform: rotate(0deg); }
+  65%, 85% { transform: rotate(9deg); }
+  75% { transform: rotate(-3deg); }
+}
+
+@keyframes blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+
+@keyframes glint {
+  0%, 100% { transform: scale(0.35); }
+  50% { transform: scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slipperLeft,
+  .slipperRight,
+  .skirt,
+  .braid,
+  .head,
+  .keyArm,
+  .eyes,
+  .glint {
+    animation: none;
+  }
+}

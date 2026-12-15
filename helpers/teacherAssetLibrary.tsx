@@ -2,6 +2,8 @@ import { sql } from "kysely";
 import { db } from "./db";
 import { R2_PUBLIC_URL } from "./_publicConfigs";
 import type { TeacherAsset, TeacherAssetKindValue } from "./teacherAssetFiles";
+import { getTeacherStorageAllowance } from "./teacherPlanAccess";
+import type { AssetStorageUsage } from "./assetStorageUsage";
 
 /*
  * Server side of the teacher asset library. A library row points at an R2 object
@@ -13,6 +15,20 @@ import type { TeacherAsset, TeacherAssetKindValue } from "./teacherAssetFiles";
  */
 
 const CDN_PREFIX = `https://${R2_PUBLIC_URL}/`;
+
+/** Aggregate every distinct library object, not only the 5,000 rendered rows. */
+export async function getAssetLibraryStorage(teacherId: number, syncIncomplete = false): Promise<AssetStorageUsage> {
+  const [result, allowance] = await Promise.all([
+    sql<{ tracked: string; missing: string; total: string }>`
+      select coalesce(sum(size_bytes), 0)::text as tracked,
+             count(*) filter (where size_bytes is null)::text as missing, count(*)::text as total
+      from teacher_assets where teacher_id = ${teacherId}
+    `.execute(db),
+    getTeacherStorageAllowance(teacherId),
+  ]);
+  const row = result.rows[0];
+  return { ...allowance, trackedBytes: Number(row?.tracked ?? 0), unknownSizeCount: Number(row?.missing ?? 0), fileCount: Number(row?.total ?? 0), syncIncomplete };
+}
 
 export async function syncTeacherAssetsFromContent(teacherId: number): Promise<void> {
   const keyStart = CDN_PREFIX.length + 1;

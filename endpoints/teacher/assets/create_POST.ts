@@ -2,7 +2,7 @@ import superjson from "superjson";
 import { db } from "../../../helpers/db";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
-import { getPublicUrl, r2ObjectExists } from "../../../helpers/r2Client";
+import { getPublicUrl, getR2ObjectSize } from "../../../helpers/r2Client";
 import { assetKindForMime } from "../../../helpers/teacherAssetFiles";
 import { listTeacherAssets } from "../../../helpers/teacherAssetLibrary";
 import { schema, OutputType } from "./create_POST.schema";
@@ -30,7 +30,8 @@ export async function handle(request: Request): Promise<Response> {
       return fail("This file was not uploaded from your account.", 403);
     }
 
-    if (!(await r2ObjectExists(key))) {
+    const sizeBytes = await getR2ObjectSize(key);
+    if (sizeBytes === null) {
       return fail("The upload did not finish. Upload the file again.", 400);
     }
 
@@ -43,10 +44,10 @@ export async function handle(request: Request): Promise<Response> {
         name: input.name,
         kind,
         mimeType: input.mimeType,
-        sizeBytes: input.sizeBytes ?? null,
+        sizeBytes,
         durationSeconds: input.durationSeconds ?? null,
       })
-      .onConflict((oc) => oc.columns(["teacherId", "key"]).doUpdateSet({ updatedAt: new Date() }))
+      .onConflict((oc) => oc.columns(["teacherId", "key"]).doUpdateSet({ updatedAt: new Date(), sizeBytes }))
       .returning("id")
       .executeTakeFirstOrThrow();
 

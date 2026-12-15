@@ -1,0 +1,16 @@
+/* Same colour and height as the game, so nothing jumps when it appears. */
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: max(43rem, 100dvh);
+  padding: 1.5rem;
+  background: #163a44;
+}
+
+.loading p {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+}

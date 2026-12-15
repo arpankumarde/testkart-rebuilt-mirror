@@ -1,0 +1,24 @@
+.cast {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1.25rem;
+  padding: 1.5rem;
+  background: #dcebee;
+  border-radius: 1.25rem;
+}
+
+.cast figure {
+  margin: 0;
+}
+
+.cast figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  text-align: center;
+  color: #163a44;
+}
+
+.cast strong {
+  display: block;
+  font-size: 1rem;
+}

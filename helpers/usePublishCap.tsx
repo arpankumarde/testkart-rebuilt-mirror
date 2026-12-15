@@ -29,7 +29,7 @@ export function usePublishCap(kind: PublishKind): PublishCap {
   if (limit === null) return NO_CAP;
 
   const room = Math.max(0, limit - data.usage.published[kind]);
-  const custom = data.customLimits && limit !== PLAN_LIMITS[data.planBaseName].publish[kind];
+  const custom = data.customLimits && limit !== (data.baseLimits ?? PLAN_LIMITS[data.planBaseName]).publish[kind];
   const canUpgrade =
     !custom && nextTierFor(data.planBaseName, (l) => l.publish[kind] === null || (l.publish[kind] ?? 0) > limit) !== null;
   return { reached: room === 0, room, message: publishLimitMessage(data.planBaseName, kind, limit, custom), canUpgrade };

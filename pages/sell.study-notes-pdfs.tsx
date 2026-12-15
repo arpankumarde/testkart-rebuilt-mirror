@@ -120,7 +120,7 @@ const jsonLd = {
           name: "What is the platform fee?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Testkart charges a flat 28% platform fee on each sale, which covers payment gateway charges, secure hosting, and support. There are no subscriptions and no hidden charges.",
+            text: "The standard marketplace fee is 28% on Free, 25% on Starter (₹2,990/year) and 20% on Business (₹19,990/year). Business also includes a 10% branded website and app sales fee.",
           },
         },
       ],
@@ -378,7 +378,7 @@ const SellDigitalProductsPage: React.FC = () => {
               <AccordionItem value="faq-6">
                 <AccordionTrigger>What is the platform fee?</AccordionTrigger>
                 <AccordionContent>
-                  Testkart charges a flat 28% platform fee on each sale, which covers payment gateway charges, secure hosting, and support. There are no subscriptions and no hidden charges.
+                  The standard marketplace fee is 28% on Free, 25% on Starter (₹2,990/year) and 20% on Business (₹19,990/year). Business also includes a 10% branded website and app sales fee.
                 </AccordionContent>
               </AccordionItem>
             </Accordion>

@@ -9,8 +9,10 @@ import { useDebounce } from "../helpers/useDebounce";
 import { Button } from "../components/Button";
 
 import { usePublicCoursesQuery } from "../helpers/useStudentCoursesQuery";
+import { useLiveCoursesQuery } from "../helpers/useLiveCourses";
 import { useCatalogueFeaturedQuery } from "../helpers/useCatalogueFeatured";
 import { CatalogueFeaturedRow } from "../components/CatalogueFeaturedRow";
+import { CourseHubLiveSection } from "../components/CourseHubLiveSection";
 import { TeacherProductCard } from "../components/HomepageContentSection";
 import { Placeholder } from "../helpers/placeholderImages";
 import { itemPriceProps } from "../helpers/homepageItemUtils";
@@ -96,6 +98,15 @@ const CoursesPage: React.FC = () => {
   );
 
   const { data, isFetching, error } = usePublicCoursesQuery(queryFilters);
+
+  // Same input as components/CourseHubHeader and pages/course.prefetch.ts, so this adds no request.
+  const { data: openLive } = useLiveCoursesQuery({ limit: 60 });
+  const liveSearch = debouncedSearch.trim().toLowerCase();
+  const liveCourses = (openLive?.courses ?? []).filter(
+    (course) =>
+      !liveSearch || [course.title, course.examName].some((text) => text?.toLowerCase().includes(liveSearch)),
+  );
+  const hasLive = liveCourses.length > 0;
 
   // The admin-picked Featured row leads the default view only; its courses leave the grid below it.
   const showFeatured = !debouncedSearch && sortBy === DEFAULT_SORT;
@@ -239,10 +250,10 @@ const CoursesPage: React.FC = () => {
       return (
         <div className={styles.stateContainer}>
           {debouncedSearch ? (
-            <p>No courses match "{debouncedSearch}". Try a different search.</p>
+            <p>No {hasLive ? "recorded courses" : "courses"} match "{debouncedSearch}". Try a different search.</p>
           ) : (
             <>
-              <p>No courses are available at the moment.</p>
+              <p>No {hasLive ? "recorded courses" : "courses"} are available at the moment.</p>
               <p>Please check back later!</p>
             </>
           )}
@@ -300,7 +311,7 @@ const CoursesPage: React.FC = () => {
                 {isFetching && page === 1 ? (
                   <Skeleton style={{ width: "100px", height: "20px" }} />
                 ) : (
-                  <>Found <strong>{data?.pagination.totalCount || 0}</strong> courses</>
+                  <>Found <strong>{data?.pagination.totalCount || 0}</strong> {hasLive ? "recorded courses" : "courses"}</>
                 )}
               </p>
               <div className={styles.searchContainer}>
@@ -332,6 +343,8 @@ const CoursesPage: React.FC = () => {
                 </Select>
               </div>
             </div>
+            <CourseHubLiveSection courses={liveCourses} gridClassName={styles.coursesGrid} />
+            {hasLive && <h2 className={styles.sectionTitle}>Recorded Courses</h2>}
             {featuredCourses.length > 0 && (
               <CatalogueFeaturedRow title="Featured courses">
                 {featuredCourses.map(renderCourseCard)}

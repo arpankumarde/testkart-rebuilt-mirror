@@ -32,7 +32,7 @@ const faq = [
   { q: "Can I use my own academy name, logo and domain?", a: "Yes. Your academy branding and domain are central to the white-label offering. Our team will discuss your branding requirements and domain setup during your enquiry." },
   { q: "What can I sell on my branded platform?", a: "The white-label offering brings Testkart’s educational features together under your brand, from courses and mock tests to study notes, bundles and live learning. Our team will confirm configuration and availability for your setup." },
   { q: "Can I use my existing Testkart content?", a: "The white-label offering is designed to work with the materials you manage on Testkart. Our team can review your catalogue and confirm the setup and content availability." },
-  { q: "How much does a white-label platform cost?", a: "Contact our team to discuss your requirements, applicable charges and commercial terms before committing. Pricing is not listed on this page." },
+  { q: "How much does a white-label platform cost?", a: "The Business plan costs ₹19,990 per year and includes a branded website and mobile app, with a 10% fee on branded-channel sales and a 20% marketplace fee. The Free and Starter plans do not include this benefit. Contact our team for setup details." },
   { q: "How do I get started?", a: "Complete the white-label request form on this page with your academy details, preferred domain and requirements. Our team will discuss your requirements and next steps." },
 ];
 

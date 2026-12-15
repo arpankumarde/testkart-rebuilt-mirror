@@ -24,7 +24,7 @@ export const ADMIN_MODULES = [
   { key: "dashboard", label: "Dashboard", group: "Overview", hint: "Revenue, orders and growth figures" },
   { key: "sales", label: "Sales pipeline", group: "Sales", hint: "Leads, demo requests and follow-ups" },
   { key: "masterclasses", label: "Masterclasses", group: "Sales", hint: "Webinar events, registrations and reminders" },
-  { key: "spin_win", label: "Spin & Win", group: "Marketing", hint: "Campaigns, wheel rewards, coupons and campaign analytics" },
+  { key: "spin_win", label: "Campaigns", group: "Marketing", hint: "Campaigns, wheel rewards, coupons and campaign analytics" },
   { key: "tcoins", label: "Tcoins", group: "Marketing", hint: "Coin cashback and spend limits" },
   { key: "autopilot", label: "Revenue autopilot", group: "Marketing", hint: "Funnel, recovery and attribution figures, autopilot switch" },
   { key: "finance", label: "Finance overview", group: "Finance", hint: "Revenue, fees and payouts summary" },

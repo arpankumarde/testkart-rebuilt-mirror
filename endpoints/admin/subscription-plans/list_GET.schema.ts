@@ -7,7 +7,8 @@ export const schema = z.object({});
 
 export type InputType = z.infer<typeof schema>;
 
-export type OutputType = Selectable<SubscriptionPlans>[];
+export type AdminPlan = Selectable<SubscriptionPlans> & { activeSubscriberCount: number };
+export type OutputType = AdminPlan[];
 
 export const getAdminSubscriptionPlans = async (
   params: InputType = {},

@@ -333,7 +333,7 @@ const AiQuizGeneratorPage: React.FC = () => {
         <section className={styles.subscriptionPlansSection}>
           <div className={styles.sectionHeader}>
             <h2>Free to Start, Low Platform Fees</h2>
-            <p>Signing up and using the AI quiz generator cost nothing. Choose a plan to lower the platform fee on your sales.</p>
+            <p>AI question generation is included within each plan's daily allowance: 50 on Free, 300 on Starter and 1,000 on Business.</p>
           </div>
           <TeacherSubscriptionPlans />
         </section>

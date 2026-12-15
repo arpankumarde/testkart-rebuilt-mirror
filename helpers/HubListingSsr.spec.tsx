@@ -82,6 +82,66 @@ describe("listing hubs render their items in server HTML", () => {
     }
   });
 
+  // Open live courses -> cards shown on /course -> View All shown.
+  const LIVE_SECTION_CASES: [number, number, boolean][] = [
+    [0, 0, false],
+    [1, 1, false],
+    [2, 2, false],
+    [3, 3, true],
+    [4, 4, true],
+    [5, 4, true],
+    [9, 4, true],
+  ];
+  const liveCourse = (n: number) => ({
+    id: `live-${n}`,
+    slug: `live-${n}`,
+    title: n === 1 ? "UGC NET Live Batch" : `Live Batch ${n}`,
+    thumbnailUrl: null,
+    examId: null,
+    examName: null,
+    languages: ["English"],
+    level: "beginner",
+    price: 999,
+    originalPrice: null,
+    seatLimit: 50,
+    enrolledCount: 0,
+    registrationDeadline: null,
+    startsOn: new Date("2027-01-07T11:30:00.000Z"),
+    endsOn: null,
+    status: "published",
+    classCount: 10,
+    teacher: { id: 1, name: "Teacher", slug: "teacher", avatarUrl: null },
+  });
+  const renderCourseHub = (path: string, live: number) =>
+    serverRender(
+      path,
+      (qc) => {
+        qc.setQueryData(["public", "courses", courseHubFilters(params(path))], COURSES);
+        qc.setQueryData(["live-courses", "public", "list", { limit: 60 }], {
+          courses: Array.from({ length: live }, (_, i) => liveCourse(i + 1)),
+        });
+      },
+      CoursePage
+    );
+  const liveCards = (html: string) => (html.match(/href="\/live-courses\//g) ?? []).length;
+
+  for (const [open, shown, viewAll] of LIVE_SECTION_CASES) {
+    it(`/course with ${open} open live courses shows ${shown}, View All ${viewAll ? "visible" : "hidden"}`, () => {
+      const html = renderCourseHub("/course", open);
+      expect(liveCards(html)).toBe(shown);
+      expect(html.includes("View all live courses")).toBe(viewAll);
+      expect(html.includes("Recorded Courses</h2>")).toBe(open > 0);
+      if (open > 0) {
+        expect(html.indexOf('href="/live-courses/')).toBeLessThan(html.indexOf(`href="/course/${COURSES.courses[0].slug}"`));
+      }
+    });
+  }
+
+  it("/course?search= narrows the live courses too", () => {
+    expect(liveCards(renderCourseHub("/course?search=ugc", 5))).toBe(1);
+    expect(liveCards(renderCourseHub("/course?search=zzz", 5))).toBe(0);
+  });
+
   it("/mock-test/live", () => {
     const filters = { page: 1, status: undefined, searchQuery: undefined, limit: 12 };
     const html = serverRender("/mock-test/live", (qc) => qc.setQueryData(["liveTests", filters], LIVE_TESTS), LiveTestsPage);

@@ -16,6 +16,7 @@ import { PUBLIC_PAGE_SHARE_CAMPAIGN } from "../helpers/shareLinks";
 import { ExamNewsListItem, ExamNewsTypeBadge } from "./ExamNewsListItem";
 import { ExamNewsSidebar } from "./ExamNewsSidebar";
 import { ExamNewsRecommendations } from "./ExamNewsRecommendations";
+import { ExamNewsMockTests } from "./ExamNewsMockTests";
 import styles from "./ExamNewsStoryView.module.css";
 
 const { SITE_ORIGIN } = examNewsPublicMeta;
@@ -316,6 +317,8 @@ export const ExamNewsStoryView: React.FC<{ slug: string }> = ({ slug }) => {
           )}
 
           {hasText(story.body) && <div className={styles.prose} dangerouslySetInnerHTML={{ __html: sanitizeHtml(story.body) }} />}
+
+          <ExamNewsMockTests slug={story.slug} />
 
           {(story.officialSource || story.sources.length > 0) && (
             <section className={styles.sourceBox} aria-labelledby="en-official-source">

@@ -1,6 +1,7 @@
 import React from "react";
 import { Check, Landmark, Receipt } from "lucide-react";
 import { DEFAULT_TEACHER_PLATFORM_FEE } from "../helpers/teacherPlatformFeeDefault";
+import { YEARLY_CATALOGUE } from "../helpers/yearlyTeacherCatalogue";
 import { SellLandingHeading } from "./SellLandingHeading";
 import styles from "./SellLandingEarnings.module.css";
 
@@ -10,15 +11,9 @@ const FREE_SHARE = 100 - FREE_FEE;
 const exampleShare = (EXAMPLE_PRICE * FREE_SHARE) / 100;
 const exampleFee = EXAMPLE_PRICE - exampleShare;
 
-/*
- * Paid plan fees as set in subscription_plans on 16-12-2026 (Starter 25%,
- * Individual 20%, Business 10%). Update here if the plans change.
- */
 const PLAN_SHARES = [
-  { plan: "Free", share: FREE_SHARE, tone: styles.peach },
-  { plan: "Starter", share: 75, tone: styles.lavender },
-  { plan: "Individual", share: 80, tone: styles.blue },
-  { plan: "Business", share: 90, tone: styles.mint },
+  ...YEARLY_CATALOGUE.map(p => ({ plan: p.tier as string, share: 100 - p.fee, tone: p.tier === "Free" ? styles.peach : p.tier === "Starter" ? styles.lavender : styles.blue })),
+  ...YEARLY_CATALOGUE.filter(p => p.brandedFee !== null).map(p => ({ plan: p.tier + " (own website & app)", share: 100 - (p.brandedFee ?? 0), tone: styles.mint })),
 ];
 
 const POINTS = [
@@ -38,7 +33,7 @@ export const SellLandingEarnings = () => (
           align="start"
           eyebrow="Revenue share"
           title="Clear Earnings, No Surprises."
-          lead={`Joining is free. On the Free plan, Testkart keeps a ${FREE_FEE}% platform fee on each sale and the other ${FREE_SHARE}% is yours. Paid plans lower the fee to as little as 10%.`}
+          lead={`Joining is free. On marketplace sales, the Free plan fee is ${FREE_FEE}%, Starter is 25% and Business is 20%. Business also offers a 10% fee on sales through your own website and app.`}
           className={styles.heading}
         />
 
@@ -107,7 +102,7 @@ export const SellLandingEarnings = () => (
         </div>
 
         <div className={styles.plans}>
-          <p className={styles.plansTitle}>Your share by plan</p>
+          <p className={styles.plansTitle}>Your share by plan and sales channel</p>
           <ul className={styles.planList}>
             {PLAN_SHARES.map(({ plan, share, tone }) => (
               <li key={plan} className={`${styles.plan} ${tone}`}>

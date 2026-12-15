@@ -6,6 +6,7 @@ import { homepageFetchPopularNotes } from "./homepageFetchPopularNotes";
 import { homepageFetchLiveSpotlight } from "./homepageFetchLiveSpotlight";
 import { fetchPopularTeachers } from "./homepageFetchPopularTeachers";
 import { homepageFetchTopExamCounts } from "./homepageFetchTopExamCounts";
+import { isLuckyDwarfLive } from "./luckyDwarfLiveServer";
 
 /**
  * Direct-DB counterpart to endpoints/homepage/data_GET.ts, for use ONLY from
@@ -25,6 +26,7 @@ export async function fetchHomepageDataServer(): Promise<OutputType> {
     liveTestSpotlight,
     popularTeachers,
     topExamCounts,
+    luckyDwarfLive,
   ] = await Promise.all([
     homepageFetchTopMockTests().catch((e) => { console.error("Top mock tests fetch failed", e); return []; }),
     homepageFetchPopularCourses().catch((e) => { console.error("Popular courses fetch failed", e); return []; }),
@@ -33,6 +35,7 @@ export async function fetchHomepageDataServer(): Promise<OutputType> {
     homepageFetchLiveSpotlight().catch((e) => { console.error("Live spotlight fetch failed", e); return []; }),
     fetchPopularTeachers().catch((e) => { console.error("Popular teachers fetch failed", e); return []; }),
     homepageFetchTopExamCounts().catch((e) => { console.error("Top exam counts fetch failed", e); return {}; }),
+    isLuckyDwarfLive().catch((e) => { console.error("Lucky dwarf check failed", e); return false; }),
   ]);
 
   return {
@@ -43,5 +46,6 @@ export async function fetchHomepageDataServer(): Promise<OutputType> {
     liveTestSpotlight,
     popularTeachers,
     topExamCounts,
+    luckyDwarfLive,
   };
 }

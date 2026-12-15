@@ -4,6 +4,8 @@ import { examNewsPublicMeta, type ListingScope } from "./examNewsPublicMeta";
 import type { InputType as ListInput } from "../endpoints/exam-news/list_GET.schema";
 import { fetchExamNewsRecommendations } from "./examNewsRecommendationsServer";
 import { examNewsRecommendationsKey } from "../endpoints/exam-news/recommendations_GET.schema";
+import { fetchExamNewsMockTests } from "./examNewsMockTestsServer";
+import { examNewsMockTestsKey } from "../endpoints/exam-news/mock-tests_GET.schema";
 
 const CACHE_SECONDS = 300;
 
@@ -85,10 +87,11 @@ export async function prefetchExamNewsStory(ctx: PageServerContext): Promise<Pre
     if (story) {
       // A renamed story: one 301 straight to its current URL.
       if (story.canonicalPath !== url.pathname) return { redirect: { to: story.canonicalPath, permanent: true } };
-      if (story.story.exam) {
-        const exam = story.story.exam.slug;
-        await ctx.qc.prefetchQuery({ queryKey: examNewsRecommendationsKey(exam), queryFn: () => fetchExamNewsRecommendations(exam) });
-      }
+      const { slug: storySlug, exam } = story.story;
+      await Promise.all([
+        ctx.qc.prefetchQuery({ queryKey: examNewsMockTestsKey(storySlug), queryFn: () => fetchExamNewsMockTests(storySlug) }),
+        exam && ctx.qc.prefetchQuery({ queryKey: examNewsRecommendationsKey(exam.slug), queryFn: () => fetchExamNewsRecommendations(exam.slug) }),
+      ]);
       return { maxAge: CACHE_SECONDS };
     }
   } catch (error) {

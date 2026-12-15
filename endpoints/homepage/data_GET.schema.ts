@@ -164,6 +164,8 @@ export type OutputType = {
   popularTeachers: HomepageTeacher[];
   /** Products on sale per "Explore Top Exams" card, keyed by exam slug. */
   topExamCounts: Record<string, number>;
+  /** Whether the winter gift game is running. Absent from older builders. */
+  luckyDwarfLive?: boolean;
 };
 
 export const getHomepageData = async (

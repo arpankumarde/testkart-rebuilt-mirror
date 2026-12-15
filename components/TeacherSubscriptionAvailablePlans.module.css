@@ -355,10 +355,11 @@
 }
 
 .feeRow {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  padding: 0.875rem 1rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0.625rem 0.625rem;
   background-color: var(--muted);
   border: 1px solid var(--sp-line);
   border-radius: 1rem;
@@ -374,12 +375,50 @@
 .feeValue {
   flex-shrink: 0;
   font-family: var(--font-family-heading);
-  font-size: 1.75rem;
+  font-size: 1.375rem;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--sp-ink);
+}
+
+.feeColumn {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(1.95rem, auto) auto auto;
+  align-content: start;
+  gap: 0.2rem;
+}
+
+.feeColumn + .feeColumn {
+  border-left: 1px solid var(--sp-line);
+  padding-left: 0.5rem;
+}
+
+.feeLabel {
+  font-size: 0.72rem;
+  line-height: 1.25;
+  font-weight: 650;
+}
+
+.feeHint {
+  font-size: 0.7rem;
+  line-height: 1.25;
+  color: var(--sp-text);
+}
+
+.compareBelow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.feeFootnote {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--sp-muted);
 }
 
 .feeText {
@@ -649,8 +688,8 @@
     min-height: 0;
   }
 
-  .feeRow {
-    flex-wrap: wrap;
+  .feeColumn {
+    grid-template-rows: auto auto auto;
   }
 
   .walletToggle {

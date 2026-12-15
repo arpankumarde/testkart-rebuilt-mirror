@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { WINTER_THEME_ENABLED } from "../helpers/winterTheme";
@@ -7,7 +7,8 @@ import { useSearchIntentMenu } from "./SearchIntentMenu";
 import { searchPath } from "../helpers/searchIntents";
 import styles from "./HomepageSearchHero.module.css";
 
-export function HomepageSearchHero() {
+/** `guide` is an optional campaign character shown beside or under the search box (see LuckyDwarfGuide). */
+export function HomepageSearchHero({ guide }: { guide?: ReactNode }) {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const intentMenu = useSearchIntentMenu(query);
@@ -44,6 +45,7 @@ export function HomepageSearchHero() {
             </div>
           </form>
         </div>
+        {guide}
       </div>
     </section>
   );

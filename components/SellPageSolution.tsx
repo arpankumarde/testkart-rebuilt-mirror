@@ -60,8 +60,8 @@ export const SellPageSolution: React.FC = () => {
             </div>
             <h3>Zero Investment</h3>
             <p>
-              No platform fees, no hosting costs. You only pay a small
-              commission when you make a sale.
+              Free to start, with a 28% marketplace fee. Annual Starter and
+              Business plans offer lower marketplace fees and more features.
             </p>
           </div>
         </div>

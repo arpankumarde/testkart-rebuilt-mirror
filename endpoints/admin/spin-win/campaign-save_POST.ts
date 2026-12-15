@@ -2,13 +2,19 @@ import superjson from "superjson";
 import { db } from "../../../helpers/db";
 import { isLiveStatus, runAdminSpin, toAdminCampaign, toAdminReward } from "../../../helpers/spinWinAdmin";
 import { writeSpinAudit } from "../../../helpers/spinWinServer";
-import { DEFAULT_REWARD_PRESETS, rewardTermsProblems, SPIN_SEGMENT_COLORS } from "../../../helpers/spinWinRules";
+import { rewardPresetsFor, rewardTermsProblems, SPIN_SEGMENT_COLORS, spinGameOf } from "../../../helpers/spinWinRules";
 import { schema, type OutputType } from "./campaign-save_POST.schema";
 
 export async function handle(request: Request) {
   return runAdminSpin(request, async (admin) => {
     const input = schema.parse(superjson.parse(await request.text()));
     const { id, seedDefaultRewards, ...fields } = input;
+    const game = spinGameOf(fields.slug);
+    // The dwarf game gives one attempt per student account, so it never runs for guests.
+    if (game === "dwarfs") {
+      fields.loginRequiredToSpin = true;
+      fields.allowGuestSpins = false;
+    }
 
     const clash = await db.selectFrom("spinCampaigns").select("id").where("slug", "=", fields.slug).executeTakeFirst();
     if (clash && clash.id !== id) throw new Error("Another campaign already uses this slug.");
@@ -26,7 +32,7 @@ export async function handle(request: Request) {
           await trx
             .insertInto("spinCampaignRewards")
             .values(
-              DEFAULT_REWARD_PRESETS.map((preset, index) => ({
+              rewardPresetsFor(game).map((preset, index) => ({
                 campaignId: created.id,
                 name: preset.name,
                 rewardType: preset.rewardType,
@@ -82,7 +88,7 @@ export async function handle(request: Request) {
       if (isLiveStatus(updated.status)) {
         const active = await trx.selectFrom("spinCampaignRewards").selectAll().where("campaignId", "=", id).where("isActive", "=", true).execute();
         const broken = active.flatMap((row) =>
-          rewardTermsProblems(toAdminReward(row), fields.maxDiscountPercent).map((p) => `${row.name}: ${p}`)
+          rewardTermsProblems(toAdminReward(row), fields.maxDiscountPercent, game).map((p) => `${row.name}: ${p}`)
         );
         if (broken.length > 0) throw new Error(`These settings would break live rewards. ${broken.join(" ")}`);
       }

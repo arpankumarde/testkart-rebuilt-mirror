@@ -4,7 +4,7 @@ import styles from "./SellPageCalculator.module.css";
 export const SellPageCalculator: React.FC = () => {
   const [studentCount, setStudentCount] = useState(100);
   const [testPrice, setTestPrice] = useState(299);
-  const commissionRate = 0.72; // 72% to teacher after the flat 28% platform fee
+  const commissionRate = 0.72; // Free plan marketplace share
   const potentialEarnings = Math.floor(
     studentCount * testPrice * commissionRate,
   );
@@ -61,7 +61,7 @@ export const SellPageCalculator: React.FC = () => {
                 ₹{potentialEarnings.toLocaleString()}
               </span>
               <span className={styles.resultSub}>
-                Based on {Math.round(commissionRate * 100)}% revenue share
+                Free plan marketplace example ({Math.round(commissionRate * 100)}% share)
               </span>
             </div>
           </div>

@@ -1,0 +1,142 @@
+.banner {
+  position: relative;
+  container-type: inline-size;
+  overflow: hidden;
+  min-height: 21rem;
+  color: #ffffff;
+  background: #163a44;
+  border-radius: 1.5rem;
+  font-family: var(--font-family-base);
+}
+
+.copy {
+  position: relative;
+  z-index: 2;
+  max-width: 32rem;
+  padding: 2.25rem 0 4.5rem 2.5rem;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #f6d07c;
+}
+
+.keyIcon {
+  width: 2.25rem;
+}
+
+.copy h2 {
+  margin: 0.5rem 0 0.625rem;
+  font-family: var(--font-family-heading);
+  font-size: 2.5rem;
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  text-wrap: balance;
+}
+
+.text {
+  margin: 0;
+  max-width: 26rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: #dcebee;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.375rem;
+  font-size: 0.875rem;
+  color: #dcebee;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
+  font: 700 1.0625rem var(--font-family-base);
+  color: #33201a;
+  background: #f6d07c;
+  border: 0;
+  border-radius: var(--radius-full);
+  box-shadow: 0 5px 0 #c4852a;
+  cursor: pointer;
+}
+
+.cta:hover {
+  background: #ffe2a0;
+}
+
+.cta:active {
+  transform: translateY(5px);
+  box-shadow: 0 0 0 #c4852a;
+}
+
+.cta:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 4px;
+}
+
+.cast {
+  position: absolute;
+  right: 2.5%;
+  bottom: 0.75rem;
+  display: flex;
+  align-items: flex-end;
+  width: min(46%, 34rem);
+}
+
+.cast span {
+  flex: 1;
+  min-width: 0;
+}
+
+.cast span:nth-child(2) {
+  flex: 1.25;
+}
+
+.drift {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  z-index: 1;
+  width: 100%;
+  height: 5.5rem;
+}
+
+@container (max-width: 760px) {
+  .copy {
+    max-width: none;
+    padding: 1.5rem 1.25rem 14.5rem;
+  }
+
+  .copy h2 {
+    font-size: 1.875rem;
+  }
+
+  .text {
+    font-size: 1rem;
+  }
+
+  .cast {
+    right: 50%;
+    width: min(92%, 22rem);
+    transform: translateX(50%);
+  }
+
+  .drift {
+    height: 3.5rem;
+  }
+}

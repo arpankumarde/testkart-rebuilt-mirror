@@ -15,7 +15,7 @@ export async function handle(request: Request): Promise<Response> {
       return new Response(superjson.stringify({ error: "Unauthorized" }), { status: 403 });
     }
 
-    const [{ planBaseName, limits, overrides }, usage, ai] = await Promise.all([
+    const [{ planBaseName, limits, overrides, baseLimits }, usage, ai] = await Promise.all([
       getTeacherLimits(effectiveTeacherId),
       getPlanUsage(effectiveTeacherId),
       checkAiQuestionQuota(effectiveTeacherId, 0),
@@ -24,6 +24,7 @@ export async function handle(request: Request): Promise<Response> {
     const output: OutputType = {
       planBaseName,
       limits,
+      baseLimits,
       customLimits: hasLimitOverrides(overrides),
       usage: { ...usage, aiQuestionsToday: ai.usedToday },
     };

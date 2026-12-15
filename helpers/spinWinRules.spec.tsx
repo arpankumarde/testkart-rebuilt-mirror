@@ -1,10 +1,13 @@
 import {
   computeSpinDiscount,
   dateToZonedInput,
+  DWARF_REWARD_PRESETS,
   flatMinimumOrder,
   probabilityProblems,
   rewardTermsProblems,
+  slugForGame,
   spinCampaignPhase,
+  spinGameOf,
   zonedInputToDate,
   type SpinCouponTerms,
 } from "./spinWinRules";
@@ -111,6 +114,37 @@ describe("rewardTermsProblems", () => {
     expect(rewardTermsProblems({ rewardType: "flat", discountType: "flat", discountValue: 100, minOrderValue: 500, maxDiscountAmount: null }, 18).length).toBe(1);
     expect(rewardTermsProblems({ rewardType: "flat", discountType: "flat", discountValue: 100, minOrderValue: 556, maxDiscountAmount: null }, 18)).toEqual([]);
     expect(rewardTermsProblems({ rewardType: "grand_prize", discountType: null, discountValue: null, minOrderValue: null, maxDiscountAmount: null }, 18)).toEqual([]);
+  });
+});
+
+describe("the lucky dwarf game", () => {
+  it("is told apart from the wheel by its slug", () => {
+    expect(spinGameOf("lucky-dwarf")).toBe("dwarfs");
+    expect(spinGameOf("lucky-dwarf-2026")).toBe("dwarfs");
+    expect(spinGameOf("lucky-dwarfs-2026")).toBe("wheel");
+    expect(spinGameOf("year-end-offer")).toBe("wheel");
+    expect(slugForGame("winter-2026", "dwarfs")).toBe("lucky-dwarf-winter-2026");
+    expect(slugForGame("lucky-dwarf-winter-2026", "dwarfs")).toBe("lucky-dwarf-winter-2026");
+    expect(slugForGame("lucky-dwarf-winter-2026", "wheel")).toBe("winter-2026");
+    expect(slugForGame("", "dwarfs")).toBe("lucky-dwarf");
+  });
+
+  it("lets its starter rewards through, still within the cap", () => {
+    for (const preset of DWARF_REWARD_PRESETS) {
+      expect(rewardTermsProblems({ ...preset, maxDiscountAmount: null }, 18, "dwarfs")).toEqual([]);
+    }
+    expect(rewardTermsProblems({ rewardType: "percentage", discountType: "percentage", discountValue: 19, minOrderValue: null, maxDiscountAmount: null }, 18, "dwarfs").length).toBe(1);
+  });
+
+  it("pays the lesser of the face value and 18% on flat rewards", () => {
+    const pays = (value: number, price: number) => {
+      const result = computeSpinDiscount(flat(value, 0), [{ type: "test", id: 1, price }]);
+      return result.ok ? result.discount : null;
+    };
+    expect(pays(200, 500)).toBe(90);
+    expect(pays(200, 1111)).toBe(199.98);
+    expect(pays(200, 1112)).toBe(200);
+    expect(pays(50, 99.99)).toBe(17.99);
   });
 });
 

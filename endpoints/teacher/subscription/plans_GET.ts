@@ -1,6 +1,7 @@
 import { db } from "../../../helpers/db";
 import { OutputType } from "./plans_GET.schema";
 import superjson from "superjson";
+import { YEARLY_CATALOGUE } from "../../../helpers/yearlyTeacherCatalogue";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -8,6 +9,7 @@ export async function handle(request: Request): Promise<Response> {
       .selectFrom("subscriptionPlans")
       .selectAll()
       .where("isActive", "=", true)
+      .where("catalogVersion", "=", 2)
       .orderBy("price", "asc")
       .execute();
 
@@ -15,12 +17,9 @@ export async function handle(request: Request): Promise<Response> {
       ...plan,
       // Sponsorships are no longer an included monthly allowance. Keep older
       // stored marketing copy from advertising the retired free benefit.
-      description: plan.description?.replace(/promo codes, sponsorships and expiry plans/i, "promo codes and expiry plans") ?? plan.description,
+      description: YEARLY_CATALOGUE.find(item => item.tier === plan.name)?.description ?? plan.description,
       features: [
-        ...(Array.isArray(plan.features) ? plan.features.filter(feature =>
-          typeof feature !== "string" || !/sponsor/i.test(feature)
-        ) : []),
-        "Student sponsorships at your applicable platform fee",
+        ...(YEARLY_CATALOGUE.find(item => item.tier === plan.name)?.features ?? []),
       ],
       price: Number(plan.price),
       platformFeePercentage: Number(plan.platformFeePercentage),

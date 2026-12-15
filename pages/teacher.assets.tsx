@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Helmet } from "react-helmet";
 import { toast } from "sonner";
-import { Eye, FileText, FolderOpen, Pencil, Trash2, UploadCloud, Video } from "lucide-react";
+import { Eye, FileText, FolderOpen, Pencil, Trash2, UploadCloud, Video, HardDrive } from "lucide-react";
 import { Button } from "../components/Button";
 import { Dialog } from "../components/Dialog";
 import { ConsoleDialogBody, ConsoleDialogContent, ConsoleDialogFooter, ConsoleDialogHeader } from "../components/ConsoleDialog";
@@ -23,6 +23,8 @@ import {
   type TeacherAsset,
 } from "../helpers/teacherAssetFiles";
 import { cardTapProps } from "../helpers/cardTap";
+import { storageProgress } from "../helpers/assetStorageUsage";
+import { postRefreshAssetSizes } from "../endpoints/teacher/assets/refresh-sizes_POST.schema";
 import styles from "./teacher.assets.module.css";
 
 type KindTab = "all" | "video" | "pdf";
@@ -53,6 +55,26 @@ const TeacherAssetsPage: React.FC = () => {
   const [renameTarget, setRenameTarget] = useState<TeacherAsset | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<TeacherAsset | null>(null);
+  const [checkingSizes, setCheckingSizes] = useState(false);
+  const [sizeScanCursor, setSizeScanCursor] = useState(0);
+  const storage = data?.storage;
+  const usage = storage ? storageProgress(storage) : null;
+  const sizeText = (bytes: number) => formatAssetSize(bytes) ?? "0 GB";
+
+  const checkSizes = async () => {
+    if (checkingSizes) return;
+    setCheckingSizes(true);
+    try {
+      const result = await postRefreshAssetSizes({afterId:sizeScanCursor});
+      setSizeScanCursor(result.nextAfterId);
+      await refetch();
+      toast.success(result.updated > 0 ? `Updated ${result.updated} file sizes.` : "No additional file sizes could be measured in this batch.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not check file sizes.");
+    } finally {
+      setCheckingSizes(false);
+    }
+  };
 
   const assets = useMemo(() => data?.assets ?? [], [data]);
 
@@ -256,6 +278,32 @@ const TeacherAssetsPage: React.FC = () => {
           Library", without uploading again.
         </p>
 
+        {storage && usage && (
+          <section className={styles.storagePanel} aria-labelledby="storage-title">
+            <div className={styles.storageHeader}>
+              <div className={styles.storageHeading}><HardDrive size={18} aria-hidden="true" /><h2 id="storage-title">Asset library storage</h2></div>
+              <span className={styles.storagePlan}>{storage.planName}{storage.limitBytes === null ? " (legacy)" : ""}</span>
+            </div>
+            <div className={styles.storageNumbers}>
+              <strong>{usage.incomplete ? "At least " : ""}{sizeText(storage.trackedBytes)} used</strong>
+              <span>{storage.limitBytes === null ? "No storage cap set for this legacy plan" : `of ${sizeText(storage.limitBytes)} allowance`}</span>
+            </div>
+            {usage.percent !== null && <div className={styles.storageBar} role="progressbar" aria-label="Measured asset library storage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(usage.percent)}>
+              <div className={`${styles.storageFill} ${usage.reached ? styles.storageFull : ""}`} style={{width:`${usage.percent}%`}}/>
+            </div>}
+            <div className={styles.storageMeta}>
+              <span>{storage.fileCount.toLocaleString("en-IN")} files · {usage.remaining === null ? "Legacy entitlement retained" : usage.reached ? "Allowance reached" : `${usage.incomplete ? "Up to " : ""}${sizeText(usage.remaining)} remaining`}</span>
+              {usage.percent !== null && <span>{Math.round(usage.percent)}% measured</span>}
+            </div>
+            {usage.reached && <p className={styles.storageAlert}>Your measured library storage has reached its listed allowance. This meter does not currently block uploads.</p>}
+            {usage.incomplete && <div className={styles.storageIncomplete}>
+              <p>{storage.unknownSizeCount > 0 ? `${storage.unknownSizeCount} file sizes are not recorded yet. The measured total may be lower than actual storage.` : "The latest library sync did not complete."} Only library videos and PDFs are counted.</p>
+              {storage.unknownSizeCount > 0 && <Button size="sm" variant="outline" disabled={checkingSizes} onClick={() => void checkSizes()}>{checkingSizes ? "Checking sizes…" : "Check file sizes"}</Button>}
+            </div>}
+            {!usage.incomplete && <p className={styles.storageScope}>Library videos and PDFs only. Storage allowance is shown for information.</p>}
+          </section>
+        )}
+
         {assets.length > 0 && (
           <TeacherListToolbar
             tabs={TAB_ORDER.map((value) => ({ value, label: TAB_LABELS[value], count: counts[value] }))}
@@ -281,7 +329,7 @@ const TeacherAssetsPage: React.FC = () => {
         <div className={styles.content}>{renderContent()}</div>
       </div>
 
-      <TeacherAssetUpload open={isUploadOpen} onOpenChange={setUploadOpen} />
+      <TeacherAssetUpload open={isUploadOpen} onOpenChange={open => {setUploadOpen(open); if (!open) void refetch();}} />
       <TeacherAssetPreview asset={previewAsset} onClose={() => setPreviewAsset(null)} />
 
       <Dialog open={renameTarget !== null} onOpenChange={(open) => !open && !renameAssetMutation.isPending && setRenameTarget(null)}>

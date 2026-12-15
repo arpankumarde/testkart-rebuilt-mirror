@@ -1,7 +1,7 @@
 import React from "react";
 import { Helmet } from "react-helmet";
 import { Link } from "react-router-dom";
-import { ExternalLink, Globe, Lock } from "lucide-react";
+import { ExternalLink, Globe, Lock, CheckCircle2 } from "lucide-react";
 import { useAuth } from "../helpers/useAuth";
 import { useStoreInfo, useTeacherStore } from "../helpers/useTeacherStore";
 import type { TeacherStoreOverview } from "../endpoints/teacher/store_GET.schema";
@@ -74,22 +74,25 @@ const AddressPanel = ({ store }: { store: Store }) => {
   );
 };
 
-const LockedPanel = () => (
+const LockedPanel = ({ manager = false }: { manager?: boolean }) => (
   <section className={styles.panel} aria-labelledby="website-locked-title">
     <span className={styles.tile} aria-hidden="true">
       <Lock size={22} />
     </span>
     <h2 id="website-locked-title" className={styles.title}>
-      Get your own website
+      Your own branded website
     </h2>
     <p className={styles.text}>
-      On the Individual plan and above, your test series, courses and notes get their own website under your name. Use a free
-      teachapp.in address or connect a domain you own.
+      Showcase your test series, courses, study notes and bundles on a website under your own name. Website activation and management are included with the Business plan.
     </p>
+    <ul className={styles.benefits}>
+      {["Website with your own name and branding", "A dedicated teachapp.in address or your custom domain", "Your published products in one place", "Manage your website contact details and pages"].map(benefit => (
+        <li key={benefit}><CheckCircle2 size={16} aria-hidden="true" />{benefit}</li>
+      ))}
+    </ul>
+    {manager && <p className={styles.text}>Only the account owner can activate or manage the website.</p>}
     <div className={styles.actions}>
-      <Button asChild>
-        <Link to="/teacher/subscription">See plans</Link>
-      </Button>
+      {!manager && <Button asChild><Link to="/teacher/subscription">Explore Business plan</Link></Button>}
     </div>
   </section>
 );
@@ -125,6 +128,7 @@ const ContactAndPages = () => {
 const Body = ({ data }: { data: TeacherStoreOverview }) => {
   const { store } = data;
   if (!store) return data.eligible ? <StoreNameSection store={null} suggestedName={data.suggestedName} /> : <LockedPanel />;
+  if (!data.eligible && store.state !== "suspended") return <><AddressPanel store={store} /><LockedPanel /></>;
   const canChange = data.eligible && store.state !== "suspended";
   return (
     <>
@@ -162,9 +166,7 @@ const TeacherWebsitePage: React.FC = () => {
         <TeacherPageHeader title="My website" />
         <div className={styles.stack}>
           {authState.type === "authenticated" && !isOwner ? (
-            <section className={styles.panel}>
-              <p className={styles.text}>Only the account owner can manage the website.</p>
-            </section>
+            <LockedPanel manager />
           ) : data ? (
             <Body data={data} />
           ) : isError ? (

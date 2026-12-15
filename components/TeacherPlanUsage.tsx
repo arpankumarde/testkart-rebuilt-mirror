@@ -57,14 +57,14 @@ export const TeacherPlanUsage: React.FC<{ onViewPlans?: () => void }> = ({ onVie
       </section>
     );
   }
-  if (!query.data) return null;
+  if (!query.data || query.data.planBaseName !== "Free") return null;
 
   const { planBaseName, limits, usage, customLimits } = query.data;
   const publishMeters: Meter[] = PUBLISH_KINDS.map((kind) => ({
     label: `Published ${PUBLISH_KIND_NOUNS[kind].many}`,
     used: usage.published[kind],
     limit: limits.publish[kind],
-    hint: customLimits || planBaseName === "Business"
+    hint: customLimits
       ? "Live items stay live; unpublish one to publish more"
       : "Live items stay live; unpublish one or upgrade to publish more",
   }));
@@ -87,7 +87,7 @@ export const TeacherPlanUsage: React.FC<{ onViewPlans?: () => void }> = ({ onVie
             Live tests count as test series and live courses as courses. Items waiting for review count too.
           </p>
         </div>
-        {anyFull && onViewPlans && planBaseName !== "Business" && (
+        {anyFull && onViewPlans && (
           <button type="button" className={styles.upgrade} onClick={onViewPlans}>
             See higher limits
           </button>

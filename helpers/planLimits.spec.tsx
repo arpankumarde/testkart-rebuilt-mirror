@@ -1,5 +1,7 @@
 import {
   PLAN_LIMITS,
+  LEGACY_PLAN_LIMITS,
+  planLimitsFor,
   applyLimitOverrides,
   hasLimitOverrides,
   isUnderLimit,
@@ -12,21 +14,41 @@ import {
 
 describe("planLimits", () => {
   it("matches the agreed plan table", () => {
-    expect(PLAN_LIMITS.Free.publish.testSeries).toBe(10);
-    expect(PLAN_LIMITS.Starter.publish.course).toBe(25);
-    expect(PLAN_LIMITS.Individual.publish.studyNote).toBe(50);
+    expect(PLAN_LIMITS.Free.publish.testSeries).toBe(50);
+    expect(PLAN_LIMITS.Starter.publish.course).toBeNull();
+    expect(PLAN_LIMITS.Individual.publish.studyNote).toBeNull();
     expect(PLAN_LIMITS.Business.publish.bundle).toBeNull();
-    expect([PLAN_LIMITS.Free.activePromoCodes, PLAN_LIMITS.Starter.activePromoCodes, PLAN_LIMITS.Individual.activePromoCodes, PLAN_LIMITS.Business.activePromoCodes]).toEqual([0, 3, 10, null]);
+    expect([PLAN_LIMITS.Free.activePromoCodes, PLAN_LIMITS.Starter.activePromoCodes, PLAN_LIMITS.Individual.activePromoCodes, PLAN_LIMITS.Business.activePromoCodes]).toEqual([0, null, 10, null]);
     expect([PLAN_LIMITS.Free.sponsorshipsPerMonth, PLAN_LIMITS.Starter.sponsorshipsPerMonth, PLAN_LIMITS.Individual.sponsorshipsPerMonth, PLAN_LIMITS.Business.sponsorshipsPerMonth]).toEqual([null, null, null, null]);
-    expect([PLAN_LIMITS.Free.aiQuestionsPerDay, PLAN_LIMITS.Starter.aiQuestionsPerDay, PLAN_LIMITS.Individual.aiQuestionsPerDay, PLAN_LIMITS.Business.aiQuestionsPerDay]).toEqual([50, 300, 1000, null]);
-    expect(PLAN_LIMITS.Free.expiryPlans).toBeFalse();
+    expect([PLAN_LIMITS.Free.aiQuestionsPerDay, PLAN_LIMITS.Starter.aiQuestionsPerDay, PLAN_LIMITS.Individual.aiQuestionsPerDay, PLAN_LIMITS.Business.aiQuestionsPerDay]).toEqual([50, 300, 1000, 1000]);
+    expect(PLAN_LIMITS.Free.expiryPlans).toBeTrue();
     expect(PLAN_LIMITS.Starter.expiryPlans).toBeTrue();
     expect(PLAN_LIMITS.Starter.customDomain).toBeFalse();
     expect(PLAN_LIMITS.Individual.customDomain).toBeTrue();
     expect(PLAN_LIMITS.Individual.brandedApp).toBeFalse();
     expect(PLAN_LIMITS.Business.brandedApp).toBeTrue();
     expect([PLAN_LIMITS.Free.noteThumbnails, PLAN_LIMITS.Starter.noteThumbnails, PLAN_LIMITS.Individual.noteThumbnails, PLAN_LIMITS.Business.noteThumbnails]).toEqual([false, false, true, true]);
-    expect(nextTierFor("Starter", (l) => l.noteThumbnails)).toBe("Individual");
+    expect(nextTierFor("Starter", (l) => l.noteThumbnails)).toBe("Business");
+  });
+
+  it("removes legacy paid product caps while preserving other entitlements", () => {
+    expect(planLimitsFor("Starter", 1)).toEqual(LEGACY_PLAN_LIMITS.Starter);
+    for (const tier of ["Starter", "Individual", "Business"] as const) {
+      for (const kind of ["testSeries", "course", "studyNote", "bundle"] as const) {
+        expect(planLimitsFor(tier, 1).publish[kind]).toBeNull();
+        expect(planLimitsFor(tier, undefined).publish[kind]).toBeNull();
+        expect(planLimitsFor(tier, 2).publish[kind]).toBeNull();
+      }
+    }
+    expect(planLimitsFor("Starter", 1).activePromoCodes).toBe(3);
+    expect(planLimitsFor("Individual", 1).activePromoCodes).toBe(10);
+    expect(planLimitsFor("Starter", 1).aiQuestionsPerDay).toBe(300);
+    expect(planLimitsFor("Starter", 1).studentContacts).toBeFalse();
+    expect(planLimitsFor("Individual", 1).customDomain).toBeTrue();
+    expect(planLimitsFor("Business", 1).aiQuestionsPerDay).toBeNull();
+    expect(planLimitsFor("Starter", 2).publish.course).toBeNull();
+    expect(planLimitsFor("Starter", 2).studentContacts).toBeTrue();
+    expect(planLimitsFor("Free", 1).publish.course).toBe(50);
   });
 
   it("treats null as unlimited", () => {
@@ -38,7 +60,7 @@ describe("planLimits", () => {
 
   it("points to the next plan that allows more", () => {
     expect(nextTierFor("Free", (l) => (l.activePromoCodes ?? Infinity) > 0)).toBe("Starter");
-    expect(nextTierFor("Starter", (l) => l.customDomain)).toBe("Individual");
+    expect(nextTierFor("Starter", (l) => l.customDomain)).toBe("Business");
     expect(nextTierFor("Business", () => true)).toBeNull();
   });
 
@@ -47,7 +69,7 @@ describe("planLimits", () => {
     expect(publishLimitMessage("Free", "studyNote", 10)).toContain("Upgrade to Starter");
     expect(publishLimitMessage("Individual", "course", 50)).toContain("Upgrade to Business");
     expect(promoCodeLimitMessage("Free", 0)).toContain("Starter plan and above");
-    expect(promoCodeLimitMessage("Starter", 3)).toContain("Upgrade to Individual");
+    expect(promoCodeLimitMessage("Starter", 3)).toContain("Upgrade to Business");
     expect(sponsorshipLimitMessage("Starter", 10)).toContain("resets on the 1st");
   });
 
@@ -59,7 +81,7 @@ describe("planLimits", () => {
       expiryPlans: true,
     });
     expect(merged.publish.testSeries).toBe(200);
-    expect(merged.publish.course).toBe(10);
+    expect(merged.publish.course).toBe(50);
     expect(merged.activePromoCodes).toBeNull();
     expect(merged.sponsorshipsPerMonth).toBeNull();
     expect(merged.aiQuestionsPerDay).toBe(5);

@@ -171,7 +171,7 @@ const AdminSpinWinCampaignPage: React.FC = () => {
       <div className={styles.page}>
         <ConsoleListEmpty tone="error" title="Campaign could not be loaded" description={parseErrorMessage(query.error)}>
           <Button variant="outline" asChild>
-            <Link to="/admin/spin-win">Back to Spin & Win</Link>
+            <Link to="/admin/spin-win">Back to Campaigns</Link>
           </Button>
         </ConsoleListEmpty>
       </div>
@@ -191,12 +191,12 @@ const AdminSpinWinCampaignPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>{`${campaign.name} - Spin & Win - Testkart Admin`}</title>
+        <title>{`${campaign.name} - Campaigns - Testkart Admin`}</title>
         <meta name="description" content="Manage the campaign's wheel, coupons and results." />
       </Helmet>
       <div className={styles.page}>
         <Link to="/admin/spin-win" className={styles.back}>
-          <ArrowLeft size={14} /> Spin & Win
+          <ArrowLeft size={14} /> Campaigns
         </Link>
         <ConsolePageHeader title={campaign.name}>
           {actions.map(({ action, icon, variant }) => (

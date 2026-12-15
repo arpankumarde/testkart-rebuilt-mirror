@@ -1,0 +1,179 @@
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #e2edef;
+  pointer-events: none;
+}
+
+/* Sized to the first screen, not the section, so the ground stays under the dwarfs when the
+   panel below them grows. The scene's own background carries the snow on down. */
+.art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: max(43rem, 100dvh);
+}
+
+/* Wide screens enlarge the art, which would lift the hills behind the title. --drop moves the
+   village until its snow line (351 art units from the bottom) sits just above the dwarfs' feet. */
+.village {
+  --screen: max(43rem, 100dvh);
+  --unit: max(calc(100cqw / 1440), calc(var(--screen) / 900));
+  --highest-snow: 25.25rem;
+  --drop: clamp(
+    -5rem,
+    calc(max(var(--highest-snow), var(--screen) - 23.25rem) - var(--screen) + 351 * var(--unit)),
+    calc(900 * var(--unit) - var(--screen))
+  );
+  --snow-line: calc(var(--screen) - 351 * var(--unit) + var(--drop));
+}
+
+/* Overflow stays visible so the sky above the lowered art is still painted. */
+.village .art {
+  overflow: visible;
+  transform: translateY(var(--drop));
+}
+
+/* The dwarfs shrink here, so they stand higher up. */
+@container (max-width: 1100px) {
+  .village {
+    --highest-snow: 23rem;
+  }
+}
+
+/* The cottage is 316 art units tall and shrinks to fit between the title and the snow line.
+   tan(atan2()) turns the two lengths into a plain number; older browsers keep the fixed size. */
+.cottage {
+  transform-origin: 720px 552px;
+  transform: scale(0.6);
+  transform: scale(min(1, tan(atan2(var(--snow-line) - 13.25rem, 316 * var(--unit)))));
+}
+
+@media (max-height: 820px), (min-aspect-ratio: 2/1) {
+  .peaks {
+    transform: translateY(100px);
+  }
+
+  .smoke {
+    display: none;
+  }
+}
+
+/* Placed apart from the art, which crops at the top on wide screens. On the gift screens it sits
+   between the key pill and the steps, clear of the coupon. */
+.moon {
+  position: absolute;
+  top: 1.25rem;
+  left: calc(50% - 21rem);
+  width: clamp(4rem, 8cqw, 7.25rem);
+  aspect-ratio: 1;
+}
+
+@container (max-width: 1000px) {
+  .moon {
+    top: 6rem;
+    left: 1rem;
+    width: 3.5rem;
+  }
+}
+
+/* With the title: to its right and under the clock pill, or below the text when there is no room. */
+.village .moon {
+  top: 5.25rem;
+  right: max(1rem, calc(50% - 35rem));
+  left: auto;
+}
+
+@container (max-width: 860px) {
+  .village .moon {
+    top: 12.25rem;
+  }
+}
+
+.star {
+  animation: twinkle 3.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.smoke {
+  animation: drift 6s ease-in-out infinite;
+}
+
+.snow {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+
+.snow span {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: #ffffff;
+  animation: fall linear infinite;
+}
+
+@keyframes twinkle {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(0.35); }
+}
+
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(8px, -7px); }
+}
+
+@keyframes fall {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(22px, 52cqh); }
+  100% { transform: translate(-8px, 104cqh); }
+}
+
+/* Narrow screens stack the dwarfs in two rows, so the village shrinks up and snow fills the rest. */
+@container (max-width: 640px) {
+  .village .art {
+    top: 5.25rem;
+    height: 26rem;
+    transform: none;
+  }
+
+  .moon {
+    width: 2.5rem;
+  }
+
+  .village .moon {
+    top: 11.5rem;
+  }
+
+  .cottage {
+    transform: scale(0.75);
+  }
+
+  .peaks {
+    transform: none;
+  }
+
+  .village::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 6rem;
+    background: #163a44;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star,
+  .smoke {
+    animation: none;
+  }
+
+  .snow {
+    display: none;
+  }
+}

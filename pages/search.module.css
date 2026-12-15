@@ -679,7 +679,7 @@ a.intentCard:focus-visible {
 
 .intentTabActive,
 .intentTabActive:hover {
-  color: var(--sp-cta-ink);
+  color: var(--sp-ink);
   background-color: var(--sp-peach-tint);
   border-color: var(--sp-peach-edge);
 }
@@ -690,7 +690,7 @@ a.intentCard:focus-visible {
 }
 
 .intentTabActive .intentTabCount {
-  color: var(--sp-cta-ink);
+  color: var(--sp-ink);
 }
 
 .guideRow {

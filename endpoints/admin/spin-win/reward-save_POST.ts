@@ -2,7 +2,7 @@ import superjson from "superjson";
 import { db } from "../../../helpers/db";
 import { isLiveStatus, runAdminSpin, toAdminReward } from "../../../helpers/spinWinAdmin";
 import { writeSpinAudit } from "../../../helpers/spinWinServer";
-import { probabilityProblems, rewardTermsProblems, toMilli } from "../../../helpers/spinWinRules";
+import { probabilityProblems, rewardTermsProblems, spinGameOf, toMilli } from "../../../helpers/spinWinRules";
 import { schema, type OutputType } from "./reward-save_POST.schema";
 
 /*
@@ -31,7 +31,7 @@ export async function handle(request: Request) {
       if (!campaign) throw new Error("Campaign not found.");
       if (campaign.status === "completed") throw new Error("Completed campaigns cannot be edited.");
 
-      const problems = rewardTermsProblems(fields, Number(campaign.maxDiscountPercent));
+      const problems = rewardTermsProblems(fields, Number(campaign.maxDiscountPercent), spinGameOf(campaign.slug));
       if (problems.length > 0) throw new Error(problems.join(" "));
 
       const values = {

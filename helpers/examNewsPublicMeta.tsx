@@ -35,7 +35,7 @@ export const LATEST_ON_HOMEPAGE = 6;
 /** The RSS feed of the newest stories, advertised from the hub and story pages. */
 export const FEED_URL = "https://testkart.in/_api/exam-news/rss";
 
-/** Path segments under /exam-news that can never be story or exam slugs. */
+/** Path segments under /exam-news that can never be story slugs. */
 export const RESERVED_SLUGS = ["exam", "type", "page"] as const;
 
 const TYPES: { value: ExamNewsType; segment: string; label: string; plural: string }[] = [

@@ -26,7 +26,7 @@ const BENEFITS = [
     icon: Tag,
     tone: styles.peach,
     title: "Flexible pricing and selling",
-    text: "Set your own price, list free content to bring students in, and run promo codes.",
+    text: "Set your own price, list free content to bring students in, and use promo codes on eligible paid plans.",
   },
   {
     icon: UsersRound,

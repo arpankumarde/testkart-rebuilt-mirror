@@ -5,7 +5,7 @@ import {
   EXPIRY_PLANS_OFF_MESSAGE,
   EXPIRY_PLANS_REQUIRED_MESSAGE,
   NOTE_THUMBNAIL_REQUIRED_MESSAGE,
-  PLAN_LIMITS,
+  planLimitsFor,
   applyLimitOverrides,
   hasLimitOverrides,
   isUnderLimit,
@@ -19,6 +19,7 @@ import {
   type PublishKind,
 } from "./planLimits";
 import { countActivePromoCodes, countPublished, countSponsorshipsThisMonth } from "./planUsage";
+import { storageLimitBytesForPlan } from "./assetStorageUsage";
 
 type Executor = Transaction<DB> | Kysely<DB>;
 
@@ -40,19 +41,30 @@ export function getPlanBaseName(planName: string): PlanBaseName {
  * The base tier of the teacher's active, unexpired plan, or "Free" when there is none.
  * Pass the owner's id (effectiveTeacherId) so team managers inherit the owner's plan.
  */
-export async function getTeacherPlanBaseName(teacherId: number, trx?: Executor): Promise<PlanBaseName> {
+async function getTeacherPlan(teacherId: number, trx?: Executor) {
   const queryBuilder = trx ?? db;
   const result = await queryBuilder
     .selectFrom("teacherSubscriptions")
     .innerJoin("subscriptionPlans", "subscriptionPlans.id", "teacherSubscriptions.planId")
-    .select("subscriptionPlans.name")
+    .select(["subscriptionPlans.name", "subscriptionPlans.catalogVersion"])
     .where("teacherSubscriptions.teacherId", "=", teacherId)
     .where("teacherSubscriptions.status", "=", "active")
     .where("teacherSubscriptions.endDate", ">", new Date())
     .orderBy("teacherSubscriptions.createdAt", "desc")
     .limit(1)
     .executeTakeFirst();
+  return result;
+}
+
+export async function getTeacherPlanBaseName(teacherId: number, trx?: Executor): Promise<PlanBaseName> {
+  const result = await getTeacherPlan(teacherId, trx);
   return getPlanBaseName(result?.name ?? "Free Plan");
+}
+
+export async function getTeacherStorageAllowance(teacherId: number) {
+  const plan = await getTeacherPlan(teacherId);
+  const planName = getPlanBaseName(plan?.name ?? "Free");
+  return { planName, limitBytes: storageLimitBytesForPlan(planName, plan?.catalogVersion) };
 }
 
 export type TeacherLimits = {
@@ -60,6 +72,7 @@ export type TeacherLimits = {
   /** The plan's limits with the teacher's admin overrides applied. */
   limits: PlanLimits;
   overrides: LimitOverrides;
+  baseLimits: PlanLimits;
 };
 
 /** The teacher's admin-set overrides, or {} when none. */
@@ -77,10 +90,12 @@ export async function getTeacherLimitOverrides(teacherId: number, trx?: Executor
  * this teacher taking precedence, higher or lower than the plan.
  */
 export async function getTeacherLimits(teacherId: number, trx?: Executor): Promise<TeacherLimits> {
-  const planBaseName = await getTeacherPlanBaseName(teacherId, trx);
+  const plan = await getTeacherPlan(teacherId, trx);
+  const planBaseName = getPlanBaseName(plan?.name ?? "Free");
+  const baseLimits = planLimitsFor(planBaseName, plan?.catalogVersion);
   const overrides = await getTeacherLimitOverrides(teacherId, trx);
-  const limits = hasLimitOverrides(overrides) ? applyLimitOverrides(PLAN_LIMITS[planBaseName], overrides) : PLAN_LIMITS[planBaseName];
-  return { planBaseName, limits, overrides };
+  const limits = hasLimitOverrides(overrides) ? applyLimitOverrides(baseLimits, overrides) : baseLimits;
+  return { planBaseName, limits, overrides, baseLimits };
 }
 
 export type PlanFeatureAccess = {

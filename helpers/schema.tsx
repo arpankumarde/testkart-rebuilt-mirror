@@ -3004,6 +3004,7 @@ export interface SubjectSections {
 
 export interface SubscriptionPlans {
   billingCycle: Generated<string>;
+  catalogVersion: Generated<number>;
   createdAt: Generated<Timestamp | null>;
   description: string | null;
   durationDays: number;

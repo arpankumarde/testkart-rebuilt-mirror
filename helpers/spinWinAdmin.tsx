@@ -7,6 +7,7 @@ import {
   probabilityProblems,
   rewardTermsProblems,
   spinCampaignPhase,
+  spinGameOf,
   type SpinCampaignPhase,
   type SpinDiscountType,
   type SpinRewardType,
@@ -146,7 +147,7 @@ export function publishProblems(campaign: Selectable<SpinCampaigns>, rewards: Ad
   const problems = probabilityProblems(rewards);
   const maxPercent = Number(campaign.maxDiscountPercent);
   for (const reward of rewards.filter((r) => r.isActive)) {
-    for (const problem of rewardTermsProblems(reward, maxPercent)) problems.push(`${reward.name}: ${problem}`);
+    for (const problem of rewardTermsProblems(reward, maxPercent, spinGameOf(campaign.slug))) problems.push(`${reward.name}: ${problem}`);
   }
   if (new Date(campaign.endsAt) <= new Date()) problems.push("The end date has passed.");
   return problems;

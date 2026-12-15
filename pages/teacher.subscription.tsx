@@ -25,7 +25,6 @@ import { CurrentSubscriptionStatus } from "../components/CurrentSubscriptionStat
 import { TeacherPageHeader } from "../components/TeacherPageHeader";
 import { TeacherSubscriptionAvailablePlans, hasPlanAbove, getPlanBaseName } from "../components/TeacherSubscriptionAvailablePlans";
 import { TeacherSubscriptionTransactionHistory } from "../components/TeacherSubscriptionTransactionHistory";
-import { TeacherPlanUsage } from "../components/TeacherPlanUsage";
 import { useBusinessApplicationQuery, useApplyForBusinessMutation } from "../helpers/useBusinessApplication";
 import { CYCLE_UNIT, INTRO_PERIOD_DAYS, planBillingCycle } from "../helpers/subscriptionCycle";
 import {
@@ -412,7 +411,6 @@ const SubscriptionPage: React.FC = () => {
           onCancel={() => setConfirmCancelOpen(true)}
         />
 
-        <TeacherPlanUsage onViewPlans={scrollToPlans} />
 
         <TeacherSubscriptionAvailablePlans
           id="plans"

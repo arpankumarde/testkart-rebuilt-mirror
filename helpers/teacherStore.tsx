@@ -12,7 +12,7 @@ type Executor = Transaction<DB> | Kysely<DB>;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const STORE_PLAN_MESSAGE = "Your own website is available on the Individual plan and above. Upgrade your plan to use it.";
+export const STORE_PLAN_MESSAGE = "Your own website is included with Business. Existing legacy Individual entitlements are retained.";
 export const STORE_SUSPENDED_MESSAGE = "Your website is suspended. Contact Testkart support to change it.";
 
 /** A refusal the teacher can act on; sent with its own message and status. */
@@ -40,7 +40,7 @@ export async function requireStoreOwner(request: Request): Promise<number> {
  */
 export async function hasStorePlan(teacherId: number, executor: Executor = db): Promise<boolean> {
   const { rows } = await sql<{ eligible: boolean }>`
-    select p.name ilike '%individual%' or p.name ilike '%business%' as eligible
+    select (p.name ilike '%business%' or (p.catalog_version = 1 and p.name ilike '%individual%')) as eligible
     from teacher_subscriptions ts
     join subscription_plans p on p.id = ts.plan_id
     where ts.teacher_id = ${teacherId} and ts.status = 'active'

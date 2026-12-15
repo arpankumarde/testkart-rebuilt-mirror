@@ -16,6 +16,7 @@ import {
   SPIN_REWARD_TYPE_LABELS,
   SPIN_REWARD_TYPES,
   SPIN_SEGMENT_COLORS,
+  spinGameOf,
   zonedInputToDate,
   type SpinRewardType,
 } from "../helpers/spinWinRules";
@@ -95,7 +96,8 @@ export const SpinWinRewardDialog: React.FC<Props> = ({ open, onOpenChange, campa
     form.rewardType === "percentage" || form.rewardType === "flat" ? form.rewardType : form.extraDiscount === "none" ? null : form.extraDiscount;
   const discountValue = numberOrNull(form.discountValue);
   const maxPercent = campaign.maxDiscountPercent;
-  const suggestedMin = discountType === "flat" && discountValue ? flatMinimumOrder(discountValue, maxPercent) : null;
+  const game = spinGameOf(campaign.slug);
+  const suggestedMin = game === "wheel" && discountType === "flat" && discountValue ? flatMinimumOrder(discountValue, maxPercent) : null;
   const isSpecial = form.rewardType === "grand_prize" || form.rewardType === "other";
 
   const problems = useMemo(
@@ -108,9 +110,10 @@ export const SpinWinRewardDialog: React.FC<Props> = ({ open, onOpenChange, campa
           minOrderValue: numberOrNull(form.minOrderValue),
           maxDiscountAmount: numberOrNull(form.maxDiscountAmount),
         },
-        maxPercent
+        maxPercent,
+        game
       ),
-    [form, discountType, discountValue, maxPercent]
+    [form, discountType, discountValue, maxPercent, game]
   );
 
   const previewSegments = useMemo(() => {
@@ -230,6 +233,8 @@ export const SpinWinRewardDialog: React.FC<Props> = ({ open, onOpenChange, campa
                           Use ₹{suggestedMin}
                         </button>
                       </span>
+                    ) : game === "dwarfs" && discountType === "flat" ? (
+                      <span className={styles.hint}>Can stay blank: smaller orders get {maxPercent}% off instead.</span>
                     ) : null}
                   </label>
                   {discountType === "percentage" ? (

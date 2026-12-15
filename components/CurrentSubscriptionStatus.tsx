@@ -150,15 +150,15 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
 
   let description: string;
   if (isLegacyPlan && willRenew) {
-    description = `Your monthly plan keeps renewing at ₹${formatNumber(subscription!.planPrice)}/month while autopay stays on. Monthly billing is no longer offered, so if you switch autopay off you can come back on a quarterly or yearly plan.`;
+    description = `Your existing monthly plan keeps its current terms while active. New standard paid plans are yearly only.`;
   } else if (isPaid && willRenew) {
     description = hasHigherPlan
-      ? "A lower fee on every sale, higher publishing limits, a verified badge and more AI questions each day."
+      ? "A lower marketplace fee, unlimited product publishing, a verified badge and more AI questions each day."
       : "You're on our top plan, with the lowest fee and every tool unlocked.";
   } else if (isPaid) {
     description =
       paymentMode === "recurring" && isLegacyPlan
-        ? `Autopay is off, so you won't be charged again. You keep this plan until ${endDate ?? "the end of this period"}. Monthly billing is no longer offered; pick a quarterly or yearly plan below to continue.`
+        ? `Autopay is off, so you keep this plan until ${endDate ?? "the end of this period"}. New standard paid plans are yearly only.`
         : paymentMode === "recurring"
         ? `Autopay is off, so you won't be charged again. You keep this plan until ${endDate ?? "the end of this period"}, then move to the standard ${DEFAULT_TEACHER_PLATFORM_FEE}% fee. Restart autopay to keep it; the new period starts when this one ends.`
         : `This plan won't renew on its own. You keep it until ${endDate ?? "the end of this period"}, then move to the standard ${DEFAULT_TEACHER_PLATFORM_FEE}% fee.`;

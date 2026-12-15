@@ -1,3 +1,12 @@
+.catalogueDetails {
+  margin-top: 0.75rem;
+}
+.catalogueDetails summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
+}
 .container {
   display: flex;
   flex-direction: column;

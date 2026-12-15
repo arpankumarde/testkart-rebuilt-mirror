@@ -101,11 +101,11 @@ const AdminSpinWinPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>Spin & Win - Testkart Admin</title>
-        <meta name="description" content="Spin & Win campaigns, rewards, coupons and results." />
+        <title>Campaigns - Testkart Admin</title>
+        <meta name="description" content="Campaigns, rewards, coupons and results." />
       </Helmet>
       <div className={styles.page}>
-        <ConsolePageHeader title="Spin & Win">
+        <ConsolePageHeader title="Campaigns">
           <Button onClick={() => setCreating(true)}>
             <Plus size={16} /> New campaign
           </Button>
@@ -136,7 +136,7 @@ const AdminSpinWinPage: React.FC = () => {
         </div>
 
         {query.isError ? (
-          <ConsoleListEmpty tone="error" title="Spin & Win could not be loaded" description={parseErrorMessage(query.error)}>
+          <ConsoleListEmpty tone="error" title="Campaigns could not be loaded" description={parseErrorMessage(query.error)}>
             <Button variant="outline" onClick={() => query.refetch()}>
               Try again
             </Button>
@@ -152,7 +152,7 @@ const AdminSpinWinPage: React.FC = () => {
 
             <section className={styles.section} aria-labelledby="spin-campaigns">
               <h2 id="spin-campaigns" className={styles.sectionTitle}>
-                Campaigns
+                All campaigns
               </h2>
               {data.campaigns.length === 0 ? (
                 <ConsoleListEmpty icon={<Disc3 size={20} />} title="No campaigns yet" description="Create a campaign to set up the wheel.">

@@ -11,6 +11,7 @@ export type OutputType = {
   planBaseName: PlanTier;
   /** The plan's limits with any admin override for this teacher applied. */
   limits: PlanLimits;
+  baseLimits?: PlanLimits;
   /** True when Testkart set one or more of this teacher's limits by hand. */
   customLimits: boolean;
   usage: PlanUsage & { aiQuestionsToday: number };

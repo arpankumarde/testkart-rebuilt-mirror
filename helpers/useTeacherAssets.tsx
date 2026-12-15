@@ -26,8 +26,16 @@ export const useTeacherAssetMutations = () => {
   const upsert = (asset: TeacherAsset) =>
     queryClient.setQueryData<AssetList>(TEACHER_ASSETS_QUERY_KEY, (previous) => {
       if (!previous) return previous;
-      const exists = previous.assets.some((item) => item.id === asset.id);
+      const old = previous.assets.find((item) => item.id === asset.id);
+      const exists = !!old;
       return {
+        ...previous,
+        storage: previous.storage ? {
+          ...previous.storage,
+          trackedBytes: Math.max(0, previous.storage.trackedBytes - (old?.sizeBytes ?? 0) + (asset.sizeBytes ?? 0)),
+          unknownSizeCount: Math.max(0, previous.storage.unknownSizeCount - (old && old.sizeBytes === null ? 1 : 0) + (asset.sizeBytes === null ? 1 : 0)),
+          fileCount: previous.storage.fileCount + (exists ? 0 : 1),
+        } : undefined,
         assets: exists
           ? previous.assets.map((item) => (item.id === asset.id ? asset : item))
           : [asset, ...previous.assets],
@@ -46,10 +54,12 @@ export const useTeacherAssetMutations = () => {
 
   const deleteAssetMutation = useMutation({
     mutationFn: postTeacherAssetsDelete,
-    onSuccess: (_data, variables) =>
+    onSuccess: (_data, variables) => {
       queryClient.setQueryData<AssetList>(TEACHER_ASSETS_QUERY_KEY, (previous) =>
-        previous ? { assets: previous.assets.filter((item) => item.id !== variables.id) } : previous
-      ),
+        previous ? { ...previous, assets: previous.assets.filter((item) => item.id !== variables.id) } : previous
+      );
+      void queryClient.invalidateQueries({ queryKey: TEACHER_ASSETS_QUERY_KEY });
+    },
   });
 
   const invalidateAssets = () => queryClient.invalidateQueries({ queryKey: TEACHER_ASSETS_QUERY_KEY });

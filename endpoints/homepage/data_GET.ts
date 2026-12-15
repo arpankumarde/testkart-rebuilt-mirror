@@ -7,6 +7,7 @@ import { homepageFetchPopularNotes } from "../../helpers/homepageFetchPopularNot
 import { homepageFetchLiveSpotlight } from "../../helpers/homepageFetchLiveSpotlight";
 import { fetchPopularTeachers } from "../../helpers/homepageFetchPopularTeachers";
 import { homepageFetchTopExamCounts } from "../../helpers/homepageFetchTopExamCounts";
+import { isLuckyDwarfLive } from "../../helpers/luckyDwarfLiveServer";
 import { publicCacheHeaders } from "../../helpers/publicEdgeCache";
 import { HUB_CACHE_SECONDS } from "../../helpers/hubListingQueries";
 
@@ -22,6 +23,7 @@ export async function handle(request: Request) {
       liveTestSpotlight,
       popularTeachers,
       topExamCounts,
+      luckyDwarfLive,
     ] = await Promise.all([
       homepageFetchTopMockTests().catch((e) => { console.error("Top mock tests fetch failed", e); return []; }),
       homepageFetchPopularCourses().catch((e) => { console.error("Popular courses fetch failed", e); return []; }),
@@ -30,6 +32,7 @@ export async function handle(request: Request) {
       homepageFetchLiveSpotlight().catch((e) => { console.error("Live spotlight fetch failed", e); return []; }),
       fetchPopularTeachers().catch((e) => { console.error("Popular teachers fetch failed", e); return []; }),
       homepageFetchTopExamCounts().catch((e) => { console.error("Top exam counts fetch failed", e); return {}; }),
+      isLuckyDwarfLive().catch((e) => { console.error("Lucky dwarf check failed", e); return false; }),
     ]);
 
     return new Response(
@@ -41,6 +44,7 @@ export async function handle(request: Request) {
         liveTestSpotlight,
         popularTeachers,
         topExamCounts,
+        luckyDwarfLive,
       } satisfies OutputType),
       { headers: publicCacheHeaders(HUB_CACHE_SECONDS.home) }
     );

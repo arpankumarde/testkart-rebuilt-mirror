@@ -2,6 +2,7 @@ import React from "react";
 import { useHomepageData } from "../helpers/useHomepageData";
 import { SEOHead } from "../components/SEOHead";
 import { HomepageSearchHero } from "../components/HomepageSearchHero";
+import { LuckyDwarfInvite } from "../components/LuckyDwarfInvite";
 import { HomepageTopExams } from "../components/HomepageTopExams";
 import { HomepageFeaturedCourses } from "../components/HomepageFeaturedCourses";
 import { HomepageExamSpotlights } from "../components/HomepageUgcNetSpotlight";
@@ -80,7 +81,7 @@ const HomePage: React.FC = () => {
       <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
       <div className={styles.pageContainer}>
         {WINTER_THEME_ENABLED && <WinterPageSnow />}
-        <HomepageSearchHero />
+        <HomepageSearchHero guide={<LuckyDwarfInvite live={data?.luckyDwarfLive ?? false} />} />
 
         <div className={styles.contentWrapper}>
           <WinterSection variant="exams">

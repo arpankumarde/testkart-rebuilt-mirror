@@ -190,6 +190,18 @@ export const r2ObjectExists = async (key: string): Promise<boolean> => {
   }
 };
 
+/** Read stored byte size without downloading the file. */
+export const getR2ObjectSize = async (key: string): Promise<number | null> => {
+  if (isPrivateKey(key)) return null;
+  try {
+    const response = await getR2Client().send(new HeadObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key }));
+    return typeof response.ContentLength === "number" && Number.isSafeInteger(response.ContentLength) && response.ContentLength >= 0
+      ? response.ContentLength : null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Creates a multipart upload session on R2, returning the uploadId
  */

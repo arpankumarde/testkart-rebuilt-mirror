@@ -14,12 +14,18 @@ import { useSaveSpinCampaign } from "../helpers/useSpinWinAdmin";
 import {
   dateToZonedInput,
   defaultCouponPrefix,
+  DWARF_SLUG,
+  slugForGame,
   SPIN_CATEGORIES,
   SPIN_CATEGORY_LABELS,
   SPIN_FUNDING_LABELS,
+  SPIN_GAME_LABELS,
+  SPIN_GAMES,
   SPIN_MAX_DISCOUNT_PERCENT,
+  spinGameOf,
   zonedInputToDate,
   type SpinCategory,
+  type SpinGame,
 } from "../helpers/spinWinRules";
 import type { AdminSpinCampaign } from "../helpers/spinWinAdmin";
 import styles from "./SpinWinCampaignDialog.module.css";
@@ -113,6 +119,19 @@ export const SpinWinCampaignDialog: React.FC<Props> = ({ open, onOpenChange, cam
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((prev) => ({ ...prev, [key]: value }));
 
+  const game = spinGameOf(form.slug);
+  const isDwarfs = game === "dwarfs";
+
+  /* The slug decides the game, so a draft that changes game also takes that game's starting settings. */
+  const withSlug = (prev: FormState, slug: string): FormState => {
+    const next = { ...prev, slug, couponPrefix: prefixTouched ? prev.couponPrefix : defaultCouponPrefix(slug) };
+    const nextGame = spinGameOf(slug);
+    if (nextGame === spinGameOf(prev.slug)) return next;
+    return nextGame === "dwarfs"
+      ? { ...next, loginRequiredToSpin: true, allowGuestSpins: false, popupEnabled: false, discountFunding: "platform_funded" }
+      : { ...next, loginRequiredToSpin: false, allowGuestSpins: true, popupEnabled: true, discountFunding: "current_split" };
+  };
+
   const toggleCategory = (category: SpinCategory, checked: boolean) =>
     set(
       "eligibleCategories",
@@ -186,12 +205,36 @@ export const SpinWinCampaignDialog: React.FC<Props> = ({ open, onOpenChange, cam
                         onChange={(e) => {
                           const name = e.target.value;
                           setForm((prev) => {
-                            const slug = slugTouched ? prev.slug : slugify(name);
-                            return { ...prev, name, slug, couponPrefix: prefixTouched ? prev.couponPrefix : defaultCouponPrefix(slug) };
+                            const auto = spinGameOf(prev.slug) === "dwarfs" ? slugForGame(slugify(name), "dwarfs") : slugify(name);
+                            return { ...withSlug(prev, slugTouched ? prev.slug : auto), name };
                           });
                         }}
                       />
                     </label>
+                    <div className={styles.field}>
+                      <span className={styles.label}>Game</span>
+                      <Select
+                        value={game}
+                        disabled={slugLocked}
+                        onValueChange={(value) => setForm((prev) => withSlug(prev, slugForGame(prev.slug, value as SpinGame)))}
+                      >
+                        <SelectTrigger aria-label="Game">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {SPIN_GAMES.map((option) => (
+                            <SelectItem key={option} value={option}>
+                              {SPIN_GAME_LABELS[option]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <span className={styles.hint}>
+                        {isDwarfs
+                          ? "Played at /lucky-dwarf. The snow princess invites students from the homepage while it is live."
+                          : "Opens as a popup across the public pages."}
+                      </span>
+                    </div>
                     <label className={styles.field}>
                       <span className={styles.label}>Slug</span>
                       <Input
@@ -202,11 +245,15 @@ export const SpinWinCampaignDialog: React.FC<Props> = ({ open, onOpenChange, cam
                         onChange={(e) => {
                           setSlugTouched(true);
                           const slug = slugify(e.target.value);
-                          setForm((prev) => ({ ...prev, slug, couponPrefix: prefixTouched ? prev.couponPrefix : defaultCouponPrefix(slug) }));
+                          setForm((prev) => withSlug(prev, slug));
                         }}
                       />
                       <span className={styles.hint}>
-                        {slugLocked ? "Locked after publishing so shared links keep working." : "Used in the campaign link."}
+                        {slugLocked
+                          ? "Locked after publishing so shared links keep working."
+                          : isDwarfs
+                            ? `Starts with ${DWARF_SLUG}, which is how the site knows the game.`
+                            : "Used in the campaign link."}
                       </span>
                     </label>
                     <label className={styles.field}>
@@ -283,6 +330,12 @@ export const SpinWinCampaignDialog: React.FC<Props> = ({ open, onOpenChange, cam
                 <AccordionTrigger>Spin and claim rules</AccordionTrigger>
                 <AccordionContent>
                   <div className={styles.fields}>
+                    {isDwarfs ? (
+                      <p className={`${styles.note} ${styles.full}`}>
+                        One gift per student account for the whole campaign, and students log in before they open it.
+                      </p>
+                    ) : (
+                    <>
                     <div className={`${styles.toggleRow} ${styles.full}`}>
                       <div>
                         <span className={styles.label}>Login required to spin</span>
@@ -328,8 +381,10 @@ export const SpinWinCampaignDialog: React.FC<Props> = ({ open, onOpenChange, cam
                         onChange={(e) => set("popupDelaySeconds", e.target.value)}
                       />
                     </label>
+                    </>
+                    )}
                     <label className={styles.field}>
-                      <span className={styles.label}>Campaign-wide spin limit</span>
+                      <span className={styles.label}>{isDwarfs ? "Campaign-wide gift limit" : "Campaign-wide spin limit"}</span>
                       <Input
                         type="number"
                         min={1}
@@ -370,7 +425,7 @@ export const SpinWinCampaignDialog: React.FC<Props> = ({ open, onOpenChange, cam
                           </label>
                         ))}
                       </div>
-                      <span className={styles.hint}>Bundles and live tests never take Spin & Win coupons.</span>
+                      <span className={styles.hint}>Bundles and live tests never take campaign coupons.</span>
                     </fieldset>
                     <label className={styles.field}>
                       <span className={styles.label}>Maximum discount (% of eligible cart)</span>
@@ -411,7 +466,11 @@ export const SpinWinCampaignDialog: React.FC<Props> = ({ open, onOpenChange, cam
                   <label className={styles.field}>
                     <span className={styles.label}>Terms</span>
                     <Textarea value={form.terms} rows={8} maxLength={20000} onChange={(e) => set("terms", e.target.value)} />
-                    <span className={styles.hint}>Disclose the real winning odds here: wheel slices are equal-sized.</span>
+                    <span className={styles.hint}>
+                      {isDwarfs
+                        ? "Shown under the game. Disclose the real winning odds here: seven dwarfs do not mean a 1 in 7 chance."
+                        : "Disclose the real winning odds here: wheel slices are equal-sized."}
+                    </span>
                   </label>
                 </AccordionContent>
               </AccordionItem>
@@ -420,7 +479,8 @@ export const SpinWinCampaignDialog: React.FC<Props> = ({ open, onOpenChange, cam
             {!campaign ? (
               <label className={styles.check}>
                 <Checkbox checked={form.seedDefaultRewards} onChange={(e) => set("seedDefaultRewards", e.target.checked)} />
-                Start with the default rewards (5%, 10%, 15%, 18%, ₹50, ₹100, ₹150 and Grand Prize, all off at 0%)
+                Start with the default rewards (
+                {isDwarfs ? "5%, 10%, 18%, ₹50, ₹100, ₹200 and Rare winter prize" : "5%, 10%, 15%, 18%, ₹50, ₹100, ₹150 and Grand Prize"}, all off at 0%)
               </label>
             ) : null}
 

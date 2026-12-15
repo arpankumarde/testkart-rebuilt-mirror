@@ -36,7 +36,6 @@ import {
 import { useAuth } from '../helpers/useAuth';
 import { useLiveTeachingStatusPeek } from '../helpers/useLiveTeaching';
 import { useCreatorBonusActive } from '../helpers/useCreatorBonus';
-import { useTeacherStorePeek } from '../helpers/useTeacherStore';
 import type { LiveTeachingStatus } from '../helpers/liveTeachingRules';
 import { Button } from './Button';
 import { LogoutConfirmDialog } from './LogoutConfirmDialog';
@@ -89,8 +88,6 @@ type TeacherNavItem = {
   ownerOnly?: boolean;
   /** Shown only while an admin has the Creator Bonus switched on. */
   creatorBonus?: boolean;
-  /** Shown to teachers whose plan includes a website, and to those who already have one. */
-  website?: boolean;
   /** For items that stay active across a whole flow, not just one path. */
   isActiveFor?: (pathname: string) => boolean;
 };
@@ -184,7 +181,7 @@ const NAV_GROUPS: TeacherNavGroup[] = [
     label: 'Grow',
     items: [
       { href: '/teacher/creator-bonus', label: 'Creator Bonus', icon: Gift, badge: 'New', creatorBonus: true },
-      { href: '/teacher/website', label: 'My website', icon: Globe, ownerOnly: true, website: true },
+      { href: '/teacher/website', label: 'My website', icon: Globe, isActiveFor: (p) => p.startsWith('/teacher/website') },
       { href: '/teacher/promo-codes', label: 'Promo codes', icon: Tag },
       { href: '/teacher/analytics', label: 'Analytics', icon: TrendingUp, ownerOnly: true },
     ],
@@ -349,8 +346,6 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
   const attention = overview?.attention ?? null;
   const { data: creatorBonus } = useCreatorBonusActive(user?.role === 'teacher');
   const creatorBonusOn = creatorBonus?.active === true;
-  const { data: website } = useTeacherStorePeek(user?.role === 'teacher' && !isManager);
-  const websiteOn = Boolean(website && (website.eligible || website.store));
 
   // The last known status paints the first frame, so an approved teacher never sees "Application" flash.
   const liveStatusQuery = useLiveTeachingStatusPeek(user?.role === 'teacher');
@@ -365,10 +360,10 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
       NAV_GROUPS.map((group) => ({
         ...group,
         items: (group.key === 'live_teaching' ? liveTeachingItems(liveStatus) : group.items).filter(
-          (item) => !(item.ownerOnly && isManager) && !(item.creatorBonus && !creatorBonusOn) && !(item.website && !websiteOn)
+          (item) => !(item.ownerOnly && isManager) && !(item.creatorBonus && !creatorBonusOn)
         ),
       })).filter((group) => group.items.length > 0),
-    [isManager, liveStatus, creatorBonusOn, websiteOn]
+    [isManager, liveStatus, creatorBonusOn]
   );
 
   // A route the editor forces collapsed stays collapsed; otherwise the

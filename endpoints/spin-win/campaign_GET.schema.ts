@@ -19,6 +19,8 @@ export type SpinSegment = {
   /** What the slice pays out. */
   discountType: "percentage" | "flat" | null;
   discountValue: number | null;
+  /** The smallest eligible order the coupon works on, when the reward sets one. */
+  minOrderValue?: number | null;
 };
 
 export type OutputType = {

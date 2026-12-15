@@ -227,7 +227,7 @@ const SellCoursesFAQ: React.FC = () => {
     {
       question: "How much can I earn by selling courses on Testkart?",
       answer:
-        "Your earnings depend on your price and how many students enrol. You set your own course prices and keep 72% of every sale after the flat 28% platform fee. We provide the tools and the audience; you bring the expertise."
+        "Your earnings depend on your price and how many students enrol. Marketplace fees are 28% on Free, 25% on Starter and 20% on Business. Business also offers a 10% fee on sales through your branded website and app. We provide the tools and the audience; you bring the expertise."
     },
     {
       question: "Does Testkart host my video content?",
@@ -324,7 +324,7 @@ const SellOnlineCoursesPage: React.FC = () => {
                   "@type": "Offer",
                   "price": "0",
                   "priceCurrency": "INR",
-                  "description": "Start for free with no upfront cost. We take a flat 28% platform fee only when you make a sale."
+                  "description": "Start on Free with a 28% marketplace fee. Annual Starter and Business plans have marketplace fees of 25% and 20% respectively."
                 }
               },
               {
@@ -358,7 +358,7 @@ const SellOnlineCoursesPage: React.FC = () => {
                     "name": "How much can I earn by selling courses on Testkart?",
                     "acceptedAnswer": {
                       "@type": "Answer",
-                      "text": "Your earnings depend on your price and how many students enrol. You set your own course prices and keep 72% of every sale after the flat 28% platform fee."
+                      "text": "Your earnings depend on your price and how many students enrol. Marketplace fees are 28% on Free, 25% on Starter and 20% on Business. Business also offers a 10% fee on sales through your branded website and app."
                     }
                   },
                   {

@@ -109,10 +109,10 @@ const groups: AdminNavGroup[] = [
     items: [
       {
         href: "/admin/spin-win",
-        label: "Spin & Win",
+        label: "Campaigns",
         icon: Ticket,
         modules: ["spin_win"],
-        keywords: "festival campaign wheel spin rewards coupons promo codes grand prize",
+        keywords: "festival spin & win wheel lucky dwarf game rewards coupons promo codes grand prize",
       },
       {
         href: "/admin/tcoins",

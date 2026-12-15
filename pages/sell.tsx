@@ -23,6 +23,7 @@ import { SellDemoButton, TEACHER_SIGNUP_PATH } from "../components/SellLandingCt
 import { WhatsAppBubble } from "../components/WhatsAppBubble";
 import { DEFAULT_TEACHER_PLATFORM_FEE } from "../helpers/teacherPlatformFeeDefault";
 import { PLAN_LIMITS } from "../helpers/planLimits";
+import { YEARLY_CATALOGUE, formatYearlyPrice } from "../helpers/yearlyTeacherCatalogue";
 import styles from "./sell.module.css";
 
 const PAGE_TITLE =
@@ -47,7 +48,7 @@ const FAQS = [
   },
   {
     q: "Is registration free?",
-    a: `Yes. Signing up and publishing cost nothing, and the Free plan lets you publish up to ${PLAN_LIMITS.Free.publish.testSeries} each of test series, courses, study notes and bundles. Testkart keeps a ${DEFAULT_TEACHER_PLATFORM_FEE}% platform fee only when you make a sale, so you keep ${SELLER_SHARE}%. Optional paid plans raise those limits and lower the fee to 25%, 20% or 10%.`,
+    a: `Yes. The Free plan lets you publish up to ${PLAN_LIMITS.Free.publish.testSeries} each of test series, courses, study notes and bundles, with 25 GB storage and a ${DEFAULT_TEACHER_PLATFORM_FEE}% marketplace fee. Starter (₹2,990/year) and Business (₹19,990/year) include unlimited publishing and marketplace fees of 25% and 20% respectively. Business also includes a branded website and app with a 10% branded-channel fee.`,
   },
   {
     q: "How do I receive payments?",
@@ -176,6 +177,7 @@ const SellPage: React.FC = () => {
           </div>
         </section>
 
+        <section className={styles.faqSection}><div className={styles.faqLayout}><div><h2>Explore yearly plans</h2><p>Compare storage, marketplace fees and included features.</p><Link to="/pricing">Compare plans</Link></div><div>{YEARLY_CATALOGUE.map(p => <p key={p.tier}><strong>{p.tier}: {formatYearlyPrice(p.price)}{p.price ? "/year" : " forever"}</strong> · {p.storageGb} GB storage · {p.fee}% marketplace fee{p.brandedFee !== null ? ` · ${p.brandedFee}% website & app fee` : ""}</p>)}</div></div></section>
         <SellLandingFinalCta />
 
         <div className={styles.mobileBar}>

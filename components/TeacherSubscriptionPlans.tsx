@@ -5,6 +5,7 @@ import { Zap, AlertCircle } from 'lucide-react';
 import { Check } from 'lucide-react';
 import { getTeacherSubscriptionPlans, Plan } from '../endpoints/teacher/subscription/plans_GET.schema';
 import { DEFAULT_TEACHER_PLATFORM_FEE } from '../helpers/teacherPlatformFeeDefault';
+import { YEARLY_CATALOGUE } from '../helpers/yearlyTeacherCatalogue';
 import { Button } from './Button';
 import { Badge } from './Badge';
 import { Skeleton } from './Skeleton';
@@ -24,7 +25,7 @@ const formatPrice = (price: number) => {
 const getPlatformFeeDisplay = (price: number, platformFeePercentage: number) => {
   const feePercentage = price === 0 ? DEFAULT_TEACHER_PLATFORM_FEE : platformFeePercentage;
   return {
-    text: `Platform fee: ${feePercentage}%`,
+    text: `Marketplace fee: ${feePercentage}%`,
     variant: (feePercentage > 20 ? 'warning' : 'success') as 'warning' | 'success'
   };
 };
@@ -38,8 +39,8 @@ const getButtonText = (isFree: boolean) => {
 
 const PlanCard: React.FC<{ plan: Plan; isPopular: boolean }> = ({ plan, isPopular }) => {
   const isFree = plan.price === 0;
-  const isYearly = plan.billingCycle === 'yearly';
-  const features = Array.isArray(plan.features) ? plan.features : [];
+  const meta = YEARLY_CATALOGUE.find(p => p.tier === plan.name);
+  const features = meta?.features ?? (Array.isArray(plan.features) ? plan.features : []);
   const platformFeeDisplay = getPlatformFeeDisplay(plan.price, plan.platformFeePercentage);
 
   return (
@@ -53,24 +54,16 @@ const PlanCard: React.FC<{ plan: Plan; isPopular: boolean }> = ({ plan, isPopula
         <Badge variant={platformFeeDisplay.variant} className={styles.platformFeeBadge}>
           {platformFeeDisplay.text}
         </Badge>
+        {meta?.brandedFee != null && <Badge variant="secondary" className={styles.platformFeeBadge}>Website &amp; app fee: {meta.brandedFee}%</Badge>}
         <h3 className={styles.planName}>{plan.name}</h3>
         <p className={styles.planDescription}>{plan.description}</p>
       </div>
       <div className={styles.planPriceContainer}>
-        {isYearly && !isFree && (
-          <div className={styles.originalPrice}>
-            ₹{Math.round((plan.price * 12) / 10).toLocaleString('en-IN')} /year
-          </div>
-        )}
         <div className={styles.priceSection}>
           <span className={styles.price}>{formatPrice(plan.price)}</span>
-          {!isFree && <span className={styles.priceDuration}>{isYearly ? '/year' : '/month'}</span>}
+          {!isFree && <span className={styles.priceDuration}>/year</span>}
         </div>
-        {isYearly && !isFree && (
-          <div className={styles.effectiveMonthlyPrice}>
-            ₹{Math.round(plan.price / 12).toLocaleString('en-IN')}/mo effective
-          </div>
-        )}
+        {!isFree && <div className={styles.effectiveMonthlyPrice}>Billed yearly</div>}
       </div>
       <ul className={styles.featuresList}>
         {features.map((feature, index) => (
@@ -142,9 +135,9 @@ export const TeacherSubscriptionPlans: React.FC<{ className?: string }> = ({ cla
     );
   }
 
-  // Business is priced per teacher and never listed, so the AI tool pages promote Individual yearly.
+  // Only current annual plans are shown for new teachers.
   const filteredPlans = plans
-    ? plans.filter((plan) => plan.name.toLowerCase().includes('individual') && plan.billingCycle === 'yearly')
+    ? plans.filter(plan => plan.catalogVersion === 2 && (plan.billingCycle === 'yearly' || plan.price === 0))
     : [];
 
   return (
@@ -154,7 +147,7 @@ export const TeacherSubscriptionPlans: React.FC<{ className?: string }> = ({ cla
           <PlanCard
             key={plan.id}
             plan={plan}
-            isPopular={false}
+            isPopular={plan.name === 'Business'}
           />
         ))}
       </div>

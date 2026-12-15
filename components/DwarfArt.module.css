@@ -1,0 +1,139 @@
+.dwarf {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.upper {
+  transform-origin: 80px 200px;
+  animation: breathe 3.6s ease-in-out var(--dwarf-delay, 0s) infinite;
+}
+
+.head {
+  transform-origin: 80px 132px;
+}
+
+.hat {
+  transform-origin: 80px 92px;
+  animation: sway 5s ease-in-out var(--dwarf-delay, 0s) infinite;
+}
+
+.eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 5.2s linear var(--dwarf-delay, 0s) infinite;
+}
+
+.armLeft {
+  transform-origin: 52px 148px;
+  transition: transform 300ms cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+.flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flicker 1.3s ease-in-out infinite;
+}
+
+.hand {
+  transform-origin: 128.5px 178px;
+  animation: tickRound 8s steps(8) infinite;
+}
+
+.steam {
+  animation: steam 2.8s ease-in-out infinite;
+}
+
+.idle {
+  --dwarf-mood: idle;
+}
+
+.chosen .armLeft {
+  transform: rotate(98deg);
+  animation: wave 900ms ease-in-out 300ms infinite alternate;
+}
+
+.chosen .head {
+  animation: tilt 1.8s ease-in-out infinite alternate;
+}
+
+.cheer .armLeft {
+  transform: rotate(98deg);
+  animation: wave 380ms ease-in-out infinite alternate;
+}
+
+.cheer .upper {
+  animation: bounce 640ms ease-in-out infinite;
+}
+
+.asleep .upper {
+  animation-duration: 5.6s;
+}
+
+.asleep .head {
+  transform: rotate(5deg);
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.012, 0.985); }
+}
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(2deg); }
+}
+
+@keyframes blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+
+@keyframes wave {
+  from { transform: rotate(90deg); }
+  to { transform: rotate(116deg); }
+}
+
+@keyframes tilt {
+  from { transform: rotate(-2deg); }
+  to { transform: rotate(3deg); }
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0) scale(1.03, 0.96); }
+  50% { transform: translateY(-9px) scale(0.98, 1.03); }
+}
+
+@keyframes flicker {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(0.86, 1.14); }
+}
+
+@keyframes tickRound {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes steam {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upper,
+  .hat,
+  .eyes,
+  .flame,
+  .hand,
+  .steam,
+  .chosen .armLeft,
+  .chosen .head,
+  .cheer .armLeft,
+  .cheer .upper {
+    animation: none;
+  }
+
+  .armLeft {
+    transition: none;
+  }
+}

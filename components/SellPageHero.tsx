@@ -22,7 +22,7 @@ export const SellPageHero: React.FC = () => {
       >
         <h1 className={styles.heroHeadline}>
           Sell Your Courses, Tests, and Notes.{" "}
-          <span className={styles.gradientText}>Keep 72% of Every Sale</span>
+          <span className={styles.gradientText}>Free, Starter and Business Plans</span>
         </h1>
 
         <p className={styles.heroSubheadline}>

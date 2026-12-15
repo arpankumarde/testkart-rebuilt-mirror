@@ -1,12 +1,13 @@
 import { z } from "zod";
 import superjson from "superjson";
 import type { TeacherAsset } from "../../../helpers/teacherAssetFiles";
+import type { AssetStorageUsage } from "../../../helpers/assetStorageUsage";
 
 export const schema = z.object({});
 
 export type InputType = z.infer<typeof schema>;
 
-export type OutputType = { assets: TeacherAsset[] };
+export type OutputType = { assets: TeacherAsset[]; storage?: AssetStorageUsage };
 
 export const getTeacherAssetsList = async (init?: RequestInit): Promise<OutputType> => {
   const result = await fetch(`/_api/teacher/assets/list`, {

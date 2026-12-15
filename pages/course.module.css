@@ -77,6 +77,14 @@
   gap: var(--spacing-4);
 }
 
+.sectionTitle {
+  margin: var(--spacing-2) 0 calc(var(--spacing-2) * -1);
+  font-family: var(--font-family-heading);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--sp-ink);
+}
+
 @media (min-width: 480px) {
   .coursesGrid {
     grid-template-columns: repeat(2, 1fr);

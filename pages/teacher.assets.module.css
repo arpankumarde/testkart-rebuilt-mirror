@@ -23,6 +23,34 @@
   min-height: 20rem;
 }
 
+.storagePanel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-4);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.storageHeader, .storageNumbers, .storageMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+}
+.storageHeading { display:flex; align-items:center; gap:0.5rem; color:var(--foreground); }
+.storageHeading h2 { font-size:0.95rem; margin:0; font-weight:650; }
+.storagePlan {font-size:0.8rem;color:var(--muted-foreground);font-weight:600}
+.storageNumbers strong {font-size:1.1rem;letter-spacing:-0.015em}
+.storageNumbers span,.storageMeta,.storageScope,.storageIncomplete p {color:var(--muted-foreground);font-size:0.8rem;line-height:1.45}
+.storageBar {height:0.55rem;background:var(--muted);border-radius:999px;overflow:hidden}
+.storageFill {height:100%;background:var(--tk-brand);border-radius:999px}
+.storageFull {background:var(--error-text)}
+.storageAlert {color:var(--error-text);font-size:0.8rem;margin:0}
+.storageIncomplete {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem}
+.storageIncomplete p,.storageScope {margin:0}
+
 .list {
   display: flex;
   flex-direction: column;

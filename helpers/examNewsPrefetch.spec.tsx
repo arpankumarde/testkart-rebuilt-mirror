@@ -90,10 +90,24 @@ describe("exam news prefetch", () => {
     expect(await listing("/exam-news/type/page/2").result).toEqual({ statusCode: 404, maxAge: 300 });
   });
 
-  it("serves a story under its key", async () => {
-    const { result, keys } = story("/exam-news/neet-ug-result", { data: { canonicalPath: "/exam-news/neet-ug-result" } });
+  it("serves a story with its exam's products and mock tests", async () => {
+    const { result, keys } = story("/exam-news/neet-ug-result", {
+      data: { canonicalPath: "/exam-news/neet-ug-result", story: { slug: "neet-ug-result", exam: { name: "NEET UG", slug: "neet-ug" } } },
+    });
     expect(await result).toEqual({ maxAge: 300 });
-    expect(keys).toEqual([["exam-news", "details", "neet-ug-result"]]);
+    expect(keys).toEqual([
+      ["exam-news", "details", "neet-ug-result"],
+      ["exam-news", "mock-tests", "neet-ug-result"],
+      ["exam-news", "recommendations", "neet-ug"],
+    ]);
+  });
+
+  it("still looks for mock tests when a story has no exam", async () => {
+    const { result, keys } = story("/exam-news/bpsc-notice", {
+      data: { canonicalPath: "/exam-news/bpsc-notice", story: { slug: "bpsc-notice", exam: null } },
+    });
+    expect(await result).toEqual({ maxAge: 300 });
+    expect(keys).toEqual([["exam-news", "details", "bpsc-notice"], ["exam-news", "mock-tests", "bpsc-notice"]]);
   });
 
   it("301s a renamed story straight to its current URL", async () => {
