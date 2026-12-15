@@ -2878,12 +2878,25 @@ export interface StoreHandleHistory {
   storeId: number;
 }
 
+export interface StoreMessages {
+  clientIp: string;
+  createdAt: Generated<Timestamp>;
+  email: string;
+  emailedAt: Timestamp | null;
+  id: Generated<number>;
+  message: string;
+  name: string;
+  phone: string | null;
+  storeId: number;
+}
+
 export interface StorePolicies {
   content: Generated<string>;
   createdAt: Generated<Timestamp>;
   kind: string;
   published: Generated<boolean>;
   storeId: number;
+  title: string | null;
   updatedAt: Generated<Timestamp>;
 }
 
@@ -3768,6 +3781,7 @@ export interface DB {
   storeDomains: StoreDomains;
   storefrontEvents: StorefrontEvents;
   storeHandleHistory: StoreHandleHistory;
+  storeMessages: StoreMessages;
   storePolicies: StorePolicies;
   stores: Stores;
   studentBankDetails: StudentBankDetails;

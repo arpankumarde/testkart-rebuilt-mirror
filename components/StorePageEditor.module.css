@@ -1,0 +1,77 @@
+.frame {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  overflow: clip;
+}
+
+.frame:focus-within {
+  border-color: var(--primary);
+}
+
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-bottom: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+.content {
+  min-height: 24rem;
+  padding: var(--spacing-4) var(--spacing-6) var(--spacing-6);
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.content p {
+  margin: 0 0 var(--spacing-3);
+}
+
+.content h2 {
+  margin: var(--spacing-6) 0 var(--spacing-2);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.content h3 {
+  margin: var(--spacing-4) 0 var(--spacing-2);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.content > :first-child {
+  margin-top: 0;
+}
+
+.content ul,
+.content ol {
+  margin: 0 0 var(--spacing-3);
+  padding-left: 1.5rem;
+}
+
+.content ul {
+  list-style: disc;
+}
+
+.content ol {
+  list-style: decimal;
+}
+
+.content li p {
+  margin: 0 0 var(--spacing-1);
+}
+
+@media (max-width: 640px) {
+  .content {
+    padding: var(--spacing-4);
+  }
+}

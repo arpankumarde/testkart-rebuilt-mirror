@@ -7,6 +7,11 @@ import { postTeacherStoreSubdomain } from "../endpoints/teacher/store/subdomain_
 import { postTeacherStoreDomainConnect } from "../endpoints/teacher/store/domain/connect_POST.schema";
 import { postTeacherStoreDomainCheck } from "../endpoints/teacher/store/domain/check_POST.schema";
 import { postTeacherStoreDomainRemove } from "../endpoints/teacher/store/domain/remove_POST.schema";
+import { getTeacherStoreInfo, type StoreInfo } from "../endpoints/teacher/store/info_GET.schema";
+import { postTeacherStoreContact } from "../endpoints/teacher/store/contact_POST.schema";
+import { postTeacherStorePageRemove } from "../endpoints/teacher/store/page/remove_POST.schema";
+import { postTeacherStorePageSave, type InputType as SavePageInput } from "../endpoints/teacher/store/page/save_POST.schema";
+import type { StoreContact } from "./storePages";
 import { storeNameProblem } from "./storeRules";
 
 const TEACHER_STORE_QUERY_KEY = ["teacher", "store"] as const;
@@ -58,3 +63,31 @@ export const useSetStoreSubdomain = () => useStoreMutation((enabled: boolean) =>
 export const useConnectStoreDomain = () => useStoreMutation((domain: string) => postTeacherStoreDomainConnect({ domain }));
 export const useCheckStoreDomain = () => useStoreMutation((_: void) => postTeacherStoreDomainCheck({}));
 export const useRemoveStoreDomain = () => useStoreMutation((_: void) => postTeacherStoreDomainRemove({}));
+
+const STORE_INFO_QUERY_KEY = ["teacher", "store-info"] as const;
+
+/** Contact details and legal pages. A refetch must not replace what the teacher is typing, so forms copy it once. */
+export const useStoreInfo = (enabled = true) =>
+  useQuery({
+    queryKey: STORE_INFO_QUERY_KEY,
+    queryFn: () => getTeacherStoreInfo(),
+    enabled,
+    staleTime: 30 * 1000,
+    refetchOnMount: true,
+  });
+
+function useStoreInfoMutation<Input, Output>(mutationFn: (input: Input) => Promise<Output>, infoOf: (output: Output) => StoreInfo) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (output) => queryClient.setQueryData(STORE_INFO_QUERY_KEY, infoOf(output)),
+    onError: () => void queryClient.invalidateQueries({ queryKey: STORE_INFO_QUERY_KEY }),
+  });
+}
+
+export const useSaveStoreContact = () =>
+  useStoreInfoMutation((contact: StoreContact) => postTeacherStoreContact(contact), (info) => info);
+export const useSaveStorePage = () =>
+  useStoreInfoMutation((input: SavePageInput) => postTeacherStorePageSave(input), (output) => output.info);
+export const useRemoveStorePage = () =>
+  useStoreInfoMutation((kind: string) => postTeacherStorePageRemove({ kind }), (info) => info);

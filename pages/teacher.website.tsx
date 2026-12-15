@@ -3,7 +3,7 @@ import { Helmet } from "react-helmet";
 import { Link } from "react-router-dom";
 import { ExternalLink, Globe, Lock } from "lucide-react";
 import { useAuth } from "../helpers/useAuth";
-import { useTeacherStore } from "../helpers/useTeacherStore";
+import { useStoreInfo, useTeacherStore } from "../helpers/useTeacherStore";
 import type { TeacherStoreOverview } from "../endpoints/teacher/store_GET.schema";
 import { Button } from "../components/Button";
 import { Skeleton } from "../components/Skeleton";
@@ -12,6 +12,8 @@ import { TeacherStatusPill, type TeacherItemStatus } from "../components/Teacher
 import { StoreCopyButton } from "../components/StoreCopyButton";
 import { StoreNameSection } from "../components/StoreNameSection";
 import { StoreDomainSection } from "../components/StoreDomainSection";
+import { StoreContactSection } from "../components/StoreContactSection";
+import { StorePagesSection } from "../components/StorePagesSection";
 import styles from "./teacher.website.module.css";
 
 type Store = NonNullable<TeacherStoreOverview["store"]>;
@@ -92,6 +94,34 @@ const LockedPanel = () => (
   </section>
 );
 
+const ContactAndPages = () => {
+  const { data, isError, refetch, isFetching } = useStoreInfo();
+  if (data) {
+    return (
+      <>
+        <StoreContactSection info={data} />
+        <StorePagesSection info={data} />
+      </>
+    );
+  }
+  return (
+    <section className={styles.panel} aria-busy={!isError} role={isError ? "alert" : undefined}>
+      {isError ? (
+        <>
+          <h2 className={styles.title}>Your contact details and legal pages did not load</h2>
+          <div className={styles.actions}>
+            <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isFetching}>
+              Try again
+            </Button>
+          </div>
+        </>
+      ) : (
+        <Skeleton style={{ height: "12rem", width: "100%" }} />
+      )}
+    </section>
+  );
+};
+
 const Body = ({ data }: { data: TeacherStoreOverview }) => {
   const { store } = data;
   if (!store) return data.eligible ? <StoreNameSection store={null} suggestedName={data.suggestedName} /> : <LockedPanel />;
@@ -110,6 +140,7 @@ const Body = ({ data }: { data: TeacherStoreOverview }) => {
               canChange={canChange}
             />
           )}
+          <ContactAndPages />
         </>
       )}
     </>
@@ -125,7 +156,7 @@ const TeacherWebsitePage: React.FC = () => {
     <>
       <Helmet>
         <title>My website - Testkart</title>
-        <meta name="description" content="Name your website, connect your own domain and see whether it is live." />
+        <meta name="description" content="Name your website, connect your own domain, and write its contact details and legal pages." />
       </Helmet>
       <div className={styles.page}>
         <TeacherPageHeader title="My website" />

@@ -33,10 +33,10 @@ async function callTeachApp(path: string, payload: unknown, timeoutMs: number): 
 }
 
 /**
- * Tells TeachApp to forget what it remembers about these addresses, so a change shows at once.
- * Never fails the caller: without it the change shows within a minute.
+ * Tells TeachApp to forget what it remembers about these addresses, or about this store's legal pages,
+ * so a change shows at once. Never fails the caller: without it the change shows within five minutes.
  */
-export async function refreshStoreAddresses(addresses: { handles?: string[]; domains?: string[] }): Promise<void> {
+export async function refreshStoreAddresses(addresses: { handles?: string[]; domains?: string[]; storeId?: number }): Promise<void> {
   try {
     await callTeachApp("/api/internal/revalidate", addresses, 5_000);
   } catch (error) {
