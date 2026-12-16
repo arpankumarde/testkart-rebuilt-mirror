@@ -1,6 +1,4 @@
 import type { PagePrefetchFn } from "@floot/prefetch";
 
-export const prefetch: PagePrefetchFn = async () => {
-  // Static content page, return void for permanent caching
-  return;
-};
+// Code-backed marketing content must revalidate on every new release.
+export const prefetch: PagePrefetchFn = async () => ({ maxAge: "untilPublish" });

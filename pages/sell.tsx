@@ -27,9 +27,9 @@ import { YEARLY_CATALOGUE, formatYearlyPrice } from "../helpers/yearlyTeacherCat
 import styles from "./sell.module.css";
 
 const PAGE_TITLE =
-  "Testkart - India's #1 Online Marketplace for Teachers | Sell Mock Tests & Courses";
+  "Sell Online Courses, Mock Tests & Study Notes";
 const SELLER_SHARE = 100 - DEFAULT_TEACHER_PLATFORM_FEE;
-const PAGE_DESCRIPTION = `Create and sell mock tests, courses, study notes and bundles on Testkart. Free to join, keep ${SELLER_SHARE}% of every sale on the Free plan, and withdraw your earnings to your bank.`;
+const PAGE_DESCRIPTION = `Create and sell mock tests, courses, study notes and bundles on Testkart. Start free and keep ${SELLER_SHARE}% of marketplace sales on the Free plan.`;
 
 /*
  * Answers follow the live product: review before publishing, the platform fee

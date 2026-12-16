@@ -4,6 +4,7 @@ import {
   postUpdateAdminAiProvider,
   InputType as UpdateAIProviderInput,
 } from "../endpoints/admin/settings/ai-provider_POST.schema";
+import { postAdminAiProviderTest } from "../endpoints/admin/settings/ai-provider/test_POST.schema";
 import { toast } from "sonner";
 import { parseErrorMessage } from "./parseErrorMessage";
 
@@ -18,6 +19,9 @@ export const useAdminAISettingsQuery = () => {
     queryFn: getAdminAiProvider,
   });
 };
+
+/** One short question to each Claude model, to check the key and the credits. */
+export const useAdminClaudeTestMutation = () => useMutation({ mutationFn: () => postAdminAiProviderTest() });
 
 /**
  * Provides a mutation function to update the platform-wide AI provider setting.

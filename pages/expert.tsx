@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useSettledSearchDemand } from "../helpers/useSearchDemand";
 import { WinterHeaderScene, winterHeaderHost } from "../components/WinterHeaderScene";
 import { useSearchParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet";
@@ -46,9 +47,9 @@ import styles from "./expert.module.css";
 /* Cards and the price filter use the full session class price. */
 const SITE_ORIGIN = "https://testkart.in";
 const BASE_PATH = "/expert";
-const PAGE_TITLE = "Online 1:1 Tutors for Exam Prep in India";
+const PAGE_TITLE = "Online 1:1 Tutors for Exam Preparation in India";
 const PAGE_DESCRIPTION =
-  "Book live 1:1 sessions with verified tutors for exam prep. Compare prices and ratings; your first session with each tutor is a trial.";
+  "Find verified online tutors for exam preparation. Compare subjects, tutor ratings and prices, and book a live one-to-one session on Testkart.";
 /* Dedicated 1200x630 share card for this page, stored in Floot storage on the site's own domain. */
 const SHARE_IMAGE = `${SITE_ORIGIN}/_cdn/static/expert-og-1200x630.png`;
 
@@ -246,6 +247,7 @@ const ExpertsDirectoryPage: React.FC = () => {
   const { urlSearch, minPrice, maxPrice } = urlQuery;
 
   const [search, setSearch] = useState(urlSearch);
+  const searchDemand = useSettledSearchDemand("Teachers");
   const debouncedSearch = useDebounce(search, 300);
   const [priceMinDraft, setPriceMinDraft] = useState(minPrice);
   const [priceMaxDraft, setPriceMaxDraft] = useState(maxPrice);
@@ -607,7 +609,9 @@ const ExpertsDirectoryPage: React.FC = () => {
                   placeholder="Search by name, academy or subject..."
                   className={styles.searchInput}
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => { setSearch(e.target.value); searchDemand.change(e.target.value); }}
+                  onBlur={() => searchDemand.commit()}
+                  onKeyDown={(e) => { if (e.key === "Enter") searchDemand.commit(); }}
                   aria-label="Search tutors by name, academy or subject"
                 />
               </div>

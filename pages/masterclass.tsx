@@ -189,10 +189,10 @@ const MasterclassListPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>Masterclasses for Teachers | Testkart</title>
+        <title>Free Masterclasses & Webinars for Teachers | Testkart</title>
         <meta
           name="description"
-          content="Free live webinars for teachers on Testkart - practical training on growing your teaching business, content, and more."
+          content="Explore free live masterclasses for educators on Testkart. Learn about creating teaching content, online courses, assessments and growing your teaching business."
         />
         <link rel="canonical" href="https://testkart.in/masterclass" />
       </Helmet>

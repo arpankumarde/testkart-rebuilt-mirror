@@ -195,7 +195,7 @@ const GlossaryHubPage: React.FC = () => {
 
   return (
     <>
-      <SEOHead title={TITLE} description={INTRO} url={glossaryMeta.HUB_PATH} noIndex={data?.terms.length === 0} />
+      <SEOHead title="Exam & Assessment Glossary: Key Terms Explained" description="Understand exam and assessment terminology with straightforward definitions. Explore key concepts used in competitive exams, testing and education." url={glossaryMeta.HUB_PATH} noIndex={data?.terms.length === 0} />
       <Helmet>
         <script type="application/ld+json">
           {glossaryMeta.breadcrumbJsonLd([

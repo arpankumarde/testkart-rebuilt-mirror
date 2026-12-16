@@ -14,8 +14,8 @@ export default function TeachPage() {
   return (
     <div className={styles.page}>
       <SEOHead
-        title="Teach on Testkart"
-        description="Share what you know with students across India. Create mock tests, test series, notes and courses on Testkart, set your own price and earn on every sale."
+        title="Teach Online on Testkart: For Educators"
+        description="Explore Testkart's teaching marketplace for educators. Create courses, mock tests, test series and study notes for students across India."
       />
       <TeachHero />
       <TeachingReasons />

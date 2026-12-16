@@ -17,10 +17,10 @@ const SignupPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>Student Signup | Testkart</title>
+        <title>Create a Student Account | Testkart</title>
         <meta
           name="description"
-          content="Create a student account on Testkart to start taking mock tests and prepare for your exams."
+          content="Create a Testkart student account to access exam preparation resources, mock tests, courses and study notes."
         />
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>

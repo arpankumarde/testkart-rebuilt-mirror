@@ -83,7 +83,7 @@ ${input.bundleItemTitles ? `Bundle Item Titles: ${input.bundleItemTitles.join(",
     const response = await aiChatCompletion(
       // JSON mode: without it the model now and then adds text after the object and the parse fails.
       { messages, response_format: { type: "json_object" } },
-      { feature: "generate_all" }
+      { feature: "generate_all", claudeTask: "small" }
     );
 
     if (!response.ok) {

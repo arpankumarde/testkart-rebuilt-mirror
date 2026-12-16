@@ -74,8 +74,8 @@ const HomePage: React.FC = () => {
   return (
     <>
       <SEOHead
-        title="India's Marketplace for Mock Tests, Courses & Study Notes"
-        description="India's online marketplace where teachers sell and students buy mock tests, courses, and study materials for exam preparation. Join thousands of educators and learners on Testkart."
+        title="Mock Tests, Online Courses & Study Notes"
+        description="Explore Testkart, India's exam preparation marketplace. Find mock tests, online courses and study notes created by teachers for school and competitive exams."
         url="https://testkart.in/"
       />
       <script type="application/ld+json">{JSON.stringify(structuredData)}</script>

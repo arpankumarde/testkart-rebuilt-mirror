@@ -249,7 +249,7 @@ ${customPrompt ? `10. Follow this additional instruction: "${customPrompt}"` : '
         // explanation can't burn the whole budget and truncate the array.
         max_tokens: Math.min(8000, 700 * numberOfQuestions + 1000),
       },
-      { feature: "generate_questions" }
+      { feature: "generate_questions", effort: "medium" }
     );
 
     if (!response.ok) {

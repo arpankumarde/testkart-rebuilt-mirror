@@ -29,10 +29,10 @@ const TeacherSignupPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>Teacher Signup | Testkart</title>
+        <title>Create a Teacher Account | Testkart</title>
         <meta
           name="description"
-          content="Join Testkart as a teacher to create, sell, and manage your mock tests for a wide audience of students."
+          content="Create your Testkart teacher account to manage online courses, mock tests, test series and study notes."
         />
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>

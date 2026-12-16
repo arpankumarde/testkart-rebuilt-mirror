@@ -133,7 +133,7 @@ const SellDigitalProductsPage: React.FC = () => {
     <>
       <SEOHead
         title="Sell Study Notes & PDFs Online"
-        description="Sell study notes and PDFs online to students preparing for UPSC, SSC, NEET, JEE & other exams. Earn passive income with Testkart."
+        description="Sell study notes, PDFs and question banks online on Testkart. Set your price and reach students preparing for UPSC, SSC, NEET, JEE and other exams."
         url="https://testkart.in/sell/study-notes-pdfs"
       />
       <Helmet>

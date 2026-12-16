@@ -21,9 +21,9 @@ import styles from "./app.module.css";
 
 const SITE = "https://testkart.in";
 const PAGE_URL = `${SITE}/app`;
-const PAGE_TITLE = "Testkart App: Mock Tests, Courses & Study Notes | Download";
+const PAGE_TITLE = "Testkart App Download for Android | Mock Tests & Courses";
 const PAGE_DESCRIPTION =
-  "Download the Testkart app for Android. Practice mock tests, learn from expert-led courses, read study notes and join live competitions. Get it on Google Play.";
+  "Download the Testkart Android app on Google Play to practice mock tests, explore online courses and access study notes for exam preparation.";
 
 /**
  * /app - the Testkart Android app's landing page. Linked from the header's

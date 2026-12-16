@@ -39,7 +39,7 @@ const faq = [
 export default function WhiteLabelPage() {
   return (
     <main className={styles.page}>
-      <SEOHead title="White-Label Education Platform for Teachers & Coaching Institutes" description="Everything you see on Testkart, under your own logo, name and domain. Explore a branded education website and app for teachers and coaching institutes. Request a demo." url="/white-label" image={"https://testkart.in" + hero} imageAlt="Illustration of a branded education website and mobile app" />
+      <SEOHead title="White Label Education Website & App for Teachers" description="Launch your own branded education website and app with Testkart. Explore features for coaching institutes and educators, under your own logo and domain." url="/white-label" image={"https://testkart.in" + hero} imageAlt="Illustration of a branded education website and mobile app" />
       <section className={styles.hero}>
         <div className={styles.wrap + " " + styles.heroGrid}>
           <div className={styles.heroCopy}>

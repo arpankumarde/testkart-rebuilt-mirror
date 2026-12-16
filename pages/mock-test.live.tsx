@@ -105,8 +105,8 @@ const LiveTestsPage: React.FC = () => {
   return (
     <>
       <SEOHead
-        title="Live Mock Tests | Compete in Real-Time"
-        description="Join live competitive mock tests, compete with thousands of students in real-time, and win prizes. Check your ranking instantly."
+        title="Live Online Mock Tests & Exam Practice"
+        description="Browse scheduled live mock tests for exam preparation on Testkart. View test details, results and performance rankings."
         url="https://testkart.in/mock-test/live"
       />
       <div className={styles.pageContainer}>

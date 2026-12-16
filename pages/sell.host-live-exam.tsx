@@ -45,12 +45,12 @@ type Tone = "sage" | "blue" | "butter" | "lavender" | "mint";
 
 const SITE = "https://testkart.in";
 const PAGE_URL = `${SITE}/sell/host-live-exam`;
-const PAGE_TITLE = "Host Live Mock Test Contests Online | Testkart for Teachers";
+const PAGE_TITLE = "Live Exam Management for Teachers | Testkart";
 const PAGE_DESCRIPTION =
-  "Host live mock test contests online. Set entry fees and prizes, run live leaderboards, and get automated prize payouts. Start free on Testkart.";
-const SOCIAL_TITLE = "Host Live Mock Test Contests Online | Testkart";
+  "Information about Testkart's live exam tools for teachers, including scheduled mock tests, exam results and performance leaderboards.";
+const SOCIAL_TITLE = "Live Exam Management for Teachers | Testkart";
 const SOCIAL_DESCRIPTION =
-  "Turn your mock tests into live competitive events with leaderboards, prize pools and automated prize payouts.";
+  "Information about Testkart's live exam tools for teachers, including scheduled mock tests, exam results and performance leaderboards.";
 
 const toneClass = (tone: Tone) => styles[`tone_${tone}`];
 

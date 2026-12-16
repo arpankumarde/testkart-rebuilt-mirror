@@ -304,6 +304,11 @@
   gap: var(--spacing-4);
 }
 
+.aiSelect {
+  flex: 0 0 12.5rem;
+  width: 12.5rem;
+}
+
 .aiText {
   margin: 0 0 var(--spacing-3);
   font-size: 0.85rem;

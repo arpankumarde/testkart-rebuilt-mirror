@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "./useAuth";
 import { TooltipProvider } from "../components/Tooltip";
 import { courseHubFilters, mockTestHubFilters, studyNotesHubFilters } from "./hubListingQueries";
+import { quizCatalogueFilters } from "./currentAffairsMockTests";
 import MockTestPage from "../pages/mock-test";
 import CoursePage from "../pages/course";
 import StudyNotesPage from "../pages/study-notes";
@@ -47,7 +48,11 @@ describe("listing hubs render their items in server HTML", () => {
   it("/mock-test", () => {
     const html = serverRender(
       "/mock-test",
-      (qc) => qc.setQueryData(["tests", "list", mockTestHubFilters(params("/mock-test"))], TESTS),
+      (qc) => {
+        qc.setQueryData(["tests", "list", mockTestHubFilters(params("/mock-test"))], TESTS);
+        // Mirrors the existing prefetch, which now also loads current affairs quizzes.
+        qc.setQueryData(["current-affairs", "list", quizCatalogueFilters(1, false, "")], { rows: [], total: 0, totalPages: 0 });
+      },
       MockTestPage
     );
     for (const t of TESTS.tests) expect(html).toContain(`href="/mock-test/${t.slug}"`);
@@ -56,7 +61,10 @@ describe("listing hubs render their items in server HTML", () => {
   it("/mock-test?sort=newest uses the sorted key", () => {
     const html = serverRender(
       "/mock-test?sort=newest",
-      (qc) => qc.setQueryData(["tests", "list", mockTestHubFilters(params("/mock-test?sort=newest"))], TESTS),
+      (qc) => {
+        qc.setQueryData(["tests", "list", mockTestHubFilters(params("/mock-test?sort=newest"))], TESTS);
+        qc.setQueryData(["current-affairs", "list", quizCatalogueFilters(1, false, "")], { rows: [], total: 0, totalPages: 0 });
+      },
       MockTestPage
     );
     expect(html).toContain(`href="/mock-test/${TESTS.tests[0].slug}"`);

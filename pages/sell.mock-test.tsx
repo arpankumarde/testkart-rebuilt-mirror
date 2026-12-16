@@ -15,8 +15,8 @@ const MockTestPage: React.FC = () => {
   return (
     <>
       <SEOHead
-        title="Create and Sell Mock Tests Online"
-        description="Join Testkart to create and sell mock tests for UPSC, NEET, JEE, SSC, and Banking exams. Features AI question generation, advanced analytics, and zero investment."
+        title="Create & Sell Online Mock Tests and Test Series"
+        description="Create online mock tests and test series on Testkart. Use AI question generation, manage question banks, set your price and track student performance."
         url="https://testkart.in/sell/mock-test"
       />
       <Helmet>

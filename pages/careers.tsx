@@ -21,10 +21,10 @@ const CareersPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>Careers at Testkart - Join Our Team</title>
+        <title>Careers at Testkart | Explore Open Roles</title>
         <meta
           name="description"
-          content="Join our team and help transform education in India. We're building the future of online testing and learning."
+          content="Explore career opportunities at Testkart and learn about our team building online testing and learning tools for educators and students."
         />
         <link rel="canonical" href="https://testkart.in/careers" />
       </Helmet>

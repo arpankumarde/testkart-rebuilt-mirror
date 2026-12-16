@@ -1,9 +1,9 @@
 import { z } from "zod";
 import superjson from "superjson";
-import { AIProviderSchema } from "./ai-provider_GET.schema";
+import { AI_PROVIDERS } from "../../../helpers/aiModels";
 
 export const schema = z.object({
-  aiProvider: AIProviderSchema,
+  aiProvider: z.enum(AI_PROVIDERS),
 });
 
 export type InputType = z.infer<typeof schema>;

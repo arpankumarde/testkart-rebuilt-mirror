@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Loader2, type LucideIcon } from "lucide-react";
 import { useDebounce } from "../helpers/useDebounce";
+import { useSettledSearchDemand } from "../helpers/useSearchDemand";
 import { MIN_SEARCH_LENGTH, useSearchIntents } from "../helpers/useSiteSearch";
 import {
   EXAM_GUIDE_DESCRIPTION,
@@ -31,8 +32,12 @@ type MenuItem = {
 export function useSearchIntentMenu(query: string): {
   inputProps: React.InputHTMLAttributes<HTMLInputElement> & { role: "combobox" };
   menu: ReactNode;
+  recordSearch: (query: string) => void;
+  recordChange: (query: string) => void;
 } {
   const navigate = useNavigate();
+  const demand = useSettledSearchDemand();
+  const recordSearch = demand.commit;
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -70,6 +75,7 @@ export function useSearchIntentMenu(query: string): {
   };
 
   const pick = (item: MenuItem) => {
+    recordSearch(debounced);
     close();
     navigate(item.href);
   };
@@ -115,7 +121,7 @@ export function useSearchIntentMenu(query: string): {
           className={`${styles.option} ${index === active ? styles.active : ""}`}
           onMouseDown={(e) => e.preventDefault()}
           onMouseEnter={() => setActive(index)}
-          onClick={close}
+          onClick={() => { recordSearch(debounced); close(); }}
         >
           <span className={`${styles.icon} ${styles[item.tone]}`} aria-hidden="true">
             <item.Icon size={18} />
@@ -141,6 +147,8 @@ export function useSearchIntentMenu(query: string): {
   ) : null;
 
   return {
+    recordSearch,
+    recordChange: demand.change,
     inputProps: {
       role: "combobox",
       autoComplete: "off",
@@ -149,7 +157,7 @@ export function useSearchIntentMenu(query: string): {
       "aria-controls": showMenu ? listId : undefined,
       "aria-activedescendant": showMenu && active >= 0 ? `${listId}-${active}` : undefined,
       onFocus: () => setOpen(true),
-      onBlur: close,
+      onBlur: () => { demand.commit(); close(); },
       onInput: () => setOpen(true),
       onKeyDown,
     },

@@ -55,7 +55,7 @@ ${excerpt}
       contentType: "product-pdf-analysis",
     });
 
-    const response = await aiChatCompletion({ messages }, { feature: "analyze_pdf" });
+    const response = await aiChatCompletion({ messages }, { feature: "analyze_pdf", claudeTask: "small" });
 
     if (!response.ok) {
       await completeAiGenerationLog(aiLogId, "failed", {

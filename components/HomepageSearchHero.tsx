@@ -16,6 +16,7 @@ export function HomepageSearchHero({ guide }: { guide?: ReactNode }) {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (query.trim()) {
+      intentMenu.recordSearch(query);
       navigate(searchPath(query));
     }
   };
@@ -34,7 +35,7 @@ export function HomepageSearchHero({ guide }: { guide?: ReactNode }) {
                 className={styles.searchInput}
                 placeholder="Search mock tests, teachers, courses, exams..."
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => { setQuery(e.target.value); intentMenu.recordChange(e.target.value); }}
                 aria-label="Search Testkart"
                 {...intentMenu.inputProps}
               />

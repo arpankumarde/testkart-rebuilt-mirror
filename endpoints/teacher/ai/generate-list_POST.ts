@@ -86,7 +86,7 @@ Output ONLY a JSON array of strings, e.g. ["First point", "Second point"].
       contentType: "test",
     });
 
-    const response = await aiChatCompletion({ messages }, { feature: "generate_list" });
+    const response = await aiChatCompletion({ messages }, { feature: "generate_list", claudeTask: "small" });
 
     if (!response.ok) {
       await completeAiGenerationLog(aiLogId, "failed", {

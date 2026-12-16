@@ -30,7 +30,7 @@ const CHATGPT_OPTION = { value: "chatgpt", label: <><RiOpenaiFill aria-hidden="t
 const PERPLEXITY_OPTION = { value: "perplexity", label: <><SiPerplexity aria-hidden="true" />Perplexity</> } as const;
 const OTHER_OPTION = { value: "other", label: <><Plug aria-hidden="true" />Other apps</> } as const;
 
-/** Teachers have a published ChatGPT plugin, so ChatGPT leads and opens first for them. */
+/** Teachers have published listings in ChatGPT and Claude. ChatGPT leads and opens first for them. */
 const CLIENT_OPTIONS = {
   teacher: [CHATGPT_OPTION, CLAUDE_OPTION, PERPLEXITY_OPTION, OTHER_OPTION],
   admin: [CLAUDE_OPTION, CHATGPT_OPTION, PERPLEXITY_OPTION, OTHER_OPTION],
@@ -66,6 +66,18 @@ const DISCONNECT_HINT: Record<AiConnectorAudience, React.ReactNode> = {
 const guideFor = (client: ClientKey, links: AiConnectorLinks): Guide => {
   switch (client) {
     case "claude":
+      if (links.claudePlugin) {
+        return {
+          steps: [
+            <>Select <strong>Open in Claude</strong> to see the Testkart Teacher listing.</>,
+            <>Add it to your Claude account and select <strong>Connect</strong>.</>,
+            <>Sign in to Testkart when it asks, then select <strong>Allow</strong>.</>,
+          ],
+          note: "No connector URL to copy. Once added it is on Claude desktop and mobile too.",
+          action: { label: "Open in Claude", href: links.claudePlugin },
+          hideUrl: true,
+        };
+      }
       return {
         steps: [
           <>Select <strong>Add to Claude</strong>. The name and URL are filled in for you.</>,
@@ -165,9 +177,9 @@ type Props = {
 
 /**
  * Gets an admin or teacher from their dashboard into Claude, ChatGPT, Perplexity or another app
- * with the fewest steps each one allows: Claude opens its add dialog already filled in, teachers
- * add the published ChatGPT plugin, and the others get the URL to copy and three steps. Written for non-technical users, so there are no
- * terminal commands or developer tools here.
+ * with the fewest steps each one allows: teachers add the published listing in ChatGPT or Claude,
+ * admins get Claude's add dialog already filled in, and the others get the URL to copy and three
+ * steps. Written for non-technical users, so there are no terminal commands or developer tools here.
  *
  * Opens by itself only for someone with nothing connected who has not hidden it. Once an app is
  * connected it stays a single status row, so the dashboard does not keep asking.

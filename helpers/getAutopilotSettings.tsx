@@ -1,8 +1,7 @@
 import { db } from "./db";
 import type { RevChannel } from "./schema";
 import { DEFAULT_WHATSAPP_TEMPLATE_NAMES } from "./autopilotWhatsAppTemplates";
-
-export type AutopilotAiProvider = "deepseek" | "floot";
+import { AUTOPILOT_AI_PROVIDERS, type AutopilotAiProvider } from "./aiModels";
 
 export type ChannelCostPaise = {
   email: number;
@@ -26,7 +25,7 @@ export const AUTOPILOT_CHANNELS = ["email", "whatsapp", "push"] as const;
  * rev_autopilot and merged over safe defaults. Without a holdout salt the
  * autopilot is treated as off, since its impact could not be measured.
  * aiProvider picks the model behind the autopilot's own AI (helpers/autopilotAi):
- * our DeepSeek key by default, or Floot AI. Teacher and admin AI always use DeepSeek.
+ * our DeepSeek key by default, Claude or Floot AI. Teacher and admin AI follow Settings, AI provider instead.
  */
 
 export type AutopilotSettings = {
@@ -112,7 +111,7 @@ export function normalizeAutopilotSettings(raw: unknown): AutopilotSettings {
       onsite: num(costs.onsite, d.channelCostPaise.onsite, 0, 1000),
     },
     trackingStartedAt: started,
-    aiProvider: v.aiProvider === "floot" ? "floot" : "deepseek",
+    aiProvider: AUTOPILOT_AI_PROVIDERS.find((provider) => provider === v.aiProvider) ?? d.aiProvider,
     whatsappTemplates: {
       ...DEFAULT_WHATSAPP_TEMPLATE_NAMES,
       ...Object.fromEntries(

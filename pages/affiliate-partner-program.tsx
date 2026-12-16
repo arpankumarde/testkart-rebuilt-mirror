@@ -19,7 +19,7 @@ const faqs=[
 ];
 export default function AffiliatePartnerProgram(){
  return <main className={styles.page}>
-  <SEOHead title="Affiliate Partner Program for Students & Teachers" description="Discover Testkart’s education affiliate programme. Share eligible courses, study notes and mock tests, track referrals and understand the 25% platform-share reward." url="/affiliate-partner-program" image={"https://testkart.in"+hero} imageAlt="Educator and learner reviewing educational resources together"/>
+  <SEOHead title="Education Affiliate Partner Program" description="Learn about Testkart's affiliate program for eligible educational products, referral tracking, applicable rewards and participation requirements." url="/affiliate-partner-program" image={"https://testkart.in"+hero} imageAlt="Educator and learner reviewing educational resources together"/>
   <section className={styles.hero}><div className={styles.wrap+" "+styles.heroGrid}>
     <div className={styles.heroCopy}><p className={styles.eyebrow}>Testkart Affiliate Partner Program</p>
      <h1>Share knowledge.<br/><em>Help learners.</em></h1>

@@ -117,7 +117,7 @@ export async function handle(request: Request) {
         response_format: { type: "json_object" },
         temperature: 0.4,
       },
-      { feature: "current_affairs_quiz" }
+      { feature: "current_affairs_quiz", effort: "medium" }
     );
     // Answered as 500, not 502/503: the host swaps gateway-error bodies for its own HTML page.
     if (!response.ok) {

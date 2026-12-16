@@ -20,8 +20,8 @@ const tools = [
 const MCPPage: React.FC = () => (
   <>
     <SEOHead
-      title="Testkart Teacher MCP"
-      description="Connect an MCP client to Testkart's teacher tools using Testkart sign-in. Explore supported content, account, student, and earnings workflows."
+      title="Testkart Teacher MCP Integration"
+      description="Learn how the Testkart Teacher MCP integration connects compatible MCP clients to teacher tools for supported content, account and student workflows."
       url="https://testkart.in/mcp"
     />
     <main className={styles.page}>

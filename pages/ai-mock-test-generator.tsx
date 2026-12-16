@@ -78,14 +78,14 @@ const AiMockTestGeneratorPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>AI Mock Test Generator for Teachers and Coaching Institutes | Testkart</title>
+        <title>AI Mock Test Generator for Teachers | Testkart</title>
         <meta
           name="description"
-          content="Save hours on every test with Testkart's AI Mock Test Generator. Create high-quality, curriculum-aligned questions for any subject in seconds. Perfect for teachers and coaching institutes."
+          content="Create exam-aligned mock tests with AI on Testkart. Generate questions by subject, topic and difficulty, review questions and build your test series."
         />
         <link rel="canonical" href="https://testkart.in/ai-mock-test-generator" />
-        <meta property="og:title" content="AI Mock Test Generator for Teachers and Coaching Institutes | Testkart" />
-        <meta property="og:description" content="Automate test creation with our powerful AI question generator. Generate MCQs, True/False, and more. Control difficulty, customize topics, and build your question bank effortlessly." />
+        <meta property="og:title" content="AI Mock Test Generator for Teachers | Testkart" />
+        <meta property="og:description" content="Create exam-aligned mock tests with AI on Testkart. Generate questions by subject, topic and difficulty, review questions and build your test series." />
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://testkart.in/ai-mock-test-generator" />
         <script type="application/ld+json">

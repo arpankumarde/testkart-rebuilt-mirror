@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { recordPublicSearch } from "../helpers/useSearchDemand";
 import { Helmet } from "react-helmet";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, ChevronLeft, ChevronRight, Newspaper, Search, X } from "lucide-react";
@@ -104,7 +105,7 @@ export const ExamNewsHubView: React.FC<ExamNewsHubViewProps> = ({ scope, page, i
   const intro = scope.type
     ? `The latest ${typePlural!.toLowerCase()} for competitive exams, newest first, each linked to its official notice.`
     : "Exam notifications, admit cards, results, answer keys, syllabus updates, cut-offs and date changes, in one place and newest first.";
-  const seoTitle = scope.type ? `Exam ${typePlural}: Latest Updates${pageSuffix}` : `Exam News & Updates${pageSuffix}`;
+  const seoTitle = scope.type ? `Exam ${typePlural}: Latest Updates${pageSuffix}` : `Latest Exam News, Notifications & Updates${pageSuffix}`;
   const canonicalPath = examNewsPublicMeta.listingPath(scope, page);
   const pastTheEnd = !!data && page > data.totalPages;
   const notFound = invalid || pastTheEnd;
@@ -112,6 +113,7 @@ export const ExamNewsHubView: React.FC<ExamNewsHubViewProps> = ({ scope, page, i
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
     const term = searchText.trim();
+    if (term) recordPublicSearch(term, "Exam updates");
     // A new search starts again from the first page of the same listing.
     const base = examNewsPublicMeta.listingPath(scope);
     navigate(term ? `${base}?${new URLSearchParams({ q: term }).toString()}` : base);
@@ -256,7 +258,7 @@ export const ExamNewsHubView: React.FC<ExamNewsHubViewProps> = ({ scope, page, i
     <div className={styles.page}>
       <SEOHead
         title={seoTitle}
-        description={intro}
+        description={scope.type ? intro : "Find the latest exam notifications, admit cards, results, answer keys, syllabus updates, cut-offs and exam date changes on Testkart."}
         url={canonicalPath}
         // A type listing with nothing in it yet is thin: kept crawlable but out of the index.
         noIndex={!!data && data.total === 0 && !!scope.type && !q}

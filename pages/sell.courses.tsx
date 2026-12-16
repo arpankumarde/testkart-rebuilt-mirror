@@ -296,8 +296,8 @@ const SellOnlineCoursesPage: React.FC = () => {
   return (
     <>
       <SEOHead
-        title="Create and Sell Online Video Courses | Testkart"
-        description="Join India's leading marketplace to create and sell online video courses. Get unlimited hosting, AI tools, and reach thousands of students. Zero investment required."
+        title="Create & Sell Online Video Courses in India"
+        description="Create and sell online video courses on Testkart. Organize lessons, upload course content, set your price and reach students through the marketplace."
         url="https://testkart.in/sell/courses"
       />
 

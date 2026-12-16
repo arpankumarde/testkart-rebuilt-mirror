@@ -1,4 +1,5 @@
 import React, { useId, useMemo, useRef, useState } from "react";
+import { useSettledSearchDemand } from "../helpers/useSearchDemand";
 import { Link, useNavigate } from "react-router-dom";
 import { Search, X } from "lucide-react";
 import { glossaryMeta } from "../helpers/glossaryMeta";
@@ -36,6 +37,7 @@ export const GlossarySearch: React.FC<GlossarySearchProps> = ({ terms, className
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
+  const searchDemand = useSettledSearchDemand("Glossary");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
 
@@ -46,6 +48,7 @@ export const GlossarySearch: React.FC<GlossarySearchProps> = ({ terms, className
   const optionId = (index: number) => `${listId}-${index}`;
 
   const clear = () => {
+    searchDemand.change("");
     setQuery("");
     setActive(0);
     inputRef.current?.focus();
@@ -65,6 +68,7 @@ export const GlossarySearch: React.FC<GlossarySearchProps> = ({ terms, className
       setActive((index) => (index - 1 + results.length) % results.length);
     } else if (event.key === "Enter") {
       event.preventDefault();
+      searchDemand.commit();
       navigate(glossaryMeta.termPath(results[active].slug));
     }
   };
@@ -74,7 +78,7 @@ export const GlossarySearch: React.FC<GlossarySearchProps> = ({ terms, className
       ref={wrapperRef}
       className={`${styles.search} ${className ?? ""}`}
       onBlur={(event) => {
-        if (!wrapperRef.current?.contains(event.relatedTarget)) setOpen(false);
+        if (!wrapperRef.current?.contains(event.relatedTarget)) { searchDemand.commit(); setOpen(false); }
       }}
     >
       <Search size={20} className={styles.icon} aria-hidden="true" />
@@ -93,6 +97,7 @@ export const GlossarySearch: React.FC<GlossarySearchProps> = ({ terms, className
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);
+          searchDemand.change(event.target.value);
           setActive(0);
           setOpen(true);
         }}
@@ -118,6 +123,7 @@ export const GlossarySearch: React.FC<GlossarySearchProps> = ({ terms, className
             // Keeps focus in the input, so the panel is still there when the click lands.
             onMouseDown={(event) => event.preventDefault()}
             onMouseEnter={() => setActive(index)}
+            onClick={() => searchDemand.commit()}
           >
             <span className={styles.optionHead}>
               <span className={styles.optionTerm}>

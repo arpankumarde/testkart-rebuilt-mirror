@@ -3,6 +3,8 @@ import { db } from "./db";
 import { getAutopilotSettings, offerExpiryDays } from "./getAutopilotSettings";
 import { posteriorLift } from "./posteriorLift";
 import { AUTOPILOT_PLAYBOOKS } from "./autopilotPlaybooks";
+import type { AutopilotAiProvider } from "./aiModels";
+import { getClaudeApiKey } from "./claudeText";
 
 /**
  * Every figure on the admin Autopilot page, from one place so the page and the
@@ -20,8 +22,9 @@ export type AutopilotDashboard = {
     shadow: boolean;
     holdoutPercent: number;
     hasHoldoutSalt: boolean;
-    aiProvider: "deepseek" | "floot";
+    aiProvider: AutopilotAiProvider;
     deepseekConfigured: boolean;
+    claudeConfigured: boolean;
     channels: { email: boolean; whatsapp: boolean; push: boolean };
   };
   kpis: {
@@ -309,6 +312,7 @@ export async function getAutopilotDashboard(days: number): Promise<AutopilotDash
       hasHoldoutSalt: settings.holdoutSalt.length > 0,
       aiProvider: settings.aiProvider,
       deepseekConfigured: Boolean(process.env.DEEPSEEK_API_KEY),
+      claudeConfigured: Boolean(getClaudeApiKey()),
       channels: settings.channels,
     },
     kpis: {

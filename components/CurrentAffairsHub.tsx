@@ -347,9 +347,9 @@ export const CurrentAffairsHub: React.FC<{ archive?: ArchiveType; className?: st
   const pageTitle = `${archive ? `${tab.label} Current Affairs` : "Current Affairs"} for Competitive Exams${page > 1 ? ` – Page ${page}` : ""}`;
   const pageDescription = archive
     ? isDaily
-      ? "One complete daily current affairs digest per date, newest first, for UPSC, SSC, banking and other competitive exams."
-      : `Every ${tab.noun[0]} on Testkart, newest first, for UPSC, SSC, banking and other competitive exams.`
-    : "Daily, weekly and monthly current affairs digests for UPSC, SSC, banking and other competitive exams.";
+      ? "Read daily current affairs for UPSC, SSC, banking and other competitive exams. Browse date-wise news summaries and prepare for exam questions."
+      : archive === "weekly" ? "Revise weekly current affairs for UPSC, SSC, banking and other competitive exams. Browse week-wise news roundups and important events." : "Revise monthly current affairs for UPSC, SSC, banking and other competitive exams. Browse month-wise summaries of important news and events."
+    : "Prepare for competitive exams with daily, weekly and monthly current affairs. Read important news summaries for UPSC, SSC, banking and other exams.";
   const hasFilters = !!(topic || lang);
   const canonicalPath = archive ? currentAffairsMeta.archivePath(archive, hasFilters ? 1 : page) : currentAffairsMeta.HUB_PATH;
   const canonicalUrl = `${SITE_ORIGIN}${canonicalPath}`;

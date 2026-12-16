@@ -237,10 +237,10 @@ const AboutPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>About Testkart - Who we are and how we got here</title>
+        <title>About Testkart | India's Exam Preparation Marketplace</title>
         <meta
           name="description"
-          content="Testkart is a marketplace for exam practice written by the teachers who teach the exam. Read who runs it, how it started, and how it works."
+          content="Learn how Testkart connects educators and students through online mock tests, courses and study notes. Explore our story, team and mission."
         />
         <link rel="canonical" href="https://testkart.in/about" />
       </Helmet>

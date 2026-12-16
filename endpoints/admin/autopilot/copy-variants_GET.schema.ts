@@ -1,5 +1,6 @@
 import { z } from "zod";
 import superjson from "superjson";
+import type { AutopilotAiProvider } from "../../../helpers/aiModels";
 
 /** Every playbook step's email versions: live, drafts and retired, with their results. */
 export const schema = z.object({});
@@ -40,7 +41,7 @@ export type OutputType = {
   steps: CopyStep[];
   examples: string[];
   maxLivePerStep: number;
-  aiProvider: "deepseek" | "floot";
+  aiProvider: AutopilotAiProvider;
 };
 
 export const getAdminAutopilotCopyVariants = async (init?: RequestInit): Promise<OutputType> => {

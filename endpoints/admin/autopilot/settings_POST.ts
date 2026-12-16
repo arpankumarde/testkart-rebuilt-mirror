@@ -8,10 +8,11 @@ import {
   normalizeAutopilotSettings,
 } from "../../../helpers/getAutopilotSettings";
 import { schema, OutputType } from "./settings_POST.schema";
+import { getClaudeApiKey } from "../../../helpers/claudeText";
 
 /**
  * Admin (autopilot module): the kill switch, shadow mode, each channel's switch,
- * the AI provider for the autopilot's own AI (DeepSeek or Floot AI) and how many
+ * the AI provider for the autopilot's own AI (DeepSeek, Claude or Floot AI) and how many
  * days each playbook's offer Tcoins last. The holdout salt
  * is created once, the first time settings are saved, and never changed here,
  * so holdout membership stays fixed for the life of the autopilot.
@@ -20,6 +21,9 @@ export async function handle(request: Request): Promise<Response> {
   try {
     const admin = await getAdminServerSessionOrThrow(request);
     const input = schema.parse(superjson.parse(await request.text()));
+    if (input.aiProvider === "claude" && !getClaudeApiKey()) {
+      return new Response(superjson.stringify({ error: "Add the Claude API key before switching to Claude" }), { status: 400 });
+    }
 
     const current = await getAutopilotSettings();
     const next = normalizeAutopilotSettings({

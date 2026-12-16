@@ -1,4 +1,5 @@
 import React from "react";
+import { useSettledSearchDemand } from "../helpers/useSearchDemand";
 import { Search, X } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./Select";
 import { GEC_CATEGORIES, type GecCategory } from "../helpers/gecModel";
@@ -24,6 +25,7 @@ export const GovtExamsFilters: React.FC<GovtExamsFiltersProps> = ({
   placeholder,
 }) => {
   const filtering = isFiltering(filters);
+  const searchDemand = useSettledSearchDemand("Exam calendar");
 
   return (
     <div className={styles.filters} role="search" aria-label="Filter the exam tables">
@@ -40,14 +42,16 @@ export const GovtExamsFilters: React.FC<GovtExamsFiltersProps> = ({
             placeholder={placeholder || "Search exams"}
             value={filters.query}
             autoComplete="off"
-            onChange={(event) => onChange({ ...filters, query: event.target.value })}
+            onChange={(event) => { onChange({ ...filters, query: event.target.value }); searchDemand.change(event.target.value); }}
+            onBlur={() => searchDemand.commit()}
+            onKeyDown={(e) => { if (e.key === "Enter") searchDemand.commit(); }}
           />
           {filters.query && (
             <button
               type="button"
               className={styles.clearQuery}
               aria-label="Clear search"
-              onClick={() => onChange({ ...filters, query: "" })}
+              onClick={() => { searchDemand.change(""); onChange({ ...filters, query: "" }); }}
             >
               <X size={16} aria-hidden="true" />
             </button>
@@ -92,7 +96,7 @@ export const GovtExamsFilters: React.FC<GovtExamsFiltersProps> = ({
             <span>
               Showing <strong>{matchCount}</strong> of {totalCount} rows across the tables below.
             </span>
-            <button type="button" className={styles.reset} onClick={() => onChange({ query: "", category: ALL, month: ALL })}>
+            <button type="button" className={styles.reset} onClick={() => { searchDemand.change(""); onChange({ query: "", category: ALL, month: ALL }); }}>
               Clear filters
             </button>
           </>

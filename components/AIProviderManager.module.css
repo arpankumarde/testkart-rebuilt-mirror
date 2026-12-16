@@ -115,17 +115,29 @@
   margin-top: var(--spacing-2);
 }
 
-.spinner {
-  animation: spin 1s linear infinite;
+.modelBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.testButton {
+  align-self: flex-start;
+}
+
+.testResult,
+.testError {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--surface-foreground);
+}
+
+.testError {
+  color: var(--warning-text);
 }
 
 .errorState {

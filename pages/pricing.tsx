@@ -9,7 +9,7 @@ import styles from "./pricing.module.css";
 export default function PricingPage() {
   const plans = useSubscriptionPlansQuery();
   return <>
-    <SEOHead title="Testkart Teacher Pricing | Free, Starter and Business" description="Compare Testkart's yearly teacher plans, marketplace fees, storage and branded website and app benefits." url="https://testkart.in/pricing"/>
+    <SEOHead title="Teacher Pricing: Free, Starter & Business Plans" description="Compare Testkart's Free, Starter and Business teacher plans, annual prices, marketplace fees, storage, and branded website and app features." url="https://testkart.in/pricing"/>
     <main className={styles.page}>
       <header className={styles.hero}><h1>Start Free. Grow to Your Own App.</h1><p>Sell your teaching content on Testkart Marketplace. Compare yearly plans for your next stage of growth.</p></header>
       <div className={styles.cards}>

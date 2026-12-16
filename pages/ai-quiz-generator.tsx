@@ -86,14 +86,14 @@ const AiQuizGeneratorPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>AI Quiz Generator for Educators | Testkart</title>
+        <title>AI Quiz Generator for Teachers & Educators | Testkart</title>
         <meta
           name="description"
-          content="Create engaging, interactive quizzes in seconds with Testkart's AI Quiz Generator. Perfect for teachers, trainers, and educators to build gamified assessments and boost student learning."
+          content="Generate quizzes with AI for classroom practice and assessments. Create multiple-choice, true/false and other questions, and review them before use."
         />
         <link rel="canonical" href="https://testkart.in/ai-quiz-generator" />
-        <meta property="og:title" content="AI Quiz Generator for Educators | Testkart" />
-        <meta property="og:description" content="Automate quiz creation with our powerful AI quiz maker. Generate multiple choice, true/false, fill-in-the-blanks, and more. Save time and increase student engagement." />
+        <meta property="og:title" content="AI Quiz Generator for Teachers & Educators | Testkart" />
+        <meta property="og:description" content="Generate quizzes with AI for classroom practice and assessments. Create multiple-choice, true/false and other questions, and review them before use." />
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://testkart.in/ai-quiz-generator" />
         <script type="application/ld+json">

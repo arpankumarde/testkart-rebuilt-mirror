@@ -1,314 +1,63 @@
 import React from "react";
-import { Helmet } from "react-helmet";
-import { Link } from "react-router-dom";
-import { 
-  ArrowRight, 
-  CheckCircle2, 
-  XCircle, 
-  Zap, 
-  Users, 
-  Target, 
-  TrendingUp,
-  Check
-} from "lucide-react";
-import { SEOHead } from "../components/SEOHead";
-import { Button } from "../components/Button";
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "../components/Accordion";
-import styles from "./compare.learnyst-vs-testkart.module.css";
+import { TeacherComparisonPage, type ComparisonConfig } from "../components/TeacherComparisonPage";
 
-const FAQs = [
-  {
-    question: "Is Testkart really free?",
-    answer: "Yes, 100% free to sign up and create content. Unlike Learnyst's per-student model, we only charge a small platform fee when you make a sale. There are no monthly subscriptions."
-  },
-  {
-    question: "How is Testkart different from Learnyst?",
-    answer: "Learnyst is a white-label platform charging per-student monthly fees starting at ₹49/user, plus hidden costs for bandwidth. Testkart is a free marketplace where you publish to an existing student audience with AI tools and zero hidden costs."
-  },
-  {
-    question: "Can I migrate from Learnyst to Testkart?",
-    answer: "Yes, you can easily recreate your tests and courses on Testkart. Our AI tools and bulk upload features make it incredibly fast to transition your content."
-  },
-  {
-    question: "Does Testkart provide branded apps like Learnyst?",
-    answer: "Testkart uses a marketplace model instead of a white-label app builder. The massive advantage is you get access to thousands of students without spending on marketing or app development."
-  },
-  {
-    question: "Which is better for mock tests?",
-    answer: "Testkart is purpose-built for mock tests. We offer 6 advanced question types (including numerical and assertion-reason), AI generation, detailed analytics, live competitive tests, and leaderboards."
-  },
-  {
-    question: "What about Learnyst's hidden costs?",
-    answer: "With Testkart, what you see is what you get. We don't charge any extra fees for bandwidth, watermarking, or OTP verifications like Learnyst does."
-  }
-];
-
-const CompareLearnystPage: React.FC = () => {
-  return (
-    <>
-      <SEOHead
-        title="Learnyst vs Testkart - Best Free Alternative (2025 Comparison)"
-        description="Looking for an alternative to Learnyst? See why Indian educators are switching to Testkart's 100% free platform with AI tools and a built-in student marketplace."
-        url="https://testkart.in/compare/learnyst-vs-testkart"
-      />
-
-      <Helmet>
-        <script type="application/ld+json">
-          {JSON.stringify({
-            "@context": "https://schema.org",
-            "@graph": [
-              {
-                "@type": "WebPage",
-                "name": "Learnyst vs Testkart - Best Free Alternative (2025 Comparison)",
-                "description": "Compare Learnyst and Testkart. Discover why Testkart is the smarter, free alternative for educators wanting to sell courses and mock tests online.",
-                "url": "https://testkart.in/compare/learnyst-vs-testkart"
-              },
-              {
-                "@type": "BreadcrumbList",
-                "itemListElement": [
-                  {
-                    "@type": "ListItem",
-                    "position": 1,
-                    "name": "Home",
-                    "item": "https://testkart.in"
-                  },
-                  {
-                    "@type": "ListItem",
-                    "position": 2,
-                    "name": "Compare Learnyst vs Testkart",
-                    "item": "https://testkart.in/compare/learnyst-vs-testkart"
-                  }
-                ]
-              },
-              {
-                "@type": "FAQPage",
-                "mainEntity": FAQs.map(faq => ({
-                  "@type": "Question",
-                  "name": faq.question,
-                  "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": faq.answer
-                  }
-                }))
-              }
-            ]
-          })}
-        </script>
-      </Helmet>
-
-      <div className={styles.pageWrapper}>
-        {/* 1. Hero Section */}
-        <header className={styles.heroSection}>
-          <div className={styles.heroContent}>
-            <h1 className={styles.heroTitle}>
-              Testkart vs Learnyst: The Free Alternative for Educators in India
-            </h1>
-            <p className={styles.heroSubtitle}>
-              Stop paying ₹49/student/month subscriptions + hidden bandwidth charges. Join Testkart free and access a built-in student marketplace.
-            </p>
-            <div className={styles.heroActions}>
-              <Button asChild size="lg" variant="primary">
-                <Link to="/teacher/signup">
-                  Start for Free Today <ArrowRight size={18} />
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </header>
-
-        {/* 2. TL;DR Quick Summary */}
-        <section className={styles.contentSection}>
-          <div className={styles.tldrBox}>
-            <h3>TL;DR: The Bottom Line</h3>
-            <p>
-              <strong>Learnyst</strong> charges per-student monthly fees (starting ₹49/user/month) plus hidden costs for bandwidth and watermarking. Teachers must bring their own students and handle all marketing. <br /><br />
-              <strong>Testkart</strong> is 100% free to start with a built-in marketplace of thousands of students. Small platform fee only on sales. You have zero financial risk and your costs don't grow when your student base does.
-            </p>
-          </div>
-        </section>
-
-        {/* 3. Detailed Comparison Table */}
-        <section className={styles.contentSection}>
-          <div className={styles.sectionHeader}>
-            <h2>Feature-by-Feature Comparison</h2>
-            <p>See exactly how Testkart stacks up against Learnyst.</p>
-          </div>
-          
-          <div className={styles.comparisonTableWrapper}>
-            <table className={styles.comparisonTable}>
-              <thead>
-                <tr>
-                  <th>Feature</th>
-                  <th>Learnyst</th>
-                  <th>Testkart</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Upfront Cost</strong></td>
-                  <td>₹49/user/month (scales with students)</td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> <strong>₹0 (Free to start)</strong></span></td>
-                </tr>
-                <tr>
-                  <td><strong>Commission on Sales</strong></td>
-                  <td>No commission (but per-student fees add up)</td>
-                  <td>Small platform fee on sales only</td>
-                </tr>
-                <tr>
-                  <td><strong>Built-in Student Audience</strong></td>
-                  <td><span className={styles.iconText}><XCircle size={18} color="var(--error)" /> Bring your own students</span></td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> Access thousands of students</span></td>
-                </tr>
-                <tr>
-                  <td><strong>Branded Mobile App</strong></td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> iOS & Android apps</span></td>
-                  <td>Marketplace model (shared platform)</td>
-                </tr>
-                <tr>
-                  <td><strong>AI Question Generation</strong></td>
-                  <td><span className={styles.iconText}><XCircle size={18} color="var(--error)" /> Not available</span></td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> AI-powered question & content creation</span></td>
-                </tr>
-                <tr>
-                  <td><strong>Mock Test Question Types</strong></td>
-                  <td>Basic MCQ format</td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> 6 types: MCQ, Multi-correct, Numerical, Assertion-Reason, Comprehension, Match</span></td>
-                </tr>
-                <tr>
-                  <td><strong>Live Competitive Tests</strong></td>
-                  <td>Limited live test features</td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> Real-time live tests with prizes</span></td>
-                </tr>
-                <tr>
-                  <td><strong>Digital Products (PDFs)</strong></td>
-                  <td>Limited</td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> Full PDF store with preview pages</span></td>
-                </tr>
-                <tr>
-                  <td><strong>Video Courses</strong></td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> Supported (extra bandwidth costs)</span></td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> Unlimited hosting, no extra charges</span></td>
-                </tr>
-                <tr>
-                  <td><strong>Course Bundles</strong></td>
-                  <td>Available</td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> Bundle courses, tests & products</span></td>
-                </tr>
-                <tr>
-                  <td><strong>Content Security</strong></td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> DRM protection (extra cost)</span></td>
-                  <td>Standard security included</td>
-                </tr>
-                <tr>
-                  <td><strong>Student Analytics</strong></td>
-                  <td>Basic reporting</td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> Per-question analytics, time tracking, leaderboards</span></td>
-                </tr>
-                <tr>
-                  <td><strong>Hidden Costs</strong></td>
-                  <td>Bandwidth, OTP, watermarking charged extra</td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> No hidden fees</span></td>
-                </tr>
-                <tr>
-                  <td><strong>Customer Support</strong></td>
-                  <td>Mixed reviews, ticket-focused</td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> Responsive support</span></td>
-                </tr>
-                <tr>
-                  <td><strong>Scalability Cost</strong></td>
-                  <td><span className={styles.iconText}><XCircle size={18} color="var(--error)" /> Cost grows per student</span></td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> Cost stays flat regardless of students</span></td>
-                </tr>
-                <tr>
-                  <td><strong>Student Sponsorship</strong></td>
-                  <td><span className={styles.iconText}><XCircle size={18} color="var(--error)" /> Not available</span></td>
-                  <td><span className={styles.iconText}><CheckCircle2 size={18} color="var(--success-text)" /> Sponsor students feature</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {/* 4. Why Teachers Are Switching Section */}
-        <section className={styles.contentSection}>
-          <div className={styles.sectionHeader}>
-            <h2>Why Teachers Are Switching to Testkart</h2>
-            <p>Discover the advantages that make Testkart the preferred platform for modern educators.</p>
-          </div>
-          <div className={styles.grid4Col}>
-            <div className={styles.featureCard}>
-              <div className={styles.featureIcon}><TrendingUp size={28} /></div>
-              <h3>No Per-Student Fees</h3>
-              <p>Unlike Learnyst's ₹49/student model, Testkart doesn't charge per student. Your costs don't grow with your audience.</p>
-            </div>
-            <div className={styles.featureCard}>
-              <div className={styles.featureIcon}><Users size={28} /></div>
-              <h3>Built-in Marketplace</h3>
-              <p>Don't struggle to find students. Access thousands of active learners already on Testkart looking for quality content.</p>
-            </div>
-            <div className={styles.featureCard}>
-              <div className={styles.featureIcon}><Target size={28} /></div>
-              <h3>AI-Powered Creation</h3>
-              <p>Generate questions and content instantly with AI tools — something Learnyst doesn't offer. Build entire courses in minutes.</p>
-            </div>
-            <div className={styles.featureCard}>
-              <div className={styles.featureIcon}><CheckCircle2 size={28} /></div>
-              <h3>No Hidden Charges</h3>
-              <p>No extra fees for bandwidth, watermarking, or OTP verification. Our transparent pricing ensures you keep what you earn.</p>
-            </div>
-          </div>
-        </section>
-
-        {/* 5. Who Should Choose Section */}
-        <section className={styles.audienceSection}>
-          <div className={styles.sectionHeader}>
-            <h2>Who Should Choose Testkart?</h2>
-            <p>Testkart is perfectly tailored for educators who want growth without the risk.</p>
-          </div>
-          <ul className={styles.audienceList}>
-            <li><Check size={24} /> Individual teachers tired of paying per-student monthly fees</li>
-            <li><Check size={24} /> Coaching institute teachers looking for additional passive income without upfront risk</li>
-            <li><Check size={24} /> Educators who don't want to be penalized for growing their student base</li>
-            <li><Check size={24} /> Content creators in the highly competitive exam preparation space wanting AI tools</li>
-            <li><Check size={24} /> Teachers who want a ready audience instead of doing all the marketing on their own</li>
-          </ul>
-        </section>
-
-        {/* 6. FAQ Section */}
-        <section className={styles.faqSection}>
-          <div className={styles.sectionHeader}>
-            <h2>Frequently Asked Questions</h2>
-            <p>Common questions about choosing Testkart over Learnyst.</p>
-          </div>
-          <Accordion type="single" collapsible className={styles.accordionRoot}>
-            {FAQs.map((faq, index) => (
-              <AccordionItem value={`faq-${index}`} key={index}>
-                <AccordionTrigger>{faq.question}</AccordionTrigger>
-                <AccordionContent>{faq.answer}</AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </section>
-
-        {/* 7. Final CTA Section */}
-        <section className={styles.finalCtaSection}>
-          <div className={styles.finalCtaContent}>
-            <h2>Ready to Try the Free Alternative to Learnyst?</h2>
-            <Button asChild size="lg" className={styles.ctaButton}>
-              <Link to="/teacher/signup">
-                Sign Up for Free Today
-              </Link>
-            </Button>
-            <div className={styles.finalCtaHighlights}>
-              <span><Check size={18} /> Zero Upfront Cost</span>
-              <span><Check size={18} /> AI-Powered Tools</span>
-              <span><Check size={18} /> Built-in Audience</span>
-            </div>
-          </div>
-        </section>
-      </div>
-    </>
-  );
+const config: ComparisonConfig = {
+  "competitor": "Learnyst",
+  "slug": "learnyst",
+  "title": "Learnyst vs Testkart: Pricing, Mock Tests & Features",
+  "description": "Compare Learnyst and Testkart for online courses, mock tests, content protection and branded education. Review Testkart's teacher plans and marketplace fees.",
+  "heroLead": "Comparing Learnyst and Testkart for your exam preparation business? Explore Testkart’s mock test tools, question generation, study notes and teacher marketplace. Start with a Free plan or choose Business for your branded website, app and video DRM.",
+  "decision": "Choose between different education delivery and fee models",
+  "intro": "Both platforms address education businesses. Learnyst publishes offerings for courses, assessments and protected content, including plans listed without revenue share. Testkart offers a marketplace publishing model with three annual plan options, plus its Business plan for branded selling.",
+  "competitorFit": "Consider Learnyst if protected course hosting, assessment tools, marketing and a subscription plan with no revenue share are important to your requirements. Its plan levels offer different features and terms.",
+  "testkartFit": "Consider Testkart if you want to publish educational products into an existing exam marketplace, start without an annual subscription, or expand into branded selling when your catalogue grows.",
+  "rows": [
+    [
+      "Platform model",
+      "Online learning platform for courses, assessments and branded learning.",
+      "Teacher marketplace plus branded website and app on Business."
+    ],
+    [
+      "Courses and mock tests",
+      "Official pricing lists courses, live classes, mock tests and test series in its offerings.",
+      "Courses, exam-focused test series, study notes, PDFs and bundles; bulk question upload and AI question generation."
+    ],
+    [
+      "Video protection",
+      "DRM protection is listed in its published offerings; confirm the exact plan.",
+      "Video DRM on Business; separate storage allowance for each Testkart plan."
+    ],
+    [
+      "Pricing structure",
+      "Official pricing lists revenue-share plans and other plans with 0% revenue share; fixed charges and other terms vary.",
+      "Free has no annual subscription fee with a marketplace fee. Two paid annual tiers reduce marketplace rates; Business has a branded rate."
+    ],
+    [
+      "Branded delivery",
+      "Custom domains and apps are listed, with plan and app deployment conditions.",
+      "Business plan includes branded website and app; deployment requirements apply."
+    ]
+  ],
+  "questions": [
+    [
+      "Do both Learnyst and Testkart offer mock tests?",
+      "Yes. Learnyst lists mock tests and test series in its public plans. Testkart also offers exam practice tools and a marketplace where approved educational products can be listed. Check the assessment features that matter most for your exams."
+    ],
+    [
+      "Does Testkart offer video DRM protection?",
+      "Video DRM is included in Testkart's Business plan. Never assume any content protection eliminates all copying, and review your requirements with the team."
+    ]
+  ],
+  "sources": [
+    [
+      "Learnyst — pricing and feature comparison",
+      "https://www.learnyst.com/pricing"
+    ],
+    [
+      "Learnyst — courses, test series and protection",
+      "https://www.learnyst.com/leap-pricing"
+    ]
+  ]
 };
 
-export default CompareLearnystPage;
+export default function ComparisonPage() { return <TeacherComparisonPage config={config} />; }

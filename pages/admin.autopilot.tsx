@@ -5,6 +5,7 @@ import { ConsolePageHeader } from "../components/ConsolePageHeader";
 import { Button } from "../components/Button";
 import { Badge } from "../components/Badge";
 import { Switch } from "../components/Switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/Select";
 import { Skeleton } from "../components/Skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../components/Tabs";
 import { AutopilotLedger } from "../components/AutopilotLedger";
@@ -22,6 +23,7 @@ import {
 } from "../helpers/useAdminAutopilot";
 import { downloadAdminAutopilotExport } from "../endpoints/admin/autopilot/export_GET.schema";
 import type { AutopilotDashboard } from "../helpers/autopilotDashboardData";
+import { AI_PROVIDER_LABELS, AUTOPILOT_AI_PROVIDERS, type AutopilotAiProvider } from "../helpers/aiModels";
 import styles from "./admin.autopilot.module.css";
 
 const RANGES = [7, 30, 90] as const;
@@ -132,7 +134,7 @@ const AdminAutopilotPage: React.FC = () => {
     setSearchParams(next, { replace: true });
   };
 
-  const saveSetting = (patch: { enabled?: boolean; shadow?: boolean; aiProvider?: "deepseek" | "floot" }, done: string) => {
+  const saveSetting = (patch: { enabled?: boolean; shadow?: boolean; aiProvider?: AutopilotAiProvider }, done: string) => {
     settingsMutation.mutate(patch, {
       onSuccess: () => toast(done),
       onError: (error) => toast.error(error instanceof Error ? error.message : "Could not save"),
@@ -645,40 +647,46 @@ const AdminAutopilotPage: React.FC = () => {
                 <h2 className={styles.cardTitle}>AI for the autopilot</h2>
                 <p className={styles.aiText}>
                   Used only for the autopilot's message drafts and for matching typed exam names to the catalogue. Teacher
-                  and admin AI tools use our DeepSeek model and switch to Floot AI on their own while DeepSeek is failing.
+                  and admin AI tools have their own choice in Site settings, AI provider. Claude uses its Haiku model here.
+                  If DeepSeek or Claude fails, Floot AI answers.
                 </p>
               </div>
-              <label className={styles.switchLabel}>
-                <Switch
-                  checked={data?.settings.aiProvider === "floot"}
-                  disabled={!data || settingsMutation.isPending}
-                  onCheckedChange={(useFloot) => {
-                    aiTest.reset();
-                    saveSetting(
-                      { aiProvider: useFloot ? "floot" : "deepseek" },
-                      useFloot ? "Autopilot AI now uses Floot AI" : "Autopilot AI now uses our DeepSeek model"
-                    );
-                  }}
-                />
-                Use Floot AI
-              </label>
+              <Select
+                value={data?.settings.aiProvider ?? ""}
+                disabled={!data || settingsMutation.isPending}
+                onValueChange={(value) => {
+                  const aiProvider = value as AutopilotAiProvider;
+                  aiTest.reset();
+                  saveSetting({ aiProvider }, `Autopilot AI now uses ${AI_PROVIDER_LABELS[aiProvider]}`);
+                }}
+              >
+                <SelectTrigger aria-label="AI for the autopilot" className={styles.aiSelect}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {AUTOPILOT_AI_PROVIDERS.map((key) => (
+                    <SelectItem key={key} value={key} disabled={key === "claude" && !data?.settings.claudeConfigured}>
+                      {AI_PROVIDER_LABELS[key]}
+                      {key === "claude" && !data?.settings.claudeConfigured ? " (key missing)" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             {data ? (
               <div className={styles.aiRows}>
-                <div className={styles.aiRow}>
-                  <span>In use</span>
-                  <Badge variant={data.settings.aiProvider === "floot" ? "warning" : "success"}>
-                    {data.settings.aiProvider === "floot" ? "Floot AI (gpt-6-luna)" : "Our model (DeepSeek chat)"}
-                  </Badge>
-                </div>
                 <div className={styles.aiRow}>
                   <span>Billing</span>
                   <span>
                     {data.settings.aiProvider === "floot"
                       ? "Floot credits, on Floot's bill"
-                      : data.settings.deepseekConfigured
-                        ? "Our DeepSeek account"
-                        : "DeepSeek key missing"}
+                      : data.settings.aiProvider === "claude"
+                        ? data.settings.claudeConfigured
+                          ? "Our Claude account"
+                          : "Claude key missing"
+                        : data.settings.deepseekConfigured
+                          ? "Our DeepSeek account"
+                          : "DeepSeek key missing"}
                   </span>
                 </div>
               </div>
@@ -695,7 +703,7 @@ const AdminAutopilotPage: React.FC = () => {
               <div className={styles.aiResult}>
                 <div className={styles.aiDraft}>{aiTest.data.text || "The model returned no text."}</div>
                 <div className={styles.aiMeta}>
-                  {aiTest.data.provider === "floot" ? "Floot AI" : "DeepSeek"} - {aiTest.data.model} -{" "}
+                  {AI_PROVIDER_LABELS[aiTest.data.provider]} - {aiTest.data.model} -{" "}
                   {(aiTest.data.ms / 1000).toFixed(1)}s
                   {aiTest.data.flootCredits !== null ? ` - ${aiTest.data.flootCredits} credits` : ""}
                 </div>

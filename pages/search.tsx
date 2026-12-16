@@ -515,6 +515,7 @@ export default function SearchPage() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchInput.trim()) {
+      intentMenu.recordSearch(searchInput);
       navigate(searchPath(searchInput));
     }
   };
@@ -610,8 +611,8 @@ export default function SearchPage() {
   return (
     <div className={styles.container}>
       <SEOHead
-        title={query ? `Search results for "${query}"` : 'Search'}
-        description={query ? `Search results for ${query} on Testkart` : 'Search mock tests, courses, study notes and teachers on Testkart'}
+        title={query ? `Search results for "${query}"` : 'Search Testkart'} appendSiteName={!!query}
+        description={query ? `Search results for ${query} on Testkart` : "Search Testkart for mock tests, courses, study notes, exams, teachers and exam news."}
         noIndex
       />
 
@@ -629,7 +630,7 @@ export default function SearchPage() {
                 placeholder="Search an exam, subject or teacher..."
                 aria-label="Search Testkart"
                 value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
+                onChange={(e) => { setSearchInput(e.target.value); intentMenu.recordChange(e.target.value); }}
                 {...intentMenu.inputProps}
               />
               {intentMenu.menu}

@@ -63,8 +63,8 @@ export default function DemoPage() {
   return (
     <div className={styles.root}>
       <SEOHead
-        title="Teacher video walkthroughs"
-        description="Book a free 15-minute demo with the Testkart team, or watch short videos that show teachers how to create and sell mock tests, live tests, notes, PDFs and courses, and how to get paid."
+        title="Teacher Demo & Product Tutorials"
+        description="Book a free 15-minute Testkart demo or watch teacher tutorials on creating and managing online courses, mock tests, study notes and other products."
       />
 
       <section className={styles.hero} aria-labelledby="demo-hero-title">

@@ -76,7 +76,11 @@ ${input.currentValue || "(Empty)"}
       contentType: input.contentType,
     });
 
-    const response = await aiChatCompletion({ messages }, { feature: "rewrite" });
+    const isQuestionField = input.field === "questionText" || input.field === "explanation";
+    const response = await aiChatCompletion(
+      { messages },
+      { feature: "rewrite", claudeTask: isQuestionField ? "main" : "small" }
+    );
 
     if (!response.ok) {
       await completeAiGenerationLog(aiLogId, "failed", {

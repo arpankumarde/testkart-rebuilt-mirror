@@ -5,6 +5,7 @@ import { Badge } from "./Badge";
 import { Input } from "./Input";
 import { Textarea } from "./Textarea";
 import { Skeleton } from "./Skeleton";
+import { AI_PROVIDER_LABELS } from "../helpers/aiModels";
 import { useAutopilotCopyAction, useAutopilotCopyVariants } from "../helpers/useAdminAutopilot";
 import type { CopyFields, CopyStep, CopyVariant } from "../endpoints/admin/autopilot/copy-variants_GET.schema";
 import type { InputType as CopyActionInput } from "../endpoints/admin/autopilot/copy-variants_POST.schema";
@@ -442,7 +443,7 @@ export function AutopilotCopyVariants({ active }: { active: boolean }) {
             </select>
           </label>
           <span className={styles.meta}>
-            Drafts use {data.aiProvider === "floot" ? "Floot AI" : "our DeepSeek model"}; change it in Settings. WhatsApp messages use
+            Drafts use {AI_PROVIDER_LABELS[data.aiProvider]}; change it in Settings. WhatsApp messages use
             Meta-approved templates and are not drafted here.
           </span>
         </div>

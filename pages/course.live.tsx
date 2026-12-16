@@ -1,4 +1,5 @@
 import React, { useDeferredValue, useState } from "react";
+import { useSettledSearchDemand } from "../helpers/useSearchDemand";
 import { Helmet } from "react-helmet";
 import { CalendarDays, Search, Info } from "lucide-react";
 import { CourseHubHeader } from "../components/CourseHubHeader";
@@ -10,6 +11,7 @@ import styles from "./course.live.module.css";
 
 const LiveCoursesPage: React.FC = () => {
   const [search, setSearch] = useState("");
+  const searchDemand = useSettledSearchDemand("Live courses");
   const q = useDeferredValue(search.trim());
   // Keep this input in step with pages/course.live.prefetch.ts.
   const { data, isLoading, isError, refetch } = useLiveCoursesQuery({ q: q || undefined, limit: 60 });
@@ -18,10 +20,10 @@ const LiveCoursesPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>Live Courses - Live Classes with Top Educators | Testkart</title>
+        <title>Live Online Classes & Courses for Exams | Testkart</title>
         <meta
           name="description"
-          content="Join a live course on Testkart: a full batch of live video classes with a syllabus, a timetable and a full refund before the 3rd class."
+          content="Find live online courses for exam preparation. Learn with teachers in scheduled video classes, follow a structured syllabus and study with your batch."
         />
         <link rel="canonical" href="https://testkart.in/course/live" />
       </Helmet>
@@ -41,7 +43,9 @@ const LiveCoursesPage: React.FC = () => {
               <Search size={16} className={styles.searchIcon} aria-hidden="true" />
               <Input
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); searchDemand.change(e.target.value); }}
+                onBlur={() => searchDemand.commit()}
+                onKeyDown={(e) => { if (e.key === "Enter") searchDemand.commit(); }}
                 placeholder="Search live courses..."
                 className={styles.searchInput}
                 aria-label="Search live courses"

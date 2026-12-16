@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from "react";
+import { useSettledSearchDemand } from "../helpers/useSearchDemand";
 import { WinterHeaderScene, winterHeaderHost } from "../components/WinterHeaderScene";
 import { useSearchParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet";
@@ -56,6 +57,7 @@ const OnlineMockTestsPage: React.FC = () => {
   const urlSearch = searchParams.get("search") || "";
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState(urlSearch);
+  const searchDemand = useSettledSearchDemand("Mock tests");
   const debouncedSearch = useDebounce(search, 300);
   const [allTests, setAllTests] = useState<TestListItem[]>([]);
   const [allQuizzes, setAllQuizzes] = useState<PublicDigestCard[]>([]);
@@ -304,8 +306,8 @@ const OnlineMockTestsPage: React.FC = () => {
   return (
     <>
       <SEOHead
-        title={onlyQuizzes ? "Daily Current Affairs Mock Tests" : "Browse Online Mock Tests"}
-        description="Discover thousands of expert-created mock tests for JEE, NEET, UPSC, SSC, Banking exams and more. Practice with instant results and improve your performance."
+        title={onlyQuizzes ? "Daily Current Affairs Mock Tests" : "Online Mock Tests & Test Series for Exams"}
+        description={onlyQuizzes ? "Practice daily current affairs quizzes for UPSC, SSC, banking and other competitive exams. Review your answers and track your preparation." : "Practice online mock tests and test series for JEE, NEET, UPSC, SSC, banking and more. Get instant results and track your exam preparation."}
         url={canonicalUrl}
       />
       <Helmet>
@@ -351,7 +353,9 @@ const OnlineMockTestsPage: React.FC = () => {
                   placeholder="Search by title..."
                   className={styles.searchInput}
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => { setSearch(e.target.value); searchDemand.change(e.target.value); }}
+                  onBlur={() => searchDemand.commit()}
+                  onKeyDown={(e) => { if (e.key === "Enter") searchDemand.commit(); }}
                 />
               </div>
               {!onlyQuizzes && <div className={styles.sortControls}>

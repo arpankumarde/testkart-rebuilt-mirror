@@ -1,6 +1,8 @@
 import { sql } from "kysely";
 import { db } from "./db";
 import { getAutopilotSettings } from "./getAutopilotSettings";
+import { getAiProviderSettings } from "./getAiProviderSettings";
+import type { AiProvider } from "./aiModels";
 import { isInGlobalHoldout } from "./isInGlobalHoldout";
 import { recordOrderOutcome } from "./recordOrderOutcome";
 import { getAutopilotDashboard } from "./autopilotDashboardData";
@@ -141,8 +143,9 @@ const AI_BALANCE_FLOOR: Record<string, number> = { USD: 5, CNY: 35 };
 /**
  * DeepSeek balance. Low means under the floor or under three days of the last
  * 24 hours' spend (read from this check's own value a day ago), whichever is
- * higher. Fail means used up or unavailable: AI then runs on the Floot AI
- * fallback in helpers/aiChatCompletion.
+ * higher. Fail means used up or unavailable: AI then runs on the fallback in
+ * helpers/aiChatCompletion. Claude has no balance to read with a normal key, so
+ * a used-up Claude balance is only reported by that fallback's own alert.
  */
 async function aiBalance(): Promise<Check> {
   const key = "ai_balance";
@@ -176,7 +179,7 @@ async function aiBalance(): Promise<Check> {
   };
 }
 
-function aiBalanceMessage(check: Check): string {
+function aiBalanceMessage(check: Check, activeProvider: AiProvider): string {
   const currency = String(check.detail.currency ?? "");
   const amount = check.value === null ? "unknown" : `${check.value.toFixed(2)} ${currency}`;
   const spend = typeof check.detail.dailySpend === "number" ? check.detail.dailySpend : null;
@@ -184,7 +187,9 @@ function aiBalanceMessage(check: Check): string {
   if (check.status === "fail") {
     return [
       "*DeepSeek balance is used up*",
-      `Balance: ${amount}. Teacher and admin AI tools are running on Floot AI (Floot credits) until it is topped up.`,
+      activeProvider === "claude"
+        ? `Balance: ${amount}. Teacher and admin AI tools run on Claude, so nothing changes now, but DeepSeek cannot step in if Claude fails.`
+        : `Balance: ${amount}. Teacher and admin AI tools are running on Floot AI (Floot credits) until it is topped up.`,
       topUp,
     ].join("\n");
   }
@@ -327,7 +332,10 @@ async function saveChecks(checks: Check[]): Promise<void> {
 
   const balance = checks.find((c) => c.key === "ai_balance");
   const balanceBefore = before.get("ai_balance") ?? "pass";
-  if (balance && balance.status !== balanceBefore) await postToChat(aiBalanceMessage(balance));
+  if (balance && balance.status !== balanceBefore) {
+    const { aiProvider } = await getAiProviderSettings();
+    await postToChat(aiBalanceMessage(balance, aiProvider));
+  }
 }
 
 async function emailDigest(lines: string[]): Promise<void> {

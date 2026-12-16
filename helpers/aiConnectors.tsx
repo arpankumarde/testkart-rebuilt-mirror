@@ -29,10 +29,17 @@ export type AiConnectorLinks = {
   claude: string;
   /** The same dialog on the organisation settings path, for Team and Enterprise owners. */
   claudeOrganisation: string;
+  /** The published Testkart listing in Claude's directory, which replaces the custom connector setup. */
+  claudePlugin: string | null;
   chatgpt: string;
   /** The published Testkart plugin in ChatGPT's directory, which replaces the developer-mode setup. */
   chatgptPlugin: string | null;
   perplexity: string;
+};
+
+const CLAUDE_PLUGINS: Record<AiConnectorAudience, string | null> = {
+  admin: null,
+  teacher: "https://claude.ai/directory/testkart-teacher",
 };
 
 const CHATGPT_PLUGINS: Record<AiConnectorAudience, string | null> = {
@@ -50,6 +57,7 @@ export const aiConnectorLinks = (audience: AiConnectorAudience): AiConnectorLink
     name,
     claude: `https://claude.ai/customize/connectors?${prefill}`,
     claudeOrganisation: `https://claude.ai/admin-settings/connectors?${prefill}`,
+    claudePlugin: CLAUDE_PLUGINS[audience],
     chatgpt: "https://chatgpt.com/plugins",
     chatgptPlugin: CHATGPT_PLUGINS[audience],
     perplexity: "https://www.perplexity.ai/account/connectors",

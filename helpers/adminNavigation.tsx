@@ -45,6 +45,7 @@ import {
   Coins,
   Flag,
   History,
+  Search,
 } from "lucide-react";
 import { ANY_ADMIN, EXTRA_PAGE_RULES, hasAdminModule, type AdminModule } from "./adminPermissions";
 import { ARTICLE_LIST_HREFS } from "./adminContentSurfaces";
@@ -80,6 +81,7 @@ const groups: AdminNavGroup[] = [
     label: "Overview",
     items: [
       { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard, end: true, modules: ["dashboard"], keywords: "home overview" },
+      { href: "/admin/search-insights", label: "Search insights", icon: Search, end: true, modules: ["dashboard"], keywords: "student search demand keywords exams topics" },
     ],
   },
   {

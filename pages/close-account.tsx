@@ -54,8 +54,8 @@ const CloseAccountPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>Close Account - Testkart</title>
-        <meta name="description" content="Request to close your Testkart account and delete your data." />
+        <title>Close Your Testkart Account</title>
+        <meta name="description" content="Find out how to request closure of your Testkart account and deletion of your account data." />
         <link rel="canonical" href="https://testkart.in/close-account" />
       </Helmet>
       

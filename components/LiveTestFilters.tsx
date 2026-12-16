@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSettledSearchDemand } from "../helpers/useSearchDemand";
 import { Search } from 'lucide-react';
 import { Input } from './Input';
 import { Button } from './Button';
@@ -38,6 +39,7 @@ export const LiveTestFilters: React.FC<LiveTestFiltersProps> = ({
   className,
 }) => {
   const isMobile = useIsMobile();
+  const searchDemand = useSettledSearchDemand("Live tests");
 
   const renderDesktopFilters = () => (
     <div className={styles.desktopContainer}>
@@ -60,7 +62,9 @@ export const LiveTestFilters: React.FC<LiveTestFiltersProps> = ({
             type="search"
             placeholder="Search by title..."
             value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
+            onChange={(e) => { onSearchChange(e.target.value); searchDemand.change(e.target.value); }}
+            onBlur={() => searchDemand.commit()}
+            onKeyDown={(e) => { if (e.key === "Enter") searchDemand.commit(); }}
             className={styles.searchInput}
           />
         </div>
@@ -76,7 +80,9 @@ export const LiveTestFilters: React.FC<LiveTestFiltersProps> = ({
           type="search"
           placeholder="Search by title..."
           value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
+          onChange={(e) => { onSearchChange(e.target.value); searchDemand.change(e.target.value); }}
+          onBlur={() => searchDemand.commit()}
+          onKeyDown={(e) => { if (e.key === "Enter") searchDemand.commit(); }}
           className={styles.searchInput}
         />
       </div>

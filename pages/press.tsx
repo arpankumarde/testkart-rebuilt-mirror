@@ -9,9 +9,9 @@ import styles from "./press.module.css";
 
 const SITE_ORIGIN = "https://testkart.in";
 const CANONICAL_URL = `${SITE_ORIGIN}/press`;
-const PAGE_TITLE = "Press";
+const PAGE_TITLE = "Press, Media & Company News";
 const PAGE_DESCRIPTION =
-  "Press coverage, announcements and events featuring Testkart - the marketplace where teachers sell mock tests, courses and study material.";
+  "Read Testkart's press coverage, media announcements and company updates about our education marketplace and platform developments.";
 
 const formatDate = (value: Date) =>
   new Intl.DateTimeFormat("en-IN", {

@@ -37,7 +37,7 @@ const TeacherLoginPage: React.FC = () => {
         <title>Teacher Login | Testkart</title>
         <meta
           name="description"
-          content="Log in to your Testkart teacher account to create and manage your mock tests."
+          content="Log in to your Testkart teacher account to manage courses, mock tests, study notes and your teaching dashboard."
         />
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>

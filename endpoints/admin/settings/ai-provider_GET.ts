@@ -1,31 +1,17 @@
-import { db } from "../../../helpers/db";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
-import { OutputType, AIProvider } from "./ai-provider_GET.schema";
+import { getAiProviderSettings } from "../../../helpers/getAiProviderSettings";
+import { getClaudeApiKey } from "../../../helpers/claudeText";
+import { OutputType } from "./ai-provider_GET.schema";
 import superjson from "superjson";
 
 export async function handle(request: Request): Promise<Response> {
   try {
     await getAdminServerSessionOrThrow(request);
 
-    const setting = await db
-      .selectFrom("platformSettings")
-      .where("settingKey", "=", "ai_provider")
-      .select("settingValue")
-      .executeTakeFirst();
-
-    // Default to 'openai' if the setting is not found or invalid
-    let aiProvider: AIProvider = "openai";
-    if (
-      setting &&
-      (setting.settingValue === "openai" || setting.settingValue === "deepseek")
-    ) {
-      aiProvider = setting.settingValue as AIProvider;
-    }
-
     const responseData: OutputType = {
-      aiProvider,
-      openaiConfigured: !!process.env.OPENAI_API_KEY,
+      ...(await getAiProviderSettings()),
       deepseekConfigured: !!process.env.DEEPSEEK_API_KEY,
+      claudeConfigured: !!getClaudeApiKey(),
     };
 
     return new Response(superjson.stringify(responseData), {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, Suspense, lazy } from "react";
+import { useSettledSearchDemand } from "../helpers/useSearchDemand";
 import { WinterHeaderScene, winterHeaderHost } from "../components/WinterHeaderScene";
 import { useSearchParams } from "react-router-dom";
 import { useShopProductsQuery } from "../helpers/useShopQuery";
@@ -58,6 +59,7 @@ const ShopPage: React.FC = () => {
     return Number.isInteger(fromUrl) && fromUrl >= 1 ? fromUrl : 1;
   });
   const [search, setSearch] = useState(searchParams.get("search") || "");
+  const searchDemand = useSettledSearchDemand("Study notes");
   const debouncedSearch = useDebounce(search, 300);
 
   // Update URL when filters change
@@ -119,8 +121,8 @@ const ShopPage: React.FC = () => {
   return (
     <>
       <SEOHead
-        title="Shop - Study Materials & PDFs"
-        description="Browse and buy high-quality study materials, notes, question banks, and eBooks created by expert teachers."
+        title="Study Notes, PDFs & Question Banks for Exams"
+        description="Find study notes, PDFs, question banks and exam preparation materials on Testkart. Browse resources by subject and exam, created by expert teachers."
       />
       
       <div className={styles.container}>
@@ -152,7 +154,9 @@ const ShopPage: React.FC = () => {
                   type="search"
                   placeholder="Search notes..."
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => { setSearch(e.target.value); searchDemand.change(e.target.value); }}
+                  onBlur={() => searchDemand.commit()}
+                  onKeyDown={(e) => { if (e.key === "Enter") searchDemand.commit(); }}
                   className={styles.searchInput}
                 />
               </div>

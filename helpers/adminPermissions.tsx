@@ -130,6 +130,7 @@ const API_RULES: Record<string, ApiRule> = {
   "admin/exam-categories/list": ANY_ADMIN,
 
   "admin/dashboard/trends": ["dashboard"],
+  "admin/analytics/search": ["dashboard"],
   "admin/stats": ["dashboard"],
 
   "admin/sales": ["sales"],

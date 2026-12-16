@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from "react";
+import { useSettledSearchDemand } from "../helpers/useSearchDemand";
 import { CourseHubHeader } from "../components/CourseHubHeader";
 import { useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet";
@@ -50,6 +51,7 @@ const CoursesPage: React.FC = () => {
   const urlSearch = searchParams.get("search") || "";
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState(urlSearch);
+  const searchDemand = useSettledSearchDemand("Courses");
   const debouncedSearch = useDebounce(search, 300);
   const [allCourses, setAllCourses] = useState<CourseListItem[]>([]);
 
@@ -141,9 +143,9 @@ const CoursesPage: React.FC = () => {
   );
 
   const canonicalUrl = "https://testkart.in/course";
-  const pageTitle = "Online Courses | Testkart";
+  const pageTitle = "Online Courses for Competitive & School Exams";
   const pageDescription =
-    "Explore comprehensive online courses for exam preparation. Learn from expert teachers with structured curriculum and interactive content.";
+    "Explore online courses for JEE, NEET, UPSC, SSC, banking and school exams. Learn from expert educators with structured lessons and study resources.";
 
   // Generate structured data
   const structuredData = React.useMemo(() => {
@@ -320,7 +322,9 @@ const CoursesPage: React.FC = () => {
                   type="search"
                   placeholder="Search courses..."
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => { setSearch(e.target.value); searchDemand.change(e.target.value); }}
+                  onBlur={() => searchDemand.commit()}
+                  onKeyDown={(e) => { if (e.key === "Enter") searchDemand.commit(); }}
                   className={styles.searchInput}
                 />
               </div>

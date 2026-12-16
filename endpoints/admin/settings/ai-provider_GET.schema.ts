@@ -1,15 +1,13 @@
 import { z } from "zod";
 import superjson from "superjson";
-
-export const AIProviderSchema = z.enum(["openai", "deepseek"]);
-export type AIProvider = z.infer<typeof AIProviderSchema>;
+import type { AiProvider } from "../../../helpers/aiModels";
 
 export const schema = z.object({});
 
 export type OutputType = {
-  aiProvider: AIProvider;
-  openaiConfigured: boolean;
+  aiProvider: AiProvider;
   deepseekConfigured: boolean;
+  claudeConfigured: boolean;
 };
 
 export const getAdminAiProvider = async (

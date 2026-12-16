@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useRef } from "react";
+import { useSettledSearchDemand } from "../helpers/useSearchDemand";
 import { Helmet } from "react-helmet";
 import { SEOHead } from "../components/SEOHead";
 
@@ -119,6 +120,7 @@ const CategoryMark: React.FC<{ name: string }> = ({ name }) => (
 const ExamsPage: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<string>(POPULAR);
   const [search, setSearch] = useState("");
+  const searchDemand = useSettledSearchDemand("Exam guides");
   const [pillsExpanded, setPillsExpanded] = useState(false);
   const debouncedSearch = useDebounce(search.trim(), 250);
   const directoryRef = useRef<HTMLElement>(null);
@@ -193,7 +195,7 @@ const ExamsPage: React.FC = () => {
     [handleCategorySelect],
   );
 
-  const handleClearSearch = useCallback(() => setSearch(""), []);
+  const handleClearSearch = () => { setSearch(""); searchDemand.change(""); };
 
   // Search always spans every exam, regardless of which category pill is
   // active - a student searching "neet" while browsing "State Government
@@ -488,8 +490,8 @@ const ExamsPage: React.FC = () => {
   return (
     <>
       <SEOHead
-        title="Browse Exams"
-        description="Choose your exam from JEE, NEET, UPSC, SSC, Banking, Railway and more. Find expert-created mock tests for your preparation."
+        title="Competitive & School Exams: Syllabus, Tests & More"
+        description="Explore competitive and school exams, including JEE, NEET, UPSC, SSC and banking. Find syllabus, exam patterns, eligibility, cut-offs and practice resources."
         url={CANONICAL_URL}
       />
       <Helmet>
@@ -526,7 +528,9 @@ const ExamsPage: React.FC = () => {
                 data ? `Search from ${allExams.length.toLocaleString("en-IN")} exams…` : "Search exams…"
               }
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); searchDemand.change(e.target.value); }}
+              onBlur={() => searchDemand.commit()}
+              onKeyDown={(e) => { if (e.key === "Enter") searchDemand.commit(); }}
               className={styles.searchInput}
             />
             {search && (

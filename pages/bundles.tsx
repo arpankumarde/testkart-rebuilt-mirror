@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
+import { useSettledSearchDemand } from "../helpers/useSearchDemand";
 import { Link, useSearchParams } from 'react-router-dom';
 import { SEOHead } from '../components/SEOHead';
 import { useQuery } from '@tanstack/react-query';
@@ -36,6 +37,7 @@ const BundlesPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSearch = searchParams.get('search') || '';
   const [searchTerm, setSearchTerm] = useState(urlSearch);
+  const searchDemand = useSettledSearchDemand("Bundles");
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
   const page = parseInt(searchParams.get('page') || '1', 10);
@@ -106,8 +108,8 @@ const BundlesPage: React.FC = () => {
   return (
     <>
       <SEOHead
-        title="Course Bundles - Save with Bundle Deals | Testkart"
-        description="Explore course bundles from top teachers on Testkart. Get access to multiple courses at a discounted price and accelerate your learning journey."
+        title="Exam Prep Bundles: Courses, Tests & Notes"
+        description="Find exam preparation bundles combining online courses, mock tests and study notes. Explore packages from teachers and save on selected learning resources."
         url="https://testkart.in/bundles"
       />
       <div className={styles.container}>
@@ -125,7 +127,9 @@ const BundlesPage: React.FC = () => {
               type="search"
               placeholder="Search bundles..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => { setSearchTerm(e.target.value); searchDemand.change(e.target.value); }}
+              onBlur={() => searchDemand.commit()}
+              onKeyDown={(e) => { if (e.key === "Enter") searchDemand.commit(); }}
               className={styles.searchInput}
             />
           </div>

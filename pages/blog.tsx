@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { useSettledSearchDemand } from "../helpers/useSearchDemand";
 import { Link } from 'react-router-dom';
 import { Search, Clock, Calendar } from 'lucide-react';
 import { useBlogCategoriesQuery, useBlogPostsInfiniteQuery } from '../helpers/useBlogQuery';
@@ -104,6 +105,7 @@ const PostSkeleton = () => (
 
 export default function BlogListingPage() {
   const [search, setSearch] = useState("");
+  const searchDemand = useSettledSearchDemand("Articles");
   const debouncedSearch = useDebounce(search, 500);
   const [categorySlug, setCategorySlug] = useState("");
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -182,8 +184,8 @@ export default function BlogListingPage() {
   return (
     <>
       <SEOHead 
-        title="Blog - Testkart | Insights on Online Education & Mock Tests"
-        description="Insights, tips, and guides on online education, mock test preparation, and teaching excellence."
+        title="Exam Preparation & Online Teaching Blog"
+        description="Read exam preparation guides, study tips, government exam updates and practical online teaching insights for students and educators on Testkart."
         url={canonicalUrl}
       />
       <div className={styles.pageWrapper}>
@@ -224,7 +226,9 @@ export default function BlogListingPage() {
                 placeholder="Search articles..." 
                 aria-label="Search articles"
                 value={search}
-                onChange={e => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); searchDemand.change(e.target.value); }}
+                onBlur={() => searchDemand.commit()}
+                onKeyDown={(e) => { if (e.key === "Enter") searchDemand.commit(); }}
                 className={styles.searchInput}
               />
             </div>
@@ -243,7 +247,7 @@ export default function BlogListingPage() {
             <div className={styles.emptyState}>
               <h2>No articles found</h2>
               <p>We couldn't find any articles matching your criteria.</p>
-              <Button className={styles.ctaPill} onClick={() => { setSearch(""); setCategorySlug(""); }}>Clear Filters</Button>
+              <Button className={styles.ctaPill} onClick={() => { setSearch(""); searchDemand.change(""); setCategorySlug(""); }}>Clear Filters</Button>
             </div>
           ) : (
             <>

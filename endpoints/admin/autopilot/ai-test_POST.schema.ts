@@ -1,5 +1,6 @@
 import { z } from "zod";
 import superjson from "superjson";
+import type { AutopilotAiProvider } from "../../../helpers/aiModels";
 
 /** Draft one sample recovery message with the autopilot's current AI provider, to check it works. */
 export const schema = z.object({});
@@ -8,7 +9,7 @@ export type InputType = z.infer<typeof schema>;
 
 export type OutputType = {
   text: string;
-  provider: "deepseek" | "floot";
+  provider: AutopilotAiProvider;
   model: string;
   ms: number;
   flootCredits: number | null;

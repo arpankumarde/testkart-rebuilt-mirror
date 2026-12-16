@@ -1,11 +1,12 @@
 import { z } from "zod";
 import superjson from "superjson";
+import { AUTOPILOT_AI_PROVIDERS, type AutopilotAiProvider } from "../../../helpers/aiModels";
 
 /** Only the switches an admin may flip (the whole autopilot, shadow, AI, each channel) and how long offer Tcoins last. Caps, costs and the holdout salt change by migration. */
 export const schema = z.object({
   enabled: z.boolean().optional(),
   shadow: z.boolean().optional(),
-  aiProvider: z.enum(["deepseek", "floot"]).optional(),
+  aiProvider: z.enum(AUTOPILOT_AI_PROVIDERS).optional(),
   /** Per playbook key, merged over the saved values. */
   tcoinExpiryDays: z.record(z.string().regex(/^[a-z_]{1,40}$/), z.number().int().min(1).max(365)).optional(),
   /** Per channel, merged over the saved values. */
@@ -19,7 +20,7 @@ export type InputType = z.infer<typeof schema>;
 export type OutputType = {
   enabled: boolean;
   shadow: boolean;
-  aiProvider: "deepseek" | "floot";
+  aiProvider: AutopilotAiProvider;
   channels: { email: boolean; whatsapp: boolean; push: boolean };
 };
 

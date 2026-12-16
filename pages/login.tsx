@@ -36,8 +36,8 @@ const LoginPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>Login | Testkart</title>
-        <meta name="description" content="Log in to your Testkart account." />
+        <title>Log In to Your Testkart Account</title>
+        <meta name="description" content="Log in to Testkart to access your account, mock tests, courses and study notes." />
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
       <BrandFavicons />

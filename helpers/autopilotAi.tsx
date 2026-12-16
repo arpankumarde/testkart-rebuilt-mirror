@@ -1,18 +1,22 @@
 import { flootAi, FlootAiOutOfCreditsError } from "@floot/ai";
-import { getAutopilotSettings, type AutopilotAiProvider } from "./getAutopilotSettings";
+import { getAutopilotSettings } from "./getAutopilotSettings";
+import { claudeText, ClaudeTextError } from "./claudeText";
+import { CLAUDE_TASK_MODELS, type AutopilotAiProvider } from "./aiModels";
 
 /**
  * The one door to AI for the revenue autopilot (copy drafts, matching a
  * free-text exam name to the catalogue). The admin picks the provider on the
- * Autopilot page: our DeepSeek key (default) or Floot AI, billed to Floot
- * credits. When DeepSeek fails, the call is retried on Floot AI. Teacher and
- * admin AI features go through helpers/aiChatCompletion instead. Server-only.
+ * Autopilot page: our DeepSeek key (default), Claude Haiku or Floot AI, billed
+ * to Floot credits. When DeepSeek or Claude fails, the call is retried on Floot
+ * AI. Teacher and admin AI features go through helpers/aiChatCompletion instead.
+ * Server-only.
  */
 
-export const AUTOPILOT_AI_MODELS = {
+const AUTOPILOT_AI_MODELS = {
   deepseek: "deepseek-chat",
+  claude: CLAUDE_TASK_MODELS.small,
   floot: "gpt-6-luna",
-} as const satisfies Record<AutopilotAiProvider, string>;
+} as const;
 
 type ResponsesOutput = {
   output?: { type?: string; content?: { type?: string; text?: string }[] }[];
@@ -62,6 +66,23 @@ async function viaDeepSeek(instructions: string, input: string, maxTokens: numbe
   return data.choices?.[0]?.message?.content?.trim() ?? "";
 }
 
+async function viaClaude(instructions: string, input: string, maxTokens: number): Promise<string> {
+  try {
+    return await claudeText({
+      model: AUTOPILOT_AI_MODELS.claude,
+      messages: [
+        { role: "system", content: instructions },
+        { role: "user", content: input },
+      ],
+      maxTokens,
+      timeoutMs: 45000,
+    });
+  } catch (error) {
+    const code = error instanceof ClaudeTextError && error.reason === "not_configured" ? "NOT_CONFIGURED" : "UPSTREAM";
+    throw new AutopilotAiError(code, error instanceof Error ? error.message : "Claude failed");
+  }
+}
+
 async function viaFloot(instructions: string, input: string, maxTokens: number): Promise<{ text: string; credits: number | null }> {
   try {
     const result = (await flootAi.chat({
@@ -105,10 +126,10 @@ export async function autopilotAiText(options: {
     return { text, provider, model: AUTOPILOT_AI_MODELS.floot, ms: Date.now() - started, flootCredits: credits };
   }
   try {
-    const text = await viaDeepSeek(options.instructions, options.input, maxTokens);
-    return { text, provider, model: AUTOPILOT_AI_MODELS.deepseek, ms: Date.now() - started, flootCredits: null };
+    const text = await (provider === "claude" ? viaClaude : viaDeepSeek)(options.instructions, options.input, maxTokens);
+    return { text, provider, model: AUTOPILOT_AI_MODELS[provider], ms: Date.now() - started, flootCredits: null };
   } catch (error) {
-    console.error("[autopilotAi] DeepSeek failed, using Floot AI:", error instanceof Error ? error.message : error);
+    console.error(`[autopilotAi] ${provider} failed, using Floot AI:`, error instanceof Error ? error.message : error);
     const { text, credits } = await viaFloot(options.instructions, options.input, maxTokens);
     return { text, provider: "floot", model: AUTOPILOT_AI_MODELS.floot, ms: Date.now() - started, flootCredits: credits };
   }

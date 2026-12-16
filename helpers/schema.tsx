@@ -2702,6 +2702,12 @@ export interface SalesContacts {
   userId: number | null;
 }
 
+export interface SearchDemandDaily {
+  day: Timestamp;
+  searches: Generated<number>;
+  topic: string;
+}
+
 export interface Sessions {
   createdAt: Generated<Timestamp | null>;
   expiresAt: Timestamp;
@@ -3791,6 +3797,7 @@ export interface DB {
   salesContactActivities: SalesContactActivities;
   salesContactNotes: SalesContactNotes;
   salesContacts: SalesContacts;
+  searchDemandDaily: SearchDemandDaily;
   sessions: Sessions;
   spinCampaignAuditLogs: SpinCampaignAuditLogs;
   spinCampaignRewards: SpinCampaignRewards;

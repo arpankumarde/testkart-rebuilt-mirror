@@ -35,9 +35,9 @@ import { BRAND_LOGO_LIGHT } from "../helpers/brandAssets";
 import styles from "./sell.bundles.module.css";
 
 const PAGE_URL = "https://testkart.in/sell/bundles";
-const PAGE_TITLE = "Course Bundles: Sell Tests, Notes & Courses";
+const PAGE_TITLE = "Create & Sell Course Bundles Online";
 const PAGE_DESCRIPTION =
-  "Combine mock tests, study notes PDFs and video courses into one bundle on Testkart. Raise order value and give students a complete exam prep package.";
+  "Combine online courses, mock tests and study notes into one exam preparation bundle. Set your bundle price and manage products on Testkart.";
 const OG_IMAGE =
   "https://testkart.in/_cdn/static/8ded6fa6-9ef5-44c5-b053-a08ada39df22-og-sell-bundles.png";
 const CTA_ART = "/_cdn/static/2cf981d9-6988-4a17-a95d-64869aa32a53-sell-bundles-art.webp";

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSettledSearchDemand } from "../helpers/useSearchDemand";
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ChevronRight, FileText, Flame, LayoutGrid, LifeBuoy, Search, SearchX, X } from 'lucide-react';
 import { useBlogCategoriesQuery, useBlogPostsQuery } from '../helpers/useBlogQuery';
@@ -19,6 +20,7 @@ export default function HelpPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryFilter = searchParams.get('category') || '';
   const [search, setSearch] = useState("");
+  const searchDemand = useSettledSearchDemand("Help articles");
   const debouncedSearch = useDebounce(search.trim(), 300);
   const isFiltered = !!categoryFilter || !!debouncedSearch;
 
@@ -133,8 +135,8 @@ export default function HelpPage() {
   return (
     <>
       <SEOHead
-        title="Knowledge Base"
-        description="Find answers, guides, and tutorials to help you get the most out of Testkart."
+        title="Help Center: Teacher & Student Support"
+        description="Find Testkart guides, answers and tutorials for teachers and students. Get help with accounts, online courses, mock tests, purchases and teaching tools."
         url={canonicalUrl}
       />
       <div className={styles.pageWrapper}>
@@ -170,12 +172,13 @@ export default function HelpPage() {
                 autoComplete="off"
                 placeholder="Search articles, guides, and tutorials..."
                 value={search}
-                onChange={e => setSearch(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Escape') setSearch(""); }}
+                onChange={(e) => { setSearch(e.target.value); searchDemand.change(e.target.value); }}
+                onBlur={() => searchDemand.commit()}
+                onKeyDown={e => { if (e.key === 'Escape') { setSearch(""); searchDemand.change(""); } else if (e.key === "Enter") searchDemand.commit(); }}
                 className={styles.searchInput}
               />
               {search && (
-                <button type="button" className={styles.clearButton} onClick={() => setSearch("")} aria-label="Clear search">
+                <button type="button" className={styles.clearButton} onClick={() => { setSearch(""); searchDemand.change(""); }} aria-label="Clear search">
                   <X size={18} aria-hidden="true" />
                 </button>
               )}

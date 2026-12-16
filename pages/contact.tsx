@@ -64,8 +64,8 @@ const ContactPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>Contact Us - Testkart</title>
-        <meta name="description" content="Get in touch with the Testkart team. We're here to help with any questions or feedback you have." />
+        <title>Contact Testkart | Teacher & Student Support</title>
+        <meta name="description" content="Contact the Testkart team for questions, feedback or support with your account, educational products or teacher services." />
         <link rel="canonical" href="https://testkart.in/contact" />
       </Helmet>
       <div className={styles.pageWrapper}>
