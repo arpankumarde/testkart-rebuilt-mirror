@@ -5,6 +5,7 @@ import { createHash } from "crypto";
 import { Transaction } from "kysely";
 import { DB } from "../../../../helpers/schema";
 import { sendEmail } from "../../../../helpers/sendEmail";
+import { sendSubscriptionTransactionNotification } from "../../../../helpers/subscriptionTransactionNotification";
 import { subscriptionActivated } from "../../../../helpers/emailTemplates";
 import { extractPayUFailure } from "../../../../helpers/extractPayUFailure";
 import { paymentFailureReason } from "../../../../helpers/paymentFailureReason";
@@ -232,6 +233,7 @@ export async function handle(request: Request): Promise<Response> {
       });
 
       if (result) {
+        await sendSubscriptionTransactionNotification(transaction.id);
         console.log(`[PayU Sub Verify] Successfully completed transaction ${transaction.id} for txnid ${txnid}.`);
 
         // Activation email (only when this request created the subscription)

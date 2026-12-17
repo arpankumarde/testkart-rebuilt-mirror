@@ -38,9 +38,9 @@ export function DailyChart({ title, entries, metric }: {title: string; entries: 
     </>}
   </section>;
 }
-export function RankedReport({title, description, rows, label, metric, pathRows=false, empty}: {
+export function RankedReport({title, description, rows, label, metric, pathRows=false, compact=false, empty}: {
  title:string; description?:string; rows: {name:string; count:number}[];
- label:string; metric:string; pathRows?:boolean; empty:string;
+ label:string; metric:string; pathRows?:boolean; compact?:boolean; empty:string;
 }) {
   const [filter,setFilter] = useState("");
   const [showAll,setShowAll] = useState(false);
@@ -52,11 +52,11 @@ export function RankedReport({title, description, rows, label, metric, pathRows=
     </div>
     {!filtered.length ? <div className={styles.empty}>{filter ? "No matching entries." : empty}</div> :
       <div className={styles.tableWrap}><table className={styles.table}>
-      <thead><tr><th scope="col">#</th><th scope="col">{label}</th><th scope="col">{metric}</th><th scope="col" className={styles.relative}>Relative volume</th></tr></thead>
+      <thead><tr>{!compact && <th scope="col">#</th>}<th scope="col" className={compact ? styles.compactQuery : undefined}>{label}</th><th scope="col" className={compact ? styles.compactCount : undefined}>{metric}</th>{!compact && <th scope="col" className={styles.relative}>Relative volume</th>}</tr></thead>
       <tbody>{filtered.slice(0,showAll ? 100 : 15).map((row,i)=><tr key={row.name}>
-        <td>{i+1}</td><td>{pathRows && /^\/(?:mock-test|study-notes|course|bundles|expert)(?:\/|$)/.test(row.name) && !/[\\?#]/.test(row.name) ?
+        {!compact && <td>{i+1}</td>}<td className={compact ? styles.compactQuery : undefined}>{pathRows && /^\/(?:mock-test|study-notes|course|bundles|expert)(?:\/|$)/.test(row.name) && !/[\\?#]/.test(row.name) ?
         <a href={row.name} target="_blank" rel="noopener noreferrer">{row.name}<ArrowUpRight size={13}/></a> : row.name}</td>
-        <td className={styles.number}>{formatCount(row.count)}</td><td className={styles.relative}><div className={styles.track}><div style={{width:`${row.count/max*100}%`}}/></div></td>
+        <td className={compact ? styles.compactCount : styles.number}>{formatCount(row.count)}</td>{!compact && <td className={styles.relative}><div className={styles.track}><div style={{width:`${row.count/max*100}%`}}/></div></td>}
       </tr>)}</tbody></table></div>}
     {filtered.length>15 && <div className={styles.footer}><Button variant="outline" size="sm" onClick={()=>setShowAll(v=>!v)}>{showAll?"Show top 15":`Show all ${filtered.length}`}</Button></div>}
   </section>;

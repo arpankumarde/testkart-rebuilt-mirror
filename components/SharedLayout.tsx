@@ -31,7 +31,7 @@ import { WinterLogoHat, winterNavHost } from "./WinterNav";
 import { WinterPageSnow } from "./WinterSnowfall";
 import styles from "./SharedLayout.module.css";
 
-/** More-menu sections the desktop top bar links to directly from 1280px up; narrower, they stay in More. */
+/** More-menu sections the desktop top bar links to directly from 1200px up; narrower, they stay in More. */
 const TOP_NAV_RESOURCE_HREFS: readonly string[] = ["/expert"];
 const NO_HREFS: readonly string[] = [];
 
@@ -173,7 +173,7 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
   const isCompactHeader = ORGANIZATION_PATH_PATTERN.test(pathname);
   const showWinter = isWinterSitePath(pathname);
   const showWinterNav = isWinterNavPath(pathname);
-  const showResourcesInBar = useMediaQuery("(min-width: 1280px)");
+  const showResourcesInBar = useMediaQuery("(min-width: 1200px)");
   const barResourceHrefs = showResourcesInBar ? TOP_NAV_RESOURCE_HREFS : NO_HREFS;
   const isMoreActive = MORE_RESOURCES.some(
     ({ href }) => !barResourceHrefs.includes(href) && isMoreResourcePath(pathname, href),

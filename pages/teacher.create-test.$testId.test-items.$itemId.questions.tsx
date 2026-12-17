@@ -118,7 +118,7 @@ const Page = () => {
         )}
 
         <div className={styles.contentWrapper}>
-          <TestItemQuestionsEditor packageId={packageId} itemId={currentItemId} itemsHref={itemsHref} />
+          <TestItemQuestionsEditor packageId={packageId} itemId={currentItemId} itemsHref={itemsHref} enableBulkSelection />
         </div>
       </div>
     </>

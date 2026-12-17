@@ -5,6 +5,7 @@ import { verifyPayUPayment } from "../../../helpers/verifyPayUPayment";
 import { ensureOrderCompletionSideEffects } from "../../../helpers/ensureOrderCompletionSideEffects";
 import { extendRenewedSubscription } from "../../../helpers/activateTeacherSubscription";
 import { activatePaidSubscription, isMandateRegistered } from "../../../helpers/activatePaidSubscription";
+import { sendSubscriptionTransactionNotification } from "../../../helpers/subscriptionTransactionNotification";
 import { refundOrphanedWalletSubscriptionPayment } from "../../../helpers/refundOrphanedWalletSubscriptionPayment";
 import { OutputType } from "./verify-pending_POST.schema";
 import superjson from "superjson";
@@ -104,7 +105,7 @@ export async function handle(request: Request) {
             // Lock the order row to prevent race conditions with the callback
             const lockedOrder = await trx
               .selectFrom("orders")
-              .select("status")
+              .select(["status", "storeId"])
               .where("id", "=", order.id)
               .forUpdate()
               .executeTakeFirst();
@@ -117,10 +118,13 @@ export async function handle(request: Request) {
                 .where("id", "=", order.id)
                 .execute();
 
-              await trx
-                .deleteFrom("cartItems")
-                .where("userId", "=", user.id)
-                .execute();
+              // An order from a teacher's TeachApp store was paid from that store's cart, not this one.
+              if (lockedOrder.storeId === null) {
+                await trx
+                  .deleteFrom("cartItems")
+                  .where("userId", "=", user.id)
+                  .execute();
+              }
 
               updatedOrders.push({
                 orderId: order.id,
@@ -264,6 +268,9 @@ export async function handle(request: Request) {
               });
             }
           });
+          if (updatedSubscriptionTransactions.some(entry => entry.transactionId === transaction.id && entry.newStatus === "completed")) {
+            await sendSubscriptionTransactionNotification(transaction.id);
+          }
         } else if (verificationResult.status === "success") {
           // A new plan whose callback never landed. Replaces the current plan (the Free plan
           // included) and, for an autopay sign-up PayU registered, records the mandate.
@@ -295,6 +302,7 @@ export async function handle(request: Request) {
           );
 
           if (activation) {
+            await sendSubscriptionTransactionNotification(transaction.id);
             await revokeLeftoverMandates(transaction.teacherId).catch((err) =>
               console.error("[VerifyPending] Revoking leftover mandates failed:", err)
             );

@@ -11,12 +11,12 @@ type CartLine = {
 const idsOf = (ids: (number | null)[]): number[] => ids.filter((id): id is number => id !== null);
 
 /**
- * Gives the student the items of a cart order that completed without a payment, and empties the
- * cart. Runs inside the transaction that creates the order. Only rows this call adds are counted,
- * so an item the student already had (a renewal) does not raise its totals. Access end dates come
- * afterwards from ensureOrderCompletionSideEffects.
+ * Gives the student the items of an order that completed without a payment. Runs inside the
+ * transaction that creates the order. Only rows this call adds are counted, so an item the student
+ * already had (a renewal) does not raise its totals. Access end dates come afterwards from
+ * ensureOrderCompletionSideEffects.
  */
-export async function grantFreeCartOrder(
+export async function grantFreeOrderItems(
   trx: Transaction<DB>,
   args: { userId: number; orderId: number; lines: CartLine[] }
 ): Promise<void> {
@@ -65,8 +65,15 @@ export async function grantFreeCartOrder(
         .execute();
     }
   }
+}
 
-  await trx.deleteFrom("cartItems").where("userId", "=", userId).execute();
+/** grantFreeOrderItems for a Testkart cart order, which also empties the cart. */
+export async function grantFreeCartOrder(
+  trx: Transaction<DB>,
+  args: { userId: number; orderId: number; lines: CartLine[] }
+): Promise<void> {
+  await grantFreeOrderItems(trx, args);
+  await trx.deleteFrom("cartItems").where("userId", "=", args.userId).execute();
 }
 
 /**

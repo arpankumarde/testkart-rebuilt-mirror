@@ -29,13 +29,14 @@ const UNFULFILLED_PAYMENT_REFUNDED =
  * Runs once, when this call is the one that completed the order: what PayU's verify does for
  * catalogue orders and ensureOrderCompletionSideEffects does not (it is not idempotent). Takes
  * the bought items out of the cart and bumps the study note sales counter (the test enrolled count
- * is bumped by ensureOrderCompletionSideEffects when it creates the enrollment). Live class
- * orders carry no catalogue items, so nothing happens for them.
+ * is bumped by ensureOrderCompletionSideEffects when it creates the enrollment). An order from a
+ * teacher's TeachApp store leaves the Testkart cart alone. Live class orders carry no catalogue
+ * items, so nothing happens for them.
  */
 async function applyFirstCompletion(orderId: number): Promise<void> {
   try {
     await db.transaction().execute(async (trx) => {
-      const order = await trx.selectFrom("orders").select("userId").where("id", "=", orderId).executeTakeFirst();
+      const order = await trx.selectFrom("orders").select(["userId", "storeId"]).where("id", "=", orderId).executeTakeFirst();
       const items = await trx
         .selectFrom("orderItems")
         .select(["mockTestId", "courseId", "digitalProductId"])
@@ -47,17 +48,19 @@ async function applyFirstCompletion(orderId: number): Promise<void> {
       const productIds = items.map((i) => i.digitalProductId).filter((v): v is number => v !== null);
       if (mockTestIds.length + courseIds.length + productIds.length === 0) return;
 
-      await trx
-        .deleteFrom("cartItems")
-        .where("userId", "=", order.userId)
-        .where((eb) =>
-          eb.or([
-            ...(mockTestIds.length ? [eb("mockTestId", "in", mockTestIds)] : []),
-            ...(courseIds.length ? [eb("courseId", "in", courseIds)] : []),
-            ...(productIds.length ? [eb("digitalProductId", "in", productIds)] : []),
-          ])
-        )
-        .execute();
+      if (order.storeId === null) {
+        await trx
+          .deleteFrom("cartItems")
+          .where("userId", "=", order.userId)
+          .where((eb) =>
+            eb.or([
+              ...(mockTestIds.length ? [eb("mockTestId", "in", mockTestIds)] : []),
+              ...(courseIds.length ? [eb("courseId", "in", courseIds)] : []),
+              ...(productIds.length ? [eb("digitalProductId", "in", productIds)] : []),
+            ])
+          )
+          .execute();
+      }
       if (productIds.length) {
         await trx
           .updateTable("digitalProducts")

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import superjson from "superjson";
 import type { PublicExamNewsCard } from "./list_GET.schema";
+import type { ApplyWindow } from "../../helpers/examNewsApplyWindow";
 
 export const schema = z.object({
   /** An exam slug, e.g. "ctet". Without one, or when the exam has no stories, the newest stories site-wide. */
@@ -10,12 +11,14 @@ export const schema = z.object({
 
 export type InputType = z.input<typeof schema>;
 
+export type LatestExamNewsCard = PublicExamNewsCard & ApplyWindow;
+
 export type OutputType = {
   /** The exam asked for, when it exists. */
   exam: { name: string; slug: string } | null;
   /** True when the rows are that exam's own stories. */
   scoped: boolean;
-  rows: PublicExamNewsCard[];
+  rows: LatestExamNewsCard[];
 };
 
 export const getExamNewsLatest = async (input: InputType, init?: RequestInit): Promise<OutputType> => {

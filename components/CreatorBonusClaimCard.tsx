@@ -10,6 +10,7 @@ import {
   type ExamBonusOption,
 } from "../helpers/teacherCampaignRules";
 import type { OutputType as CheckOutput } from "../endpoints/teacher/creator-bonus/check_GET.schema";
+import { productDetailsHref, type ProductDetailKey } from "../helpers/bonusProductDetails";
 import styles from "./CreatorBonusClaimCard.module.css";
 
 const MAX_LISTED_VIDEOS = 4;
@@ -26,6 +27,8 @@ interface CreatorBonusClaimCardProps {
   /** Test series: the Exam Bonus picked in place of the Creator Bonus, if any. */
   examCampaignId?: number | null;
   onExamCampaignChange?: (campaignId: number | null) => void;
+  /** Opens a missing product detail on the same page. Without it, each one links to the details form. */
+  onFixDetail?: (key: ProductDetailKey) => void;
 }
 
 const formatEndDate = (date: Date) =>
@@ -77,7 +80,8 @@ const ExamOffer: React.FC<ExamOfferProps> = ({ option, checked, onCheckedChange,
  * The bonus opt-in shown next to "Submit for review" (or "Publish"). A claim
  * always goes through review, even for an admin. When the item
  * qualifies the teacher ticks it to claim the bonus with this submission; when it
- * does not yet, it shows how far the item has to go. A test series tagged with an
+ * does not yet, it shows how far the item has to go and which product details
+ * are still to fill in. A test series tagged with an
  * exam in a running Exam Bonus also gets one card per campaign, and the ticks
  * rule each other out because a series earns one bonus. Renders nothing while no
  * campaign is running.
@@ -92,6 +96,7 @@ export const CreatorBonusClaimCard: React.FC<CreatorBonusClaimCardProps> = ({
   className,
   examCampaignId,
   onExamCampaignChange,
+  onFixDetail,
 }) => {
   const { data } = useCreatorBonusCheck(type, id);
   const publishesDirectly = usePublishesWithoutReview();
@@ -104,10 +109,18 @@ export const CreatorBonusClaimCard: React.FC<CreatorBonusClaimCardProps> = ({
     if (pickGone) onExamCampaignChange?.(null);
   }, [pickGone, onExamCampaignChange]);
 
+  // An edit can make the item stop qualifying after the tick, and then the tick box is gone.
+  const claimGone = checked && !!data && !(data.active && data.canClaim);
+  useEffect(() => {
+    if (claimGone) onCheckedChange(false);
+  }, [claimGone, onCheckedChange]);
+
   if (!data) return null;
 
   const creatorOffer = data.active ? (
     <CreatorOffer
+      type={type}
+      id={id}
       data={data}
       checked={checked}
       onCheckedChange={onCheckedChange}
@@ -115,6 +128,7 @@ export const CreatorBonusClaimCard: React.FC<CreatorBonusClaimCardProps> = ({
       onBrand={onBrand}
       className={examOptions.length === 0 ? className : undefined}
       publishesDirectly={publishesDirectly}
+      onFixDetail={onFixDetail}
     />
   ) : null;
   if (examOptions.length === 0) return creatorOffer;
@@ -142,6 +156,14 @@ export const CreatorBonusClaimCard: React.FC<CreatorBonusClaimCardProps> = ({
           <Newspaper size={14} aria-hidden="true" />
           <span>
             {option.title}: {option.reason}
+            {option.missingDetails.length > 0 && (
+              <>
+                {" "}
+                <Link to={productDetailsHref(type, id, option.missingDetails[0].key)} className={styles.link}>
+                  Complete the details
+                </Link>
+              </>
+            )}
           </span>
         </p>
       ))}
@@ -151,6 +173,8 @@ export const CreatorBonusClaimCard: React.FC<CreatorBonusClaimCardProps> = ({
 };
 
 type CreatorOfferProps = {
+  type: CampaignContentType;
+  id: number;
   data: Extract<CheckOutput, { active: true }>;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
@@ -158,9 +182,12 @@ type CreatorOfferProps = {
   onBrand?: boolean;
   className?: string;
   publishesDirectly: boolean;
+  onFixDetail?: (key: ProductDetailKey) => void;
 };
 
 const CreatorOffer: React.FC<CreatorOfferProps> = ({
+  type,
+  id,
   data,
   checked,
   onCheckedChange,
@@ -168,6 +195,7 @@ const CreatorOffer: React.FC<CreatorOfferProps> = ({
   onBrand,
   className,
   publishesDirectly,
+  onFixDetail,
 }) => {
   const amount = formatRupees(data.amount);
 
@@ -199,7 +227,8 @@ const CreatorOffer: React.FC<CreatorOfferProps> = ({
     );
   }
 
-  if (data.progress && data.progress.some((p) => p.have < p.need)) {
+  const { missingDetails } = data;
+  if (missingDetails.length > 0 || (data.progress && data.progress.some((p) => p.have < p.need))) {
     const uncounted = (data.videos ?? []).filter((v) => !v.counted);
     return (
       <div className={`${styles.card} ${styles.building} ${className ?? ""}`}>
@@ -208,8 +237,28 @@ const CreatorOffer: React.FC<CreatorOfferProps> = ({
         </span>
         <span className={styles.body}>
           <span className={styles.title}>Unlock the {amount} {data.title}</span>
+          {missingDetails.length > 0 && (
+            <div className={styles.details}>
+              <span className={styles.uncountedHead}>Complete the product details first</span>
+              <ul className={styles.detailList}>
+                {missingDetails.map(({ key, label }) => (
+                  <li key={key}>
+                    {onFixDetail ? (
+                      <button type="button" className={styles.detailFix} onClick={() => onFixDetail(key)}>
+                        {label}
+                      </button>
+                    ) : (
+                      <Link to={productDetailsHref(type, id, key)} className={styles.detailFix}>
+                        {label}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <span className={styles.meters}>
-            {data.progress.map((p) => (
+            {(data.progress ?? []).map((p) => (
               <span key={p.label} className={styles.meter}>
                 <span className={styles.meterLabel}>
                   {Math.min(p.have, p.need).toLocaleString("en-IN")} / {p.need.toLocaleString("en-IN")} {p.label}

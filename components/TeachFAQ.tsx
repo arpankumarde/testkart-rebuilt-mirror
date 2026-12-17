@@ -78,6 +78,7 @@ const COMPARE_LINKS = [
   { name: "Learnyst", href: "/compare/learnyst-vs-testkart" },
   { name: "TagMango", href: "/compare/tagmango-vs-testkart" },
   { name: "Graphy", href: "/compare/graphy-vs-testkart" },
+  { name: "AppX", href: "/compare/appx-vs-testkart" },
 ];
 
 /**

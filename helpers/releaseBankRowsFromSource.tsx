@@ -6,9 +6,18 @@ type Executor = Kysely<DB> | Transaction<DB>;
 export type BankSourceScope =
   | { mockTestId: number }
   | { testItemId: number }
-  | { testQuestionId: number };
+  | { testQuestionId: number }
+  | { testQuestionIds: number[] };
 
 function scopeSql(scope: BankSourceScope) {
+  if ("testQuestionIds" in scope) {
+    return {
+      column: "sourceTestQuestionId" as const,
+      id: scope.testQuestionIds,
+      bankMatch: sql`qb.source_test_question_id in (${sql.join(scope.testQuestionIds)})`,
+      copyOutside: sql`tq.id not in (${sql.join(scope.testQuestionIds)})`,
+    };
+  }
   if ("mockTestId" in scope) {
     return {
       column: "sourceMockTestId" as const,
@@ -41,6 +50,7 @@ export async function releaseBankRowsFromSource(
   executor: Executor,
   scope: BankSourceScope
 ): Promise<{ moved: number; deleted: number }> {
+  if ("testQuestionIds" in scope && scope.testQuestionIds.length === 0) return { moved: 0, deleted: 0 };
   const { column, id, bankMatch, copyOutside } = scopeSql(scope);
 
   const moved = await sql`
@@ -71,10 +81,8 @@ export async function releaseBankRowsFromSource(
     WHERE qb.id = c.bank_id AND ${bankMatch}
   `.execute(executor);
 
-  const deleted = await executor
-    .deleteFrom("questionBank")
-    .where(column, "=", id)
-    .executeTakeFirst();
+  const deletion = executor.deleteFrom("questionBank");
+  const deleted = await (Array.isArray(id) ? deletion.where(column, "in", id) : deletion.where(column, "=", id)).executeTakeFirst();
 
   return {
     moved: Number(moved.numAffectedRows ?? 0),

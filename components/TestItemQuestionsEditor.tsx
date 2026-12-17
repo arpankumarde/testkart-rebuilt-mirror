@@ -14,6 +14,7 @@ interface TestItemQuestionsEditorProps {
   itemId: number;
   /** Where "Go to tests" leads when no default subject could be created. */
   itemsHref: string;
+  enableBulkSelection?: boolean;
 }
 
 /*
@@ -23,7 +24,7 @@ interface TestItemQuestionsEditorProps {
  * lands straight on the editor. Shared by the teacher questions page and the
  * admin editor.
  */
-export const TestItemQuestionsEditor = ({ packageId, itemId, itemsHref }: TestItemQuestionsEditorProps) => {
+export const TestItemQuestionsEditor = ({ packageId, itemId, itemsHref, enableBulkSelection = false }: TestItemQuestionsEditorProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const subjectIdParam = searchParams.get("subjectId");
   const selectedSubjectIdFromUrl = subjectIdParam ? Number(subjectIdParam) : null;
@@ -120,6 +121,7 @@ export const TestItemQuestionsEditor = ({ packageId, itemId, itemsHref }: TestIt
         <p className={styles.subjectDescription}>{selectedSubject.description}</p>
       )}
       <QuestionsManager
+        key={selectedSubject.id}
         testId={packageId}
         itemId={itemId}
         subjectId={selectedSubject.id}
@@ -127,6 +129,8 @@ export const TestItemQuestionsEditor = ({ packageId, itemId, itemsHref }: TestIt
         subjectName={selectedSubject.subjectName}
         sections={sectionsData ?? []}
         questionWiseTiming={currentItem.questionWiseTiming}
+        enableBulkSelection={enableBulkSelection}
+        refetchSubjects={refetchSubjects}
       />
     </div>
   );

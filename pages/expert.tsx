@@ -23,7 +23,6 @@ import { SEOHead } from "../components/SEOHead";
 import { Input } from "../components/Input";
 import { Button } from "../components/Button";
 import { Skeleton } from "../components/Skeleton";
-import { VerifiedBadge } from "../components/VerifiedBadge";
 import { Checkbox } from "../components/Checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/Select";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "../components/Sheet";
@@ -82,10 +81,6 @@ const TutorCard: React.FC<{ teacher: ExpertListItem; index: number }> = ({ teach
   const bio = teacher.bio?.trim();
   const years = teacher.yearsOfExperience ?? 0;
   const hasRating = teacher.rating != null;
-  /* The last word travels with the verified badge so the badge never wraps onto its own line. */
-  const nameWords = teacher.displayName.trim().split(/\s+/);
-  const nameLast = nameWords.pop() ?? "";
-  const nameLead = nameWords.join(" ");
 
   return (
     <article className={styles.card}>
@@ -108,18 +103,7 @@ const TutorCard: React.FC<{ teacher: ExpertListItem; index: number }> = ({ teach
 
         <div className={styles.identity}>
           <h3 className={styles.name}>
-            <Link to={profilePath}>
-              {nameLead}
-              {nameLead && " "}
-              <span className={styles.nameTail}>
-                {nameLast}
-                {teacher.isVerified && (
-                  <span className={styles.nameBadge}>
-                    <VerifiedBadge isVerified size="xs" />
-                  </span>
-                )}
-              </span>
-            </Link>
+            <Link to={profilePath}>{teacher.displayName}</Link>
           </h3>
           {hasRating ? (
             <div className={styles.ratingPill} title={`${formatCount(teacher.reviewsCount)} reviews`}>

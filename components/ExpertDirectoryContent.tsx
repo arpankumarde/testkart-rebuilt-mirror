@@ -35,7 +35,7 @@ const FAQS: { question: string; answer: string }[] = [
   {
     question: "How are tutors verified?",
     answer:
-      "Every tutor listed here applied to teach live classes and was approved by the Testkart team before they could take bookings. Tutors with the Verified badge have also been verified by Testkart. Tick Verified tutors only to see just them.",
+      "Every tutor listed here applied to teach live classes and was approved by the Testkart team before they could take bookings. Some tutors also have verified teacher status on Testkart. Tick Verified tutors only to see just them.",
   },
   {
     question: "Can I reschedule a session?",

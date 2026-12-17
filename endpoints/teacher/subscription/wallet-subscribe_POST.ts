@@ -1,4 +1,5 @@
 import { db } from "../../../helpers/db";
+import { sendSubscriptionTransactionNotification } from "../../../helpers/subscriptionTransactionNotification";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { schema, OutputType } from "./wallet-subscribe_POST.schema";
 import superjson from "superjson";
@@ -175,7 +176,7 @@ export async function handle(request: Request) {
           });
         }
 
-        return { kind: "completed" as const };
+        return { kind: "completed" as const, paymentReference: txnid };
       }
 
       // e. Partial wallet or full PayU payment
@@ -264,6 +265,7 @@ export async function handle(request: Request) {
     });
 
     if (outcome.kind === "completed") {
+      await sendSubscriptionTransactionNotification(outcome.paymentReference);
       return new Response(superjson.stringify({ status: "completed" } satisfies OutputType));
     }
 

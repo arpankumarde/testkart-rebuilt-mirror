@@ -2,11 +2,12 @@ import { sql, type RawBuilder } from "kysely";
 import { db } from "./db";
 import { examNewsServer } from "./examNewsServer";
 import { examNewsPublicMeta } from "./examNewsPublicMeta";
+import { examNewsApplyWindow } from "./examNewsApplyWindow";
 import type { ExamNewsType } from "./schema";
 import type { InputType as ListInput, OutputType as ListOutput, PublicExamNewsCard } from "../endpoints/exam-news/list_GET.schema";
 import type { OutputType as SidebarOutput, PublicExamNewsExam } from "../endpoints/exam-news/sidebar_GET.schema";
 import type { OutputType as DetailOutput } from "../endpoints/exam-news/details_GET.schema";
-import type { OutputType as LatestOutput } from "../endpoints/exam-news/latest_GET.schema";
+import type { LatestExamNewsCard, OutputType as LatestOutput } from "../endpoints/exam-news/latest_GET.schema";
 
 /*
  * Public reads for the Exam News pages, shared by the /_api/exam-news/* endpoints, the SSR
@@ -280,6 +281,19 @@ async function findPublishedSlug(slug: string): Promise<string | null> {
   return row?.slug ?? null;
 }
 
+async function withApplyWindows(cards: PublicExamNewsCard[]): Promise<LatestExamNewsCard[]> {
+  if (cards.length === 0) return [];
+  const keyDates = await db
+    .selectFrom("examNewsKeyDates")
+    .select(["postId", "eventName", "startLabel", "endLabel"])
+    .where("postId", "in", cards.map((card) => card.id))
+    .execute();
+  return cards.map((card) => ({
+    ...card,
+    ...examNewsApplyWindow.fromKeyDates(keyDates.filter((row) => row.postId === card.id)),
+  }));
+}
+
 /**
  * The newest stories for an exam page or the homepage. With an exam that has published stories,
  * those stories; otherwise the newest stories site-wide, so every exam page links into Exam News.
@@ -289,9 +303,15 @@ async function fetchLatest(examSlug: string | undefined, limit: number): Promise
   const exam = examSlug ? await findExam(examSlug) : undefined;
   if (exam) {
     const rows = await selectCards({ examId: exam.id }, limit);
-    if (rows.length > 0) return { exam: { name: exam.examName, slug: exam.examSlug }, scoped: true, rows };
+    if (rows.length > 0) {
+      return { exam: { name: exam.examName, slug: exam.examSlug }, scoped: true, rows: await withApplyWindows(rows) };
+    }
   }
-  return { exam: exam ? { name: exam.examName, slug: exam.examSlug } : null, scoped: false, rows: await selectCards({}, limit) };
+  return {
+    exam: exam ? { name: exam.examName, slug: exam.examSlug } : null,
+    scoped: false,
+    rows: await withApplyWindows(await selectCards({}, limit)),
+  };
 }
 
 export type ExamNewsFeedEntry = {

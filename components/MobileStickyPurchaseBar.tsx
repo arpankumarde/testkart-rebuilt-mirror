@@ -128,10 +128,10 @@ export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = (
         } else if (product.type === 'course') {
           await freeCourseEnrollmentMutation.mutateAsync({ courseId: product.id });
           toast.success("Successfully enrolled in the course!");
-          navigate('/student/my-courses');
+          navigate('/student/courses');
         } else if (product.type === 'digitalProduct') {
            await freeDigitalProductEnrollmentMutation.mutateAsync({ digitalProductId: product.id });
-           navigate('/student/purchases');
+           navigate('/student/shop');
         } else if (product.type === 'bundle') {
           await bundlePurchaseMutation.mutateAsync({ bundleId: product.id });
           toast.success("Successfully enrolled in the bundle!");
@@ -248,8 +248,8 @@ export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = (
             size="md"
             className={styles.enrolledButton}
             onClick={() => {
-              if (product.type === 'course') navigate('/student/my-courses');
-              else if (product.type === 'digitalProduct') navigate('/student/purchases');
+              if (product.type === 'course') navigate('/student/courses');
+              else if (product.type === 'digitalProduct') navigate('/student/shop');
               else navigate('/student/dashboard');
             }}
           >

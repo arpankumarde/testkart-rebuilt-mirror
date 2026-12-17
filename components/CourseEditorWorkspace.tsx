@@ -22,7 +22,12 @@ import {
   type CourseReadinessKey,
 } from "../helpers/courseDraft";
 import { itemLanguages } from "../helpers/itemLanguages";
-import { CourseCreationForm, type CourseDetailsFormHandle, type CourseDetailsValues } from "./CourseCreationForm";
+import {
+  CourseCreationForm,
+  type CourseDetailsField,
+  type CourseDetailsFormHandle,
+  type CourseDetailsValues,
+} from "./CourseCreationForm";
 import { CourseSectionBuilder } from "./CourseSectionBuilder";
 import { CourseCardPreview } from "./CourseCardPreview";
 import { CourseSubmitDialog } from "./CourseSubmitDialog";
@@ -107,14 +112,18 @@ export const CourseEditorWorkspace = ({ courseId }: { courseId: number }) => {
     setSearchParams(params, { replace: true });
   };
 
+  const focusDetail = (field: CourseDetailsField) => {
+    setTab("details");
+    window.setTimeout(() => detailsRef.current?.focusField(field), 0);
+  };
+
   const goTo = (key: CourseReadinessKey) => {
     setSubmitOpen(false);
     if (key === "lessons" || key === "video") {
       setTab("content");
       return;
     }
-    setTab("details");
-    window.setTimeout(() => detailsRef.current?.focusField(key), 0);
+    focusDetail(key);
   };
 
   const errorState = (title: string, message: string) => (
@@ -463,6 +472,9 @@ export const CourseEditorWorkspace = ({ courseId }: { courseId: number }) => {
                 checked={claimBonus}
                 onCheckedChange={setClaimBonus}
                 disabled={publishCourseMutation.isPending}
+                onFixDetail={(key) => {
+                  if (key !== "examNames") focusDetail(key);
+                }}
               />
             )}
           </aside>

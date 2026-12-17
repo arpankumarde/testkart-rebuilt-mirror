@@ -388,7 +388,8 @@ export const AIQuestionGeneratorDialog: React.FC<AIQuestionGeneratorDialogProps>
                       type="number"
                       min="1"
                       max="20"
-                      value={form.values.numberOfQuestions}
+                      // A string, because React leaves "010" in place when the value is the number 10.
+                      value={form.values.numberOfQuestions ? String(form.values.numberOfQuestions) : ''}
                       onChange={(e) =>
                         form.setValues((prev) => ({
                           ...prev,

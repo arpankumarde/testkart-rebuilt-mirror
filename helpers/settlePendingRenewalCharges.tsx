@@ -3,6 +3,7 @@ import { verifyPayUPayment } from "./verifyPayUPayment";
 import { extendRenewedSubscription } from "./activateTeacherSubscription";
 import { PAYU_NOT_FOUND_STATUS } from "./extractPayUFailure";
 import { sendEmail } from "./sendEmail";
+import { sendSubscriptionTransactionNotification } from "./subscriptionTransactionNotification";
 import { subscriptionRenewed, subscriptionPaymentFailed } from "./emailTemplates";
 import { CHARGE_TXNID_PATTERNS } from "./teacherMandate";
 
@@ -99,6 +100,7 @@ export async function settlePendingRenewalCharges(now: Date = new Date()) {
 
     if (outcome === "completed") {
       counts.completed++;
+      await sendSubscriptionTransactionNotification(charge.id);
       const renewed = await db
         .selectFrom("teacherSubscriptions")
         .select("endDate")

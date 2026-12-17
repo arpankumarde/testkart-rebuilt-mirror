@@ -33,6 +33,7 @@ import { useTeacherTestMutations } from "../helpers/useTeacherTestMutations";
 import { useAdminContentEdit } from "../helpers/useAdminContentEdit";
 import { getItemExamNames, MAX_ITEM_EXAMS } from "../helpers/itemExams";
 import { itemLanguages, MAX_ITEM_LANGUAGES } from "../helpers/itemLanguages";
+import { hasSeriesBio, isRealExamName } from "../helpers/bonusProductDetails";
 import { buildPublicAssetUrl } from "../helpers/shareLinks";
 import {
   dropBlankEntries,
@@ -122,7 +123,7 @@ type ListField = "whatYouLearn" | "requirements";
 
 const toFormValues = (series: TeacherTest): FormValues => ({
   title: series.title ?? "",
-  examNames: getItemExamNames(series),
+  examNames: getItemExamNames(series).filter(isRealExamName),
   languages: itemLanguages(series),
   description: series.description ?? "",
   isFree: !!series.isFree,
@@ -376,7 +377,7 @@ export const TestSeriesDetailsEditor = ({ testId }: { testId: number }) => {
     { field: "title", label: "Title", done: values.title.trim().length >= 3 },
     { field: "examNames", label: "Exam", done: values.examNames.length > 0 },
     { field: "languages", label: "Language", done: values.languages.length > 0 },
-    { field: "description", label: "Short bio", done: values.description.trim().length >= 10 },
+    { field: "description", label: "Short bio", done: hasSeriesBio(values.description) },
     { field: "whatYouLearn", label: "What students will master", done: highlights > 0 },
     { field: "requirements", label: "Requirements", done: requirementCount > 0 },
     { field: "longDescription", label: "Full description", done: !isBlankHtml(values.longDescription) },

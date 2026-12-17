@@ -12,6 +12,7 @@ import {
 } from "./emailBaseTemplate";
 import { loadStoreEmailBrand } from "./storeEmail";
 import { storeSender } from "./storeEmailBrand";
+import { transactionEmailItems } from "./transactionEmailItems";
 
 /**
  * Sends order confirmation and enrollment emails for a completed order.
@@ -45,7 +46,8 @@ export async function sendOrderConfirmationEmails(orderId: number, userId: numbe
   const order = await db
     .selectFrom("orders")
     .leftJoin("stores", "stores.id", "orders.storeId")
-    .select(["orders.totalAmount", "orders.createdAt", "orders.storeId", "stores.handle as storeHandle"])
+    .leftJoin("courseBundles", "courseBundles.id", "orders.bundleId")
+    .select(["orders.totalAmount", "orders.createdAt", "orders.storeId", "stores.handle as storeHandle", "orders.bundleId", "courseBundles.title as bundleTitle", "courseBundles.teacherId as bundleTeacherId"])
     .where("orders.id", "=", orderId)
     .executeTakeFirst();
 
@@ -63,9 +65,15 @@ export async function sendOrderConfirmationEmails(orderId: number, userId: numbe
     .leftJoin("courses", "orderItems.courseId", "courses.id")
     .leftJoin("digitalProducts", "orderItems.digitalProductId", "digitalProducts.id")
     .leftJoin("liveCourses", "orderItems.liveCourseId", "liveCourses.id")
+    .leftJoin("mentorshipBookings", "orderItems.mentorshipBookingId", "mentorshipBookings.id")
+    .leftJoin("groupLessons", "orderItems.groupLessonId", "groupLessons.id")
     .select([
       "orderItems.liveCourseId",
       "liveCourses.title as liveCourseTitle",
+      "liveCourses.teacherId as liveCourseTeacherId",
+      "orderItems.mentorshipTeacherId",
+      "mentorshipBookings.teacherId as bookingTeacherId",
+      "groupLessons.teacherId as groupLessonTeacherId",
       "orderItems.mockTestId",
       "orderItems.courseId",
       "orderItems.digitalProductId",
@@ -354,8 +362,32 @@ export async function sendOrderConfirmationEmails(orderId: number, userId: numbe
 
   // Send transaction email to transactions@testkart.in for every order
   try {
-    const itemRows: EmailTableRow[] = items.map(item => ({
-      label: `${escapeEmailHtml(item.title)} (${escapeEmailHtml(item.type.replace('_', ' '))})`,
+    // Batch the seller lookup for the internal email only. Each item keeps its
+    // own seller so mixed-teacher orders are not attributed to just one person.
+    const itemSellerIds = orderItems.map(item => item.mockTestId ? item.testTeacherId :
+      item.courseId ? item.courseTeacherId :
+      item.digitalProductId ? item.digitalProductTeacherId :
+      item.liveCourseId ? item.liveCourseTeacherId :
+      item.mentorshipTeacherId ?? item.bookingTeacherId ?? item.groupLessonTeacherId);
+    const transactionItems = transactionEmailItems(order, items.map((item, index) => ({ ...item, teacherId:itemSellerIds[index] })));
+    const sellerIds = transactionItems.map(item => item.teacherId);
+    const uniqueSellerIds = [...new Set(sellerIds.filter((id): id is number => id != null))];
+    const sellerNames = new Map<number, string>();
+    if (uniqueSellerIds.length > 0) {
+      try {
+        const teachers = await db.selectFrom("teachers").select(["id", "displayName", "academyName"])
+          .where("id", "in", uniqueSellerIds).execute();
+        for (const teacher of teachers) {
+          const name = teacher.displayName?.trim() || teacher.academyName?.trim();
+          if (name) sellerNames.set(teacher.id, name);
+        }
+      } catch (err) {
+        console.error("[sendOrderConfirmationEmails] Failed to look up transaction seller names:", err);
+      }
+    }
+    const sellerLabel = uniqueSellerIds.map(id => sellerNames.get(id) ?? "Teacher #" + id).join(", ") || "Not recorded";
+    const itemRows: EmailTableRow[] = transactionItems.map((item, index) => ({
+      label: `${escapeEmailHtml(item.title)} (${escapeEmailHtml(item.type.replace('_', ' '))})${uniqueSellerIds.length > 1 && sellerIds[index] != null ? " — " + escapeEmailHtml(sellerNames.get(sellerIds[index]!) ?? "Teacher #" + sellerIds[index]) : ""}`,
       value: `₹${item.price}`,
     }));
     itemRows.push({ label: "Total Amount", value: `₹${Number(order.totalAmount)}`, emphasize: true });
@@ -369,6 +401,7 @@ export async function sendOrderConfirmationEmails(orderId: number, userId: numbe
       subheading: `Order #${orderId}`,
       bodyHtml: `
         <p style="margin:0 0 8px;"><strong>Student:</strong> ${escapeEmailHtml(studentName)} (${studentEmail ? escapeEmailHtml(studentEmail) : "no email on file"})</p>
+        <p style="margin:0 0 8px;"><strong>${uniqueSellerIds.length > 1 ? "Teachers:" : "Teacher:"}</strong> ${escapeEmailHtml(sellerLabel)}</p>
         <p style="margin:0 0 8px;"><strong>Order date:</strong> ${order.createdAt ? formatEmailDateTime(new Date(order.createdAt)) : "not recorded"}</p>
         <p style="margin:0 0 8px;"><strong>Sold on:</strong> ${order.storeHandle ? `TeachApp (${escapeEmailHtml(order.storeHandle)})` : "Testkart"}</p>
         <p style="margin:0;"><strong>Promo code used:</strong> ${usedPromoCodeString ? escapeEmailHtml(usedPromoCodeString) : "None"}</p>

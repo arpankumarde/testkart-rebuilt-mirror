@@ -1,6 +1,6 @@
 import { sql } from "kysely";
 import { db } from "../../helpers/db";
-import { searchDemandLabel } from "../../helpers/searchDemand";
+import { searchDemandEntryKey } from "../../helpers/searchDemand";
 import { schema } from "./search-demand_POST.schema";
 const accepted = () => Response.json({ ok: true });
 export async function handle(request: Request): Promise<Response> {
@@ -15,10 +15,10 @@ export async function handle(request: Request): Promise<Response> {
     const input = schema.safeParse(JSON.parse(body));
     if (!input.success) return accepted();
     const counts = new Map<string, number>();
-    for (const { topic, count } of input.data.entries) {
-      const label = searchDemandLabel(topic);
+    for (const entry of input.data.entries) {
+      const label = searchDemandEntryKey(entry);
       if (!label) continue;
-      counts.set(label, (counts.get(label) ?? 0) + count);
+      counts.set(label, (counts.get(label) ?? 0) + entry.count);
     }
     if (!counts.size) return accepted();
     await sql`

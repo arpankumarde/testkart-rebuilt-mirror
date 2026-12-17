@@ -3,6 +3,7 @@ import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { schema, OutputType } from "./retry-charge_POST.schema";
 import superjson from "superjson";
 import { sendEmail } from "../../../helpers/sendEmail";
+import { sendSubscriptionTransactionNotification } from "../../../helpers/subscriptionTransactionNotification";
 import { subscriptionRenewed } from "../../../helpers/emailTemplates";
 import { executeSITransaction } from "../../../helpers/payuSIApi";
 import { extractPayUFailure } from "../../../helpers/extractPayUFailure";
@@ -158,6 +159,7 @@ export async function handle(request: Request) {
           success: true,
           message: "Charged successfully.",
           chargeStatus: "captured" as const,
+          paymentReference: txnid,
           teacherEmail,
           teacherDisplayName: subscription.displayName,
           planName: subscription.planName,
@@ -190,6 +192,7 @@ export async function handle(request: Request) {
       }
     });
 
+    if (result.chargeStatus === "captured" && result.paymentReference) await sendSubscriptionTransactionNotification(result.paymentReference);
     if (result.chargeStatus === "captured" && result.teacherEmail && result.newEndDate) {
       await sendEmail({
         to: result.teacherEmail,

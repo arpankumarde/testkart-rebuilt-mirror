@@ -41,6 +41,9 @@ export type OrderItem = {
   priceAtPurchase: number;
 };
 
+/** A section of the student console where a purchase can be opened. */
+export type LibrarySection = "tests" | "liveTests" | "courses" | "notes" | "liveCourses" | "classes";
+
 export type OutputType = {
   id: number;
   status: Selectable<Orders>["status"];
@@ -51,6 +54,8 @@ export type OutputType = {
   createdAt: Date | null;
   paymentTransactionId: string | null;
   items: OrderItem[];
+  // Where the purchase can be opened, bundles by their contents; empty until the order is completed.
+  librarySections: LibrarySection[];
   // Only for failed and cancelled orders with a PayU reason on record
   paymentFailure: {
     reason: PaymentFailureReason;

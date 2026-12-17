@@ -3,6 +3,7 @@ import { schema } from "./mandate-callback_POST.schema";
 import { createHash } from "crypto";
 import { setServerSession, Session } from "../../../../helpers/getSetServerSession";
 import { sendEmail } from "../../../../helpers/sendEmail";
+import { sendSubscriptionTransactionNotification } from "../../../../helpers/subscriptionTransactionNotification";
 import {
   subscriptionActivated,
   subscriptionUpgraded,
@@ -169,6 +170,7 @@ export async function handle(request: Request) {
       );
 
       // Email notification after transaction commits
+      await sendSubscriptionTransactionNotification(transaction.id);
       if (teacher) {
         const teacherEmail = teacher.userEmail ?? email;
         const teacherName = teacher.displayName;

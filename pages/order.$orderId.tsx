@@ -3,7 +3,7 @@ import { Helmet } from "react-helmet";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { getOrdersDetails, type ItemType, type OrderItem } from "../endpoints/orders/details_GET.schema";
+import { getOrdersDetails, type ItemType, type LibrarySection, type OrderItem } from "../endpoints/orders/details_GET.schema";
 import { postPaymentPayuVerifyAndComplete } from "../endpoints/payment/payu/verify-and-complete_POST.schema";
 import { postCartAdd } from "../endpoints/cart/add_POST.schema";
 import { postOrdersRetryPayment } from "../endpoints/orders/retry-payment_POST.schema";
@@ -16,9 +16,22 @@ import { Button } from "../components/Button";
 import { Badge } from "../components/Badge";
 import { Skeleton } from "../components/Skeleton";
 import { Spinner } from "../components/Spinner";
-import { AlertCircle, CheckCircle, IndianRupee, Package, AlertTriangle, XCircle, RefreshCw, Undo2 } from "lucide-react";
+import { AlertCircle, BookOpenCheck, CheckCircle, ClipboardCheck, FileText, IndianRupee, Package, AlertTriangle, Radio, Video, XCircle, Undo2, type LucideIcon } from "lucide-react";
 import { BRAND_APP_ICON } from "../helpers/brandAssets";
 import styles from "./order.$orderId.module.css";
+
+type LibraryLink = { href: string; label: string; icon: LucideIcon };
+
+const LIBRARY_LINKS: Record<LibrarySection, LibraryLink> = {
+  tests: { href: "/student/tests", label: "Go to My Tests", icon: ClipboardCheck },
+  liveTests: { href: "/student/live", label: "Go to My Live Tests", icon: Radio },
+  courses: { href: "/student/courses", label: "Go to My Courses", icon: BookOpenCheck },
+  notes: { href: "/student/shop", label: "Go to My Study Notes", icon: FileText },
+  liveCourses: { href: "/student/live-courses", label: "Go to My Live Courses", icon: Video },
+  classes: { href: "/student/live-teaching", label: "Go to My 1:1 Classes", icon: Video },
+};
+
+const DASHBOARD_LINK: LibraryLink = { href: "/student/dashboard", label: "Go to Dashboard", icon: Package };
 
 const OrderDetailsSkeleton: React.FC = () => (
   <div className={styles.page}>
@@ -456,6 +469,9 @@ const OrderConfirmationPage: React.FC = () => {
     }
   };
 
+  const libraryLinks = data.librarySections.length
+    ? data.librarySections.map((section) => LIBRARY_LINKS[section])
+    : [DASHBOARD_LINK];
   const statusMessage = getStatusMessage(data.status);
   const showRetryButton =
     ["pending", "failed", "cancelled"].includes(data.status.toLowerCase()) &&
@@ -621,12 +637,16 @@ const OrderConfirmationPage: React.FC = () => {
               </Button>
             )}
             {data.status.toLowerCase() === "completed" && (
-              <Button asChild size="lg" className={styles.dashboardButton} variant="outline">
-                <Link to="/student/dashboard">
-                  <Package size={18} />
-                  Go to My Tests
-                </Link>
-              </Button>
+              <div className={styles.libraryLinks}>
+                {libraryLinks.map(({ href, label, icon: Icon }) => (
+                  <Button key={href} asChild size="lg" variant="outline">
+                    <Link to={href}>
+                      <Icon size={18} aria-hidden="true" />
+                      {label}
+                    </Link>
+                  </Button>
+                ))}
+              </div>
             )}
           </aside>
         </div>

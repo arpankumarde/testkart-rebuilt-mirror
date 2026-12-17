@@ -13,6 +13,7 @@ export type ComparisonConfig = {
   slug: string;
   title: string;
   description: string;
+  reviewDate?: string;
   heroLead: string;
   decision: string;
   intro: string;
@@ -27,7 +28,7 @@ const ORIGIN = "https://testkart.in";
 const REVIEW_DATE = "2026-12-24";
 const FREE = YEARLY_CATALOGUE[0];
 const BUSINESS = YEARLY_CATALOGUE[2];
-const COMPETITORS = [{ name:"Classplus", slug:"classplus" }, { name:"Graphy", slug:"graphy" }, { name:"Learnyst", slug:"learnyst" }, { name:"TagMango", slug:"tagmango" }];
+const COMPETITORS = [{ name:"Classplus", slug:"classplus" }, { name:"Graphy", slug:"graphy" }, { name:"Learnyst", slug:"learnyst" }, { name:"TagMango", slug:"tagmango" }, { name:"AppX", slug:"appx" }];
 const products = [
   { title: "Mock tests & test series", text: "Build exam practice with bulk question upload, AI-assisted question creation and student performance insights.", path: "/sell/mock-test", icon: ClipboardCheck },
   { title: "Online courses", text: "Create structured video lessons and paid live classes for a consistent learning experience.", path: "/sell/courses", icon: BookOpen },
@@ -39,6 +40,8 @@ export function TeacherComparisonPage({ config }: { config: ComparisonConfig }) 
   const name = config.competitor;
   const path = `/compare/${config.slug}-vs-testkart`;
   const url = ORIGIN + path;
+  const reviewDate = config.reviewDate ?? REVIEW_DATE;
+  const reviewLabel = new Date(reviewDate + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const commonFaq: [string, string][] = [
     [`How much does Testkart cost compared with ${name}?`, `Testkart's Free plan has no annual subscription fee and a ${FREE.fee}% marketplace fee. Starter costs ${formatYearlyPrice(YEARLY_CATALOGUE[1].price)} per year with a ${YEARLY_CATALOGUE[1].fee}% marketplace fee. Business costs ${formatYearlyPrice(BUSINESS.price)} per year with a ${BUSINESS.fee}% marketplace fee and ${BUSINESS.brandedFee}% fee on branded-channel sales. Verify ${name}'s current offer, transaction charges, applicable taxes and add-ons directly with its team before comparing total costs.`],
     ["What is included in the Free plan?", `The Free plan includes up to ${PLAN_LIMITS.Free.publish.testSeries} published items of each of four product types (test series, courses, study notes and bundles), ${FREE.storageGb} GB of storage, paid live classes and ${PLAN_LIMITS.Free.aiQuestionsPerDay} AI-generated questions per day. A ${FREE.fee}% marketplace fee applies to sales. Products must meet Testkart's publication requirements.`],
@@ -48,7 +51,7 @@ export function TeacherComparisonPage({ config }: { config: ComparisonConfig }) 
   ];
   const faqs = [...config.questions, ...commonFaq];
   const schema = { "@context": "https://schema.org", "@graph": [
-    { "@type": "WebPage", "@id": url, url, name: config.title, description: config.description, dateModified: REVIEW_DATE, inLanguage: "en-IN", publisher: { "@type": "Organization", name: "Testkart", url: ORIGIN } },
+    { "@type": "WebPage", "@id": url, url, name: config.title, description: config.description, dateModified: reviewDate, inLanguage: "en-IN", publisher: { "@type": "Organization", name: "Testkart", url: ORIGIN } },
     { "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: ORIGIN + "/" },
       { "@type": "ListItem", position: 2, name: name + " vs Testkart", item: url },
@@ -94,7 +97,7 @@ export function TeacherComparisonPage({ config }: { config: ComparisonConfig }) 
         <header className={styles.sectionHeading}><h2>{config.decision}</h2><p>{config.intro}</p></header>
         <div className={styles.compare}>
           <table>
-            <caption>Selected features and pricing models · based on publicly available product information reviewed 24 December 2026</caption>
+            <caption>Selected features and pricing models · based on publicly available product information reviewed {reviewLabel}</caption>
             <colgroup><col className={styles.topicCol}/><col/><col className={styles.testkartCol}/></colgroup>
             <thead><tr><th scope="col">What to compare</th><th scope="col">{name}</th><th scope="col">Testkart</th></tr></thead>
             <tbody>{config.rows.map(([label,competitor,testkart]) => <tr key={label}><th scope="row">{label}</th><td><span className={styles.cellLabel} aria-hidden="true">{name}</span>{competitor}</td><td><span className={styles.cellLabel} aria-hidden="true">Testkart</span>{testkart}</td></tr>)}</tbody>
@@ -136,7 +139,7 @@ export function TeacherComparisonPage({ config }: { config: ComparisonConfig }) 
       </section>
       <section className={styles.wrap + " " + styles.sourceSection} id="comparison-notes">
         <h2>Comparison notes</h2>
-        <p>Prepared by Testkart, a provider featured in this comparison. Last reviewed 24 December 2026. Third-party features and price models are summarised from the provider's public materials; they are not an exhaustive product test or independent endorsement. Contact each provider directly for current quotes, package inclusions, market-specific terms, taxes and applicable fees.</p>
+        <p>Prepared by Testkart, a provider featured in this comparison. Last reviewed {reviewLabel}. Third-party features and price models are summarised from the provider's public materials; they are not an exhaustive product test or independent endorsement. Contact each provider directly for current quotes, package inclusions, market-specific terms, taxes and applicable fees.</p>
         <p>Third-party brand names identify the respective platforms. Their trademarks belong to their respective owners. No affiliation, partnership or endorsement by {name} is implied.</p>
         <nav aria-label="Other platform comparisons" className={styles.related}><h3>Explore other comparisons</h3>{COMPETITORS.filter(c=>c.slug!==config.slug).map(c=><Link key={c.slug} to={`/compare/${c.slug}-vs-testkart`}>{c.name} vs Testkart <ArrowRight size={14} aria-hidden="true"/></Link>)}</nav>
       </section>

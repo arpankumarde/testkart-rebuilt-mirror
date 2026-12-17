@@ -188,7 +188,7 @@
   }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1240px) {
   .guide {
     left: calc(max(var(--spacing-4), 50% - 668px) + 640px);
     --walk-from: calc(50vw + 28px);

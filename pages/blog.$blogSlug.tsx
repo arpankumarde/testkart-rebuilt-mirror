@@ -647,7 +647,7 @@ export default function BlogPostDetail() {
             </section>
           )}
 
-          <ExamNewsLatest variant="exam" />
+          <ExamNewsLatest />
         </div>
       </div>
     </>

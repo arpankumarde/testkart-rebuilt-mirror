@@ -8,6 +8,7 @@ import { renewedEndDate } from "../../../../helpers/activateTeacherSubscription"
 import { schema, OutputType } from "./charge-mandate_POST.schema";
 import superjson from "superjson";
 import { sendEmail } from "../../../../helpers/sendEmail";
+import { sendSubscriptionTransactionNotification } from "../../../../helpers/subscriptionTransactionNotification";
 import { subscriptionRenewed } from "../../../../helpers/emailTemplates";
 import { executeSITransaction } from "../../../../helpers/payuSIApi";
 import { extractPayUFailure } from "../../../../helpers/extractPayUFailure";
@@ -171,6 +172,7 @@ export async function handle(request: Request) {
           amountNumber: chargeAmount,
           newEndDate,
           sendRenewalEmail: true,
+          paymentReference: txnid,
         };
       } else if (chargeResponse.status === "pending") {
         // Leave transaction as pending; it will be verified later via verify_payment
@@ -202,6 +204,7 @@ export async function handle(request: Request) {
 
     // Renewal success email (only for captured status)
     if (result.sendRenewalEmail && result.newEndDate) {
+      if (result.paymentReference) await sendSubscriptionTransactionNotification(result.paymentReference);
       await sendEmail({
         to: result.teacherEmail,
         ...subscriptionRenewed(result.teacherDisplayName, result.planName, result.amountNumber, result.newEndDate),

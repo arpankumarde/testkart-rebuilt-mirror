@@ -1,12 +1,5 @@
 .section {
   min-width: 0;
-}
-
-.home {
-  margin: var(--spacing-12) 0;
-}
-
-.examPage {
   margin-top: var(--spacing-4);
   padding-top: var(--spacing-6);
   border-top: 1px solid var(--border);
@@ -21,20 +14,12 @@
   margin-bottom: var(--spacing-4);
 }
 
-.home .header {
-  margin-bottom: var(--spacing-6);
-}
-
 .title {
   margin: 0;
   font-family: var(--font-family-heading);
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--foreground);
-}
-
-.home .title {
-  font-size: 1.5rem;
 }
 
 .allLink {
@@ -77,12 +62,5 @@
 @media (min-width: 640px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .home .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--spacing-4);
   }
 }

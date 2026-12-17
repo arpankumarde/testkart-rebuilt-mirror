@@ -383,7 +383,7 @@ export const ExamSectionLayout: React.FC<{ children: React.ReactNode }> = ({ chi
         strip={<ExamProductTabs examSlug={section.examSlug} currentSlug={productType} variant="strip" />}
       >
         {children}
-        <ExamNewsLatest exam={section.examSlug} variant="exam" />
+        <ExamNewsLatest exam={section.examSlug} />
       </ExamPageShell>
     </ExamSectionShellContext.Provider>
   );

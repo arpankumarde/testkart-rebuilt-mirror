@@ -12,7 +12,7 @@ import { ExpertResourceCard } from "../components/ExpertResourceCard";
 import { studyNoteFacts } from "../helpers/studyNoteFacts";
 import { JoinTestkart } from "../components/JoinTestkart";
 import { AppPromoBanner } from "../components/AppPromoBanner";
-import { ExamNewsLatest } from "../components/ExamNewsLatest";
+import { HomepageExamNews } from "../components/HomepageExamNews";
 import type { HomepageTestItem, HomepageCourseItem, HomepageNoteItem } from "../endpoints/homepage/data_GET.schema";
 import { itemPriceProps } from "../helpers/homepageItemUtils";
 import { Placeholder } from "../helpers/placeholderImages";
@@ -140,7 +140,7 @@ const HomePage: React.FC = () => {
           </WinterSection>
 
           <WinterSection variant="news">
-            <ExamNewsLatest variant="home" />
+            <HomepageExamNews />
           </WinterSection>
 
           {/* Popular courses hidden for now: Featured courses covers it. homepage/data still returns popularCourses.

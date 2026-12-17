@@ -1,9 +1,8 @@
 import { useEffect, useRef } from "react";
-import { classifySearchDemand, searchDemandLabel } from "./searchDemand";
+import { getSearchDemandEntry, searchDemandEntryKey, type SearchDemandEntry } from "./searchDemand";
 
-// Public search submissions only. Raw input remains local; send bounded, anonymous topic batches.
-type Topic = NonNullable<ReturnType<typeof classifySearchDemand>>;
-let pending = new Map<string, { topic: Topic; count: number }>();
+// Public search submissions only. Send bounded, anonymous educational phrase batches.
+let pending = new Map<string, SearchDemandEntry & { count: number }>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let lastFlush = 0;
 let installed = false;
@@ -36,7 +35,7 @@ function flush(force = false) {
   const entries = [...pending.values()];
   pending.clear();
   lastFlush = now;
-  // No cookies, identifiers, raw query, or retries. keepalive works on real navigation away.
+  // No cookies, identifiers, unrestricted input, or retries.
   void fetch("/_api/analytics/search-demand", {
     method: "POST", credentials: "omit", keepalive: true, referrerPolicy: "no-referrer",
     headers: { "Content-Type": "application/json" },
@@ -53,9 +52,9 @@ function flush(force = false) {
 }
 export function recordPublicSearch(raw: string, fallbackResource?: string) {
   if (!analyticsAllowed()) return;
-  const topic = classifySearchDemand(raw, fallbackResource);
-  if (!topic) return;
-  const label = searchDemandLabel(topic);
+  const demand = getSearchDemandEntry(raw, fallbackResource);
+  if (!demand) return;
+  const label = searchDemandEntryKey(demand);
   if (!label) return;
   if (!installed) {
     installed = true;
@@ -65,7 +64,7 @@ export function recordPublicSearch(raw: string, fallbackResource?: string) {
   if (currentTotal >= MAX_BATCH) return;
   const entry = pending.get(label);
   if (entry) entry.count++;
-  else pending.set(label, { topic, count: 1 });
+  else pending.set(label, { ...demand, count: 1 });
   scheduleFlush();
 }
 // This is used by public search forms, including admins testing those public surfaces.
@@ -85,8 +84,8 @@ export function useSettledSearchDemand(fallbackResource?: string) {
     cancelTimer();
     const raw = rawOverride ?? candidate.current;
     candidate.current = "";
-    const topic = classifySearchDemand(raw, fallbackResource);
-    const label = topic ? searchDemandLabel(topic) : null;
+    const demand = getSearchDemandEntry(raw, fallbackResource);
+    const label = demand ? searchDemandEntryKey(demand) : null;
     if (!label || label === lastTopic.current) return;
     lastTopic.current = label;
     recordPublicSearch(raw, fallbackResource);

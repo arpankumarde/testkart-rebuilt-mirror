@@ -243,11 +243,13 @@ export async function handle(request: Request): Promise<Response> {
           .map(item => item.digitalProductId!);
 
         await Promise.all([
-          // Clear user's cart
-          trx
-            .deleteFrom("cartItems")
-            .where("userId", "=", updatedOrder.userId)
-            .execute(),
+          // Clear the user's cart, unless the order was paid from a teacher's TeachApp store
+          updatedOrder.storeId === null
+            ? trx
+                .deleteFrom("cartItems")
+                .where("userId", "=", updatedOrder.userId)
+                .execute()
+            : Promise.resolve(),
           
           // For course items: create enrollments (idempotent)
           courseItems.length > 0

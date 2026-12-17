@@ -80,7 +80,7 @@ export async function handle(request: Request) {
         await db.transaction().execute(async (trx) => {
           const lockedOrder = await trx
             .selectFrom("orders")
-            .select(["status", "userId"])
+            .select(["status", "userId", "storeId"])
             .where("id", "=", order.id)
             .forUpdate()
             .executeTakeFirst();
@@ -99,11 +99,13 @@ export async function handle(request: Request) {
               .where("id", "=", order.id)
               .execute();
 
-            // Clear user's cart
-            await trx
-              .deleteFrom("cartItems")
-              .where("userId", "=", lockedOrder.userId)
-              .execute();
+            // Clear the user's cart, unless the order was paid from a teacher's TeachApp store
+            if (lockedOrder.storeId === null) {
+              await trx
+                .deleteFrom("cartItems")
+                .where("userId", "=", lockedOrder.userId)
+                .execute();
+            }
 
             // ensureOrderCompletionSideEffects creates the test enrollments and bumps
             // studentsEnrolled only for the ones it creates.

@@ -28,7 +28,7 @@ const formSchema = updateSchema.omit({ courseId: true, thumbnailUrl: true, thumb
 });
 
 export type CourseDetailsValues = z.infer<typeof formSchema>;
-export type CourseDetailsField = 'title' | 'description' | 'cover' | 'price';
+export type CourseDetailsField = 'title' | 'description' | 'cover' | 'price' | 'languages';
 
 export interface CourseDetailsFormHandle {
   /** Saves the form. Resolves false when a field needs attention or the save failed. */
@@ -403,7 +403,7 @@ export const CourseCreationForm = forwardRef<CourseDetailsFormHandle, CourseCrea
                   />
                 </div>
 
-                <FormItem name="languages" className={`${styles.field} ${styles.wide}`}>
+                <FormItem name="languages" data-field="languages" className={`${styles.field} ${styles.wide}`}>
                   <FormLabel>Languages</FormLabel>
                   <FormControl>
                     <LanguageMultiPicker

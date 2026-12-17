@@ -1,7 +1,13 @@
 import { sql, type Kysely, type Selectable, type Transaction } from "kysely";
 import type { DB, TeacherCampaignClaims, TeacherCampaigns } from "./schema";
 import { lockWallet } from "./walletLock";
-import { loadContentExamList } from "./contentExams";
+import { loadContentExamList, loadContentExams } from "./contentExams";
+import {
+  missingDetailsList,
+  missingDetailsReason,
+  missingProductDetails,
+  type MissingProductDetail,
+} from "./bonusProductDetails";
 import {
   CAMPAIGN_CONTENT_NOUNS,
   bonusWord,
@@ -35,6 +41,8 @@ import {
  *   cap keeps every credited bonus and simply cannot claim more of that type.
  * - Course videos count only as uploads, once per file, and at least
  *   minMinutesPerVideo long (evaluateCourseVideos).
+ * - The product details must be complete (helpers/bonusProductDetails), both to
+ *   claim and when the bonus is credited.
  * - An Exam Bonus (kind 'exam') is a short campaign for one exam: test series
  *   only, with slots shared by all teachers. The series must carry the exam's tag
  *   and must never have been public, checked live, so these campaigns have no
@@ -212,6 +220,39 @@ export const measureContent = (executor: Executor, type: CampaignContentType, id
 
 export type CampaignContent = { teacherId: number; title: string; live: boolean; usable: boolean };
 
+/** Per item, the required product details still to fill in. An empty list means they are complete. */
+export async function loadMissingProductDetails(
+  executor: Executor,
+  type: CampaignContentType,
+  ids: number[]
+): Promise<Map<number, MissingProductDetail[]>> {
+  const result = new Map<number, MissingProductDetail[]>();
+  if (ids.length === 0) return result;
+  if (type === "mock_test") {
+    const rows = await executor
+      .selectFrom("mockTests")
+      .select(["id", "title", "description", "languages", "language"])
+      .where("id", "in", ids)
+      .execute();
+    const exams = await loadContentExams(executor, "mock_test", ids);
+    for (const row of rows) {
+      const examNames = (exams.get(row.id) ?? []).map((exam) => exam.examName);
+      result.set(row.id, missingProductDetails(type, { ...row, examNames }));
+    }
+    return result;
+  }
+  const rows = await executor
+    .selectFrom("courses")
+    .select(["id", "title", "description", "languages", "language", "thumbnailImageUrl", "introVideoUrl"])
+    .where("id", "in", ids)
+    .execute();
+  for (const row of rows) {
+    const hasCover = Boolean(row.thumbnailImageUrl || row.introVideoUrl);
+    result.set(row.id, missingProductDetails(type, { ...row, hasCover }));
+  }
+  return result;
+}
+
 /** Owner, title, whether it is live, and whether it can take part at all (not trashed, not a live test). */
 export async function loadCampaignContent(
   executor: Executor,
@@ -285,7 +326,7 @@ export async function slotsUsed(
 
 export type ClaimCheck =
   | { ok: true; criteria: CampaignCriteria; amount: number }
-  | { ok: false; reason: string; criteria: CampaignCriteria | null };
+  | { ok: false; reason: string; criteria: CampaignCriteria | null; missingDetails?: MissingProductDetail[] };
 
 /** Whether teacherId can claim the bonus for this item right now, and why not. */
 export async function checkClaimable(
@@ -356,6 +397,10 @@ export async function checkClaimable(
 
   const req = campaignRequirements(campaign);
   const criteria = await measureContent(executor, type, id, req);
+  const missingDetails = (await loadMissingProductDetails(executor, type, [id])).get(id) ?? [];
+  if (missingDetails.length > 0) {
+    return { ok: false, reason: missingDetailsReason(missingDetails), criteria, missingDetails };
+  }
   if (!meetsCampaignCriteria(criteria, req)) {
     return { ok: false, reason: `Add ${missingCriteriaText(criteria, req)} to claim the bonus.`, criteria };
   }
@@ -387,6 +432,7 @@ export async function examBonusOptions(
       endsAt: campaign.endsAt!,
       canClaim: check.ok,
       reason: check.ok ? null : check.reason,
+      missingDetails: check.ok ? [] : check.missingDetails ?? [],
     });
   }
   return options;
@@ -517,6 +563,10 @@ export async function creditClaim(
   const criteria = await measureContent(trx, type, claim.contentId, req);
   if (!meetsCampaignCriteria(criteria, req)) {
     throw new Error(`This ${noun} no longer meets the rules: it needs ${missingCriteriaText(criteria, req)}.`);
+  }
+  const missingDetails = (await loadMissingProductDetails(trx, type, [claim.contentId])).get(claim.contentId) ?? [];
+  if (missingDetails.length > 0) {
+    throw new Error(`This ${noun} is missing product details: ${missingDetailsList(missingDetails)}.`);
   }
   if (campaign.kind === "exam" && !(await isTaggedForExam(trx, campaign, claim.contentId))) {
     throw new Error(`This ${noun} is no longer tagged with the exam of the ${campaign.title}.`);

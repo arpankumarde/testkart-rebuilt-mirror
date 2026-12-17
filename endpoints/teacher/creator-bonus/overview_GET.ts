@@ -11,6 +11,7 @@ import {
   getActiveCampaign,
   getRunningExamCampaigns,
   loadCourseVideoRows,
+  loadMissingProductDetails,
 } from "../../../helpers/teacherCampaign";
 import { loadContentExams, type ContentExam } from "../../../helpers/contentExams";
 import {
@@ -99,6 +100,10 @@ export async function handle(request: Request): Promise<Response> {
 
     const req = campaignRequirements(campaign);
     const courseVideos = await loadCourseVideoRows(db, courses.rows.map((c) => c.id));
+    const missingByType = {
+      mock_test: await loadMissingProductDetails(db, "mock_test", tests.rows.map((t) => t.id)),
+      course: await loadMissingProductDetails(db, "course", courses.rows.map((c) => c.id)),
+    };
     const slotCount = (type: CampaignContentType, statuses: string[]) =>
       claims.filter((c) => c.campaignId === campaign.id && c.contentType === type && statuses.includes(c.status)).length;
     const slots = {
@@ -164,12 +169,13 @@ export async function handle(request: Request): Promise<Response> {
         const active = mine.find((c) => c.status === "claimed" || c.status === "credited" || c.status === "reversed");
         const declined = mine.filter((c) => c.status === "declined");
         const exam = !active && !row.wasPublic ? openExamBonus(row.id) : undefined;
+        const missingDetails = missingByType[type].get(row.id) ?? [];
         let state: CampaignItemState;
         if (active) state = active.status as CampaignItemState;
         else if (declined.length >= campaign.maxDeclinesPerItem) state = "final";
         else if (row.excluded) state = "excluded";
         else if (slots[type].used >= slots[type].limit && !exam) state = "full";
-        else if (!meetsCampaignCriteria(criteria, req)) state = "building";
+        else if (missingDetails.length > 0 || !meetsCampaignCriteria(criteria, req)) state = "building";
         else state = "ready";
         const noteSource = active?.status === "reversed" ? active.reverseReason : declined[0]?.decisionNote;
         return {
@@ -180,6 +186,7 @@ export async function handle(request: Request): Promise<Response> {
           inReview: Boolean(row.inReview),
           state,
           progress: campaignProgress(criteria, req),
+          missingDetails,
           approved: active?.status === "claimed" && active.reviewStatus === "approved",
           note: noteSource ?? null,
           declines: declined.length,

@@ -17,6 +17,8 @@
  * read the switch through creator-bonus/status, cached for 24 hours.
  */
 
+import type { MissingProductDetail } from "./bonusProductDetails";
+
 export type CampaignContentType = "mock_test" | "course";
 
 export type CampaignKind = "creator" | "exam";
@@ -44,6 +46,8 @@ export type ExamBonusOption = {
   canClaim: boolean;
   /** Why this series cannot claim it now; null when it can. */
   reason: string | null;
+  /** Required product details still to fill in, when those are the reason. */
+  missingDetails: MissingProductDetail[];
 };
 
 /** Why a course video does not count toward the bonus. */

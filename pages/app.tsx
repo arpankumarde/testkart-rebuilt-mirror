@@ -26,8 +26,7 @@ const PAGE_DESCRIPTION =
   "Download the Testkart Android app on Google Play to practice mock tests, explore online courses and access study notes for exam preparation.";
 
 /**
- * /app - the Testkart Android app's landing page. Linked from the header's
- * More menu, the footer, the homepage and exam hub pages.
+ * /app - the Testkart Android app's landing page, kept accessible but noindexed.
  */
 const SectionBreak = () => (
   <div className={styles.sectionBreak} aria-hidden="true">
@@ -106,7 +105,7 @@ const structuredData = {
 export default function AppLandingPage() {
   return (
     <>
-      <SEOHead title={PAGE_TITLE} appendSiteName={false} description={PAGE_DESCRIPTION} url={PAGE_URL} />
+      <SEOHead title={PAGE_TITLE} appendSiteName={false} description={PAGE_DESCRIPTION} url={PAGE_URL} noIndex />
       <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
 
       <div className={styles.page}>

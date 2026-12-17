@@ -1,4 +1,4 @@
-import { BellRing, CalendarDays, GraduationCap, Package, PenLine, Smartphone, Users, type LucideIcon } from "lucide-react";
+import { BellRing, CalendarDays, GraduationCap, Package, PenLine, Users, type LucideIcon } from "lucide-react";
 
 export type MoreResource = {
   href: string;
@@ -6,7 +6,7 @@ export type MoreResource = {
   icon: LucideIcon;
 };
 
-/** The public sections behind the More menu in the navbar and the phone tab bar, ending with the app page. */
+/** The public sections behind the More menu in the navbar and the phone tab bar. */
 export const MORE_RESOURCES: MoreResource[] = [
   { href: "/exams", label: "Exams", icon: GraduationCap },
   { href: "/bundles", label: "Bundles", icon: Package },
@@ -14,7 +14,6 @@ export const MORE_RESOURCES: MoreResource[] = [
   { href: "/current-affairs", label: "Current Affairs", icon: CalendarDays },
   { href: "/exam-news", label: "Exam News", icon: BellRing },
   { href: "/blog", label: "Blogs", icon: PenLine },
-  { href: "/app", label: "Testkart App", icon: Smartphone },
 ];
 
 export const isMoreResourcePath = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);

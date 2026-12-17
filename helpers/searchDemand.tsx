@@ -1,4 +1,4 @@
-// Only approved educational categories are sent; the typed string never leaves this helper.
+// Keep approved educational phrases; unknown or personal input stays local.
 const EXAMS: readonly [string, RegExp][] = [
   ["NEET PG", /\bneet\s*pg\b/], ["NEET UG", /\bneet(?:\s*ug)?\b/],
   ["JEE Advanced", /\bjee\s*(?:advanced|advance|adv)\b/], ["JEE Main", /\b(?:iit\s*)?jee(?:\s*mains?)?\b/],
@@ -59,4 +59,55 @@ export function classifySearchDemand(input: string, fallbackResource?: string): 
 export function searchDemandLabel(t: SearchTopic): string | null {
   if ((t.exam && !examNames.has(t.exam)) || (t.subject && !subjectNames.has(t.subject)) || (t.resource && !resourceNames.has(t.resource))) return null;
   return [t.exam, t.subject, t.resource].filter(Boolean).join(" · ") || "Other searches";
+}
+
+// Validate the ENTIRE phrase, not merely whether an educational word appears.
+// This deliberately excludes arbitrary names, contact details, and free-form text.
+const educationalPatterns = [
+  ...EXAMS.map(([, pattern]) => pattern),
+  ...SUBJECTS.map(([, pattern]) => pattern),
+  ...RESOURCES.map(([, pattern]) => pattern),
+  /\b(?:ncert|olympiad|homi bhabha|foundation|aptitude|exams?|tests?|materials?|algebra|geometry|trigonometry|calculus|mechanics|optics|thermodynamics|organic chemistry|inorganic chemistry|physical chemistry|genetics|ecology|cell biology|electricity|magnetism|grammar|comprehension|arithmetic|statistics|probability)\b/,
+  /\b(?:paper|chapter|unit|part)\s*(?:[1-9]|[12][0-9]|30)\b/,
+];
+const modifierPatterns = [
+  /\b(?:free|paid|online|offline|best|latest|new|daily|weekly|monthly|full|length|chapterwise|topicwise|chapter-wise|topic-wise|subject-wise|section-wise|practice|preparation|revision|advanced|basic|easy|hard|with|without|for|of|in|and|the|from|solutions?|answers?|solved|unsolved|bilingual|medium|english|hindi|tamil|telugu|bengali|marathi|gujarati|kannada|malayalam|urdu|previous|year|years|important|expected|objective|subjective|download)\b/,
+  /\b20[0-9]{2}\b/,
+];
+const anchoredPatterns = [...educationalPatterns, ...modifierPatterns].map(pattern =>
+  new RegExp("^(?:" + pattern.source + ")(?= |$)", "i"));
+export const SEARCH_QUERY_PREFIX = "query:";
+
+export function safeSearchPhrase(input: string): string | null {
+  const phrase = input.trim().toLowerCase().replace(/\s+/g, " ");
+  if (phrase.length < 2 || phrase.length > 100 || !/^[a-z0-9 -]+$/.test(phrase)
+    || phrase.split(" ").length > 14 || (phrase.match(/\d+/g) ?? []).length > 3
+    || !educationalPatterns.some(pattern => pattern.test(phrase))) return null;
+  let rest = phrase;
+  while (rest) {
+    // Prefer the longest approved segment (e.g. live mock tests).
+    let longest = "";
+    for (const pattern of anchoredPatterns) {
+      const match = rest.match(pattern)?.[0] ?? "";
+      if (match.length > longest.length) longest = match;
+    }
+    if (!longest) return null;
+    rest = rest.slice(longest.length).trimStart();
+  }
+  return phrase;
+}
+
+export type SearchDemandEntry = { query: string } | { topic: SearchTopic };
+export function getSearchDemandEntry(input: string, fallbackResource?: string): SearchDemandEntry | null {
+  const query = safeSearchPhrase(input);
+  if (query) return { query };
+  const topic = classifySearchDemand(input, fallbackResource);
+  return topic ? { topic } : null;
+}
+export function searchDemandEntryKey(entry: SearchDemandEntry): string | null {
+  if ("query" in entry) {
+    const query = safeSearchPhrase(entry.query);
+    return query ? SEARCH_QUERY_PREFIX + query : null;
+  }
+  return searchDemandLabel(entry.topic);
 }

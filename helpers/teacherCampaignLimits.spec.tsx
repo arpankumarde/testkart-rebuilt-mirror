@@ -37,9 +37,10 @@ type Used = Record<CampaignContentType, number>;
 
 /*
  * Answers each query checkClaimable sends for one item, with `used` claimed or
- * credited slots per type. `small` makes the item miss the size rules.
+ * credited slots per type. `small` makes the item miss the size rules, and
+ * `details` overrides its otherwise complete product details.
  */
-const fakeDb = (used: Used, small = false) => {
+const fakeDb = (used: Used, small = false, details: Record<string, unknown> = {}) => {
   const statements: string[] = [];
   const connection: DatabaseConnection = {
     async executeQuery<R>(query: CompiledQuery): Promise<QueryResult<R>> {
@@ -60,9 +61,37 @@ const fakeDb = (used: Used, small = false) => {
         const type = query.parameters.includes("course") ? "course" : "mock_test";
         rows = [{ count: String(used[type]) }];
       } else if (text.includes(`from "mock_tests"`)) {
-        rows = [{ teacher_id: TEACHER, title: "Series", is_published: false, deleted_at: null, is_live_test: false }];
+        rows = [
+          {
+            id: 10,
+            teacher_id: TEACHER,
+            title: "Series",
+            is_published: false,
+            deleted_at: null,
+            is_live_test: false,
+            description: "Ten full papers with solutions",
+            languages: ["English"],
+            language: "English",
+            exam_id: 3,
+            exam_name: "SSC CGL",
+            ...details,
+          },
+        ];
       } else if (text.includes(`from "courses"`)) {
-        rows = [{ teacher_id: TEACHER, title: "Course", status: "draft" }];
+        rows = [
+          {
+            id: 20,
+            teacher_id: TEACHER,
+            title: "Course",
+            status: "draft",
+            description: "<p>Class 10 physics, full syllabus</p>",
+            languages: ["English"],
+            language: "English",
+            thumbnail_image_url: "https://cdn.testkart.in/cover.webp",
+            intro_video_url: null,
+            ...details,
+          },
+        ];
       }
       return { rows: rows as R[] };
     },
@@ -93,8 +122,8 @@ const fakeDb = (used: Used, small = false) => {
   return { db, statements };
 };
 
-const check = (used: Used, type: CampaignContentType, small = false) =>
-  checkClaimable(fakeDb(used, small).db, campaign, TEACHER, type, type === "mock_test" ? 10 : 20);
+const check = (used: Used, type: CampaignContentType, small = false, details: Record<string, unknown> = {}) =>
+  checkClaimable(fakeDb(used, small, details).db, campaign, TEACHER, type, type === "mock_test" ? 10 : 20);
 
 describe("Creator Bonus per-teacher limits", () => {
   it("reads 1 test series and 1 course, 2 in all, from the campaign", () => {
@@ -147,6 +176,45 @@ describe("Creator Bonus per-teacher limits", () => {
   it("blocks new claims for a teacher credited 5 under an old limit, without changing their claims", async () => {
     expect((await check({ mock_test: 5, course: 0 }, "mock_test")).ok).toBeFalse();
     expect((await check({ mock_test: 5, course: 0 }, "course")).ok).toBeTrue();
+  });
+});
+
+describe("Product details before a bonus claim", () => {
+  const open = { mock_test: 0, course: 0 };
+  const missingKeys = async (type: CampaignContentType, details: Record<string, unknown>, small = false) => {
+    const result = await check(open, type, small, details);
+    return result.ok ? [] : (result.missingDetails ?? []).map((detail) => detail.key);
+  };
+
+  it("refuses a big enough test series until its details are filled in, and names what is missing", async () => {
+    const result = await check(open, "mock_test", false, { exam_id: null, exam_name: null, description: null });
+    expect(result.ok).toBeFalse();
+    if (!result.ok) {
+      expect(result.reason).toBe("Complete the product details before claiming the bonus. Still needed: exam and short bio.");
+    }
+  });
+
+  it("does not count text the app filled in for the teacher", async () => {
+    expect(await missingKeys("mock_test", { description: "Draft test package" })).toEqual(["description"]);
+    expect(await missingKeys("mock_test", { exam_id: null, exam_name: "Unspecified" })).toEqual(["examNames"]);
+    expect(await missingKeys("course", { description: "Draft course" })).toEqual(["description"]);
+  });
+
+  it("needs a language, from the list or the older single column", async () => {
+    expect(await missingKeys("mock_test", { languages: [], language: null })).toEqual(["languages"]);
+    expect(await missingKeys("mock_test", { languages: [], language: "Hindi" })).toEqual([]);
+    expect(await missingKeys("course", { languages: [], language: null })).toEqual(["languages"]);
+  });
+
+  it("accepts a cover image or an intro video for a course", async () => {
+    expect(await missingKeys("course", { thumbnail_image_url: null })).toEqual(["cover"]);
+    expect(await missingKeys("course", { thumbnail_image_url: null, intro_video_url: "https://cdn.testkart.in/i.mp4" })).toEqual([]);
+  });
+
+  it("still reports the size progress while details are missing", async () => {
+    const result = await check(open, "mock_test", true, { description: null });
+    expect(result.ok).toBeFalse();
+    expect(result.criteria).toEqual({ kind: "mock_test", tests: 2, questions: 40 });
   });
 });
 

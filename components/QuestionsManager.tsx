@@ -1,4 +1,9 @@
 import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getBulkQuestionContext } from "../endpoints/teacher/questions/bulk-context_GET.schema";
+import { postBulkQuestionEdit, type InputType as BulkEditInput } from "../endpoints/teacher/questions/bulk-edit_POST.schema";
+import { TEACHER_TESTS_QUERY_KEY, TEACHER_TEST_ITEMS_QUERY_KEY_PREFIX, TEACHER_QUESTIONS_QUERY_KEY_PREFIX } from "../helpers/useTeacherTestsQuery";
+import { TEACHER_QUESTIONS_BY_SUBJECT_QUERY_KEY_PREFIX } from "../helpers/useTeacherQuestionsBySubject";
 import { Link } from "react-router-dom";
 import { ImportFromBankDialog } from "./ImportFromBankDialog";
 import {
@@ -35,7 +40,7 @@ import {
   useAssignSectionsMutation,
 } from "../helpers/useTeacherQuestionsBySubject";
 import { toast } from "sonner";
-import { Plus, ChevronRight, Library, X } from "lucide-react";
+import { Plus, ChevronRight, Library, X, ListChecks, ArrowRightLeft, Trash2 } from "lucide-react";
 import { QuestionForm } from "./QuestionForm";
 import { AIQuestionGeneratorDialog } from "./AIQuestionGeneratorDialog";
 import { useAuth } from "../helpers/useAuth";
@@ -59,6 +64,7 @@ type QuestionsManagerProps = {
   refetchSubjects?: () => void;
   className?: string;
   questionWiseTiming?: boolean;
+  enableBulkSelection?: boolean;
 };
 
 export const QuestionsManager = ({
@@ -70,6 +76,7 @@ export const QuestionsManager = ({
   sections = [],
   refetchSubjects,
   questionWiseTiming,
+  enableBulkSelection = false,
 }: QuestionsManagerProps) => {
   const adminEdit = useAdminContentEdit();
   // The full-page question editor lives in the teacher console, so the admin editor keeps the dialogs.
@@ -113,6 +120,73 @@ export const QuestionsManager = ({
   // localQuestions holds the optimistic order while a drag or delete is in
   // flight; any fresh server result replaces it.
   const displayQuestions = localQuestions ?? questions ?? [];
+  const [selecting, setSelecting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkAction, setBulkAction] = useState<"move" | "delete" | null>(null);
+  const [targetItemId, setTargetItemId] = useState("");
+  const [targetSubjectId, setTargetSubjectId] = useState("");
+  const client = useQueryClient();
+  const bulkContext = useQuery({
+    queryKey: ["teacher", "bulk-question-context", testId, itemId],
+    queryFn: ({ signal }) => getBulkQuestionContext({ packageId: testId, sourceItemId: itemId! }, { signal }),
+    enabled: enableBulkSelection && !adminEdit && itemId != null && !!questions?.length,
+    staleTime: 0,
+  });
+  const canBulkSelect = bulkContext.data?.allowed === true && enableBulkSelection && !adminEdit && itemId != null;
+  const selected = displayQuestions.filter(q => selectedIds.has(q.id)).map(q => q.id);
+  const destinations = bulkContext.data?.destinations ?? [];
+  const target = destinations.find(t => String(t.id) === targetItemId);
+  const hasDestination = destinations.some(t => !t.hasAttempts);
+  const bulkMutation = useMutation({
+    mutationFn: postBulkQuestionEdit,
+    onSuccess: (result, input) => {
+      const removed = new Set(input.questionIds);
+      setLocalQuestions(current => (current ?? questions ?? []).filter(q => !removed.has(q.id)));
+      setSelectedIds(new Set());
+      setSelecting(false);
+      setBulkAction(null);
+      toast.success(`${result.count} question${result.count === 1 ? "" : "s"} ${input.action === "move" ? "moved" : "deleted"}.`);
+      void client.invalidateQueries({ queryKey: [...TEACHER_QUESTIONS_BY_SUBJECT_QUERY_KEY_PREFIX, subjectId] });
+      void client.invalidateQueries({ queryKey: [TEACHER_QUESTIONS_QUERY_KEY_PREFIX, input.sourceItemId] });
+      void client.invalidateQueries({ queryKey: ["teacher", "test-item-subjects", input.sourceItemId] });
+      if (result.targetItemId != null) {
+        void client.invalidateQueries({ queryKey: [TEACHER_QUESTIONS_QUERY_KEY_PREFIX, result.targetItemId] });
+        void client.invalidateQueries({ queryKey: ["teacher", "test-item-subjects", result.targetItemId] });
+        void client.invalidateQueries({ queryKey: [...TEACHER_QUESTIONS_BY_SUBJECT_QUERY_KEY_PREFIX, result.targetSubjectId] });
+        client.removeQueries({ queryKey: [TEACHER_QUESTIONS_QUERY_KEY_PREFIX, result.targetItemId], type: "inactive" });
+        client.removeQueries({ queryKey: ["teacher", "test-item-subjects", result.targetItemId], type: "inactive" });
+        client.removeQueries({ queryKey: [...TEACHER_QUESTIONS_BY_SUBJECT_QUERY_KEY_PREFIX, result.targetSubjectId], type: "inactive" });
+      }
+      void client.invalidateQueries({ queryKey: [TEACHER_TEST_ITEMS_QUERY_KEY_PREFIX, testId] });
+      void client.invalidateQueries({ queryKey: TEACHER_TESTS_QUERY_KEY });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const toggleQuestion = (id: number) => setSelectedIds(previous => {
+    const next = new Set(previous);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const chooseDestination = (id: string) => {
+    setTargetItemId(id);
+    const next = destinations.find(t => String(t.id) === id);
+    const matching = next?.subjects.find(s => s.subjectName.trim().toLowerCase() === subjectName.trim().toLowerCase());
+    setTargetSubjectId(matching ? String(matching.id) : next?.subjects.length === 1 ? String(next.subjects[0].id) : "");
+  };
+  const openBulkAction = (action: "move" | "delete") => {
+    bulkMutation.reset();
+    setTargetItemId("");
+    setTargetSubjectId("");
+    setBulkAction(action);
+  };
+  const confirmBulk = () => {
+    if (!canBulkSelect || !itemId || !selected.length || selected.length > 1000 || bulkMutation.isPending) return;
+    const common = { packageId: testId, sourceItemId: itemId, sourceSubjectId: subjectId, questionIds: selected };
+    const input: BulkEditInput | null = bulkAction === "delete" ? { ...common, action: "delete" } :
+      bulkAction === "move" && target && !target.hasAttempts && (targetSubjectId || target.subjects.length === 0)
+        ? { ...common, action: "move", targetItemId: target.id, targetSubjectId: targetSubjectId ? Number(targetSubjectId) : null } : null;
+    if (input) bulkMutation.mutate(input);
+  };
   const [adoptedServerQuestions, setAdoptedServerQuestions] = useState(questions);
 
   const { useDeleteQuestionMutation } = useTeacherTestMutations();
@@ -162,6 +236,7 @@ export const QuestionsManager = ({
   }
 
   const handleDragEnd = (event: DragEndEvent) => {
+    if (selecting || bulkMutation.isPending) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
@@ -318,7 +393,10 @@ export const QuestionsManager = ({
   const unsectionedQuestions = displayQuestions.filter((q) => !q.sectionId);
 
   const renderQuestion = (q: Selectable<TestQuestions>, originalIndex: number) => (
-    <div key={q.id} className={styles.questionWrapper}>
+    <div key={q.id} className={`${styles.questionWrapper} ${selecting && canBulkSelect ? styles.questionWrapperSaveMode : ""} ${selecting && selectedIds.has(q.id) ? styles.bulkSelected : ""}`}>
+      {selecting && canBulkSelect && <label className={styles.bulkCheckbox}>
+        <input type="checkbox" aria-label={`Select question ${originalIndex + 1}`} checked={selectedIds.has(q.id)} onChange={() => toggleQuestion(q.id)} disabled={bulkMutation.isPending} />
+      </label>}
       <div className={styles.questionCardContainer}>
         <SortableQuestionCard
           question={q}
@@ -328,7 +406,7 @@ export const QuestionsManager = ({
           subjectId={subjectId}
           onDelete={handleDelete}
           onUpdateSuccess={handleAddOrUpdateSuccess}
-          isDeleting={deleteQuestion.isPending}
+          isDeleting={deleteQuestion.isPending || bulkMutation.isPending}
           sections={sections}
           onMoveToSection={sectionsExist ? handleMoveToSection : undefined}
           questionWiseTiming={questionWiseTiming}
@@ -411,6 +489,48 @@ export const QuestionsManager = ({
       )}
 
       {addUpdateButtons}
+
+      {canBulkSelect && displayQuestions.length > 0 && (!selecting ? (
+        <div className={styles.bulkToolbar}><Button variant="outline" size="sm" onClick={() => { setSelectedIds(new Set()); setSelecting(true); }}><ListChecks size={16} /> Select questions</Button></div>
+      ) : (
+        <div className={styles.bulkToolbar}>
+          <label className={styles.bulkSelectAll}><input type="checkbox" checked={selected.length === displayQuestions.length} ref={el => { if (el) el.indeterminate = selected.length > 0 && selected.length < displayQuestions.length; }}
+            onChange={e => setSelectedIds(e.target.checked ? new Set(displayQuestions.map(q => q.id)) : new Set())} disabled={bulkMutation.isPending} /> Select all in this subject</label>
+          <span aria-live="polite" className={styles.selectedCount}>{selected.length} selected</span>
+          <div className={styles.bulkButtons}>
+            <Button variant="outline" size="sm" disabled={!selected.length || selected.length > 1000 || !hasDestination || bulkMutation.isPending} onClick={() => openBulkAction("move")}><ArrowRightLeft size={16} /> Move</Button>
+            <Button variant="destructive" size="sm" disabled={!selected.length || selected.length > 1000 || bulkMutation.isPending} onClick={() => openBulkAction("delete")}><Trash2 size={16} /> Delete</Button>
+            <Button variant="ghost" size="sm" disabled={bulkMutation.isPending} onClick={() => { setSelecting(false); setSelectedIds(new Set()); }}>Cancel</Button>
+          </div>
+          {selected.length > 1000 && <small>Select up to 1,000 questions per action.</small>}
+          {!hasDestination && <small>No other test without student attempts is available to move questions into.</small>}
+        </div>
+      ))}
+      {enableBulkSelection && bulkContext.data?.reason && <p className={styles.bulkNotice}>{bulkContext.data.reason}</p>}
+      <Dialog open={bulkAction != null} onOpenChange={open => { if (!open && !bulkMutation.isPending) setBulkAction(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{bulkAction === "move" ? "Move selected questions" : "Delete selected questions"}</DialogTitle>
+            <DialogDescription>{bulkAction === "move" ? `Move ${selected.length} question(s) to another test in this series. Questions are appended in their current order, without their original section assignment.` : `Permanently delete ${selected.length} selected question(s) from this test? This cannot be undone.`}</DialogDescription>
+          </DialogHeader>
+          {bulkAction === "move" && <div className={styles.bulkFields}>
+            <label>Destination test<select value={targetItemId} onChange={e => chooseDestination(e.target.value)} disabled={bulkMutation.isPending}>
+              <option value="">Choose a test</option>
+              {destinations.map(t => <option key={t.id} value={t.id} disabled={t.hasAttempts}>{t.title}{t.hasAttempts ? " — already attempted" : ""}</option>)}
+            </select></label>
+            {target && (target.subjects.length ? <label>Destination subject<select value={targetSubjectId} onChange={e => setTargetSubjectId(e.target.value)} disabled={bulkMutation.isPending}>
+              <option value="">Choose a subject</option>{target.subjects.map(s => <option key={s.id} value={s.id}>{s.subjectName}</option>)}
+            </select></label> : <p>A new subject named <strong>{subjectName}</strong> will be created in the empty destination test.</p>)}
+          </div>}
+          {bulkMutation.isError && <p role="alert" className={styles.bulkNotice}>{bulkMutation.error.message}</p>}
+          <DialogFooter>
+            <Button variant="outline" disabled={bulkMutation.isPending} onClick={() => setBulkAction(null)}>Cancel</Button>
+            <Button variant={bulkAction === "delete" ? "destructive" : "primary"} disabled={bulkMutation.isPending || !selected.length || selected.length > 1000 || (bulkAction === "move" && (!target || target.hasAttempts || (target.subjects.length > 0 && !targetSubjectId)))} onClick={confirmBulk}>
+              {bulkMutation.isPending ? "Saving…" : bulkAction === "move" ? `Move ${selected.length} question(s)` : `Delete ${selected.length} question(s)`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ImportFromBankDialog
         subjectId={subjectId}

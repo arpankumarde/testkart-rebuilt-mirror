@@ -13,7 +13,7 @@ describe("public search demand collection", () => {
       jasmine.clock().tick(1);
       expect(fetchSpy.calls.count()).toBe(1);
       const first = JSON.parse(String(fetchSpy.calls.mostRecent().args[1]?.body));
-      expect(first.entries).toEqual([{topic:{exam:"NEET UG",subject:"",resource:"Mock tests"},count:1}]);
+      expect(first.entries).toEqual([{query:"neet mock test",count:1}]);
       const {result, unmount} = renderHook(() => useSettledSearchDemand("Courses"));
       act(() => result.current.change("n"));
       jasmine.clock().tick(300);
@@ -25,7 +25,15 @@ describe("public search demand collection", () => {
       jasmine.clock().tick(15_000);
       expect(fetchSpy.calls.count()).toBe(2);
       const second = JSON.parse(String(fetchSpy.calls.mostRecent().args[1]?.body));
-      expect(second.entries).toEqual([{topic:{exam:"NEET UG",subject:"",resource:"Courses"},count:1}]);
+      expect(second.entries).toEqual([{query:"neet",count:1}]);
+      act(() => result.current.commit("neet mock test 2027"));
+      act(() => result.current.commit("neet mock test 2026"));
+      act(() => result.current.commit("neet mock test 2026"));
+      act(() => result.current.commit("private name biology"));
+      jasmine.clock().tick(15_000);
+      expect(fetchSpy.calls.count()).toBe(3);
+      const third = JSON.parse(String(fetchSpy.calls.mostRecent().args[1]?.body));
+      expect(third.entries).toEqual([{query:"neet mock test 2027",count:1},{query:"neet mock test 2026",count:1},{topic:{exam:"",subject:"Biology",resource:"Courses"},count:1}]);
       unmount();
     } finally {
       jasmine.clock().uninstall();

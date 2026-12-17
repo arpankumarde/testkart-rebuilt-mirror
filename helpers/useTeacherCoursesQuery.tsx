@@ -126,6 +126,8 @@ export const useTeacherCourseMutations = () => {
       );
       invalidateLists();
       invalidateDetails(data.id);
+      // The bonus needs complete course details, so the claim card re-checks after a save.
+      queryClient.invalidateQueries({ queryKey: CREATOR_BONUS_QUERY_KEY });
     },
   });
 

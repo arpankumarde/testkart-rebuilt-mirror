@@ -288,7 +288,8 @@ export async function handle(request: Request) {
       // For successful payments, run cleanup and enrollments
       if (status === "success") {
         await Promise.all([
-          liveOrder
+          // An order from a teacher's TeachApp store was paid from that store's cart, not this one.
+          liveOrder || claimedOrder.storeId !== null
             ? Promise.resolve()
             : trx
                 .deleteFrom("cartItems")

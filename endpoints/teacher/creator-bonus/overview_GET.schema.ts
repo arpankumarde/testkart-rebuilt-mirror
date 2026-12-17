@@ -5,6 +5,7 @@ import type {
   CampaignProgressItem,
   CampaignRequirements,
 } from "../../../helpers/teacherCampaignRules";
+import type { MissingProductDetail } from "../../../helpers/bonusProductDetails";
 
 export const schema = z.object({});
 
@@ -14,8 +15,8 @@ export type InputType = z.infer<typeof schema>;
  * credited, claimed and reversed come from the item's claim. Otherwise:
  * excluded = live before the campaign started; final = declined too often;
  * full = no slots left of its type (and no Exam Bonus open to it), checked
- * before the size rules; building = rules not met yet; ready = can claim with
- * its next submission for review.
+ * before the size rules; building = size rules not met or product details
+ * incomplete; ready = can claim with its next submission for review.
  */
 export type CampaignItemState = "credited" | "claimed" | "reversed" | "final" | "excluded" | "building" | "full" | "ready";
 
@@ -27,6 +28,8 @@ export type CampaignItem = {
   inReview: boolean;
   state: CampaignItemState;
   progress: CampaignProgressItem[];
+  /** Required product details still to fill in before it can claim. */
+  missingDetails: MissingProductDetail[];
   /** With claimed: whether the review was approved and the bonus decision is pending. */
   approved: boolean;
   /** The latest note from our team: why a bonus was declined or reversed. */

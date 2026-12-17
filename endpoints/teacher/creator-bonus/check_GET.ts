@@ -36,6 +36,7 @@ export async function handle(request: Request): Promise<Response> {
       canClaim: check.ok,
       reason: check.ok ? null : check.reason,
       progress: check.criteria ? campaignProgress(check.criteria, campaignRequirements(campaign)) : null,
+      missingDetails: check.ok ? [] : check.missingDetails ?? [],
       videos: check.criteria?.kind === "course" ? check.criteria.lessons : null,
       minMinutesPerVideo: campaign.minMinutesPerVideo,
       examOptions,

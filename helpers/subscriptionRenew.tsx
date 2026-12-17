@@ -2,6 +2,7 @@ import { db } from "./db";
 import { sendPreDebitNotification, executeSITransaction } from "./payuSIApi";
 import { extractPayUFailure } from "./extractPayUFailure";
 import { sendEmail } from "./sendEmail";
+import { sendSubscriptionTransactionNotification } from "./subscriptionTransactionNotification";
 import { subscriptionRenewed, subscriptionPaymentFailed, subscriptionCancelled } from "./emailTemplates";
 import {
   escapeEmailHtml,
@@ -398,6 +399,7 @@ export async function subscriptionRenew(): Promise<void> {
             });
 
             // Dispatch confirmation email
+            if (transactionId !== undefined) await sendSubscriptionTransactionNotification(transactionId);
             const template = subscriptionRenewed(
               sub.displayName,
               sub.planName,
@@ -554,6 +556,7 @@ export async function subscriptionRenew(): Promise<void> {
             
             walletRenewals++;
             chargesSucceeded++;
+            await sendSubscriptionTransactionNotification(txnid);
             
             const template = subscriptionRenewed(
               sub.displayName,

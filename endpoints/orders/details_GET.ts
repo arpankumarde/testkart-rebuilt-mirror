@@ -1,6 +1,6 @@
 import { db } from "../../helpers/db";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
-import { OutputType } from "./details_GET.schema";
+import { OutputType, LibrarySection } from "./details_GET.schema";
 import { paymentFailureReason } from "../../helpers/paymentFailureReason";
 import { directRetryKind } from "../../helpers/orderPaymentAttempts";
 import { teacherNamesForPlanOrders } from "../../helpers/livePackages";
@@ -223,6 +223,32 @@ export async function handle(request: Request) {
     const resolvedItems =
       items.length > 0 ? items : bundleItem ? [bundleItem] : planItem ? [planItem] : [];
 
+    const librarySections: LibrarySection[] = [];
+    if (order.status === "completed") {
+      const bundleContents = order.bundleId
+        ? await db
+            .selectFrom("courseBundleItems")
+            .select(["mockTestId", "courseId", "digitalProductId"])
+            .where("bundleId", "=", order.bundleId)
+            .execute()
+        : [];
+      const purchased = [...rawItems, ...bundleContents];
+
+      const testIds = purchased.flatMap((item) => (item.mockTestId != null ? [item.mockTestId] : []));
+      // Live tests are left out of the student's Mock Tests list and have their own page.
+      const liveTestRows = testIds.length
+        ? await db.selectFrom("liveTests").select("mockTestId").where("mockTestId", "in", testIds).execute()
+        : [];
+      const liveTestIds = new Set(liveTestRows.map((row) => row.mockTestId));
+
+      if (testIds.some((id) => !liveTestIds.has(id))) librarySections.push("tests");
+      if (testIds.some((id) => liveTestIds.has(id))) librarySections.push("liveTests");
+      if (purchased.some((item) => item.courseId != null)) librarySections.push("courses");
+      if (purchased.some((item) => item.digitalProductId != null)) librarySections.push("notes");
+      if (rawItems.some((item) => item.liveCourseId != null)) librarySections.push("liveCourses");
+      if (planItem || rawItems.some((item) => item.mentorshipTeacherId != null)) librarySections.push("classes");
+    }
+
     const failure =
       order.status === "failed" || order.status === "cancelled"
         ? paymentFailureReason.describe({
@@ -243,6 +269,7 @@ export async function handle(request: Request) {
       createdAt: order.createdAt,
       paymentTransactionId: order.paymentTransactionId,
       items: resolvedItems,
+      librarySections,
       paymentFailure: failure ? { reason: failure.reason, message: failure.payerMessage } : null,
       refund:
         order.status === "refunded"

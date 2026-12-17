@@ -1,6 +1,7 @@
 import { z } from "zod";
 import superjson from "superjson";
 import type { CampaignLesson, CampaignProgressItem, ExamBonusOption } from "../../../helpers/teacherCampaignRules";
+import type { MissingProductDetail } from "../../../helpers/bonusProductDetails";
 
 export const schema = z.object({
   type: z.enum(["mock_test", "course"]),
@@ -19,6 +20,8 @@ export type OutputType =
       /** Why it cannot be claimed now; null when it can. */
       reason: string | null;
       progress: CampaignProgressItem[] | null;
+      /** Required product details still to fill in; claiming is refused until there are none. */
+      missingDetails: MissingProductDetail[];
       /** Courses: every video lesson with whether it counts and why not. */
       videos: CampaignLesson[] | null;
       minMinutesPerVideo: number;

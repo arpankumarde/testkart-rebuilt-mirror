@@ -647,19 +647,9 @@
   min-width: 0;
 }
 
-.nameTail {
-  white-space: nowrap;
-}
-
 .ratingPill,
 .newTutor {
   align-self: flex-start;
-}
-
-.nameBadge {
-  display: inline-flex;
-  margin-left: 0.375rem;
-  vertical-align: middle;
 }
 
 .name {

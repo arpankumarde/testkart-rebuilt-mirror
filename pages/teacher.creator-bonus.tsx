@@ -35,6 +35,7 @@ import type {
   ExamCampaignCard,
 } from "../endpoints/teacher/creator-bonus/overview_GET.schema";
 import { cardTapProps } from "../helpers/cardTap";
+import { missingDetailsList, productDetailsHref } from "../helpers/bonusProductDetails";
 import styles from "./teacher.creator-bonus.module.css";
 
 type Tab = "apply" | "applied";
@@ -102,7 +103,18 @@ function nextStep(item: CampaignItem, slots: CampaignSlots): { text: string; act
         item.uncountedVideos > 0
           ? ` ${item.uncountedVideos} ${item.uncountedVideos === 1 ? "video does" : "videos do"} not count yet.`
           : "";
-      return { text: `Add ${missing.join(" and ")} to unlock ${amount}.${skipped}`, action: { label: "Keep building", to: buildHref(item) } };
+      const details =
+        item.missingDetails.length > 0 ? `Complete the product details: ${missingDetailsList(item.missingDetails)}.` : "";
+      if (missing.length === 0) {
+        return {
+          text: details,
+          action: { label: "Complete details", to: productDetailsHref(item.type, item.id, item.missingDetails[0]?.key) },
+        };
+      }
+      return {
+        text: `Add ${missing.join(" and ")} to unlock ${amount}.${skipped}${details && ` ${details}`}`,
+        action: { label: "Keep building", to: buildHref(item) },
+      };
     }
     case "claimed":
       return {
@@ -572,6 +584,10 @@ const TeacherCreatorBonusPage: React.FC = () => {
               Up to {limitsText} per teacher, {amount} each.
             </li>
             <li>One bonus per test series or course.</li>
+            <li>
+              Complete the product details before you claim. Test series: title, exam, language and short bio. Course:
+              title, description, cover image or intro video, and language.
+            </li>
             <li>Approval does not guarantee the bonus.</li>
             <li>Content live before {new Date(campaign.startsAt).toLocaleDateString("en-IN")} does not count.</li>
             <li>Courses: only videos uploaded to Testkart count.</li>

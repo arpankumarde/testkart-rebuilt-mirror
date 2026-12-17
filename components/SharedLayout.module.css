@@ -171,29 +171,38 @@
 }
 
 /* Widths that keep the side content inside its 1fr track (tray ~560px with every link, actions
-   ~335px logged out): below 1360px Home leaves the tray (the logo still links home) and Live
-   Competitions drops to its icon (it keeps its aria-label and title); below 1280px 1:1 Tutors moves
-   back into More (SharedLayout's useMediaQuery) and the side padding narrows; below 1200px Create
-   Account moves into the drawer, the hamburger appears and the links tighten; at 968px the phone
-   header takes over. */
+   ~330px logged out): below 1360px Home leaves the tray (the logo still links home), Live
+   Competitions drops to its icon (it keeps its aria-label and title) and the spacing tightens, so
+   1:1 Tutors fits down to 1200px; below 1200px 1:1 Tutors moves back into More (SharedLayout's
+   useMediaQuery), Create Account moves into the drawer and the hamburger appears; at 968px the
+   phone header takes over. Keep breakpoints away from 1280px: on a 1280px screen some browsers'
+   window frames leave the page a few pixels narrower, so they would land on different sides. */
 @media (max-width: 1359px) {
   .liveLabel,
   .homeLink {
     display: none;
   }
-}
 
-@media (max-width: 1279px) {
   .headerContent {
     padding: 0 var(--spacing-6);
+  }
+
+  .navLink {
+    padding: 0 0.625rem;
+  }
+}
+
+@media (min-width: 969px) and (max-width: 1359px) {
+  .headerActions .loginButton {
+    padding: 0 var(--spacing-2);
+  }
+
+  .headerActions .signupButton {
+    padding: 0 var(--spacing-3);
   }
 }
 
 @media (max-width: 1199px) {
-  .navLink {
-    padding: 0 0.625rem;
-  }
-
   .logoImage {
     height: 40px;
   }

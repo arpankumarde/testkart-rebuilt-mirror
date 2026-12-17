@@ -1,1 +1,28 @@
-.page{display:flex;flex-direction:column;gap:16px;width:100%;min-width:0;padding-bottom:40px}
+.page{display:flex;flex-direction:column;gap:14px;width:100%;min-width:0;padding-bottom:32px}
+.datePanel{border:1px solid var(--border);background:var(--surface,var(--background));border-radius:10px;padding:12px;min-width:0}
+.dateRow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.presetGroup{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.preset,.activePreset{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 11px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted-foreground);font:inherit;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+.preset:hover{background:var(--muted);color:var(--foreground)}
+.activePreset{color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--surface,var(--background)));border-color:color-mix(in srgb,var(--primary) 35%,var(--border));font-weight:650}
+.preset:focus-visible,.activePreset:focus-visible,.dateField input:focus-visible,.grouped summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.dateLabel{color:var(--foreground);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted-foreground);font-size:11px;font-weight:500;margin-left:4px}
+.customForm{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;border-top:1px solid var(--border);padding-top:12px;margin-top:12px}
+.dateField{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--muted-foreground);min-width:140px}
+.dateField input{height:36px;padding:6px 9px;border:1px solid var(--border);border-radius:7px;background:var(--background);color:var(--foreground);font:inherit;font-size:13px;min-width:0}
+.customActions{display:flex;align-items:center;gap:8px}
+.rangeHint{color:var(--muted-foreground);font-size:12px;flex-basis:100%}
+.rangeHint[role="alert"]{color:var(--destructive)}
+.grouped{background:var(--surface,var(--background));border:1px solid var(--border);border-radius:10px;min-width:0;overflow:hidden}
+.grouped summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px;font-size:14px;font-weight:600;cursor:pointer;list-style:none}
+.grouped summary::-webkit-details-marker{display:none}
+.groupedCount{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--muted-foreground)}
+.grouped[open] summary svg{transform:rotate(180deg)}
+.grouped[open] summary{border-bottom:1px solid var(--border)}
+.grouped>section{border:0;border-radius:0}
+.privacy{display:flex;align-items:flex-start;gap:7px;margin:0;padding:2px 3px;color:var(--muted-foreground);font-size:12px;line-height:1.5}
+.privacy svg{flex-shrink:0;margin-top:2px}
+.spin{animation:rotate 1s linear infinite}
+@keyframes rotate{to{transform:rotate(360deg)}}
+@media(max-width:640px){.page{gap:12px}.datePanel{padding:10px}.dateRow{gap:8px}.presetGroup{width:100%;gap:4px}.preset,.activePreset{padding:6px 8px;font-size:12px;min-height:36px}.dateLabel{font-size:12px}.customForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dateField{min-width:0}.customActions,.rangeHint{grid-column:1/-1}.customActions{justify-content:flex-end}.grouped summary{padding:12px}.privacy{font-size:11px}}

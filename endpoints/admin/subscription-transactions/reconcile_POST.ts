@@ -4,6 +4,7 @@ import { verifyPayUPayment } from "../../../helpers/verifyPayUPayment";
 import { schema, OutputType } from "./reconcile_POST.schema";
 import superjson from "superjson";
 import { sendEmail } from "../../../helpers/sendEmail";
+import { sendSubscriptionTransactionNotification } from "../../../helpers/subscriptionTransactionNotification";
 import { subscriptionActivated } from "../../../helpers/emailTemplates";
 import { mandateLimit, mandateSchedule, planBillingCycle } from "../../../helpers/subscriptionCycle";
 
@@ -182,6 +183,7 @@ export async function handle(request: Request) {
 
         // 6. Send email notifications after transaction commits
     if (updated && finalStatus === "completed" && emailStartDate && emailEndDate) {
+      await sendSubscriptionTransactionNotification(transactionId);
       const capturedStartDate = emailStartDate;
       const capturedEndDate = emailEndDate;
       const capturedTeacherId = transaction.teacherId;

@@ -1,5 +1,6 @@
 import { db } from "./db";
-import { sql } from "kysely";
+import { sql, type Kysely, type Transaction } from "kysely";
+import type { DB } from "./schema";
 
 /**
  * Server-side helper to recalculate and sync aggregate fields on the mock_tests table.
@@ -7,7 +8,7 @@ import { sql } from "kysely";
  * based on the package's mock_test_items and associated tables, and first sets each
  * item's own total_questions to its real test_questions count.
  */
-export async function syncMockTestAggregates(mockTestId: number): Promise<void> {
+export async function syncMockTestAggregates(mockTestId: number, executor: Kysely<DB> | Transaction<DB> = db): Promise<void> {
   try {
     // 0. Recount every item in the package, trashed ones included so a restore stays accurate
     await sql`
@@ -21,13 +22,13 @@ export async function syncMockTestAggregates(mockTestId: number): Promise<void> 
         group by i2.id
       ) as c
       where i.id = c.id and i.total_questions is distinct from c.cnt
-    `.execute(db);
+    `.execute(executor);
 
     // 1. Get total tests and free tests count for the mock test package.
     // Tests with no questions are not shown to students, so they are not
     // counted, unless they are scheduled to open later (helpers/testSchedule).
     const now = new Date();
-    const testItemsStats = await db
+    const testItemsStats = await executor
       .selectFrom("mockTestItems")
       .select([
         sql<number>`count(*)::int`.as("totalTests"),
@@ -44,7 +45,7 @@ export async function syncMockTestAggregates(mockTestId: number): Promise<void> 
     const freeTestsCount = testItemsStats?.freeTestsCount || 0;
 
     // 2. Get total questions across all test items in the package
-    const questionsStats = await db
+    const questionsStats = await executor
       .selectFrom("testQuestions")
       .innerJoin("mockTestItems", "mockTestItems.id", "testQuestions.testId")
       .select([sql<number>`count(*)::int`.as("totalQuestions")])
@@ -55,7 +56,7 @@ export async function syncMockTestAggregates(mockTestId: number): Promise<void> 
     const totalQuestions = questionsStats?.totalQuestions || 0;
 
     // 3. Calculate effective duration
-    const items = await db
+    const items = await executor
       .selectFrom("mockTestItems")
       .select([
         "id",
@@ -72,7 +73,7 @@ export async function syncMockTestAggregates(mockTestId: number): Promise<void> 
     for (const item of items) {
       if (item.subjectWiseTiming) {
         // Sum duration from test_item_subjects
-        const subjectStats = await db
+        const subjectStats = await executor
           .selectFrom("testItemSubjects")
           .select([
             sql<number>`sum(duration_minutes)::int`.as("subjectDuration"),
@@ -82,7 +83,7 @@ export async function syncMockTestAggregates(mockTestId: number): Promise<void> 
         totalDurationMinutes += subjectStats?.subjectDuration || 0;
       } else if (item.questionWiseTiming) {
         // Sum duration from test_questions in seconds, convert to minutes and ceil
-        const qStats = await db
+        const qStats = await executor
           .selectFrom("testQuestions")
           .select([
             sql<number>`sum(duration_seconds)::int`.as("questionDuration"),
@@ -97,7 +98,7 @@ export async function syncMockTestAggregates(mockTestId: number): Promise<void> 
     }
 
     // 4. Update the mock_tests row with the calculated aggregates
-    await db
+    await executor
       .updateTable("mockTests")
       .set({
         totalTests,
@@ -110,5 +111,6 @@ export async function syncMockTestAggregates(mockTestId: number): Promise<void> 
       .execute();
   } catch (error) {
     console.error("Failed to sync mock test aggregates:", error);
+    if (executor !== db) throw error;
   }
 }
