@@ -3,6 +3,9 @@ import { ArrowDown, Loader2, RefreshCw, AlertTriangle } from "lucide-react";
 import { Button } from "./Button";
 import { Skeleton } from "./Skeleton";
 import { useSubscriptionStatusQuery, useSubscriptionUsageQuery } from "../helpers/useTeacherSubscription";
+import { useTeacherPlatformFeeQuery } from "../helpers/useTeacherPlatformFee";
+import { useTeacherStore } from "../helpers/useTeacherStore";
+import { currentPlanBrandedFee } from "../helpers/currentPlanBrandedFee";
 import { DEFAULT_TEACHER_PLATFORM_FEE } from "../helpers/teacherPlatformFeeDefault";
 import { CYCLE_UNIT, planBillingCycle } from "../helpers/subscriptionCycle";
 import { PLAN_LIMITS } from "../helpers/planLimits";
@@ -39,37 +42,24 @@ const formatNumber = (value: number) =>
 
 const shortPlanName = (name: string) => name.replace(/\s+plan$/i, "");
 
-const FeeSplit: React.FC<{ fee: number; savings: number }> = ({ fee, savings }) => {
+const FeeSplit: React.FC<{ fee: number; custom?: boolean; baseFee: number; branded: ReturnType<typeof currentPlanBrandedFee> }> = ({ fee, custom, baseFee, branded }) => {
   const keep = Math.max(0, 100 - fee);
   return (
     <div className={styles.feeCard}>
-      <div className={styles.feeTop}>
-        <span className={styles.feeLabel}>Platform fee</span>
-        {savings > 0 && (
-          <span className={styles.savingsPill}>{formatNumber(savings)}% below standard</span>
-        )}
-      </div>
-      <span className={styles.feeValue}>{formatNumber(fee)}%</span>
-      <div className={styles.splitBar} aria-hidden>
-        <span className={styles.splitKeep} style={{ flexGrow: keep }} />
-        <span className={styles.splitFee} style={{ flexGrow: fee }} />
-      </div>
-      <dl className={styles.splitLegend}>
-        <div>
-          <dt>
-            <span className={`${styles.dot} ${styles.dotKeep}`} aria-hidden /> You keep
-          </dt>
-          <dd>₹{formatNumber(keep)}</dd>
+      <dl className={`${styles.feeRow} ${branded ? styles.dualFees : ""}`}>
+        <div className={styles.feeColumn}>
+          <dt className={styles.feeLabel}>Marketplace fee</dt>
+          <dd className={styles.feeValue}>{formatNumber(fee)}%</dd>
+          <dd className={styles.feeHint}>Keep ₹{formatNumber(keep)}/₹100</dd>
         </div>
-        <div>
-          <dt>
-            <span className={`${styles.dot} ${styles.dotFee}`} aria-hidden /> Fee
-          </dt>
-          <dd>₹{formatNumber(fee)}</dd>
-        </div>
+        {branded && <div className={styles.feeColumn}>
+          <dt className={styles.feeLabel}>Website & app fee</dt>
+          <dd className={styles.feeValue}>{branded.rate == null ? "—" : formatNumber(branded.rate) + "%"}</dd>
+          <dd className={styles.feeHint}>{branded.label}</dd>
+        </div>}
       </dl>
       <p className={styles.feeFoot}>
-        On every ₹100 sale. Past sales keep the rate they were sold at.
+        {custom ? "Eligible educational sales only; other transactions retain the base " + formatNumber(baseFee) + "% rate. " : ""}Past sales retain their original fee.
       </p>
     </div>
   );
@@ -90,6 +80,10 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
 }) => {
   const subscription = statusQuery.data;
   const usageQuery = useSubscriptionUsageQuery();
+  const feeQuery = useTeacherPlatformFeeQuery();
+  const businessActive = !!subscription && subscription.status === "active" && subscription.planPrice > 0 &&
+    /business/i.test(subscription.planName) && (!subscription.endDate || new Date(subscription.endDate).getTime() >= Date.now());
+  const storeQuery = useTeacherStore(statusQuery.isSuccess && !businessActive);
   const customLimits = !!usageQuery.data?.customLimits;
 
   if (statusQuery.isPending) {
@@ -121,8 +115,11 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
     );
   }
 
-  const fee = subscription?.platformFeePercentage ?? DEFAULT_TEACHER_PLATFORM_FEE;
-  const savings = DEFAULT_TEACHER_PLATFORM_FEE - fee;
+  const baseFee = feeQuery.data?.platformFeePercentage ?? subscription?.platformFeePercentage ?? DEFAULT_TEACHER_PLATFORM_FEE;
+  const agreement = feeQuery.data?.educationAgreement;
+  const customRate = agreement?.applicableMarketplaceRate;
+  const fee = customRate ?? baseFee;
+  const branded = currentPlanBrandedFee({ businessActive, websiteState: storeQuery.data?.store?.state, agreement });
   const isPaid = !!subscription && subscription.planPrice > 0;
   const isActive = subscription?.status === "active";
   // In Recurring mode only a live mandate renews a plan; a cancelled plan
@@ -132,7 +129,7 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
   const endDate = formatDate(subscription?.endDate);
   const hasTrialRate =
     subscription?.platformFeeOverride !== null && subscription?.platformFeeOverride !== undefined;
-  const hasSpecialRate = !!subscription && (subscription.hasAccountFeeOverride || hasTrialRate);
+  const hasSpecialRate = customRate != null || (!!subscription && (subscription.hasAccountFeeOverride || hasTrialRate));
 
   const title = isPaid ? shortPlanName(subscription!.planName) : "Free";
   const cycle = subscription
@@ -160,12 +157,12 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
       paymentMode === "recurring" && isLegacyPlan
         ? `Autopay is off, so you keep this plan until ${endDate ?? "the end of this period"}. New standard paid plans are yearly only.`
         : paymentMode === "recurring"
-        ? `Autopay is off, so you won't be charged again. You keep this plan until ${endDate ?? "the end of this period"}, then move to the standard ${DEFAULT_TEACHER_PLATFORM_FEE}% fee. Restart autopay to keep it; the new period starts when this one ends.`
-        : `This plan won't renew on its own. You keep it until ${endDate ?? "the end of this period"}, then move to the standard ${DEFAULT_TEACHER_PLATFORM_FEE}% fee.`;
+        ? `Autopay is off. Your plan continues until ${endDate ?? "the end of this period"}.`
+        : `Your plan continues until ${endDate ?? "the end of this period"} and does not renew automatically.`;
   } else if (hasTrialRate && !subscription?.hasAccountFeeOverride && endDate) {
-    description = `You have a special ${formatNumber(fee)}% rate until ${endDate}.`;
+    description = `Your base rate is ${formatNumber(baseFee)}% until ${endDate}.`;
   } else if (hasSpecialRate) {
-    description = `Your account has a special ${formatNumber(fee)}% rate on every sale.`;
+    description = "Your account has individually agreed fee terms. See the rates shown here.";
   } else if (customLimits) {
     description =
       "Sell tests, courses and notes for free. Testkart has set custom publishing limits for your account. A paid plan lowers the fee you pay on every sale.";
@@ -299,7 +296,7 @@ export const CurrentSubscriptionStatus: React.FC<CurrentSubscriptionStatusProps>
           )}
         </div>
 
-        <FeeSplit fee={fee} savings={savings} />
+        {feeQuery.isPending ? <Skeleton style={{ height: "7rem", width: "100%" }} /> : feeQuery.isError ? <div className={styles.feeCard}><p>Could not load your current fee.</p><Button size="sm" variant="outline" onClick={() => feeQuery.refetch()}>Retry</Button></div> : <FeeSplit fee={fee} custom={customRate != null} baseFee={baseFee} branded={branded} />}
       </div>
     </section>
   );

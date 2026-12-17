@@ -295,7 +295,7 @@ const AdminTeachersPage: React.FC = () => {
 
   const renderIdentity = (teacher: TeacherAdminView) => (
     <span className={styles.primaryLine}>
-      <span className={styles.truncate} title={teacher.fullName}>{teacher.fullName}</span>
+      <button type="button" className={styles.teacherNameButton} title={teacher.fullName} onClick={() => setSelectedTeacher(teacher)}>{teacher.fullName}</button>
       <VerifiedBadge isVerified={teacher.isVerified} size="sm" className={styles.verified} />
       {teacher.drmEnabled && <DrmBadge />}
       {teacher.accountStatus === "banned" && (
@@ -654,6 +654,7 @@ const AdminTeachersPage: React.FC = () => {
         teacher={selectedTeacher}
         onClose={() => setSelectedTeacher(null)}
         showInsights
+        showAccountOverview
       />
 
       <AdminTeacherRelationshipManagerDialog

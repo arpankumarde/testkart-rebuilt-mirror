@@ -1625,7 +1625,7 @@ export const ProductStepForm: React.FC<ProductStepFormProps> = ({ productId, vis
               )}
 
               {!isFreeChecked && !(guided && isFreeChecked) && (
-                <EarningsEstimate price={form.values.price} discountPrice={form.values.discountPrice} unit="sale" />
+                <EarningsEstimate ordinaryEducation price={form.values.price} discountPrice={form.values.discountPrice} unit="sale" />
               )}
 
               {guided ? (

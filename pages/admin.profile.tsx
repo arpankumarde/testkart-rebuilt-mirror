@@ -12,6 +12,7 @@ import { Button } from "../components/Button";
 import { Badge } from "../components/Badge";
 import { Skeleton } from "../components/Skeleton";
 import { ConsolePageHeader } from "../components/ConsolePageHeader";
+import { AdminPasswordSection } from "../components/AdminPasswordSection";
 import { AdminSessionsSection } from "../components/AdminSessionsSection";
 import { toast } from "sonner";
 import { Save, Lock, RotateCcw } from "lucide-react";
@@ -252,6 +253,8 @@ const AdminProfilePage: React.FC = () => {
               </div>
             </div>
           </div>
+          {/* A super admin signed in as this admin cannot change their password. */}
+          {!admin.impersonator && <AdminPasswordSection email={admin.email} />}
           <AdminSessionsSection />
           </div>
         </div>

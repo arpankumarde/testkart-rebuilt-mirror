@@ -218,6 +218,25 @@ const SubscriptionPage: React.FC = () => {
     setPendingPlan(plan);
   };
 
+  // /teacher/subscription?plan=business opens the Business checkout dialog.
+  // Waits for the plan, status and payment data so the dialog shows real prices.
+  const requestedPlan = searchParams.get("plan");
+  const requestedPlanReady = plansQuery.isSuccess && statusQuery.isSuccess && paymentInfoQuery.isSuccess;
+  useEffect(() => {
+    if (requestedPlan !== "business" || !requestedPlanReady) return;
+    const plan = plansQuery.data?.find((p) => getPlanBaseName(p.name) === "Business");
+    if (plan && hasPlanAbove(statusQuery.data?.planName)) {
+      handleSelectPlan({ id: plan.id, name: plan.name, price: Number(plan.price), durationDays: plan.durationDays });
+    }
+    setSearchParams(
+      (params) => {
+        params.delete("plan");
+        return params;
+      },
+      { replace: true }
+    );
+  }, [requestedPlan, requestedPlanReady]);
+
   const handleApplyPromoCode = async () => {
     if (!pendingPlan || !promoCodeInput.trim() || validatePromoMutation.isPending) return;
     setPromoError(null);

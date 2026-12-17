@@ -6,6 +6,7 @@ import { MobileBottomNav } from './MobileBottomNav';
 import { Button } from './Button';
 import { MissingContactInfoDialog } from './MissingContactInfoDialog';
 import { AffiliateWelcomeDialog } from './AffiliateWelcomeDialog';
+import { LuckyDwarfPeek } from './LuckyDwarfPeek';
 import { RequiredBillingStateDialog } from './RequiredBillingStateDialog';
 import { useStudentNameRequired } from '../helpers/useStudentNameRequired';
 import { useBillingStateRequired } from '../helpers/useBillingStateRequired';
@@ -81,6 +82,7 @@ export const StudentDashboardLayout: React.FC<{ children: React.ReactNode; class
         </main>
       </div>
       <MobileBottomNav />
+      {!isLocked && <LuckyDwarfPeek />}
     </div>
   );
 };

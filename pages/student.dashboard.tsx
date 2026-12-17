@@ -9,6 +9,7 @@ import { useStudentPurchasesQuery } from "../helpers/useShopQuery";
 import { useStudentTcoins } from "../helpers/useTcoins";
 import { useStudentLiveCoursesQuery } from "../helpers/useLiveCourses";
 import { LiveCourseTimetable } from "../components/LiveCourseTimetable";
+import { LuckyDwarfSectionPeek, sectionPeekHost } from "../components/LuckyDwarfSectionPeek";
 import { Button } from "../components/Button";
 import { Skeleton } from "../components/Skeleton";
 import { EnrolledTestCard } from "../components/EnrolledTestCard";
@@ -365,7 +366,7 @@ const StudentDashboardPage: React.FC = () => {
         />
       </Helmet>
 
-      <header className={styles.hero}>
+      <header className={`${styles.hero} ${sectionPeekHost}`}>
         <p className={styles.scribble}>{greeting}!</p>
         <h1 className={styles.title}>
           Welcome back,{" "}
@@ -395,6 +396,7 @@ const StudentDashboardPage: React.FC = () => {
             </>
           )}
         </div>
+        <LuckyDwarfSectionPeek spot="dashboard" />
       </header>
 
       <StudentProfileCompletionCard />

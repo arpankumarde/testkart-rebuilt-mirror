@@ -28,26 +28,30 @@ export function useLuckyDwarfCampaign(enabled = true) {
   return { ...query, userId };
 }
 
-/** Opens the student's one gift. The server decides it, and repeating the call returns the same one. */
+/**
+ * Opens the visitor's one gift. The server decides it, and repeating the call returns the same
+ * one. Signed out, the gift comes back on hold until they sign in.
+ */
 export function useOpenLuckyGift(campaign: CampaignView["campaign"], userId: number | null) {
   const queryClient = useQueryClient();
+  const signedIn = userId !== null;
   return useCallback(async (): Promise<DwarfReward> => {
     let { spin } = await postSpinWinSpin({ slug: campaign.slug });
     // A gift recorded without its coupon, because an earlier request was cut off, gets it now.
-    if (!dwarfRewardFrom(spin, campaign)) {
+    if (!dwarfRewardFrom(spin, campaign, signedIn)) {
       const claim = await postSpinWinClaim({ slug: campaign.slug });
       if (claim.spin) spin = claim.spin;
     }
-    const reward = dwarfRewardFrom(spin, campaign);
+    const reward = dwarfRewardFrom(spin, campaign, signedIn);
     if (!reward) throw new Error("The coupon was not issued.");
     queryClient.setQueryData<ActiveCampaign>(dwarfKey(userId), (current) =>
       current?.active
         ? { ...current, active: { ...current.active, viewer: { ...current.active.viewer, canSpin: false, reason: null, spin } } }
         : current
     );
-    queryClient.invalidateQueries({ queryKey: SPIN_WIN_KEYS.myCoupons });
+    if (signedIn) queryClient.invalidateQueries({ queryKey: SPIN_WIN_KEYS.myCoupons });
     return reward;
-  }, [campaign, queryClient, userId]);
+  }, [campaign, queryClient, signedIn, userId]);
 }
 
 const GAME_WORDING: [RegExp, string][] = [

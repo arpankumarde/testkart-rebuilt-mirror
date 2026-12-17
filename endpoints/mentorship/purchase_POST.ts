@@ -9,7 +9,7 @@ import { ensureOrderCompletionSideEffects } from "../../helpers/ensureOrderCompl
 import superjson from "superjson";
 import { nanoid } from "nanoid";
 import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
-import { getTeacherPlatformFee, DEFAULT_TEACHER_PLATFORM_FEE } from "../../helpers/getTeacherPlatformFee";
+import { getLiveLessonMarketplaceFee } from "../../helpers/fixedPriceEducationMarketplaceFee";
 import { getOrderClientInfo } from "../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
@@ -100,7 +100,7 @@ export async function handle(request: Request) {
 
     const price = roundMoney(trialPriceFor(prices, durationMinutes));
     const cashfreeOrderId = `mentorship-${teacherId}-${durationMinutes}-${nanoid(12)}`;
-    const platformFeePercentage = await getTeacherPlatformFee(teacherId).catch(() => DEFAULT_TEACHER_PLATFORM_FEE);
+    const platformFeePercentage = await getLiveLessonMarketplaceFee(teacherId);
 
     const created = await db.transaction().execute(async (trx) => {
       if (terminated.length > 0) {

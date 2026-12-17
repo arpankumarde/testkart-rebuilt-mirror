@@ -5,7 +5,7 @@ import { getTeacherPlatformFeeRate } from "../endpoints/teacher/platform-fee_GET
 export const useTeacherPlatformFeeQuery = () => {
   return useQuery({
     queryKey: ["teacher", "platform-fee"] as const,
-    queryFn: () => getTeacherPlatformFeeRate(),
-    staleTime: 5 * 60 * 1000,
+    queryFn: ({ signal }) => getTeacherPlatformFeeRate({ signal }),
+    staleTime: 0,
   });
 };

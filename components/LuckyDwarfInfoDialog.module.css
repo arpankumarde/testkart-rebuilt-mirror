@@ -1,0 +1,263 @@
+.overlay {
+  background-color: rgb(8 26 32 / 0.78);
+}
+
+/* Transparent: the card sits lower inside it, leaving room for the dwarf's head above the edge. */
+.content {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: var(--z-overlay);
+  display: flex;
+  flex-direction: column;
+  width: min(42rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  padding-top: 5.75rem;
+  font-family: var(--font-family-base);
+  color: #33201a;
+  transform: translate(-50%, -50%);
+  outline: none;
+}
+
+.dwarf {
+  position: absolute;
+  top: 0;
+  left: 1.5rem;
+  width: 6.5rem;
+  animation: peek 520ms cubic-bezier(0.34, 1.4, 0.64, 1) 160ms both;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: #fff6e3;
+  border: 2px solid #33201a;
+  border-radius: 1.5rem;
+  animation: rise 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.125rem 1.25rem 1rem 1.5rem;
+  color: #ffffff;
+  background: #1d4a55;
+  border-bottom: 2px solid #33201a;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.lead {
+  margin: 0.25rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: #ffe2a0;
+}
+
+.close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  color: #ffffff;
+  background: #163a44;
+  border: 1.5px solid #8fb6bf;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: #2b606c;
+}
+
+.close:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 1.25rem 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #8a5d3c #fff6e3;
+}
+
+.body:focus-visible {
+  outline: 3px solid #1d4a55;
+  outline-offset: -5px;
+  border-radius: 0.75rem;
+}
+
+.prizes,
+.terms {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prizes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.prizes li {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  background: #ffe2a0;
+  border: 1.5px solid #8a5a12;
+  border-radius: 1rem;
+}
+
+.prizes strong {
+  padding: 0.875rem 0.5rem 0.75rem;
+  font-family: var(--font-family-heading);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #872c37;
+}
+
+.prizes span {
+  flex: 1;
+  margin: 0 0.75rem;
+  padding: 0.625rem 0 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+  color: #33201a;
+  border-top: 2px dashed #8a5a12;
+}
+
+.terms {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.terms li {
+  display: flex;
+  gap: 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: #33201a;
+}
+
+.number {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: #1d4a55;
+  border-radius: 50%;
+}
+
+.foot {
+  flex-shrink: 0;
+  padding: 0.875rem 1.5rem 1.125rem;
+  text-align: center;
+  border-top: 1px solid #c9a877;
+}
+
+.done {
+  min-height: 2.75rem;
+  padding: 0 1.75rem;
+  font: 700 1rem var(--font-family-base);
+  color: #ffffff;
+  background: #a83b47;
+  border: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.done:hover {
+  background: #872c37;
+}
+
+.done:focus-visible {
+  outline: 3px solid #33201a;
+  outline-offset: 2px;
+}
+
+@keyframes peek {
+  from { transform: translateY(6rem); }
+  to { transform: translateY(0); }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(1.25rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 480px) {
+  .content {
+    padding-top: 4.75rem;
+  }
+
+  .dwarf {
+    left: 1rem;
+    width: 5.25rem;
+  }
+
+  .head {
+    padding: 1rem 0.875rem 0.875rem 1.125rem;
+  }
+
+  .title {
+    font-size: 1.25rem;
+  }
+
+  .body {
+    padding: 1rem 1.125rem;
+  }
+
+  .prizes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+}
+
+/* Short screens, such as a phone on its side, give the dwarf's space to the text. */
+@media (max-height: 520px) {
+  .content {
+    padding-top: 0;
+  }
+
+  .dwarf {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dwarf,
+  .card {
+    animation: none;
+  }
+}

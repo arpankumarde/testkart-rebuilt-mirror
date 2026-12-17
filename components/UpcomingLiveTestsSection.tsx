@@ -2,8 +2,10 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { LiveTestCard } from "./LiveTestCard";
+import { LuckyDwarfSectionPeek, sectionPeekHost } from "./LuckyDwarfSectionPeek";
 import { useLiveTestsQuery } from "../helpers/useLiveTestsQuery";
 import { LIVE_TESTS_PATH } from "../helpers/liveTestRoutes";
+import { PEEK_ROW_MIN } from "../helpers/luckyDwarfs";
 import styles from "./UpcomingLiveTestsSection.module.css";
 
 interface UpcomingLiveTestsSectionProps {
@@ -47,11 +49,12 @@ export const UpcomingLiveTestsSection: React.FC<UpcomingLiveTestsSectionProps> =
 
   return (
     <section className={`${styles.section} ${className || ""}`} aria-label={title}>
-      <div className={styles.head}>
+      <div className={`${styles.head} ${sectionPeekHost}`}>
         <h2 className={styles.title}>{title}</h2>
         <Link to={LIVE_TESTS_PATH} className={styles.viewAll}>
           All live tests <ArrowRight size={14} aria-hidden="true" />
         </Link>
+        {tests.length >= PEEK_ROW_MIN && <LuckyDwarfSectionPeek spot="live" />}
       </div>
       <div className={styles.grid}>
         {tests.map((test) => (

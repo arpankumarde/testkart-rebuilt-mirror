@@ -16,6 +16,7 @@ import { useCartItemsQuery } from "../helpers/useCartQuery";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { MoreResourcesMenu } from "./MoreResourcesMenu";
 import { SpinWinLauncher } from "./SpinWinLauncher";
+import { LuckyDwarfPeek } from "./LuckyDwarfPeek";
 import { GuestCartSync } from "./GuestCartSync";
 import { ContentReportBar } from "./ContentReportBar";
 import { useDarkModeObserver } from "../helpers/useDarkModeObserver";
@@ -375,6 +376,7 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
       <Footer />
       <MobileBottomNav />
       <SpinWinLauncher />
+      <LuckyDwarfPeek />
       <GuestCartSync />
       </div>
     </>

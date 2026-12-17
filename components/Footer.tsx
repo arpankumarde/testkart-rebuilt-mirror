@@ -10,6 +10,7 @@ import {
 } from 'react-icons/fa6';
 import { BRAND_LOGO_DARK } from '../helpers/brandAssets';
 import { Button } from './Button';
+import { LuckyDwarfSectionPeek, sectionPeekHost } from './LuckyDwarfSectionPeek';
 import { PlayStoreBadge } from './PlayStoreBadge';
 import styles from './Footer.module.css';
 
@@ -53,7 +54,8 @@ const SOCIAL_LINKS = [
 
 export const Footer: React.FC = () => {
   return (
-    <footer className={styles.footer}>
+    <footer className={`${styles.footer} ${sectionPeekHost}`}>
+      <LuckyDwarfSectionPeek spot="footer" />
       <div className={styles.footerContent}>
         <div className={styles.topRow}>
           <div className={styles.brand}>

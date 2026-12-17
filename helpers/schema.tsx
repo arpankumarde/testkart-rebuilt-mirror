@@ -3205,6 +3205,20 @@ export interface TeacherCampaigns {
   updatedAt: Generated<Timestamp>;
 }
 
+export interface TeacherEducationFeeAgreements {
+  appApproved: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  expiresAt: Timestamp | null;
+  expiryMode: Generated<string>;
+  id: Generated<Int8>;
+  marketplaceRate: Numeric | null;
+  note: Generated<string>;
+  subscriptionId: number | null;
+  teacherId: number;
+  websiteAppRate: Numeric | null;
+  websiteApproved: Generated<boolean>;
+}
+
 export interface TeacherFeaturedResources {
   createdAt: Generated<Timestamp>;
   id: Generated<number>;
@@ -3830,6 +3844,7 @@ export interface DB {
   teacherCampaignClaims: TeacherCampaignClaims;
   teacherCampaignExcludedContent: TeacherCampaignExcludedContent;
   teacherCampaigns: TeacherCampaigns;
+  teacherEducationFeeAgreements: TeacherEducationFeeAgreements;
   teacherFeaturedResources: TeacherFeaturedResources;
   teacherFollows: TeacherFollows;
   teacherInquiries: TeacherInquiries;

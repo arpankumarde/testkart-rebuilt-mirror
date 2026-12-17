@@ -4,6 +4,8 @@ import { schema, OutputType } from "./purchase_POST.schema";
 import superjson from "superjson";
 import { getStudentAvailableBalance } from "../../../helpers/getStudentAvailableBalance";
 import { getTeacherPlatformFee, DEFAULT_TEACHER_PLATFORM_FEE } from "../../../helpers/getTeacherPlatformFee";
+import { createFixedPriceEducationFeeLookup, getOrdinaryTestSeriesMarketplaceFee } from "../../../helpers/fixedPriceEducationMarketplaceFee";
+import { fixedPriceEducationKind } from "../../../helpers/fixedPriceEducationFeeScope";
 import { ensureOrderCompletionSideEffects } from "../../../helpers/ensureOrderCompletionSideEffects";
 import { lockWallet } from "../../../helpers/walletLock";
 import {
@@ -131,6 +133,7 @@ export async function handle(request: Request) {
       }
 
       const platformFeeCache = new Map<number, number>();
+      const educationFee = createFixedPriceEducationFeeLookup(trx);
       const getOrFetchFee = async (teacherId: number): Promise<number> => {
         if (platformFeeCache.has(teacherId)) return platformFeeCache.get(teacherId)!;
         const fee = await getTeacherPlatformFee(teacherId, trx);
@@ -168,9 +171,9 @@ export async function handle(request: Request) {
           const discount = orderItemDiscount(stack, cartRowKey(item));
 
           let platformFeePercentage = DEFAULT_TEACHER_PLATFORM_FEE;
-          if (item.mockTestId && item.testTeacherId) platformFeePercentage = await getOrFetchFee(item.testTeacherId);
-          else if (item.courseId && item.courseTeacherId) platformFeePercentage = await getOrFetchFee(item.courseTeacherId);
-          else if (item.digitalProductId && item.digitalProductTeacherId) platformFeePercentage = await getOrFetchFee(item.digitalProductTeacherId);
+          if (item.mockTestId && item.testTeacherId) platformFeePercentage = await getOrdinaryTestSeriesMarketplaceFee(item.mockTestId, item.testTeacherId, trx);
+          else if (item.courseId && item.courseTeacherId) platformFeePercentage = fixedPriceEducationKind(item) === "course" ? await educationFee("course", item.courseTeacherId) : await getOrFetchFee(item.courseTeacherId);
+          else if (item.digitalProductId && item.digitalProductTeacherId) platformFeePercentage = fixedPriceEducationKind(item) === "digital_product" ? await educationFee("digital_product", item.digitalProductTeacherId) : await getOrFetchFee(item.digitalProductTeacherId);
 
           return {
             orderId: newOrder.id,

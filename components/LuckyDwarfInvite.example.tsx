@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
 import { delayed, Example, httpError, Screens } from "@floot/examples";
 import { HomepageSearchHero } from "./HomepageSearchHero";
+import { LuckyDwarfGuide } from "./LuckyDwarfGuide";
 import { LuckyDwarfInvite } from "./LuckyDwarfInvite";
+import { LuckyDwarfPeekView } from "./LuckyDwarfPeek";
+import { LuckyDwarfSectionPeekView, sectionPeekHost } from "./LuckyDwarfSectionPeek";
 import { LuckyDwarfPlay } from "./LuckyDwarfPlay";
 import { useAuth } from "../helpers/useAuth";
+import { openedGreeting } from "../helpers/luckyDwarfs";
 import { useLuckyDwarfCampaign } from "../helpers/useLuckyDwarf";
 import { activeDwarf, dwarfGuest, dwarfOpened, dwarfSoldOut, dwarfStudent, flatGift, rareGift, studentSession, uncouponedGift } from "../helpers/luckyDwarfExampleData";
 
@@ -41,8 +45,13 @@ export default function Showcase() {
         <Example title="Home, guest" backend={{ ...guest, "spin-win/active_GET": activeDwarf(dwarfGuest) }}>
           <Hero />
         </Example>
-        <Example title="Home, student with a gift" backend={{ ...student, "spin-win/active_GET": activeDwarf(dwarfOpened(flatGift())) }}>
+        <Example title="Home, gift opened" description="She points to the coupon" backend={{ ...student, "spin-win/active_GET": activeDwarf(dwarfOpened(flatGift())) }}>
           <Hero />
+        </Example>
+        <Example title="Home, guest gift opened" description="She asks them to sign in for it">
+          <HomepageSearchHero
+            guide={<LuckyDwarfGuide greeting={openedGreeting(uncouponedGift, dwarfGuest.campaign, false) ?? undefined} onPlay={() => {}} />}
+          />
         </Example>
         <Example title="Home, admin browser, logged out" backend={{ ...guest, "spin-win/active_GET": delayed(1500, () => ({ active: null, studentsOnly: true })) }}>
           <Hero />
@@ -50,11 +59,30 @@ export default function Showcase() {
         <Example title="Home, older data arrives" backend={{ ...guest, "spin-win/active_GET": activeDwarf(dwarfGuest) }}>
           <HeroWithOlderData />
         </Example>
-        <Example title="Home, coupon used" backend={{ ...student, "spin-win/active_GET": activeDwarf(dwarfOpened(flatGift("redeemed"))) }}>
-          <Hero />
-        </Example>
         <Example title="Home, no campaign">
           <Hero live={false} />
+        </Example>
+      </Screens>
+
+      <Screens title="Other pages">
+        <Example title="Peeking from the right">
+          <LuckyDwarfPeekView side="right" greet onPlay={() => {}} />
+        </Example>
+        <Example title="Peeking from the left">
+          <LuckyDwarfPeekView side="left" greet onPlay={() => {}} />
+        </Example>
+        <Example title="Peeking from the bottom">
+          <LuckyDwarfPeekView side="bottom" greet onPlay={() => {}} />
+        </Example>
+        <Example title="Peeking, bubble closed">
+          <LuckyDwarfPeekView side="right" greet={false} onPlay={() => {}} />
+        </Example>
+        <Example title="Behind the footer">
+          <div style={{ padding: "10rem 1rem 1rem" }}>
+            <div className={sectionPeekHost} style={{ height: "12rem", background: "hsl(220 7% 15%)", borderRadius: "2rem" }}>
+              <LuckyDwarfSectionPeekView id="atlas" spot="footer" onPlay={() => {}} />
+            </div>
+          </div>
         </Example>
       </Screens>
 

@@ -52,6 +52,8 @@ export type OutputType = {
     /** Why the viewer cannot spin, when they cannot and have not spun. */
     reason: string | null;
     spin: SpinViewState | null;
+    /** Set when this browser's guest spin was refused because the account had already played. */
+    guestSpinRefused?: boolean;
   };
 };
 

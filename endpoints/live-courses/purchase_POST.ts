@@ -3,7 +3,8 @@ import { nanoid } from "nanoid";
 import { db } from "../../helpers/db";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
 import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
-import { getTeacherPlatformFee, DEFAULT_TEACHER_PLATFORM_FEE } from "../../helpers/getTeacherPlatformFee";
+import { DEFAULT_TEACHER_PLATFORM_FEE } from "../../helpers/getTeacherPlatformFee";
+import { getLiveLessonMarketplaceFee } from "../../helpers/fixedPriceEducationMarketplaceFee";
 import { getOrderClientInfo } from "../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { affiliateOrderVisit } from "../../helpers/affiliateOrderVisit";
@@ -106,7 +107,7 @@ export async function handle(request: Request) {
         .returning("id")
         .executeTakeFirstOrThrow();
 
-      const fee = await getTeacherPlatformFee(course.teacherId, trx);
+      const fee = await getLiveLessonMarketplaceFee(course.teacherId, trx);
       await trx
         .insertInto("orderItems")
         .values({

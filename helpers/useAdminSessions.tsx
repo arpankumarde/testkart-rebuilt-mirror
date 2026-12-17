@@ -11,6 +11,10 @@ import {
 } from "../endpoints/admin/admins/sessions/terminate_POST.schema";
 import { postAdminAdminsImpersonate } from "../endpoints/admin/admins/impersonate_POST.schema";
 import { postAdminProfileStopImpersonating } from "../endpoints/admin/profile/stop-impersonating_POST.schema";
+import {
+  postAdminProfileChangePassword,
+  InputType as ChangePasswordInput,
+} from "../endpoints/admin/profile/change-password_POST.schema";
 
 const ADMIN_SESSIONS_QUERY_KEY = ["admin", "profile", "sessions"] as const;
 const ADMIN_SESSIONS_FOR_QUERY_KEY = ["admin", "admin-sessions"] as const;
@@ -29,6 +33,15 @@ export const useTerminateAdminSession = () => {
   return useMutation({
     mutationFn: (input: TerminateInput) => postAdminProfileSessionsTerminate(input),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ADMIN_SESSIONS_QUERY_KEY }),
+  });
+};
+
+/** Changing the password signs out the admin's other devices, so the list is refetched. */
+export const useChangeAdminPassword = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ChangePasswordInput) => postAdminProfileChangePassword(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ADMIN_SESSIONS_QUERY_KEY }),
   });
 };
 

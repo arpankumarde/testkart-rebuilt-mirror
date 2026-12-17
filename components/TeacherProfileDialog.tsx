@@ -4,6 +4,7 @@ import { ConsoleDialogBody, ConsoleDialogContent, ConsoleDialogHeader } from "./
 import { Badge } from "./Badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
 import { AdminTeacherInsights } from "./AdminTeacherInsights";
+import { AdminTeacherAccountOverview } from "./AdminTeacherAccountOverview";
 import { TeacherAdminView } from "../endpoints/admin/teachers/list_GET.schema";
 import { BarChart3, ExternalLink, UserRound } from "lucide-react";
 import { safeHttpUrl } from "../helpers/safeHttpUrl";
@@ -18,9 +19,10 @@ interface Props {
   /* Adds the Insights tab (earnings, orders, traffic, wallet). Only for real
      teacher rows: a sales contact's id is not a teacher id. */
   showInsights?: boolean;
+  showAccountOverview?: boolean;
 }
 
-type DialogTab = "insights" | "profile";
+type DialogTab = "overview" | "insights" | "profile";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return <h3 className={styles.sectionTitle}>{children}</h3>;
@@ -161,13 +163,13 @@ function ProfileDetails({ teacher }: { teacher: TeacherAdminView }) {
   );
 }
 
-export function TeacherProfileDialog({ teacher, onClose, hideAccountStatus = false, showInsights = false }: Props) {
+export function TeacherProfileDialog({ teacher, onClose, hideAccountStatus = false, showInsights = false, showAccountOverview = false }: Props) {
   const isOpen = teacher !== null;
-  const [tab, setTab] = useState<DialogTab>("insights");
+  const [tab, setTab] = useState<DialogTab>(showAccountOverview ? "overview" : "insights");
 
   useEffect(() => {
-    if (teacher) setTab("insights");
-  }, [teacher?.id]);
+    if (teacher) setTab(showAccountOverview ? "overview" : "insights");
+  }, [teacher?.id, showAccountOverview]);
 
   const meta = teacher
     ? [
@@ -208,6 +210,7 @@ export function TeacherProfileDialog({ teacher, onClose, hideAccountStatus = fal
           </div>
           {showInsights && (
             <TabsList className={styles.tabs} aria-label="Teacher sections">
+              {showAccountOverview && <TabsTrigger value="overview" className={styles.tab}>Overview</TabsTrigger>}
               <TabsTrigger value="insights" className={styles.tab}>
                 <BarChart3 size={15} aria-hidden="true" />
                 Insights
@@ -235,6 +238,7 @@ export function TeacherProfileDialog({ teacher, onClose, hideAccountStatus = fal
           <Tabs value={tab} onValueChange={(value) => setTab(value as DialogTab)}>
             {header}
             <ConsoleDialogBody className={styles.body}>
+              {showAccountOverview && <TabsContent value="overview"><AdminTeacherAccountOverview teacher={teacher} /></TabsContent>}
               <TabsContent value="insights">
                 <AdminTeacherInsights teacher={teacher} />
               </TabsContent>

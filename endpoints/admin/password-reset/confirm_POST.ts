@@ -2,6 +2,7 @@ import { hash } from "bcryptjs";
 import superjson from "superjson";
 import { ZodError } from "zod";
 import { db } from "../../../helpers/db";
+import { sendAdminPasswordChangedAlert } from "../../../helpers/adminLoginAlert";
 import { hashAdminResetToken } from "../../../helpers/hashAdminResetToken";
 import { revokeAdminSessions } from "../../../helpers/adminSessions";
 import { schema, InputType, OutputType } from "./confirm_POST.schema";
@@ -33,6 +34,7 @@ export async function handle(request: Request) {
           "adminPasswordResets.expiresAt",
           "adminPasswordResets.usedAt",
           "admins.email",
+          "admins.fullName",
           "admins.isActive",
         ])
         .where("adminPasswordResets.tokenHash", "=", hashAdminResetToken(input.token))
@@ -84,6 +86,13 @@ export async function handle(request: Request) {
     if (!reset) {
       return errorResponse("This reset link is invalid or has expired. Request a new one.", 400);
     }
+
+    // Awaited: work left running after the response is returned is cut off on this hosting.
+    await sendAdminPasswordChangedAlert(
+      { id: reset.adminId, email: reset.email, fullName: reset.fullName },
+      request,
+      now
+    );
 
     return new Response(superjson.stringify({ success: true } satisfies OutputType));
   } catch (error) {

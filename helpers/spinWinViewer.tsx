@@ -204,10 +204,10 @@ export async function buildCampaignView(campaign: Selectable<SpinCampaigns>, req
   await transferGuestSpins(request, viewer);
 
   let spin = viewer.userId !== null ? await findSpin(db, campaign.id, { userId: viewer.userId }) : undefined;
-  if (!spin && guestSessionId) {
-    const guestSpin = await findSpin(db, campaign.id, { guestSessionId });
-    if (guestSpin && (viewer.userId === null || guestSpin.claimStatus === "unclaimed")) spin = guestSpin;
-  }
+  const guestSpin = guestSessionId ? await findSpin(db, campaign.id, { guestSessionId }) : undefined;
+  if (!spin && guestSpin && (viewer.userId === null || guestSpin.claimStatus === "unclaimed")) spin = guestSpin;
+  const guestSpinRefused =
+    viewer.userId !== null && guestSpin?.claimStatus === "forfeited" && guestSpin.forfeitedByUserId === viewer.userId;
 
   let reason: string | null = null;
   if (phase !== "active") reason = "This campaign is not live right now.";
@@ -251,6 +251,7 @@ export async function buildCampaignView(campaign: Selectable<SpinCampaigns>, req
       canSpin: !spin && reason === null,
       reason: spin ? null : reason,
       spin: spin ? await spinViewState(spin, viewer.userId) : null,
+      guestSpinRefused,
     },
   };
 }

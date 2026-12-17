@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { LuckyDwarfGame } from "./LuckyDwarfGame";
 import type { OutputType as CampaignView } from "../endpoints/spin-win/campaign_GET.schema";
-import { asDwarfId, dwarfPrizesFrom, dwarfRewardFrom, luckyDwarfPath, type DwarfId } from "../helpers/luckyDwarfs";
+import { asDwarfId, dwarfPrizesFrom, dwarfRewardFrom, giftsGone, guestsMayPlay, luckyDwarfPath, type DwarfId } from "../helpers/luckyDwarfs";
 import { luckyGiftError, useOpenLuckyGift } from "../helpers/useLuckyDwarf";
 import { shopPathFor } from "../helpers/useSpinWin";
 
@@ -46,18 +46,23 @@ export const LuckyDwarfPlay: React.FC<{ view: CampaignView; userId: number | nul
   const { campaign, segments, viewer } = view;
   const open = useOpenLuckyGift(campaign, userId);
   const [start] = useState(() => {
-    const reward = viewer.spin ? dwarfRewardFrom(viewer.spin, campaign) : null;
+    const reward = viewer.spin ? dwarfRewardFrom(viewer.spin, campaign, viewer.loggedIn) : null;
     const linked = asDwarfId(params.get("dwarf"));
     return {
       reward: reward ?? undefined,
       dwarf: reward ? rememberedPick(campaign.slug) : linked,
-      soldOut: viewer.loggedIn && !viewer.canSpin && !viewer.spin,
+      soldOut: giftsGone(view),
     };
   });
+  /** Signing in brings the visitor back here, where the server has moved their gift to the account. */
+  const signInAt = (page: "login" | "signup") => (dwarf: DwarfId) =>
+    navigate(`/${page}?redirectTo=${encodeURIComponent(luckyDwarfPath(dwarf))}`);
 
   return (
     <LuckyDwarfGame
       signedIn={viewer.loggedIn}
+      guestPlay={guestsMayPlay(campaign)}
+      giftRefused={viewer.guestSpinRefused}
       endsLabel={endsLabel(campaign)}
       initialDwarf={start.dwarf}
       existingReward={start.reward}
@@ -71,7 +76,8 @@ export const LuckyDwarfPlay: React.FC<{ view: CampaignView; userId: number | nul
         rememberPick(campaign.slug, dwarf);
         return reward;
       }}
-      onSignIn={(dwarf) => navigate(`/login?redirectTo=${encodeURIComponent(luckyDwarfPath(dwarf))}`)}
+      onSignIn={signInAt("login")}
+      onSignUp={signInAt("signup")}
       onShop={() => navigate(shopPathFor(campaign.eligibleCategories))}
       onMyCoupons={() => navigate(COUPONS_PATH)}
     />

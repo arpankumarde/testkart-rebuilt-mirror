@@ -10,11 +10,6 @@ export async function handle(request: Request) {
     const input = schema.parse(superjson.parse(await request.text()));
     const { id, seedDefaultRewards, ...fields } = input;
     const game = spinGameOf(fields.slug);
-    // The dwarf game gives one attempt per student account, so it never runs for guests.
-    if (game === "dwarfs") {
-      fields.loginRequiredToSpin = true;
-      fields.allowGuestSpins = false;
-    }
 
     const clash = await db.selectFrom("spinCampaigns").select("id").where("slug", "=", fields.slug).executeTakeFirst();
     if (clash && clash.id !== id) throw new Error("Another campaign already uses this slug.");

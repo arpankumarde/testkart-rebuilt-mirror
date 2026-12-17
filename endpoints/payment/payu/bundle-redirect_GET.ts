@@ -5,7 +5,7 @@ import { createHash } from "crypto";
 import { nanoid } from "nanoid";
 import { completeBundleEnrollment } from "../../../helpers/completeBundleEnrollment";
 import { followTeachersForOrder } from "../../../helpers/ensureTeacherFollow";
-import { getTeacherPlatformFee } from "../../../helpers/getTeacherPlatformFee";
+import { getOrdinaryEducationBundleMarketplaceFee } from "../../../helpers/fixedPriceEducationMarketplaceFee";
 import { Selectable } from "kysely";
 import { PromoCodes } from "../../../helpers/schema";
 import { validateBundlePromo, recordBundlePromoUsage } from "../../../helpers/bundlePromoServer";
@@ -199,7 +199,7 @@ export async function handle(request: Request) {
         .where("status", "=", "pending")
         .execute();
 
-      const platformFeePercentage = await getTeacherPlatformFee(bundle.teacherId, trx);
+      const platformFeePercentage = await getOrdinaryEducationBundleMarketplaceFee(bundle.id, bundle.teacherId, trx);
 
       const originalAmount = plan.price;
       let discountAmount = 0;

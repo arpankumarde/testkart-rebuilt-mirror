@@ -5,6 +5,7 @@ import superjson from "superjson";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { sponsorshipPrice } from "../../../helpers/sponsorshipPricing";
 import { getTeacherPlatformFee } from "../../../helpers/getTeacherPlatformFee";
+import { getFixedPriceEducationMarketplaceFee, getOrdinaryTestSeriesMarketplaceFee, getOrdinaryEducationBundleMarketplaceFee } from "../../../helpers/fixedPriceEducationMarketplaceFee";
 import { getTeacherAvailableBalance } from "../../../helpers/getTeacherAvailableBalance";
 import { courseDiscountPrice } from "../../../helpers/coursePricing";
 import { productDiscountPrice } from "../../../helpers/digitalProductPricing";
@@ -251,7 +252,11 @@ export async function handle(request: Request): Promise<Response> {
       }
     }
 
-    const rate = await getTeacherPlatformFee(effectiveTeacherId);
+    const rate = input.contentType === "course" ? await getFixedPriceEducationMarketplaceFee("course", effectiveTeacherId)
+      : input.contentType === "product" ? await getFixedPriceEducationMarketplaceFee("digital_product", effectiveTeacherId)
+      : input.contentType === "test" ? await getOrdinaryTestSeriesMarketplaceFee(input.contentId, effectiveTeacherId)
+      : input.contentType === "bundle" ? await getOrdinaryEducationBundleMarketplaceFee(input.contentId, effectiveTeacherId)
+      : await getTeacherPlatformFee(effectiveTeacherId);
     const cost = sponsorshipPrice(content.price, content.discountPrice, rate);
     const testPrice = cost.testPrice;
     const availableBalance = teacherRole === "manager" ? 0 : (await getTeacherAvailableBalance(effectiveTeacherId)).availableBalance;

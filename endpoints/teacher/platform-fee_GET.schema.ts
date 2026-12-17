@@ -1,11 +1,13 @@
 import { z } from "zod";
 import superjson from "superjson";
+import type { EducationFeeAgreementView } from "../../helpers/educationFeeAgreementView";
 
 export const schema = z.object({});
 
 export type OutputType = {
-  /** The fee percentage applied to this teacher's sales right now (same rule as real sales). */
+  /** Existing base rate; a separate applicable marketplace agreement may cover eligible educational transactions. */
   platformFeePercentage: number;
+  educationAgreement: EducationFeeAgreementView | null;
 };
 
 export const getTeacherPlatformFeeRate = async (init?: RequestInit): Promise<OutputType> => {

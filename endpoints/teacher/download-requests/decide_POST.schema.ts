@@ -2,7 +2,7 @@ import { z } from "zod";
 import superjson from "superjson";
 
 export const schema = z.object({
-  requestId: z.number().int().positive(),
+  productId: z.number().int().positive(),
   decision: z.enum(["approved", "declined"]),
 });
 

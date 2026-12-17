@@ -4,7 +4,7 @@ import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { schema, OutputType } from "./checkout_POST.schema";
 import { teacherMaxClassesPerWeek } from "../../../helpers/mentorshipSlots";
-import { getTeacherPlatformFee } from "../../../helpers/getTeacherPlatformFee";
+import { getLiveLessonMarketplaceFee } from "../../../helpers/fixedPriceEducationMarketplaceFee";
 import { cashfreeGatewayEnv, getCashfreeConfig } from "../../../helpers/cashfree";
 import { createCashfreeSubscription } from "../../../helpers/cashfreeSubscriptions";
 import { PACKAGE_CYCLE_DAYS, PACKAGE_WEEKS } from "../../../helpers/liveLessonConfig";
@@ -90,7 +90,7 @@ export async function handle(request: Request) {
     const price = roundMoney(classPriceFor(prices, classMinutes));
     const amount = roundMoney(price * classCount);
     const maxAmount = roundMoney(packageMandateMax(price));
-    const fee = await getTeacherPlatformFee(teacherId);
+    const fee = await getLiveLessonMarketplaceFee(teacherId);
 
     const created = await db.transaction().execute(async (trx) => {
       await studentBalanceLock(user.id).execute(trx);

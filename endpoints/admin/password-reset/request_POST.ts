@@ -3,10 +3,9 @@ import { sql } from "kysely";
 import superjson from "superjson";
 import { ZodError } from "zod";
 import { db } from "../../../helpers/db";
-import { getBrandedEmailHtml } from "../../../helpers/emailBaseTemplate";
+import { sendAdminSecurityEmail } from "../../../helpers/adminSecurityEmail";
 import { getClientIp } from "../../../helpers/getClientIp";
 import { hashAdminResetToken } from "../../../helpers/hashAdminResetToken";
-import { sendEmail } from "../../../helpers/sendEmail";
 import { checkAdminCaptcha } from "../../../helpers/adminCaptcha";
 import { SITE_ORIGIN } from "../../../helpers/shareLinks";
 import { schema, OutputType } from "./request_POST.schema";
@@ -19,7 +18,7 @@ const MIN_RESPONSE_MS = 1500;
 async function issueResetLink(email: string, requestedIp: string | null) {
   const admin = await db
     .selectFrom("admins")
-    .select(["id", "email", "isActive"])
+    .select(["id", "email", "fullName", "isActive"])
     .where(sql`lower(email)`, "=", email)
     .executeTakeFirst();
 
@@ -72,27 +71,18 @@ async function issueResetLink(email: string, requestedIp: string | null) {
 
   // A fragment, not a query string, so the token never reaches server logs, analytics or a Referer header.
   const resetUrl = `${SITE_ORIGIN}/admin/reset-password#token=${token}`;
-  const subject = "Reset your Testkart admin password";
 
-  const result = await sendEmail({
-    to: admin.email,
-    subject,
-    // No campaign: a one-time security link is not tagged for analytics.
-    html: getBrandedEmailHtml({
-      title: subject,
-      audience: "admin",
-      preheaderText: "This link works once and expires in 1 hour.",
-      eyebrow: "Password reset",
-      tone: "blue",
-      heading: "Reset your admin password",
-      bodyHtml: `
-        <p style="margin:0 0 12px;">We received a request to reset the password for your Testkart admin account. The button below works once and expires in 1 hour.</p>
-        <p style="margin:0;">If you did not ask for this, ignore this email. Your password stays the same.</p>
-      `,
-      ctaLabel: "Set a new password",
-      ctaUrl: resetUrl,
-    }),
-    text: `Reset your Testkart admin password: ${resetUrl}\n\nThis link works once and expires in 1 hour. If you did not ask for this, ignore this email.`,
+  const result = await sendAdminSecurityEmail(admin.email, "admin_password_reset", {
+    subject: "Reset your Testkart admin password",
+    preheader: "This link works once and expires in 1 hour.",
+    heading: "Reset your password",
+    name: admin.fullName,
+    paragraphs: [
+      "We received a request to reset the password for your Testkart admin account.",
+      "The button below works once and expires in 1 hour.",
+    ],
+    cta: { label: "Set a new password", url: resetUrl },
+    warning: "Do not use the button, and your password stays the same.",
   });
 
   if (!result.success) {

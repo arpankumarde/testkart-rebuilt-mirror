@@ -1,3 +1,17 @@
+.teacherNameButton {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.teacherNameButton:hover { text-decoration: underline; }
 /* Console page shell - see admin.transactions.module.css for the measure rule. */
 .page {
   display: flex;

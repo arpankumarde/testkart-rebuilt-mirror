@@ -7,7 +7,7 @@ import { createHash } from "crypto";
 import { PAYU_MODE } from "../../helpers/_publicConfigs";
 import { emailTemplatesExtra } from "../../helpers/emailTemplatesExtra";
 import { sendEmail } from "../../helpers/sendEmail";
-import { getTeacherPlatformFee } from "../../helpers/getTeacherPlatformFee";
+import { getOrdinaryEducationBundleMarketplaceFee } from "../../helpers/fixedPriceEducationMarketplaceFee";
 import { followTeacher } from "../../helpers/ensureTeacherFollow";
 import { planTcoinsForOrder } from "../../helpers/tcoins";
 import { getOrderClientInfo, getOrderStore } from "../../helpers/orderClientInfo";
@@ -74,7 +74,7 @@ export async function handle(request: Request): Promise<Response> {
     if (amount <= 0) {
       // Handle free bundle enrollment directly without payment
       const freeOrderId = await db.transaction().execute(async (trx) => {
-        const platformFeePercentage = await getTeacherPlatformFee(bundle.teacherId, trx);
+        const platformFeePercentage = await getOrdinaryEducationBundleMarketplaceFee(bundle.id, bundle.teacherId, trx);
         const order = await trx
           .insertInto("orders")
           .values({
@@ -210,7 +210,7 @@ export async function handle(request: Request): Promise<Response> {
     // Paid bundles go to Cashfree or PayU, as set in admin Settings (helpers/checkoutGateway).
     const gateway = await checkoutGatewayFor(request);
     const { txnid, amountToPay, orderId } = await db.transaction().execute(async (trx) => {
-      const platformFeePercentage = await getTeacherPlatformFee(bundle.teacherId, trx);
+      const platformFeePercentage = await getOrdinaryEducationBundleMarketplaceFee(bundle.id, bundle.teacherId, trx);
       const tcoins = await planTcoinsForOrder(trx, {
         userId: user.id,
         orderValue: amount,

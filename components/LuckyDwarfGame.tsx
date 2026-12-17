@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Clock, Gift, ScrollText, Shuffle } from "lucide-react";
 import { DwarfArt } from "./DwarfArt";
 import { DwarfGiftArt, GoldenKey } from "./DwarfGiftArt";
+import { LuckyDwarfInfoDialog, type LuckyDwarfInfo } from "./LuckyDwarfInfoDialog";
 import { LuckyDwarfScene } from "./LuckyDwarfScene";
 import { LuckyDwarfTicket } from "./LuckyDwarfTicket";
 import { DWARF_IDS, DWARF_PRIZES, DWARFS, type DwarfId, type DwarfPrize, type DwarfReward } from "../helpers/luckyDwarfs";
@@ -11,15 +12,20 @@ type Stage = "pick" | "unlocking" | "open" | "won";
 
 type Props = {
   signedIn: boolean;
+  /** Lets a signed-out visitor open the gift first and sign in afterwards to keep it. */
+  guestPlay?: boolean;
+  /** The gift this student opened while signed out was refused, as the account already had one. */
+  giftRefused?: boolean;
   /** Shown in the clock pill, for example "Ends 5 Jan, 11:59 pm". */
   endsLabel: string;
-  /** Asks the server for the student's one reward. The pick is passed for the story only. */
+  /** Asks the server for the visitor's one reward. The pick is passed for the story only. */
   onOpen: (dwarf: DwarfId) => Promise<DwarfReward>;
   onSignIn?: (dwarf: DwarfId) => void;
+  onSignUp?: (dwarf: DwarfId) => void;
   onShop?: () => void;
   onMyCoupons?: () => void;
   initialDwarf?: DwarfId;
-  /** A reward this student already has: the game opens on it. */
+  /** A reward this visitor already has: the game opens on it. */
   existingReward?: DwarfReward;
   closed?: boolean;
   /** The line under the title while closed. */
@@ -42,9 +48,12 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 /** "Pick your lucky dwarf": one golden key, seven dwarfs, one server-decided reward. */
 export const LuckyDwarfGame: React.FC<Props> = ({
   signedIn,
+  guestPlay = false,
+  giftRefused = false,
   endsLabel,
   onOpen,
   onSignIn,
+  onSignUp,
   onShop,
   onMyCoupons,
   initialDwarf,
@@ -60,6 +69,7 @@ export const LuckyDwarfGame: React.FC<Props> = ({
   const [reward, setReward] = useState<DwarfReward | null>(existingReward ?? null);
   const [hopping, setHopping] = useState<DwarfId | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<LuckyDwarfInfo | null>(null);
   const alive = useRef(true);
   const busy = useRef(false);
   const plaque = useRef<HTMLDivElement>(null);
@@ -111,9 +121,11 @@ export const LuckyDwarfGame: React.FC<Props> = ({
     choose(DWARF_IDS[target]);
   };
 
+  const canOpen = signedIn || guestPlay;
+
   const unlock = async () => {
     if (!dwarf || busy.current) return;
-    if (!signedIn) {
+    if (!canOpen) {
       onSignIn?.(dwarf);
       return;
     }
@@ -240,7 +252,7 @@ export const LuckyDwarfGame: React.FC<Props> = ({
                     {dwarf ? (
                       <button type="button" className={styles.cta} onClick={unlock}>
                         <GoldenKey className={styles.ctaKey} />
-                        {signedIn ? "Use my golden key" : "Sign in to use your key"}
+                        {canOpen ? "Use my golden key" : "Sign in to use your key"}
                       </button>
                     ) : (
                       <button type="button" className={styles.ghost} onClick={surprise}>
@@ -250,30 +262,23 @@ export const LuckyDwarfGame: React.FC<Props> = ({
                     )}
                   </div>
                   {error ? <p className={styles.error} role="alert">{error}</p> : null}
-                  <details className={styles.prizes}>
-                    <summary>
+                  <div className={styles.links}>
+                    <button type="button" aria-haspopup="dialog" onClick={() => setInfo("prizes")}>
                       <Gift size={16} aria-hidden="true" />
                       What can I win?
-                    </summary>
-                    <ul>
-                      {prizes.map((prize) => (
-                        <li key={prize.label}>
-                          <strong>{prize.label}</strong>
-                          <span>{prize.detail}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                  {terms ? (
-                    <details className={styles.prizes}>
-                      <summary>
+                    </button>
+                    {terms ? (
+                      <button type="button" aria-haspopup="dialog" onClick={() => setInfo("terms")}>
                         <ScrollText size={16} aria-hidden="true" />
                         Terms and conditions
-                      </summary>
-                      <p className={styles.terms}>{terms}</p>
-                    </details>
-                  ) : null}
-                  <p className={styles.fair}>Pick whoever you like: every dwarf has exactly the same chances, and some prizes are rarer than others.</p>
+                      </button>
+                    ) : null}
+                  </div>
+                  <p className={styles.fair}>
+                    Pick whoever you like: every dwarf has exactly the same chances, and some prizes are rarer than others.
+                    {!signedIn && guestPlay ? " You can open your gift now and sign in afterwards to get the coupon." : null}
+                  </p>
+                  <LuckyDwarfInfoDialog info={info} onClose={() => setInfo(null)} prizes={prizes} terms={terms} />
                 </>
               )}
             </div>
@@ -289,7 +294,16 @@ export const LuckyDwarfGame: React.FC<Props> = ({
               </div>
             </div>
             {stage === "won" && reward ? (
-              <LuckyDwarfTicket dwarf={dwarf} reward={reward} returning={!!existingReward} onShop={onShop} onMyCoupons={onMyCoupons} />
+              <LuckyDwarfTicket
+                dwarf={dwarf}
+                reward={reward}
+                returning={!!existingReward}
+                giftRefused={giftRefused}
+                onSignIn={() => onSignIn?.(dwarf)}
+                onSignUp={() => onSignUp?.(dwarf)}
+                onShop={onShop}
+                onMyCoupons={onMyCoupons}
+              />
             ) : (
               <p className={styles.status} role="status">
                 {stage === "unlocking" ? `Turning the key on ${DWARFS[dwarf].name}'s gift...` : "It is open!"}

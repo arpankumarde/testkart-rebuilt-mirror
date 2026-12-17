@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Button } from "./Button";
 import { LiveCourseCard } from "./LiveCourseCard";
+import { LuckyDwarfSectionPeek, sectionPeekHost } from "./LuckyDwarfSectionPeek";
 import type { LiveCourseSummary } from "../helpers/liveCourseData";
 import { LIVE_COURSE_LIST_PATH } from "../helpers/liveCourseRules";
 import styles from "./CourseHubLiveSection.module.css";
@@ -20,7 +21,7 @@ export const CourseHubLiveSection: React.FC<{
   if (courses.length === 0) return null;
   return (
     <section className={styles.section} aria-labelledby={headingId}>
-      <div className={styles.head}>
+      <div className={`${styles.head} ${sectionPeekHost}`}>
         <h2 id={headingId} className={styles.title}>
           Live Courses
         </h2>
@@ -32,6 +33,7 @@ export const CourseHubLiveSection: React.FC<{
             </Link>
           </Button>
         )}
+        <LuckyDwarfSectionPeek spot="liveCourses" />
       </div>
       <div className={gridClassName}>
         {courses.slice(0, MAX_SHOWN).map((course) => (

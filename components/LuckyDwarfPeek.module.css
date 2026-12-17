@@ -1,0 +1,303 @@
+/* Sits above the phone bottom navigation and the sticky purchase bar. Only what is drawn takes clicks. */
+.peek {
+  --from-x: 0;
+  --from-y: 0;
+  --nudge-x: 0;
+  --nudge-y: 0;
+  --nudge-turn: 0deg;
+
+  position: fixed;
+  bottom: 8.5rem;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  font-family: var(--font-family-base);
+  text-align: left;
+  color: #33201a;
+  background: none;
+  border: 0;
+  pointer-events: none;
+}
+
+.right {
+  --from-x: 110%;
+  --nudge-x: -0.375rem;
+  --nudge-turn: -6deg;
+
+  right: 0;
+}
+
+.left {
+  --from-x: -110%;
+  --nudge-x: 0.375rem;
+  --nudge-turn: 6deg;
+
+  left: 0;
+  flex-direction: row-reverse;
+}
+
+/* Clear of the corner, where the WhatsApp and wheel buttons sit. */
+.bottom {
+  --from-y: 110%;
+  --nudge-y: -0.5rem;
+
+  right: 14rem;
+  bottom: 0;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* Clips him, so sliding in never widens the page. */
+.window {
+  position: relative;
+  display: block;
+  width: 6.5rem;
+  height: 10rem;
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.bottom .window {
+  width: 8rem;
+  height: 8rem;
+}
+
+.lean {
+  position: absolute;
+  inset: 0;
+  display: block;
+  translate: 0 0;
+  transition: translate 450ms ease-in-out;
+  animation:
+    arrive 900ms cubic-bezier(0.34, 1.35, 0.64, 1) both,
+    nudge 9s ease-in-out 6s infinite;
+}
+
+.right .lean {
+  transform-origin: 100% 80%;
+}
+
+.left .lean {
+  transform-origin: 0 80%;
+}
+
+.away {
+  visibility: hidden;
+  transition: visibility 0s 450ms;
+}
+
+.away .window {
+  pointer-events: none;
+}
+
+.away .lean {
+  translate: var(--from-x) var(--from-y);
+}
+
+/* The thin outline keeps his white cuff and beard visible on light pages. */
+.santa {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.875rem;
+  width: 7rem;
+  transform: rotate(-24deg);
+  transform-origin: 50% 45%;
+  filter: drop-shadow(0 0 1px #33201a) drop-shadow(0 0 0.5px #33201a);
+}
+
+.left .santa {
+  right: 0.875rem;
+  left: auto;
+  transform: scaleX(-1) rotate(-24deg);
+}
+
+.bottom .santa {
+  top: 0.625rem;
+  left: 0.75rem;
+  width: 6.5rem;
+  transform: rotate(-5deg);
+}
+
+.santa > ellipse {
+  display: none;
+}
+
+.bubble {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem 0.75rem;
+  background: #fff6e3;
+  border: 2px solid #33201a;
+  border-radius: 1rem;
+  cursor: pointer;
+  pointer-events: auto;
+  visibility: hidden;
+  transform-origin: 100% 50%;
+}
+
+.right .bubble {
+  margin-right: 0.25rem;
+}
+
+.left .bubble {
+  margin-left: 0.25rem;
+  transform-origin: 0 50%;
+}
+
+.bottom .bubble {
+  margin-bottom: 0.5rem;
+  transform-origin: 4rem 100%;
+}
+
+.bubble::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -0.5rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: #fff6e3;
+  border: solid #33201a;
+  border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.left .bubble::after {
+  right: auto;
+  left: -0.5rem;
+  border-width: 0 0 2px 2px;
+}
+
+.bottom .bubble::after {
+  top: auto;
+  right: auto;
+  bottom: -0.5rem;
+  left: 3.625rem;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.greet .bubble {
+  animation: greet 9s ease-out 700ms both;
+}
+
+.peek:hover .bubble,
+.peek:focus-visible .bubble {
+  visibility: visible;
+  animation: none;
+}
+
+.peek:hover .lean,
+.peek:focus-visible .lean {
+  animation: none;
+}
+
+.peek:focus-visible {
+  outline: none;
+}
+
+.peek:focus-visible .bubble {
+  outline: 3px solid #a83b47;
+  outline-offset: 3px;
+}
+
+.line {
+  font-family: var(--font-family-heading);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: #ffffff;
+  background: #a83b47;
+  border-radius: 999px;
+}
+
+.peek:hover .cta {
+  background: #872c37;
+}
+
+@media (max-width: 968px) {
+  .window {
+    width: 5rem;
+    height: 7.75rem;
+  }
+
+  .santa {
+    width: 5.25rem;
+    left: 0.75rem;
+  }
+
+  .left .santa {
+    right: 0.75rem;
+  }
+
+  /* Rises from behind the bottom navigation. */
+  .bottom {
+    right: auto;
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    left: 0.75rem;
+  }
+
+  .bottom .window {
+    width: 6rem;
+    height: 5.75rem;
+  }
+
+  .bottom .santa {
+    left: 0.5rem;
+    width: 4.75rem;
+  }
+
+  .bottom .bubble::after {
+    left: 2.5rem;
+  }
+}
+
+@keyframes arrive {
+  from { transform: translate(var(--from-x), var(--from-y)); }
+  to { transform: translate(0, 0); }
+}
+
+@keyframes nudge {
+  0%, 84%, 100% { transform: translate(0, 0) rotate(0deg); }
+  90%, 95% { transform: translate(var(--nudge-x), var(--nudge-y)) rotate(var(--nudge-turn)); }
+}
+
+@keyframes greet {
+  0% { visibility: hidden; transform: scale(0.6); opacity: 0; }
+  5% { visibility: visible; transform: scale(1); opacity: 1; }
+  96% { visibility: visible; transform: scale(1); opacity: 1; }
+  100% { visibility: hidden; transform: scale(0.8); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lean {
+    transition: none;
+    animation: none;
+  }
+
+  .greet .bubble {
+    animation-name: greetStill;
+  }
+}
+
+@keyframes greetStill {
+  0%, 99% { visibility: visible; }
+  100% { visibility: hidden; }
+}

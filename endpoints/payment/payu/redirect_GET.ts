@@ -6,6 +6,8 @@ import { createHash } from "crypto";
 import { nanoid } from "nanoid";
 import { sql } from "kysely";
 import { getTeacherPlatformFee, DEFAULT_TEACHER_PLATFORM_FEE } from "../../../helpers/getTeacherPlatformFee";
+import { createFixedPriceEducationFeeLookup, getOrdinaryTestSeriesMarketplaceFee } from "../../../helpers/fixedPriceEducationMarketplaceFee";
+import { fixedPriceEducationKind } from "../../../helpers/fixedPriceEducationFeeScope";
 import { ensureOrderCompletionSideEffects } from "../../../helpers/ensureOrderCompletionSideEffects";
 import {
   cartAccessMonthsSql,
@@ -265,6 +267,7 @@ export async function handle(request: Request) {
 
       // Cache platform fee per teacherId to avoid redundant DB queries
       const platformFeeCache = new Map<number, number>();
+      const educationFee = createFixedPriceEducationFeeLookup(trx);
       const getOrFetchFee = async (teacherId: number): Promise<number> => {
         if (platformFeeCache.has(teacherId)) {
           return platformFeeCache.get(teacherId)!;
@@ -312,11 +315,11 @@ export async function handle(request: Request) {
 
           let platformFeePercentage = DEFAULT_TEACHER_PLATFORM_FEE;
           if (item.mockTestId && item.testTeacherId) {
-            platformFeePercentage = await getOrFetchFee(item.testTeacherId);
+            platformFeePercentage = await getOrdinaryTestSeriesMarketplaceFee(item.mockTestId, item.testTeacherId, trx);
           } else if (item.courseId && item.courseTeacherId) {
-            platformFeePercentage = await getOrFetchFee(item.courseTeacherId);
+            platformFeePercentage = fixedPriceEducationKind(item) === "course" ? await educationFee("course", item.courseTeacherId) : await getOrFetchFee(item.courseTeacherId);
           } else if (item.digitalProductId && item.digitalProductTeacherId) {
-            platformFeePercentage = await getOrFetchFee(item.digitalProductTeacherId);
+            platformFeePercentage = fixedPriceEducationKind(item) === "digital_product" ? await educationFee("digital_product", item.digitalProductTeacherId) : await getOrFetchFee(item.digitalProductTeacherId);
           }
 
           return {
@@ -467,11 +470,11 @@ export async function handle(request: Request) {
         // Determine teacherId for this item and look up platform fee
         let platformFeePercentage = DEFAULT_TEACHER_PLATFORM_FEE;
         if (item.mockTestId && item.testTeacherId) {
-          platformFeePercentage = await getOrFetchFee(item.testTeacherId);
+          platformFeePercentage = await getOrdinaryTestSeriesMarketplaceFee(item.mockTestId, item.testTeacherId, trx);
         } else if (item.courseId && item.courseTeacherId) {
-          platformFeePercentage = await getOrFetchFee(item.courseTeacherId);
+          platformFeePercentage = fixedPriceEducationKind(item) === "course" ? await educationFee("course", item.courseTeacherId) : await getOrFetchFee(item.courseTeacherId);
         } else if (item.digitalProductId && item.digitalProductTeacherId) {
-          platformFeePercentage = await getOrFetchFee(item.digitalProductTeacherId);
+          platformFeePercentage = fixedPriceEducationKind(item) === "digital_product" ? await educationFee("digital_product", item.digitalProductTeacherId) : await getOrFetchFee(item.digitalProductTeacherId);
         }
 
         return {

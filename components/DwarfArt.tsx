@@ -196,11 +196,13 @@ type Props = {
   mood?: DwarfMood;
   /** Hides the wrapped gift tucked behind the dwarf, once it has been opened or shown elsewhere. */
   withGift?: boolean;
+  /** Hides what the dwarf holds, for where only the head and shoulders show. */
+  withProp?: boolean;
   className?: string;
 };
 
 /** One of the seven dwarfs, drawn as inline SVG. Decorative: the label beside it carries the name. */
-export const DwarfArt: React.FC<Props> = ({ id, mood = "idle", withGift = true, className }) => {
+export const DwarfArt: React.FC<Props> = ({ id, mood = "idle", withGift = true, withProp = true, className }) => {
   const look = LOOKS[id];
   const hat = HATS[look.hatShape];
   const clip = `hat${useId().replace(/:/g, "")}`;
@@ -246,7 +248,7 @@ export const DwarfArt: React.FC<Props> = ({ id, mood = "idle", withGift = true, 
         </g>
 
         <path d="M108 148L120 166" stroke={look.coatDark} strokeWidth="19" strokeLinecap="round" />
-        <Prop id={id} />
+        {withProp ? <Prop id={id} /> : null}
         <circle cx="117" cy="178" r="10" fill={look.hatDark} />
 
         <g className={styles.head}>

@@ -18,6 +18,7 @@ import { parseSponsorIdentifier, resolveSponsorAccount } from "../../../helpers/
 import { getSponsorshipAccess, SPONSORSHIP_PLAN_REQUIRED_MESSAGE } from "../../../helpers/teacherPlanAccess";
 import { sponsorshipPrice } from "../../../helpers/sponsorshipPricing";
 import { getTeacherPlatformFee } from "../../../helpers/getTeacherPlatformFee";
+import { getFixedPriceEducationMarketplaceFee, getOrdinaryTestSeriesMarketplaceFee, getOrdinaryEducationBundleMarketplaceFee } from "../../../helpers/fixedPriceEducationMarketplaceFee";
 import { getTeacherAvailableBalance } from "../../../helpers/getTeacherAvailableBalance";
 import { lockWallet } from "../../../helpers/walletLock";
 import { createHash, randomUUID } from "crypto";
@@ -354,7 +355,12 @@ export async function handle(request: Request): Promise<Response> {
         throw new Error("Student is already enrolled in this content.");
       }
 
-      const cost = sponsorshipPrice(content.price, content.discountPrice, await getTeacherPlatformFee(effectiveTeacherId, trx));
+      const rate = input.contentType === "course" ? await getFixedPriceEducationMarketplaceFee("course", effectiveTeacherId, trx)
+        : input.contentType === "product" ? await getFixedPriceEducationMarketplaceFee("digital_product", effectiveTeacherId, trx)
+        : input.contentType === "test" ? await getOrdinaryTestSeriesMarketplaceFee(input.contentId, effectiveTeacherId, trx)
+        : input.contentType === "bundle" ? await getOrdinaryEducationBundleMarketplaceFee(input.contentId, effectiveTeacherId, trx)
+        : await getTeacherPlatformFee(effectiveTeacherId, trx);
+      const cost = sponsorshipPrice(content.price, content.discountPrice, rate);
       const commissionAmount = cost.commissionAmount;
       if (Math.round(input.expectedFee * 100) !== Math.round(commissionAmount * 100)) {
         throw new Error("The sponsorship fee has changed. Check the student again to review the new amount.");

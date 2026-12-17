@@ -16,6 +16,7 @@ const rare: DwarfReward = {
 };
 
 const answer = (reward: DwarfReward) => async () => reward;
+const held: DwarfReward = { kind: "percent", value: 10, code: null, hold: "unclaimed", minOrder: 99, validTill: "5 January 2027", covers: "test series, courses and study notes" };
 
 function PlayAgain() {
   const rewards = [flat, percent, rare];
@@ -48,8 +49,17 @@ export default function Showcase() {
         <Example title="Dwarf picked">
           <LuckyDwarfGame signedIn endsLabel={ENDS} initialDwarf="chai" onOpen={answer(flat)} />
         </Example>
-        <Example title="Signed out">
+        <Example title="Signed out, sign-in first">
           <LuckyDwarfGame signedIn={false} endsLabel={ENDS} initialDwarf="dawn" onOpen={answer(flat)} />
+        </Example>
+        <Example title="Guest play" description="A signed-out visitor opens the gift and signs in to get the coupon">
+          <LuckyDwarfGame signedIn={false} guestPlay endsLabel={ENDS} initialDwarf="tick" onOpen={answer(held)} />
+        </Example>
+        <Example title="Guest gift on hold">
+          <LuckyDwarfGame signedIn={false} guestPlay endsLabel={ENDS} initialDwarf="tick" existingReward={held} onOpen={answer(held)} />
+        </Example>
+        <Example title="Guest gift refused" description="Signed in to an account that had already opened its gift">
+          <LuckyDwarfGame signedIn giftRefused endsLabel={ENDS} initialDwarf="tick" existingReward={flat} onOpen={answer(flat)} />
         </Example>
         <Example title="Came back later" description="A student who has already played sees the same reward">
           <LuckyDwarfGame signedIn endsLabel={ENDS} initialDwarf="atlas" existingReward={flat} onOpen={answer(flat)} />

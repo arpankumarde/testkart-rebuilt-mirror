@@ -3,6 +3,8 @@ import { nanoid } from "nanoid";
 import { db } from "../../helpers/db";
 import { PAYU_MODE } from "../../helpers/_publicConfigs";
 import { getTeacherPlatformFee, DEFAULT_TEACHER_PLATFORM_FEE } from "../../helpers/getTeacherPlatformFee";
+import { createFixedPriceEducationFeeLookup, getOrdinaryTestSeriesMarketplaceFee } from "../../helpers/fixedPriceEducationMarketplaceFee";
+import { fixedPriceEducationKind } from "../../helpers/fixedPriceEducationFeeScope";
 import { getOrderClientInfo } from "../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
@@ -89,10 +91,17 @@ export async function handle(request: Request): Promise<Response> {
       if (finalAmount > PAY_LINK_MAX_AMOUNT) throw new Error("This link is over the payment link limit. Ask for a smaller one.");
 
       const feeCache = new Map<number, number>();
+      const educationFee = createFixedPriceEducationFeeLookup(trx);
       const feeFor = async (teacherId: number | null) => {
         if (!teacherId) return DEFAULT_TEACHER_PLATFORM_FEE;
         if (!feeCache.has(teacherId)) feeCache.set(teacherId, await getTeacherPlatformFee(teacherId, trx));
         return feeCache.get(teacherId)!;
+      };
+      const feeForRow = async (row: (typeof rows)[number]) => {
+        if (row.mockTestId && row.testTeacherId && row.courseId == null && row.digitalProductId == null) return getOrdinaryTestSeriesMarketplaceFee(row.mockTestId, row.testTeacherId, trx);
+        const kind = fixedPriceEducationKind(row);
+        const teacherId = kind === "course" ? row.courseTeacherId : kind === "digital_product" ? row.digitalProductTeacherId : null;
+        return kind && teacherId ? educationFee(kind, teacherId) : feeFor(row.testTeacherId ?? row.courseTeacherId ?? row.digitalProductTeacherId);
       };
 
       const txnid = `testkart-${nanoid(12)}`;
@@ -120,7 +129,7 @@ export async function handle(request: Request): Promise<Response> {
           digitalProductId: row.digitalProductId,
           priceAtPurchase: payableRowPrice(row).toFixed(2),
           ...orderItemDiscount(stack, cartRowKey(row)),
-          platformFeePercentage: (await feeFor(row.testTeacherId ?? row.courseTeacherId ?? row.digitalProductTeacherId)).toFixed(2),
+          platformFeePercentage: (await feeForRow(row)).toFixed(2),
         }))
       );
       await trx.insertInto("orderItems").values(orderItems).execute();

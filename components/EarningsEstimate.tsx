@@ -10,6 +10,8 @@ interface EarningsEstimateProps {
   /** Label for what a sale is, e.g. "sale" or "enrollment". */
   unit?: string;
   className?: string;
+  /** Explicitly set only for ordinary standalone educational product forms. */
+  ordinaryEducation?: boolean;
 }
 
 const inr = (amount: number) =>
@@ -25,6 +27,7 @@ export const EarningsEstimate: React.FC<EarningsEstimateProps> = ({
   discountPrice,
   unit = "sale",
   className,
+  ordinaryEducation = false,
 }) => {
   const { data, isLoading, isError } = useTeacherPlatformFeeQuery();
 
@@ -34,13 +37,14 @@ export const EarningsEstimate: React.FC<EarningsEstimateProps> = ({
     return <Skeleton style={{ height: "5.5rem", width: "100%" }} />;
   }
 
-  const estimate = estimateTeacherEarnings(price, discountPrice, data.platformFeePercentage);
+  const fee = (ordinaryEducation ? data.educationAgreement?.applicableMarketplaceRate : null) ?? data.platformFeePercentage;
+  const estimate = estimateTeacherEarnings(price, discountPrice, fee);
 
   if (!estimate) {
     return (
       <div className={`${styles.box} ${className ?? ""}`} aria-live="polite">
         <p className={styles.hint}>
-          Enter a price to see what you will earn per {unit}. Your platform fee is {data.platformFeePercentage}%.
+          Enter a price to see what you will earn per {unit}. Your platform fee is {fee}%.
         </p>
       </div>
     );
@@ -53,7 +57,7 @@ export const EarningsEstimate: React.FC<EarningsEstimateProps> = ({
         <span>{inr(estimate.sellingPrice)}</span>
       </div>
       <div className={styles.row}>
-        <span>Platform fee ({data.platformFeePercentage}%)</span>
+        <span>Platform fee ({fee}%)</span>
         <span>- {inr(estimate.platformFee)}</span>
       </div>
       <div className={`${styles.row} ${styles.total}`}>

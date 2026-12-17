@@ -25,7 +25,7 @@ export const useDecideDownloadRequest = () => {
   return useMutation({
     mutationFn: postTeacherDownloadRequestDecision,
     onSuccess: (_data, { decision }) =>
-      toast.success(decision === "approved" ? "Downloads are now on for this note." : "Request declined."),
+      toast.success(decision === "approved" ? "Downloads are now on for this note." : "Download requests declined for this note."),
     onError: (error) => toast.error(error.message),
     onSettled: () => queryClient.invalidateQueries({ queryKey: TEACHER_KEY }),
   });

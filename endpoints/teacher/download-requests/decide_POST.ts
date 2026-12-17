@@ -11,42 +11,34 @@ export async function handle(request: Request): Promise<Response> {
     }
     const input = schema.parse(superjson.parse(await request.text()));
 
-    // Allowing turns downloads on for the whole note, so every other waiting request for it is settled too.
+    // One decision covers the whole note, so every waiting request for it is settled together.
     const found = await db.transaction().execute(async (trx) => {
-      const target = await trx
-        .selectFrom("digitalProductDownloadRequests as r")
-        .innerJoin("digitalProducts as p", "p.id", "r.productId")
-        .select(["r.productId"])
-        .where("r.id", "=", input.requestId)
-        .where("p.teacherId", "=", effectiveTeacherId)
+      const note = await trx
+        .selectFrom("digitalProducts")
+        .select("id")
+        .where("id", "=", input.productId)
+        .where("teacherId", "=", effectiveTeacherId)
         .executeTakeFirst();
-      if (!target) return false;
-      const now = new Date();
+      if (!note) return false;
       if (input.decision === "approved") {
-        await trx.updateTable("digitalProducts").set({ allowDownload: true }).where("id", "=", target.productId).execute();
-        await trx
-          .updateTable("digitalProductDownloadRequests")
-          .set({ status: "approved", decidedAt: now })
-          .where("productId", "=", target.productId)
-          .where("status", "=", "pending")
-          .execute();
-      } else {
-        await trx
-          .updateTable("digitalProductDownloadRequests")
-          .set({ status: "declined", decidedAt: now })
-          .where("id", "=", input.requestId)
-          .execute();
+        await trx.updateTable("digitalProducts").set({ allowDownload: true }).where("id", "=", note.id).execute();
       }
+      await trx
+        .updateTable("digitalProductDownloadRequests")
+        .set({ status: input.decision, decidedAt: new Date() })
+        .where("productId", "=", note.id)
+        .where("status", "=", "pending")
+        .execute();
       return true;
     });
 
     if (!found) {
-      return new Response(superjson.stringify({ error: "Request not found" }), { status: 404 });
+      return new Response(superjson.stringify({ error: "Note not found" }), { status: 404 });
     }
-    console.log(`Download request ${input.requestId} ${input.decision} by ${user.role} ${user.id}`);
+    console.log(`Download requests for note ${input.productId} ${input.decision} by ${user.role} ${user.id}`);
     return new Response(superjson.stringify({ success: true } satisfies OutputType));
   } catch (error) {
-    console.error("Error deciding download request:", error);
+    console.error("Error deciding download requests:", error);
     const message = error instanceof Error ? error.message : "Could not save your decision";
     return new Response(superjson.stringify({ error: message }), { status: 500 });
   }

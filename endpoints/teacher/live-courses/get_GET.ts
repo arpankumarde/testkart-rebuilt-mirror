@@ -2,7 +2,7 @@ import superjson from "superjson";
 import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { errorResponse, getManagedCourse, refundClosesAt } from "../../../helpers/liveCourseServer";
 import { loadCourseDetail } from "../../../helpers/liveCourseData";
-import { getTeacherPlatformFee } from "../../../helpers/getTeacherPlatformFee";
+import { getLiveLessonMarketplaceFee } from "../../../helpers/fixedPriceEducationMarketplaceFee";
 import { liveCourseEarnings, liveCourseMinClasses } from "../../../helpers/liveCourseRules";
 import { refundPerStudentIfOneMoreCancelled } from "../../../helpers/liveCourseShortfall";
 import { schema, type OutputType } from "./get_GET.schema";
@@ -15,7 +15,7 @@ export async function handle(request: Request) {
     const [course, closesAt, fee] = await Promise.all([
       loadCourseDetail({ id: input.id }),
       refundClosesAt(input.id),
-      getTeacherPlatformFee(managed.teacherId),
+      getLiveLessonMarketplaceFee(managed.teacherId),
     ]);
     if (!course) return new Response(superjson.stringify({ error: "Live course not found." }), { status: 404 });
 

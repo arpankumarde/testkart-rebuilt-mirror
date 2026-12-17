@@ -6,7 +6,7 @@ import { db } from "./db";
 import type { DB } from "./schema";
 import { isTeacherSlotBookable } from "./mentorshipSlots";
 import { followTeacher } from "./ensureTeacherFollow";
-import { getTeacherPlatformFee } from "./getTeacherPlatformFee";
+import { getLiveLessonMarketplaceFee } from "./fixedPriceEducationMarketplaceFee";
 import { cashfreeGatewayEnv, cashfreeModeCode, terminateCashfreeOrder } from "./cashfree";
 import {
   authorizationOf,
@@ -1169,7 +1169,7 @@ export async function startLiveRenewal(packageId: string): Promise<void> {
     const classCount = perWeek * PACKAGE_WEEKS;
     const price = Number(pkg.pricePerClass);
     const amount = roundMoney(price * classCount);
-    const fee = await getTeacherPlatformFee(pkg.teacherId, trx);
+    const fee = await getLiveLessonMarketplaceFee(pkg.teacherId, trx);
     await studentBalanceLock(pkg.studentId).execute(trx);
     const balance = await getLiveBalance(pkg.studentId, trx);
     const balanceUsed = roundMoney(Math.max(0, Math.min(balance, amount)));

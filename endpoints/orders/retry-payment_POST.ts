@@ -11,6 +11,8 @@ import { verifyPayUPayment } from "../../helpers/verifyPayUPayment";
 import { liveTestEffectivePrice } from "../../helpers/liveTestPricing";
 import { liveTestRegistrationDeadline } from "../../helpers/liveTestRegistration";
 import { getTeacherPlatformFee, DEFAULT_TEACHER_PLATFORM_FEE } from "../../helpers/getTeacherPlatformFee";
+import { fixedPriceEducationKind } from "../../helpers/fixedPriceEducationFeeScope";
+import { isOrdinaryTestSeries, isOrdinaryEducationBundle } from "../../helpers/fixedPriceEducationMarketplaceFee";
 import {
   cartRowKey,
   checkoutLines,
@@ -206,12 +208,14 @@ async function priceCartOrder(trx: Transaction<DB>, order: OrderRow, userId: num
       const feeFor = await platformFeeLookup(trx);
       for (const row of rows) {
         const teacherId = row.mockTestId ? row.testTeacherId : row.courseId ? row.courseTeacherId : row.digitalProductTeacherId;
+        const preserveFee = !!fixedPriceEducationKind(row) || (!!row.mockTestId && !!row.testTeacherId && row.courseId == null && row.digitalProductId == null && await isOrdinaryTestSeries(row.mockTestId, row.testTeacherId, trx));
         await trx
           .updateTable("orderItems")
           .set({
             priceAtPurchase: rowPrice(row).toFixed(2),
             ...orderItemDiscount(stack, cartRowKey(row)),
-            platformFeePercentage: (await feeFor(teacherId)).toFixed(2),
+            // Existing ordinary educational orders retain their fee snapshot, including on retry.
+            ...(preserveFee ? {} : { platformFeePercentage: (await feeFor(teacherId)).toFixed(2) }),
           })
           .where("id", "=", row.orderItemId)
           .execute();
@@ -260,7 +264,8 @@ async function priceBundleOrder(trx: Transaction<DB>, order: OrderRow, userId: n
   if (useTcoins && tcoins.tcoinsRedeemed < order.tcoinsRedeemed) {
     notes.push("Fewer Tcoins are available than when you placed this order.");
   }
-  const platformFeePercentage = await getTeacherPlatformFee(bundle.teacherId, trx);
+  const preserveFee = order.platformFeePercentage != null && await isOrdinaryEducationBundle(bundle.id, bundle.teacherId, trx);
+  const platformFeePercentage = preserveFee ? Number(order.platformFeePercentage) : await getTeacherPlatformFee(bundle.teacherId, trx);
 
   return {
     total: tcoins.amountToPay,

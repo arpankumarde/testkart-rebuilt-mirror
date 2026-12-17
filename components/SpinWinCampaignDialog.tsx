@@ -128,7 +128,7 @@ export const SpinWinCampaignDialog: React.FC<Props> = ({ open, onOpenChange, cam
     const nextGame = spinGameOf(slug);
     if (nextGame === spinGameOf(prev.slug)) return next;
     return nextGame === "dwarfs"
-      ? { ...next, loginRequiredToSpin: true, allowGuestSpins: false, popupEnabled: false, discountFunding: "platform_funded" }
+      ? { ...next, loginRequiredToSpin: false, allowGuestSpins: true, popupEnabled: false, discountFunding: "platform_funded" }
       : { ...next, loginRequiredToSpin: false, allowGuestSpins: true, popupEnabled: true, discountFunding: "current_split" };
   };
 
@@ -331,9 +331,24 @@ export const SpinWinCampaignDialog: React.FC<Props> = ({ open, onOpenChange, cam
                 <AccordionContent>
                   <div className={styles.fields}>
                     {isDwarfs ? (
-                      <p className={`${styles.note} ${styles.full}`}>
-                        One gift per student account for the whole campaign, and students log in before they open it.
-                      </p>
+                      <>
+                        <div className={`${styles.toggleRow} ${styles.full}`}>
+                          <div>
+                            <span className={styles.label}>Guests can play</span>
+                            <span className={styles.hint}>
+                              Logged-out visitors open a gift first and log in to get its coupon. Off means they log in before they open it.
+                            </span>
+                          </div>
+                          <Switch
+                            checked={form.allowGuestSpins && !form.loginRequiredToSpin}
+                            onCheckedChange={(checked) => setForm((prev) => ({ ...prev, allowGuestSpins: checked, loginRequiredToSpin: !checked }))}
+                            aria-label="Guests can play"
+                          />
+                        </div>
+                        <p className={`${styles.note} ${styles.full}`}>
+                          Always on: one gift per student account, one per browser for guests, login required to get and use the coupon.
+                        </p>
+                      </>
                     ) : (
                     <>
                     <div className={`${styles.toggleRow} ${styles.full}`}>

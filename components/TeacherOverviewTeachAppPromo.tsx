@@ -1,9 +1,9 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import styles from "./TeacherOverviewTeachAppPromo.module.css";
 
-const teachAppUrl = (content: string) =>
-  `https://teachapp.in/?utm_source=testkart&utm_medium=referral&utm_campaign=teachapp_crosssell&utm_content=${content}`;
+const LIVE_TEACHER_APP_URL = "https://mockverse.teachapp.in/";
 
 type Props = {
   className?: string;
@@ -34,13 +34,13 @@ export const TeacherOverviewTeachAppPromo: React.FC<Props> = ({ className }) => 
     </p>
 
     <div className={styles.actions}>
-      <a href={teachAppUrl("dashboard_get_app")} target="_blank" rel="noopener noreferrer" className={styles.primaryCta}>
+      <Link to="/teacher/subscription?plan=business" className={styles.primaryCta}>
         Get your own app
         <span className={styles.arrowDot} aria-hidden="true">
           <ArrowRight size={13} />
         </span>
-      </a>
-      <a href={teachAppUrl("dashboard_see_live_app")} target="_blank" rel="noopener noreferrer" className={styles.secondaryCta}>
+      </Link>
+      <a href={LIVE_TEACHER_APP_URL} target="_blank" rel="noopener noreferrer" className={styles.secondaryCta}>
         See a live teacher app
       </a>
     </div>

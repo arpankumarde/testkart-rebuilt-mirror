@@ -1,6 +1,7 @@
 import { getServerUserSession } from "../../helpers/getServerUserSession";
 import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
 import { getTeacherPlatformFee } from "../../helpers/getTeacherPlatformFee";
+import { getEducationFeeAgreementView } from "../../helpers/educationFeeAgreementView";
 import { OutputType } from "./platform-fee_GET.schema";
 import superjson from "superjson";
 
@@ -12,9 +13,9 @@ export async function handle(request: Request): Promise<Response> {
       return new Response(superjson.stringify({ error: "Unauthorized" }), { status: 403 });
     }
 
-    const platformFeePercentage = await getTeacherPlatformFee(effectiveTeacherId);
-    const output: OutputType = { platformFeePercentage };
-    return new Response(superjson.stringify(output));
+    const [platformFeePercentage, educationAgreement] = await Promise.all([getTeacherPlatformFee(effectiveTeacherId), getEducationFeeAgreementView(effectiveTeacherId)]);
+    const output: OutputType = { platformFeePercentage, educationAgreement };
+    return new Response(superjson.stringify(output), { headers: { "Cache-Control": "no-store", "Content-Type": "application/json" } });
   } catch (error) {
     console.error("Error fetching platform fee:", error);
     if (error instanceof NotAuthenticatedError) {

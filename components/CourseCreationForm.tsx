@@ -389,7 +389,7 @@ export const CourseCreationForm = forwardRef<CourseDetailsFormHandle, CourseCrea
 
                 {priceMode === 'paid' ? (
                   <div className={`${styles.field} ${styles.wide}`}>
-                    <EarningsEstimate price={form.values.price} discountPrice={form.values.discountPrice} unit="enrollment" />
+                    <EarningsEstimate ordinaryEducation price={form.values.price} discountPrice={form.values.discountPrice} unit="enrollment" />
                   </div>
                 ) : null}
 

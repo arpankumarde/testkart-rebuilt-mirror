@@ -1,7 +1,7 @@
 import React from "react";
 import { Helmet } from "react-helmet";
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpen, ClipboardCheck, FileText, Layers, Sparkles, Store, MonitorSmartphone, ExternalLink, Check, CalendarCheck, ChevronDown } from "lucide-react";
+import { ArrowRight, BookOpen, ClipboardCheck, FileText, Layers, Sparkles, Store, MonitorSmartphone, Check, CalendarCheck, ChevronDown } from "lucide-react";
 import { SEOHead } from "./SEOHead";
 import { Button } from "./Button";
 import { YEARLY_CATALOGUE, formatYearlyPrice } from "../helpers/yearlyTeacherCatalogue";
@@ -100,7 +100,7 @@ export function TeacherComparisonPage({ config }: { config: ComparisonConfig }) 
             <tbody>{config.rows.map(([label,competitor,testkart]) => <tr key={label}><th scope="row">{label}</th><td><span className={styles.cellLabel} aria-hidden="true">{name}</span>{competitor}</td><td><span className={styles.cellLabel} aria-hidden="true">Testkart</span>{testkart}</td></tr>)}</tbody>
           </table>
         </div>
-        <p className={styles.footnote}>This is a selected comparison, not a complete feature audit or a price quote. Product availability, fees, limits and offers may vary. <a href="#sources">See the official sources and comparison notes.</a></p>
+        <p className={styles.footnote}>This is a selected comparison, not a complete feature audit or a price quote. Product availability, fees, limits and offers may vary.</p>
         <div className={styles.fitGrid}>
           <article className={styles.fit}><h3>When {name} may suit you</h3><p>{config.competitorFit}</p></article>
           <article className={styles.fit + " " + styles.fitAccent}><h3>When Testkart may suit you</h3><p>{config.testkartFit}</p><Link className={styles.arrowLink} to="/teacher/signup">Explore Testkart for free <ArrowRight size={16} aria-hidden="true"/></Link></article>
@@ -134,10 +134,9 @@ export function TeacherComparisonPage({ config }: { config: ComparisonConfig }) 
         <div><h2>See what Testkart can do for your teaching business.</h2><p>Explore the teacher dashboard, publish your first educational product and choose a plan that matches your needs.</p></div>
         <div className={styles.actions}><Button asChild size="lg"><Link to="/teacher/signup">Create a free teacher account <ArrowRight size={18} aria-hidden="true"/></Link></Button><Button variant="outline" asChild size="lg"><Link to="/demo">Book a demo</Link></Button></div>
       </section>
-      <section className={styles.wrap + " " + styles.sourceSection} id="sources">
-        <h2>Sources &amp; comparison notes</h2>
+      <section className={styles.wrap + " " + styles.sourceSection} id="comparison-notes">
+        <h2>Comparison notes</h2>
         <p>Prepared by Testkart, a provider featured in this comparison. Last reviewed 24 December 2026. Third-party features and price models are summarised from the provider's public materials; they are not an exhaustive product test or independent endorsement. Contact each provider directly for current quotes, package inclusions, market-specific terms, taxes and applicable fees.</p>
-        <ul>{config.sources.map(([label,href])=><li key={href}><a href={href} target="_blank" rel="noopener noreferrer">{label} <ExternalLink size={13} aria-hidden="true"/></a></li>)}<li><Link to="/pricing">Testkart — current teacher pricing</Link></li><li><Link to="/white-label">Testkart — branded website and app</Link></li></ul>
         <p>Third-party brand names identify the respective platforms. Their trademarks belong to their respective owners. No affiliation, partnership or endorsement by {name} is implied.</p>
         <nav aria-label="Other platform comparisons" className={styles.related}><h3>Explore other comparisons</h3>{COMPETITORS.filter(c=>c.slug!==config.slug).map(c=><Link key={c.slug} to={`/compare/${c.slug}-vs-testkart`}>{c.name} vs Testkart <ArrowRight size={14} aria-hidden="true"/></Link>)}</nav>
       </section>
