@@ -2,7 +2,7 @@ import { z } from "zod";
 import superjson from "superjson";
 import { adminOrderFiltersSchema } from "../../../helpers/adminOrderFilters";
 
-export const ORDER_BREAKDOWNS = ["platform", "os", "browser", "brand", "paymentMode", "teacher", "product"] as const;
+export const ORDER_BREAKDOWNS = ["site", "platform", "os", "browser", "brand", "paymentMode", "teacher", "product"] as const;
 export type OrderBreakdown = (typeof ORDER_BREAKDOWNS)[number];
 
 export const schema = z.object({

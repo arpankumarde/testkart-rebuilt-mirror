@@ -10,10 +10,15 @@ import {
   getBrandedEmailHtml,
   EmailTableRow,
 } from "./emailBaseTemplate";
+import { loadStoreEmailBrand } from "./storeEmail";
+import { storeSender } from "./storeEmailBrand";
 
 /**
  * Sends order confirmation and enrollment emails for a completed order.
  * This is fire-and-forget and should not block the main flow.
+ *
+ * For an order placed on a TeachApp store, the student's emails come from that
+ * store. Every other recipient still hears from Testkart.
  *
  * A buyer with no email on file only loses the emails addressed to them. The
  * internal transactions notification, the teacher purchase alerts and the promo
@@ -39,14 +44,17 @@ export async function sendOrderConfirmationEmails(orderId: number, userId: numbe
   // Fetch order details
   const order = await db
     .selectFrom("orders")
-    .select(["totalAmount", "createdAt"])
-    .where("id", "=", orderId)
+    .leftJoin("stores", "stores.id", "orders.storeId")
+    .select(["orders.totalAmount", "orders.createdAt", "orders.storeId", "stores.handle as storeHandle"])
+    .where("orders.id", "=", orderId)
     .executeTakeFirst();
 
   if (!order) {
     console.error(`[sendOrderConfirmationEmails] Order ${orderId} not found`);
     return;
   }
+
+  const store = await loadStoreEmailBrand(order.storeId);
 
   // Fetch order items with details
   const orderItems = await db
@@ -115,13 +123,14 @@ export async function sendOrderConfirmationEmails(orderId: number, userId: numbe
 
   // Send order confirmation email
   if (studentEmail) {
-    const confirmationEmail = orderConfirmation(orderDetails);
+    const confirmationEmail = orderConfirmation(orderDetails, store);
     try {
       const result = await sendEmail({
         to: studentEmail,
         subject: confirmationEmail.subject,
         html: confirmationEmail.html,
         text: confirmationEmail.text,
+        ...storeSender(store),
       });
       if (result.success) {
         console.log(`[sendOrderConfirmationEmails] Order confirmation sent for order ${orderId}`);
@@ -146,13 +155,14 @@ export async function sendOrderConfirmationEmails(orderId: number, userId: numbe
       if (teacher) {
         // Student enrollment email
         if (studentEmail) {
-          const enrollmentEmail = testEnrollment(studentName, item.testTitle, teacher.displayName);
+          const enrollmentEmail = testEnrollment(studentName, item.testTitle, teacher.displayName, store);
           try {
             const result = await sendEmail({
               to: studentEmail,
               subject: enrollmentEmail.subject,
               html: enrollmentEmail.html,
               text: enrollmentEmail.text,
+              ...storeSender(store),
             });
             if (result.success) {
               console.log(`[sendOrderConfirmationEmails] Test enrollment email sent for ${item.testTitle}`);
@@ -201,13 +211,14 @@ export async function sendOrderConfirmationEmails(orderId: number, userId: numbe
       if (teacher) {
         // Student enrollment email
         if (studentEmail) {
-          const enrollmentEmail = courseEnrollment(studentName, item.courseTitle, teacher.displayName);
+          const enrollmentEmail = courseEnrollment(studentName, item.courseTitle, teacher.displayName, store);
           try {
             const result = await sendEmail({
               to: studentEmail,
               subject: enrollmentEmail.subject,
               html: enrollmentEmail.html,
               text: enrollmentEmail.text,
+              ...storeSender(store),
             });
             if (result.success) {
               console.log(`[sendOrderConfirmationEmails] Course enrollment email sent for ${item.courseTitle}`);
@@ -258,7 +269,8 @@ export async function sendOrderConfirmationEmails(orderId: number, userId: numbe
         const digitalProductEmail = emailTemplatesExtra.digitalProductPurchase(
           studentName,
           item.productTitle,
-          teacher?.displayName ?? "Testkart"
+          teacher?.displayName ?? "Testkart",
+          store
         );
         try {
           const result = await sendEmail({
@@ -266,6 +278,7 @@ export async function sendOrderConfirmationEmails(orderId: number, userId: numbe
             subject: digitalProductEmail.subject,
             html: digitalProductEmail.html,
             text: digitalProductEmail.text,
+            ...storeSender(store),
           });
           if (result.success) {
             console.log(`[sendOrderConfirmationEmails] Digital product purchase email sent for ${item.productTitle}`);
@@ -357,6 +370,7 @@ export async function sendOrderConfirmationEmails(orderId: number, userId: numbe
       bodyHtml: `
         <p style="margin:0 0 8px;"><strong>Student:</strong> ${escapeEmailHtml(studentName)} (${studentEmail ? escapeEmailHtml(studentEmail) : "no email on file"})</p>
         <p style="margin:0 0 8px;"><strong>Order date:</strong> ${order.createdAt ? formatEmailDateTime(new Date(order.createdAt)) : "not recorded"}</p>
+        <p style="margin:0 0 8px;"><strong>Sold on:</strong> ${order.storeHandle ? `TeachApp (${escapeEmailHtml(order.storeHandle)})` : "Testkart"}</p>
         <p style="margin:0;"><strong>Promo code used:</strong> ${usedPromoCodeString ? escapeEmailHtml(usedPromoCodeString) : "None"}</p>
       `,
       table: itemRows,

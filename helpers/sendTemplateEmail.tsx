@@ -4,6 +4,7 @@ import { escapeEmailHtml, withStudentAppPromo } from "./emailBaseTemplate";
 import { studentEmailCampaign, tagEmailLinks } from "./emailTracking";
 import { renderStudentTemplateEmail } from "./studentTemplateEmails";
 import { renderConsoleTemplateEmail } from "./consoleTemplateEmails";
+import { storeSender, type StoreEmailBrand } from "./storeEmailBrand";
 
 export const ADMIN_EMAIL = "teamtestkart@gmail.com";
 
@@ -11,6 +12,7 @@ export const ADMIN_EMAIL = "teamtestkart@gmail.com";
 // (helpers/studentTemplateEmails) and have no row in the email_templates table.
 const STUDENT_TEMPLATE_KEYS = new Set([
   "welcome_student",
+  "welcome_store_student",
   "live_test_reminder",
   "live_test_results",
   "review_reminder",
@@ -33,23 +35,24 @@ const STUDENT_TEMPLATE_KEYS = new Set([
  * @param options.studentAppPromo - Marks the recipient as a student. Defaults to true for
  *   student-only templates; pass it for templates shared by students and teachers, so a
  *   student gets the student version when one exists.
+ * @param options.store - The TeachApp store a student email comes from. Only code templates carry it.
  * @returns A promise that resolves to an object indicating success or failure
  */
 export async function sendTemplateEmail(
   templateKey: string,
   to: string | string[],
   placeholders: Record<string, string>,
-  options: { studentAppPromo?: boolean } = {}
+  options: { studentAppPromo?: boolean; store?: StoreEmailBrand | null } = {}
 ): Promise<{ success: boolean; skipped?: boolean }> {
   try {
     const forStudent = options.studentAppPromo ?? STUDENT_TEMPLATE_KEYS.has(templateKey);
 
     const rendered = forStudent
-      ? renderStudentTemplateEmail(templateKey, placeholders)
+      ? renderStudentTemplateEmail(templateKey, placeholders, options.store)
       : renderConsoleTemplateEmail(templateKey, placeholders);
 
     if (rendered) {
-      const result = await sendEmail({ to, ...rendered });
+      const result = await sendEmail({ to, ...rendered, ...storeSender(forStudent ? options.store : null) });
       return { success: result.success };
     }
 

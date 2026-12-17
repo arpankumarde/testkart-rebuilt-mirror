@@ -21,11 +21,14 @@ import {
   ORDER_PAYMENT_MODES,
   ORDER_PLATFORM_LABELS,
   ORDER_PLATFORMS,
+  ORDER_SITE_LABELS,
+  ORDER_SITES,
   paymentMethodLabel,
   type OrderClientDeviceType,
   type OrderGateway,
   type OrderPaymentModeGroup,
   type OrderPlatform,
+  type OrderSite,
 } from "../helpers/orderAttribution";
 import { NOT_CAPTURED, ORDER_PRODUCT_TYPE_LABELS, ORDER_PRODUCT_TYPES, type OrderProductType } from "../helpers/adminOrderFilters";
 import { OrderStatusArrayValues } from "../helpers/schema";
@@ -44,6 +47,7 @@ const STATUS_LABELS: Record<string, string> = {
 const FIELD_LABELS: Record<ListKey, string> = {
   status: "Status",
   kind: "Transaction type",
+  site: "Sold on",
   platform: "Platform",
   os: "OS",
   browser: "Browser",
@@ -86,6 +90,8 @@ export function filterValueLabeler(facets: Facets | undefined) {
         return value === "sponsored" ? "Sponsorship" : "Regular order";
       case "status":
         return STATUS_LABELS[value] ?? value;
+      case "site":
+        return ORDER_SITE_LABELS[value as OrderSite] ?? value;
       case "platform":
         return ORDER_PLATFORM_LABELS[value as OrderPlatform] ?? value;
       case "device":
@@ -285,6 +291,14 @@ export const AdminTransactionsFilters: React.FC<AdminTransactionsFiltersProps> =
               ))}
             </SelectContent>
           </Select>
+        </Field>
+
+        <Field label="Sold on" htmlFor="tx-filter-site">
+          {listSelect(
+            "site",
+            ORDER_SITES.map((s) => ({ value: s, label: ORDER_SITE_LABELS[s] })),
+            { allLabel: "Both sites", searchable: false }
+          )}
         </Field>
 
         <Field label="Platform" htmlFor="tx-filter-platform">

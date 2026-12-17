@@ -27,6 +27,7 @@ import {
 } from "../../../helpers/loginAccount";
 import { insertAccount, updateAccount } from "../../../helpers/accountRows";
 import { allAccounts } from "../../../helpers/allAccounts";
+import { storeEmailBrandFor } from "../../../helpers/storeEmail";
 import { verifyTeachAppCall } from "../../../helpers/teachAppSignature";
 import {
   newAccountCheckRefusal,
@@ -276,12 +277,14 @@ export async function handle(request: Request) {
     // Awaited because Floot drops work left running after the response; never throws.
     if (isNewUser && user.role === "student" && user.email) {
       const studentEmail = user.email;
+      const store = await storeEmailBrandFor(request);
+      const welcome = store
+        ? sendTemplateEmail("welcome_store_student", studentEmail, { storeName: store.name }, { store })
+        : sendTemplateEmail("welcome_student", studentEmail, { displayName: "friend", email: studentEmail });
       await Promise.all([
-        sendTemplateEmail("welcome_student", studentEmail, { displayName: "friend", email: studentEmail }).then(
-          (result) => {
-            if (!result.success) console.error(`Failed to send welcome email to ${studentEmail}`);
-          }
-        ),
+        welcome.then((result) => {
+          if (!result.success) console.error(`Failed to send welcome email to ${studentEmail}`);
+        }),
         addContactToAudience(studentEmail, "", "student", user.id)
           .then((result) => {
             if (!result.success) console.error("Failed to sync contact to Resend:", result.error);

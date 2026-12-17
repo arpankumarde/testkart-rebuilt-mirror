@@ -10,7 +10,9 @@ import { sendEmail } from "../../helpers/sendEmail";
 import { getTeacherPlatformFee } from "../../helpers/getTeacherPlatformFee";
 import { followTeacher } from "../../helpers/ensureTeacherFollow";
 import { planTcoinsForOrder } from "../../helpers/tcoins";
-import { getOrderClientInfo } from "../../helpers/orderClientInfo";
+import { getOrderClientInfo, getOrderStore } from "../../helpers/orderClientInfo";
+import { storeEmailBrandFor } from "../../helpers/storeEmail";
+import { storeSender } from "../../helpers/storeEmailBrand";
 import { verifyTeachAppCall } from "../../helpers/teachAppSignature";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { affiliateOrderVisit } from "../../helpers/affiliateOrderVisit";
@@ -78,6 +80,7 @@ export async function handle(request: Request): Promise<Response> {
           .values({
             userId: user.id,
             ...getOrderClientInfo(request),
+            ...getOrderStore(request),
             ...getOrderAttribution(request),
             bundleId: bundle.id,
             totalAmount: "0",
@@ -157,28 +160,14 @@ export async function handle(request: Request): Promise<Response> {
           const studentName = student?.displayName ?? user.displayName;
           const teacherName = bundleWithTeacher.teacherName;
 
+          const store = await storeEmailBrandFor(request);
+
           // Send enrollment email to student and purchase notification to teacher concurrently
           await Promise.all([
             student?.email ? sendEmail({
               to: student.email,
-              subject: emailTemplatesExtra.bundleEnrollmentStudent(
-                studentName,
-                bundle.title,
-                teacherName,
-                includedItemNames
-              ).subject,
-              html: emailTemplatesExtra.bundleEnrollmentStudent(
-                studentName,
-                bundle.title,
-                teacherName,
-                includedItemNames
-              ).html,
-              text: emailTemplatesExtra.bundleEnrollmentStudent(
-                studentName,
-                bundle.title,
-                teacherName,
-                includedItemNames
-              ).text,
+              ...emailTemplatesExtra.bundleEnrollmentStudent(studentName, bundle.title, teacherName, includedItemNames, store),
+              ...storeSender(store),
             }).catch((err) =>
               console.error("Failed to send bundle enrollment email to student:", err)
             ) : Promise.resolve(),
@@ -235,6 +224,7 @@ export async function handle(request: Request): Promise<Response> {
         .values({
           userId: user.id,
           ...getOrderClientInfo(request),
+          ...getOrderStore(request),
           ...getOrderAttribution(request),
           ...(await affiliateOrderVisit(request,user.id,trx)),
           bundleId: bundle.id,

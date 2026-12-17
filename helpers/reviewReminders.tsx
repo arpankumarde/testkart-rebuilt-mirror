@@ -29,6 +29,8 @@ export async function reviewReminders() {
         "productTeacher.displayName as productTeacherName",
       ])
       .where("orders.status", "=", "completed")
+      // TeachApp stores show reviews but have no form to leave one.
+      .where("orders.storeId", "is", null)
       .where("orders.updatedAt", ">=", twentyFiveHoursAgo)
       .where("orders.updatedAt", "<=", twentyThreeHoursAgo)
       .execute();

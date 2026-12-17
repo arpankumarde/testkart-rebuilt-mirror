@@ -4,6 +4,7 @@ import {
   formatEmailRupees as rupees,
   getBrandedEmailHtml,
 } from "./emailBaseTemplate";
+import { withStoreLinks, type StoreEmailBrand } from "./storeEmailBrand";
 
 export type EmailTemplateResult = {
   subject: string;
@@ -49,7 +50,8 @@ export const emailTemplatesExtra = {
     totalMarks: number,
     maxPossibleMarks: number,
     correctAnswers: number,
-    totalQuestions: number
+    totalQuestions: number,
+    store?: StoreEmailBrand | null
   ): EmailTemplateResult => {
     const subject = `Your result: ${testName}`;
     const scoreLabel = Number.isFinite(score) ? `${Number(score.toFixed(2))}%` : "-";
@@ -70,19 +72,21 @@ export const emailTemplatesExtra = {
       ctaUrl: "https://testkart.in/student/tests",
       campaign: "student_test_completed",
       studentAppPromo: true,
+      store,
     });
 
     return {
       subject,
       html,
-      text: `Hi ${studentName}, you scored ${scoreLabel} in "${testName}" (${totalMarks}/${maxPossibleMarks} marks, ${correctAnswers}/${totalQuestions} correct). See full results at https://testkart.in/student/tests`,
+      text: withStoreLinks(`Hi ${studentName}, you scored ${scoreLabel} in "${testName}" (${totalMarks}/${maxPossibleMarks} marks, ${correctAnswers}/${totalQuestions} correct). See full results at https://testkart.in/student/tests`, store),
     };
   },
 
   freeTestEnrollment: (
     studentName: string,
     testName: string,
-    teacherName: string
+    teacherName: string,
+    store?: StoreEmailBrand | null
   ): EmailTemplateResult => {
     const subject = `You're enrolled: ${testName}`;
     const html = getBrandedEmailHtml({
@@ -99,19 +103,21 @@ export const emailTemplatesExtra = {
       ctaUrl: "https://testkart.in/student/tests",
       campaign: "student_free_test_enrollment",
       studentAppPromo: true,
+      store,
     });
 
     return {
       subject,
       html,
-      text: `Hi ${studentName}, "${testName}" by ${teacherName} is now in your account. Start at https://testkart.in/student/tests`,
+      text: withStoreLinks(`Hi ${studentName}, "${testName}" by ${teacherName} is now in your account. Start at https://testkart.in/student/tests`, store),
     };
   },
 
   freeCourseEnrollment: (
     studentName: string,
     courseName: string,
-    teacherName: string
+    teacherName: string,
+    store?: StoreEmailBrand | null
   ): EmailTemplateResult => {
     const subject = `You're enrolled: ${courseName}`;
     const html = getBrandedEmailHtml({
@@ -128,19 +134,21 @@ export const emailTemplatesExtra = {
       ctaUrl: "https://testkart.in/student/courses",
       campaign: "student_free_course_enrollment",
       studentAppPromo: true,
+      store,
     });
 
     return {
       subject,
       html,
-      text: `Hi ${studentName}, "${courseName}" by ${teacherName} is now in your account. Start learning at https://testkart.in/student/courses`,
+      text: withStoreLinks(`Hi ${studentName}, "${courseName}" by ${teacherName} is now in your account. Start learning at https://testkart.in/student/courses`, store),
     };
   },
 
   liveTestEnrolled: (
     studentName: string,
     testName: string,
-    scheduledDate: Date
+    scheduledDate: Date,
+    store?: StoreEmailBrand | null
   ): EmailTemplateResult => {
     const subject = `You're registered: ${testName}`;
     const formattedDate = formatDate(scheduledDate);
@@ -159,12 +167,13 @@ export const emailTemplatesExtra = {
       ctaUrl: "https://testkart.in/live-test",
       campaign: "student_live_test_enrolled",
       studentAppPromo: true,
+      store,
     });
 
     return {
       subject,
       html,
-      text: `Hi ${studentName}, you're registered for "${testName}", starting ${formattedDate}. Log in 10 minutes early. https://testkart.in/live-test`,
+      text: withStoreLinks(`Hi ${studentName}, you're registered for "${testName}", starting ${formattedDate}. Log in 10 minutes early. https://testkart.in/live-test`, store),
     };
   },
 
@@ -444,7 +453,8 @@ export const emailTemplatesExtra = {
     studentName: string,
     bundleName: string,
     teacherName: string,
-    includedItems: string[]
+    includedItems: string[],
+    store?: StoreEmailBrand | null
   ): EmailTemplateResult => {
     const subject = `Your bundle is unlocked: ${bundleName}`;
     const itemsHtml = includedItems.map((item) => `<li style="margin:0 0 4px;">${esc(item)}</li>`).join("");
@@ -463,19 +473,21 @@ export const emailTemplatesExtra = {
       ctaUrl: "https://testkart.in/student/dashboard",
       campaign: "student_bundle_unlocked",
       studentAppPromo: true,
+      store,
     });
 
     return {
       subject,
       html,
-      text: `Hi ${studentName}, the bundle "${bundleName}" by ${teacherName} is now in your account. It includes: ${includedItems.join(", ")}. Open it at https://testkart.in/student/dashboard`,
+      text: withStoreLinks(`Hi ${studentName}, the bundle "${bundleName}" by ${teacherName} is now in your account. It includes: ${includedItems.join(", ")}. Open it at https://testkart.in/student/dashboard`, store),
     };
   },
 
   digitalProductPurchase: (
     studentName: string,
     productName: string,
-    teacherName: string
+    teacherName: string,
+    store?: StoreEmailBrand | null
   ): EmailTemplateResult => {
     const subject = `Your study notes are ready: ${productName}`;
     const html = getBrandedEmailHtml({
@@ -492,12 +504,13 @@ export const emailTemplatesExtra = {
       ctaUrl: "https://testkart.in/student/shop",
       campaign: "student_digital_product_purchase",
       studentAppPromo: true,
+      store,
     });
 
     return {
       subject,
       html,
-      text: `Hi ${studentName}, "${productName}" by ${teacherName} is now in your account. Read it at https://testkart.in/student/shop`,
+      text: withStoreLinks(`Hi ${studentName}, "${productName}" by ${teacherName} is now in your account. Read it at https://testkart.in/student/shop`, store),
     };
   },
 };

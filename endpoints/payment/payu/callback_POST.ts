@@ -642,8 +642,9 @@ export async function handle(request: Request) {
     } else {
       const failureReason = paymentFailureReason.describe(failureColumns)?.reason;
 
-      // Payment failed - send failure email (its retry link is for cart orders; live class pages offer their own retry)
-      if (!payLink && !liveOrder && studentForEmail?.email) {
+      // Payment failed - send failure email (its retry link is for cart orders; live class pages offer their own retry).
+      // None for an order on a TeachApp store: the student sees the failure there and has no Testkart cart to go to.
+      if (!payLink && !liveOrder && claimedOrder.storeId === null && studentForEmail?.email) {
         const failureEmail = emailTemplatesExtra.paymentFailed(
           studentForEmail.displayName,
           claimedOrder.id,

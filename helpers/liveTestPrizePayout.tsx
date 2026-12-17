@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { getTeacherPlatformFee } from "./getTeacherPlatformFee";
 import { sendTemplateEmail } from "./sendTemplateEmail";
+import { loadStoreEmailBrands } from "./storeEmail";
 import { sql } from "kysely";
 import {
   PrizeTier,
@@ -199,9 +200,15 @@ export async function distributeLiveTestPrizes(liveTestId: number): Promise<Priz
         const enrolledStudents = await db
           .selectFrom("liveTestEnrollments")
           .innerJoin("students", "liveTestEnrollments.studentId", "students.id")
-          .select(["students.email", "students.displayName"])
+          .leftJoin("orders", "orders.id", "liveTestEnrollments.paymentOrderId")
+          .select((eb) => [
+            "students.email",
+            "students.displayName",
+            eb.fn.coalesce("orders.storeId", "liveTestEnrollments.storeId").as("storeId"),
+          ])
           .where("liveTestEnrollments.liveTestId", "=", liveTestId)
           .execute();
+        const stores = await loadStoreEmailBrands(enrolledStudents.map((student) => student.storeId));
 
         await Promise.all(
           enrolledStudents
@@ -211,7 +218,7 @@ export async function distributeLiveTestPrizes(liveTestId: number): Promise<Priz
                 studentName: student.displayName,
                 testName: outcome.title,
                 liveTestId: String(liveTestId),
-              }).catch((err) => console.error("Failed to send live test results email:", err))
+              }, { store: stores.get(student.storeId) }).catch((err) => console.error("Failed to send live test results email:", err))
             )
         );
       }

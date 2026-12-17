@@ -5,12 +5,18 @@ import { emailTemplatesExtra } from "../../helpers/emailTemplatesExtra";
 import { sendEmail } from "../../helpers/sendEmail";
 import { followTeacher } from "../../helpers/ensureTeacherFollow";
 import { liveTestRegistrationDeadline } from "../../helpers/liveTestRegistration";
+import { getOrderStore } from "../../helpers/orderClientInfo";
+import { storeEmailBrandFor } from "../../helpers/storeEmail";
+import { storeSender } from "../../helpers/storeEmailBrand";
+import { verifyTeachAppCall } from "../../helpers/teachAppSignature";
 
 
 import superjson from "superjson";
 
 export async function handle(request: Request) {
   try {
+    // Tells a TeachApp store's student from Testkart's; verify it before reading the body.
+    await verifyTeachAppCall(request);
     const { user } = await getServerUserSession(request);
     
     // Prevent teachers from enrolling in live tests
@@ -127,6 +133,7 @@ export async function handle(request: Request) {
           studentId: user.id,
           liveTestId: liveTestId,
           paymentOrderId: paymentOrderId || null,
+          ...getOrderStore(request),
         })
         .execute();
 
@@ -164,12 +171,14 @@ export async function handle(request: Request) {
         const scheduledDate = liveTestInfo.startTime ? new Date(liveTestInfo.startTime) : new Date();
 
         if (student.email) {
+          const store = await storeEmailBrandFor(request);
           const studentTemplate = emailTemplatesExtra.liveTestEnrolled(
             student.displayName,
             liveTestInfo.title,
-            scheduledDate
+            scheduledDate,
+            store
           );
-          await sendEmail({ to: student.email, ...studentTemplate });
+          await sendEmail({ to: student.email, ...studentTemplate, ...storeSender(store) });
         }
 
         if (liveTestInfo.teacherEmail) {

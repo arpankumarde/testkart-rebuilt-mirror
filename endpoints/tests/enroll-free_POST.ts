@@ -7,7 +7,9 @@ import { DB } from "../../helpers/schema";
 import { sendEmail } from "../../helpers/sendEmail";
 import { emailTemplatesExtra } from "../../helpers/emailTemplatesExtra";
 import { followTeachersForOrder } from "../../helpers/ensureTeacherFollow";
-import { getOrderClientInfo, type OrderClientInfo } from "../../helpers/orderClientInfo";
+import { getOrderClientInfo, getOrderStore, type OrderClientInfo } from "../../helpers/orderClientInfo";
+import { storeEmailBrandFor } from "../../helpers/storeEmail";
+import { storeSender } from "../../helpers/storeEmailBrand";
 import { verifyTeachAppCall } from "../../helpers/teachAppSignature";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
 
@@ -17,7 +19,7 @@ async function enrollInFreeTest(
   trx: Transaction<DB>,
   userId: number,
   mockTestId: number,
-  clientInfo: OrderClientInfo
+  source: OrderClientInfo & { storeId: number | null }
 ): Promise<number> {
   // 1. Check if the test exists, is published, and is free.
   const test = await trx
@@ -65,7 +67,7 @@ async function enrollInFreeTest(
     .insertInto("orders")
     .values({
       userId: userId,
-      ...clientInfo,
+      ...source,
       totalAmount: "0",
       status: "completed",
     })
@@ -129,7 +131,7 @@ export async function handle(request: Request) {
 
     const orderId = await db
       .transaction()
-      .execute((trx) => enrollInFreeTest(trx, user.id, mockTestId, getOrderClientInfo(request)));
+      .execute((trx) => enrollInFreeTest(trx, user.id, mockTestId, { ...getOrderClientInfo(request), ...getOrderStore(request) }));
     await recordFunnelEvent({ event: "free_claimed", request, userId: user.id, entityType: "mock_test", entityId: mockTestId, orderId, amount: 0 });
 
     // Send enrollment emails
@@ -155,10 +157,12 @@ export async function handle(request: Request) {
 
         if (testWithTeacher) {
           // Student free enrollment email
+          const store = await storeEmailBrandFor(request);
           const studentEmail = emailTemplatesExtra.freeTestEnrollment(
             student.displayName,
             testWithTeacher.testTitle,
-            testWithTeacher.teacherName
+            testWithTeacher.teacherName,
+            store
           );
           
           const studentResult = await sendEmail({
@@ -166,6 +170,7 @@ export async function handle(request: Request) {
             subject: studentEmail.subject,
             html: studentEmail.html,
             text: studentEmail.text,
+            ...storeSender(store),
           });
 
           if (studentResult.success) {

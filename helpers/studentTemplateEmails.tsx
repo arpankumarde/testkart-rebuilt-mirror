@@ -6,6 +6,7 @@
 // escape the values themselves.
 import { escapeEmailHtml, getBrandedEmailHtml, type BrandedEmailOptions } from "./emailBaseTemplate";
 import { studentEmailCampaign } from "./emailTracking";
+import { withStoreLinks, type StoreEmailBrand } from "./storeEmailBrand";
 
 export type StudentTemplateEmail = {
   key: string;
@@ -27,6 +28,19 @@ export const STUDENT_TEMPLATE_EMAILS: StudentTemplateEmail[] = [
       heading: "Welcome, {{displayName}}",
       bodyHtml: `<p style="margin:0 0 12px;">Your Testkart account is ready.</p><p style="margin:0;">Pick your exam, take a mock test and see where you stand.</p>`,
       ctaLabel: "Go to my dashboard",
+      ctaUrl: "https://testkart.in/student/dashboard",
+    },
+  },
+  {
+    key: "welcome_store_student",
+    subject: "Welcome to {{storeName}}",
+    text: "Welcome to {{storeName}}. Your account is ready. Everything you buy or join shows up under My learning: https://testkart.in/student/dashboard",
+    options: {
+      preheaderText: "Your account is ready.",
+      eyebrow: "Welcome",
+      heading: "Welcome to {{storeName}}",
+      bodyHtml: `<p style="margin:0 0 12px;">Your account is ready.</p><p style="margin:0;">Everything you buy or join shows up under My learning.</p>`,
+      ctaLabel: "Go to my learning",
       ctaUrl: "https://testkart.in/student/dashboard",
     },
   },
@@ -217,7 +231,8 @@ const fillOptions = (
 /** Returns null when the key has no student version, so the caller can fall back. */
 export const renderStudentTemplateEmail = (
   key: string,
-  placeholders: Record<string, string>
+  placeholders: Record<string, string>,
+  store?: StoreEmailBrand | null
 ): { subject: string; html: string; text: string } | null => {
   const template = STUDENT_TEMPLATE_EMAILS.find((entry) => entry.key === key);
   if (!template) return null;
@@ -227,10 +242,11 @@ export const renderStudentTemplateEmail = (
     title: subject,
     campaign: studentEmailCampaign(key),
     studentAppPromo: true,
+    store,
   });
   return {
     subject,
     html,
-    text: fillPlaceholders(template.text, placeholders),
+    text: withStoreLinks(fillPlaceholders(template.text, placeholders), store),
   };
 };

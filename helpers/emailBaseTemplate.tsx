@@ -17,11 +17,15 @@
 //   neutral - no header link, support line. For mail that can reach anyone:
 //             OTPs, contact-form replies, account status.
 //
+// options.store sends a student email as a teacher's own website instead: the
+// store's name, links and support address, and nothing of Testkart's.
+//
 // Written for Gmail first: table layout, inline styles, no flexbox, no web
 // fonts, and nothing that depends on the <style> block surviving.
 
 import { BRAND_LOGO_DARK } from "./brandAssets";
 import { STUDENT_DEFAULT_CAMPAIGN, tagEmailLinks, trackedEmailUrl } from "./emailTracking";
+import { withStoreLinks, type StoreEmailBrand } from "./storeEmailBrand";
 
 export type EmailAccent = "brand" | "success" | "warning" | "danger" | "info";
 
@@ -100,6 +104,8 @@ export interface BrandedEmailOptions {
    * page, cool grey hairlines, the heading on white and a solid deep button.
    */
   layout?: "pastel" | "clean";
+  /** The TeachApp store the email comes from. Its testkart.in links open the store's own pages. */
+  store?: StoreEmailBrand | null;
 }
 
 export const escapeEmailHtml = (value: string): string =>
@@ -306,6 +312,11 @@ const audienceFooterHtml = (audience: EmailAudience): string => {
   return SUPPORT_LINE;
 };
 
+const storeFooterHtml = (store: StoreEmailBrand): string => {
+  const email = escapeEmailHtml(store.supportEmail);
+  return `<p style="margin:0;font-size:13px;line-height:1.6;color:${PAPER.muted};">Need help? Write to <a href="mailto:${email}" style="color:${PAPER.ink};font-weight:600;text-decoration:underline;">${email}</a></p>`;
+};
+
 /** Tags the href when the email carries a campaign, then escapes it for the attribute. */
 const emailHref = (url: string, campaign: string | undefined, content: string): string =>
   escapeEmailHtml(campaign ? trackedEmailUrl(url, campaign, content) : url);
@@ -315,11 +326,16 @@ export const getBrandedEmailHtml = (options: BrandedEmailOptions): string => {
     options.audience ?? (options.studentAppPromo ? "student" : "neutral");
   const campaign =
     options.campaign ?? (audience === "student" ? STUDENT_DEFAULT_CAMPAIGN : undefined);
-  const tagBody = (html: string) => (campaign ? tagEmailLinks(html, campaign) : html);
+  const store = options.store ?? null;
+  const href = (url: string, content: string) => emailHref(withStoreLinks(url, store), campaign, content);
+  const tagBody = (html: string) => {
+    const linked = withStoreLinks(html, store);
+    return campaign ? tagEmailLinks(linked, campaign) : linked;
+  };
   const tone = TONES[options.tone ?? ACCENT_TONES[options.accent ?? "brand"]];
   const preheader = escapeEmailTextTags(options.preheaderText ?? options.subheading ?? options.title);
   const titleText = escapeEmailTextTags(options.title);
-  const bandLink = BAND_LINKS[audience];
+  const bandLink = store && audience === "student" ? { ...BAND_LINKS.student!, label: "My learning" } : BAND_LINKS[audience];
   const clean = options.layout === "clean";
   const p = clean ? CLEAN : PAPER;
   const ctaFill = options.ctaColor ?? (clean ? tone.ink : tone.fill);
@@ -377,7 +393,7 @@ export const getBrandedEmailHtml = (options: BrandedEmailOptions): string => {
       ? `
                 <table role="presentation" class="tk-btn" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;border-collapse:separate;">
                   <tr>
-                    <td align="center" bgcolor="${ctaFill}" style="background-color:${ctaFill};border-radius:999px;"><a href="${emailHref(options.ctaUrl, campaign, "cta")}" style="display:inline-block;padding:14px 28px;font-family:${FONT};font-size:16px;line-height:20px;font-weight:700;color:${ctaInk};text-decoration:none;border-radius:999px;">${options.ctaLabel}</a></td>
+                    <td align="center" bgcolor="${ctaFill}" style="background-color:${ctaFill};border-radius:999px;"><a href="${href(options.ctaUrl, "cta")}" style="display:inline-block;padding:14px 28px;font-family:${FONT};font-size:16px;line-height:20px;font-weight:700;color:${ctaInk};text-decoration:none;border-radius:999px;">${options.ctaLabel}</a></td>
                   </tr>
                 </table>`
       : "";
@@ -394,11 +410,15 @@ export const getBrandedEmailHtml = (options: BrandedEmailOptions): string => {
 
   const bandLinkHtml = bandLink
     ? `
-                  <td valign="middle" align="right" style="font-family:${FONT};font-size:13px;line-height:18px;font-weight:600;text-align:right;"><a href="${emailHref(bandLink.url, campaign, "header")}" style="color:${PAPER.bandInk};text-decoration:underline;">${bandLink.label}</a></td>`
+                  <td valign="middle" align="right" style="font-family:${FONT};font-size:13px;line-height:18px;font-weight:600;text-align:right;"><a href="${href(bandLink.url, "header")}" style="color:${PAPER.bandInk};text-decoration:underline;">${bandLink.label}</a></td>`
     : "";
 
+  const brandHtml = store
+    ? `<a href="${href("https://testkart.in", "logo")}" style="font-family:${FONT};font-size:18px;line-height:26px;font-weight:800;color:${PAPER.bandInk};text-decoration:none;">${escapeEmailHtml(store.name)}</a>`
+    : `<a href="${href("https://testkart.in/", "logo")}" style="text-decoration:none;"><img src="${LOGO_ON_DARK_URL}" alt="Testkart" width="94" height="26" style="display:block;width:94px;height:26px;border:0;"></a>`;
+
   const appPromoRowHtml =
-    audience === "student"
+    audience === "student" && !store
       ? `
           <tr>
             <td style="padding:16px 0 0;">
@@ -428,7 +448,7 @@ export const getBrandedEmailHtml = (options: BrandedEmailOptions): string => {
             <td class="tk-band" bgcolor="${PAPER.band}" style="background-color:${PAPER.band};border-radius:18px 18px 0 0;padding:16px 32px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td valign="middle" align="left"><a href="${emailHref("https://testkart.in/", campaign, "logo")}" style="text-decoration:none;"><img src="${LOGO_ON_DARK_URL}" alt="Testkart" width="94" height="26" style="display:block;width:94px;height:26px;border:0;"></a></td>${bandLinkHtml}
+                  <td valign="middle" align="left">${brandHtml}</td>${bandLinkHtml}
                 </tr>
               </table>
             </td>
@@ -439,8 +459,8 @@ export const getBrandedEmailHtml = (options: BrandedEmailOptions): string => {
           </tr>${appPromoRowHtml}
           <tr>
             <td align="center" style="padding:20px 16px 0;font-family:${FONT};text-align:center;">
-              ${audienceFooterHtml(audience)}${footerNoteHtml}
-              <p style="margin:8px 0 0;font-size:12px;line-height:1.6;color:${PAPER.muted};">Testkart &middot; testkart.in</p>
+              ${store ? storeFooterHtml(store) : audienceFooterHtml(audience)}${footerNoteHtml}
+              <p style="margin:8px 0 0;font-size:12px;line-height:1.6;color:${PAPER.muted};">${store ? `${escapeEmailHtml(store.name)} &middot; ${store.host}` : "Testkart &middot; testkart.in"}</p>
             </td>
           </tr>
         </table>

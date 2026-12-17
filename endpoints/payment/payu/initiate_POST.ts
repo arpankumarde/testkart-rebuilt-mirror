@@ -17,7 +17,7 @@ import {
 } from "../../../helpers/accessPlansServer";
 import { planTcoinsForOrder } from "../../../helpers/tcoins";
 import { ONE_OFFER_MESSAGE } from "../../../helpers/tcoinsMath";
-import { getOrderClientInfo } from "../../../helpers/orderClientInfo";
+import { getOrderClientInfo, getOrderStore } from "../../../helpers/orderClientInfo";
 import { verifyTeachAppCall } from "../../../helpers/teachAppSignature";
 import { getOrderAttribution } from "../../../helpers/getOrderAttribution";
 import { affiliateOrderVisit } from "../../../helpers/affiliateOrderVisit";
@@ -170,6 +170,7 @@ export async function handle(request: Request) {
         .values({
           userId: user.id,
           ...getOrderClientInfo(request),
+          ...getOrderStore(request),
           ...getOrderAttribution(request),
           ...(await affiliateOrderVisit(request,user.id,trx)),
           totalAmount: finalAmount.toFixed(2),

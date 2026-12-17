@@ -84,6 +84,7 @@ export function resultContext(row: Row): Pick<PlaybookContext, "testItemId" | "p
 const coinsLine = (coins: number, expireOn: string) =>
   coins > 0 ? ` We've added ${coins} Tcoins to your account, usable on this order at checkout until ${expireOn}.` : "";
 
+// Orders placed on a TeachApp store (orders.store_id) never start a playbook: those students are the teacher's.
 const failedPayment: Playbook = {
   key: "failed_payment",
   label: "Failed payment rescue",
@@ -158,7 +159,7 @@ const failedPayment: Playbook = {
           (SELECT d.thumbnail_url FROM order_items oi JOIN digital_products d ON d.id = oi.digital_product_id WHERE oi.order_id = o.id LIMIT 1),
           (SELECT b.thumbnail_url FROM course_bundles b WHERE b.id = o.bundle_id)) AS image_url
       FROM orders o JOIN students u ON u.id = o.user_id
-      WHERE o.status IN ('failed', 'cancelled') AND o.total_amount > 0
+      WHERE o.status IN ('failed', 'cancelled') AND o.total_amount > 0 AND o.store_id IS NULL
         AND ((o.payment_method = 'payu' AND o.payment_transaction_id NOT LIKE 'mentorship-%'
                 AND o.payment_transaction_id NOT LIKE 'lc-%' AND o.payment_transaction_id NOT LIKE 'lpn-%'
                 AND o.payment_transaction_id NOT LIKE 'lpk-%')
@@ -485,7 +486,7 @@ const repeatPurchase: Playbook = {
           AND NOT EXISTS (SELECT 1 FROM mock_test_enrollments me WHERE me.student_id = o.user_id AND me.mock_test_id = mt2.id)
         ORDER BY mt2.students_enrolled DESC NULLS LAST LIMIT 1
       ) rec ON true
-      WHERE o.status = 'completed' AND o.total_amount > 0
+      WHERE o.status = 'completed' AND o.total_amount > 0 AND o.store_id IS NULL
         AND o.created_at < now() - interval '3 days' AND o.created_at > now() - interval '4 days'
         AND NOT EXISTS (SELECT 1 FROM orders p WHERE p.user_id = o.user_id AND p.status = 'completed'
                           AND p.total_amount > 0 AND p.created_at > o.created_at)

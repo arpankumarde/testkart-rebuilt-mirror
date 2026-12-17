@@ -5,6 +5,7 @@ import superjson from "superjson";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { getTeacherPlatformFee } from "../../../helpers/getTeacherPlatformFee";
 import { sql } from "kysely";
+import type { OrderSite } from "../../../helpers/orderAttribution";
 import { teacherItemDiscountSql, buildTeacherLiveSessionRowsSql } from "../../../helpers/teacherEarningsSql";
 
 const teacherDiscount = () => teacherItemDiscountSql("order_items", "orders");
@@ -13,6 +14,8 @@ const teacherDiscount = () => teacherItemDiscountSql("order_items", "orders");
 // Testkart-funded coupon does not show on it.
 const couponFields = (code: string | null, discount: string | number | null) =>
   code && Number(discount) > 0 ? { couponCode: code, couponDiscount: Number(discount) } : {};
+
+const soldOn = (storeId: number | null): OrderSite => (storeId === null ? "testkart" : "teachapp");
 
 // A refunded sale stays listed, marked refunded and earning nothing, matching the balance.
 const refundFields = (status: string, refundedAt: Date | null, refundReason: string | null) =>
@@ -65,6 +68,7 @@ export async function handle(request: Request): Promise<Response> {
         ),
         "promoCodes.code as couponCode",
         sql<string>`${teacherDiscount()}`.as("couponDiscount"),
+        "orders.storeId",
         "orders.status as orderStatus",
         "orders.refundedAt",
         "orders.refundReason",
@@ -100,6 +104,7 @@ export async function handle(request: Request): Promise<Response> {
       platformFeePercentage: Number(row.platformFeePercentage),
       amountEarned: Number(row.amountEarned),
       transactionType: "sale" as const,
+      soldOn: soldOn(row.storeId),
       isLiveTest: liveTestOrderMap.has(row.orderId),
       liveTestEnded: liveTestOrderMap.get(row.orderId) ?? false,
       ...couponFields(row.couponCode, row.couponDiscount),
@@ -133,18 +138,20 @@ export async function handle(request: Request): Promise<Response> {
         ),
         "promoCodes.code as couponCode",
         sql<string>`${teacherDiscount()}`.as("couponDiscount"),
+        "orders.storeId",
         "orders.status as orderStatus",
         "orders.refundedAt",
         "orders.refundReason",
       ])
       .execute();
 
-    const courseSalesTransactions: OutputType = courseSalesData.map(({ couponCode, couponDiscount, orderStatus, refundedAt, refundReason, ...row }) => ({
+    const courseSalesTransactions: OutputType = courseSalesData.map(({ couponCode, couponDiscount, orderStatus, refundedAt, refundReason, storeId, ...row }) => ({
       ...row,
       grossAmount: Number(row.grossAmount),
       platformFeePercentage: Number(row.platformFeePercentage),
       amountEarned: Number(row.amountEarned),
       transactionType: "sale" as const,
+      soldOn: soldOn(storeId),
       ...couponFields(couponCode, couponDiscount),
       ...refundFields(orderStatus, refundedAt, refundReason),
     }));
@@ -176,18 +183,20 @@ export async function handle(request: Request): Promise<Response> {
         ),
         "promoCodes.code as couponCode",
         sql<string>`${teacherDiscount()}`.as("couponDiscount"),
+        "orders.storeId",
         "orders.status as orderStatus",
         "orders.refundedAt",
         "orders.refundReason",
       ])
       .execute();
 
-    const digitalProductSalesTransactions: OutputType = digitalProductSalesData.map(({ couponCode, couponDiscount, orderStatus, refundedAt, refundReason, ...row }) => ({
+    const digitalProductSalesTransactions: OutputType = digitalProductSalesData.map(({ couponCode, couponDiscount, orderStatus, refundedAt, refundReason, storeId, ...row }) => ({
       ...row,
       grossAmount: Number(row.grossAmount),
       platformFeePercentage: Number(row.platformFeePercentage),
       amountEarned: Number(row.amountEarned),
       transactionType: "sale" as const,
+      soldOn: soldOn(storeId),
       ...couponFields(couponCode, couponDiscount),
       ...refundFields(orderStatus, refundedAt, refundReason),
     }));
@@ -216,6 +225,7 @@ export async function handle(request: Request): Promise<Response> {
         "orders.platformFeePercentage",
         "promoCodes.code as couponCode",
         "orders.discountAmount as couponDiscount",
+        "orders.storeId",
         "orders.status as orderStatus",
         "orders.refundedAt",
         "orders.refundReason",
@@ -238,6 +248,7 @@ export async function handle(request: Request): Promise<Response> {
         platformFeePercentage: feePercentage,
         amountEarned: gross * (1 - feePercentage / 100),
         transactionType: "sale" as const,
+        soldOn: soldOn(row.storeId),
         ...couponFields(row.couponCode, row.couponDiscount),
         ...refundFields(row.orderStatus, row.refundedAt, row.refundReason),
       };

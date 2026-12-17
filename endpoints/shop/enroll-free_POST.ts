@@ -7,7 +7,9 @@ import { DB } from "../../helpers/schema";
 import { sendEmail } from "../../helpers/sendEmail";
 import { emailTemplatesExtra } from "../../helpers/emailTemplatesExtra";
 import { followTeachersForOrder } from "../../helpers/ensureTeacherFollow";
-import { getOrderClientInfo, type OrderClientInfo } from "../../helpers/orderClientInfo";
+import { getOrderClientInfo, getOrderStore, type OrderClientInfo } from "../../helpers/orderClientInfo";
+import { storeEmailBrandFor } from "../../helpers/storeEmail";
+import { storeSender } from "../../helpers/storeEmailBrand";
 import { verifyTeachAppCall } from "../../helpers/teachAppSignature";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
 
@@ -17,7 +19,7 @@ async function enrollInFreeProduct(
   trx: Transaction<DB>,
   userId: number,
   digitalProductId: number,
-  clientInfo: OrderClientInfo
+  source: OrderClientInfo & { storeId: number | null }
 ): Promise<number> {
   // 1. Check if the product exists, is published, and is free.
   const product = await trx
@@ -51,7 +53,7 @@ async function enrollInFreeProduct(
     .insertInto("orders")
     .values({
       userId: userId,
-      ...clientInfo,
+      ...source,
       totalAmount: "0",
       status: "completed",
       paymentMethod: "free",
@@ -116,7 +118,7 @@ export async function handle(request: Request) {
     const orderId = await db
       .transaction()
       .execute((trx) =>
-        enrollInFreeProduct(trx, user.id, digitalProductId, getOrderClientInfo(request))
+        enrollInFreeProduct(trx, user.id, digitalProductId, { ...getOrderClientInfo(request), ...getOrderStore(request) })
       );
     await recordFunnelEvent({ event: "free_claimed", request, userId: user.id, entityType: "digital_product", entityId: digitalProductId, orderId, amount: 0 });
 
@@ -143,10 +145,12 @@ export async function handle(request: Request) {
 
         if (productWithTeacher) {
           // Student free enrollment email
+          const store = await storeEmailBrandFor(request);
           const studentEmail = emailTemplatesExtra.digitalProductPurchase(
             student.displayName,
             productWithTeacher.productTitle,
-            productWithTeacher.teacherName
+            productWithTeacher.teacherName,
+            store
           );
           
           const studentResult = await sendEmail({
@@ -154,6 +158,7 @@ export async function handle(request: Request) {
             subject: studentEmail.subject,
             html: studentEmail.html,
             text: studentEmail.text,
+            ...storeSender(store),
           });
 
           if (studentResult.success) {

@@ -16,10 +16,15 @@ import {
   liveTestResultsReleased,
   liveTestWindowError,
 } from "../../../helpers/liveTestAttemptWindow";
+import { storeEmailBrandFor } from "../../../helpers/storeEmail";
+import { storeSender } from "../../../helpers/storeEmailBrand";
+import { verifyTeachAppCall } from "../../../helpers/teachAppSignature";
 import superjson from "superjson";
 
 export async function handle(request: Request): Promise<Response> {
   try {
+    // Tells a test taken on a TeachApp store from one taken here; verify it before reading the body.
+    await verifyTeachAppCall(request);
     const { user } = await getServerUserSession(request);
 
     if (user.role !== "student") {
@@ -121,6 +126,7 @@ export async function handle(request: Request): Promise<Response> {
           .executeTakeFirst();
 
         if (testItem) {
+          const store = await storeEmailBrandFor(request);
           const template = emailTemplatesExtra.testCompleted(
             student.displayName,
             testItem.title,
@@ -128,9 +134,10 @@ export async function handle(request: Request): Promise<Response> {
             parseFloat(totalMarksObtained.toFixed(2)),
             maxPossibleMarks,
             correctAnswersCount,
-            questions.length
+            questions.length,
+            store
           );
-          await sendEmail({ to: student.email as string, ...template });
+          await sendEmail({ to: student.email as string, ...template, ...storeSender(store) });
         }
       }
     } catch (err) {

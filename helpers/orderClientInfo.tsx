@@ -333,6 +333,14 @@ function label(name: string | null, version: string | null): string | null {
   return version ? `${name} ${version}` : name;
 }
 
+/**
+ * The TeachApp store an order is placed on, null for Testkart's own site and app. Spread it next to
+ * getOrderClientInfo in the inserts a store can reach, once the endpoint has verified the call.
+ */
+export function getOrderStore(request: Request): { storeId: number | null } {
+  return { storeId: verifiedTeachAppCall(request)?.storeId ?? null };
+}
+
 export function getOrderClientInfo(request: Request): OrderClientInfo {
   const headers = request.headers;
   const fromStore = verifiedTeachAppCall(request) !== null;

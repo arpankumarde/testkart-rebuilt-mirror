@@ -8,15 +8,18 @@ import {
   orderWhere,
   PAYMENT_MODE_GROUP_EXPR,
   PLATFORM_EXPR,
+  SITE_EXPR,
   TEACHER_ID_EXPR,
 } from "../../../helpers/adminOrderQuery";
 import { ORDER_PRODUCT_TYPE_LABELS } from "../../../helpers/adminOrderFilters";
 import {
   ORDER_PAYMENT_MODE_GROUP_LABELS,
   ORDER_PLATFORM_LABELS,
+  ORDER_SITE_LABELS,
   paymentMethodLabel,
   type OrderPaymentModeGroup,
   type OrderPlatform,
+  type OrderSite,
 } from "../../../helpers/orderAttribution";
 import { schema, type BreakdownRow, type OrderBreakdown, type OutputType } from "./summary_POST.schema";
 
@@ -41,6 +44,7 @@ const PAYMENT_EXPR = sql<string>`case
   else 'method:' || orders.payment_method end`;
 
 const KEY_EXPR: Record<OrderBreakdown, RawBuilder<string | number | null>> = {
+  site: SITE_EXPR,
   platform: PLATFORM_EXPR,
   os: sql<string | null>`orders.client_os_name`,
   browser: sql<string | null>`orders.client_browser_name`,
@@ -107,6 +111,8 @@ export async function handle(request: Request) {
     const labelFor = (key: string | null): string => {
       if (key === null) return input.breakdown === "teacher" ? "No teacher" : "Not captured";
       switch (input.breakdown) {
+        case "site":
+          return ORDER_SITE_LABELS[key as OrderSite] ?? key;
         case "platform":
           return ORDER_PLATFORM_LABELS[key as OrderPlatform] ?? key;
         case "paymentMode": {

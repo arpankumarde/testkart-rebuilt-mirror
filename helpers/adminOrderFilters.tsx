@@ -5,6 +5,7 @@ import {
   ORDER_GATEWAYS,
   ORDER_PAYMENT_MODES,
   ORDER_PLATFORMS,
+  ORDER_SITES,
 } from "./orderAttribution";
 import { ORDER_DISCOUNT_METHODS } from "./orderDiscountMethod";
 
@@ -44,6 +45,7 @@ export const adminOrderFiltersSchema = z.object({
   createdTo: z.date().optional(),
   paidFrom: z.date().optional(),
   paidTo: z.date().optional(),
+  sites: z.array(z.enum(ORDER_SITES)).max(ORDER_SITES.length).optional(),
   platforms: z.array(z.enum(ORDER_PLATFORMS)).max(ORDER_PLATFORMS.length).optional(),
   osNames: facetList.optional(),
   browsers: facetList.optional(),

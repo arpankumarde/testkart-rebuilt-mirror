@@ -244,6 +244,15 @@
   align-self: flex-start;
 }
 
+.siteLine {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
 /* Coral chip with its paired ink; plain coral text is under 4.5:1 on white. */
 .promoLine {
   align-self: flex-end;

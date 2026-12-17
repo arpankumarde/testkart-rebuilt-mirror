@@ -6,6 +6,7 @@ import {
   ORDER_GATEWAYS,
   ORDER_PAYMENT_MODES,
   ORDER_PLATFORMS,
+  ORDER_SITES,
 } from "./orderAttribution";
 import {
   ORDER_PRODUCT_TYPES,
@@ -47,6 +48,7 @@ export const DATE_RANGE_LABELS: Record<DateRangePreset, string> = {
 export const LIST_KEYS = [
   "status",
   "kind",
+  "site",
   "platform",
   "os",
   "browser",
@@ -64,6 +66,7 @@ export type ListKey = (typeof LIST_KEYS)[number];
 const LIST_ALLOWED: Partial<Record<ListKey, readonly string[]>> = {
   status: OrderStatusArrayValues,
   kind: ["sponsored", "regular"],
+  site: ORDER_SITES,
   platform: ORDER_PLATFORMS,
   device: ORDER_DEVICE_TYPES,
   mode: ORDER_PAYMENT_MODES,
@@ -221,6 +224,7 @@ export function useTransactionFilters() {
       createdTo: created.to,
       paidFrom: paid.from,
       paidTo: paid.to,
+      sites: list(lists.site) as AdminOrderFilters["sites"],
       platforms: list(lists.platform) as AdminOrderFilters["platforms"],
       osNames: list(lists.os),
       browsers: list(lists.browser),

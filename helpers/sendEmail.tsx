@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { FROM_EMAIL } from "./_publicConfigs";
+import { STORE_MAIL_DOMAIN } from "./storeRules";
 
 // Lazy-initialize Resend to avoid accessing process.env at module scope
 // (process.env is only available on the server-side in Floot).
@@ -40,6 +41,18 @@ function isRateLimited(error: unknown): boolean {
   return e.name === "rate_limit_exceeded" || e.statusCode === 429;
 }
 
+/** Store names are typed by teachers, so anything that could break out of the From header is dropped. */
+function fromHeader(name: string, address: string): string {
+  const clean = name.replace(/[\p{Cc}"\\<>]/gu, " ").replace(/\s+/g, " ").trim() || "Testkart";
+  return /[(),.:;@[\]]/.test(clean) ? `"${clean}" <${address}>` : `${clean} <${address}>`;
+}
+
+/** Resend refused the message itself, for example because the sending domain is not verified. */
+function isRefused(error: unknown): boolean {
+  const name = (error as { name?: string } | null)?.name;
+  return name === "validation_error" || name === "invalid_from_address";
+}
+
 export type SendEmailResult =
   | { success: true; data: any }
   | { success: false; error: any };
@@ -73,7 +86,7 @@ export const sendEmail = async ({
 
   try {
     const payload = {
-      from: `${fromName ?? "Testkart"} <${fromAddress ?? FROM_EMAIL}>`,
+      from: fromHeader(fromName ?? "Testkart", fromAddress ?? FROM_EMAIL),
       to,
       subject,
       html,
@@ -92,6 +105,12 @@ export const sendEmail = async ({
     for (let attempt = 1; attempt <= 3 && isRateLimited(data.error); attempt++) {
       await new Promise((resolve) => setTimeout(resolve, 400 * attempt + Math.random() * 400));
       data = await getResend().emails.send(payload, options);
+    }
+
+    // A store student's sign-in code must arrive even when the stores' domain cannot send.
+    if (fromAddress?.endsWith(`@${STORE_MAIL_DOMAIN}`) && isRefused(data.error)) {
+      console.error(`Resend refused ${fromAddress}, sending from ${FROM_EMAIL} instead:`, data.error);
+      data = await getResend().emails.send({ ...payload, from: fromHeader(fromName ?? "Testkart", FROM_EMAIL) });
     }
 
     if (data.error) {

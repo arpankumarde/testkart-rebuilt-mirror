@@ -10,7 +10,7 @@ import { getTeacherPlatformFee, DEFAULT_TEACHER_PLATFORM_FEE } from "../../helpe
 import { sanitizePayuText } from "../../helpers/sanitizePayuText";
 import { liveTestEffectivePrice } from "../../helpers/liveTestPricing";
 import { liveTestRegistrationDeadline } from "../../helpers/liveTestRegistration";
-import { getOrderClientInfo } from "../../helpers/orderClientInfo";
+import { getOrderClientInfo, getOrderStore } from "../../helpers/orderClientInfo";
 import { verifyTeachAppCall } from "../../helpers/teachAppSignature";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
@@ -97,6 +97,7 @@ export async function handle(request: Request) {
         .values({
           userId: user.id,
           ...getOrderClientInfo(request),
+          ...getOrderStore(request),
           ...getOrderAttribution(request),
           totalAmount: amount,
           status: "pending",

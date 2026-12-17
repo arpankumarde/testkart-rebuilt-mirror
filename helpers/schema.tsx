@@ -1766,6 +1766,7 @@ export interface LiveTestEnrollments {
   id: Generated<number>;
   liveTestId: number;
   paymentOrderId: number | null;
+  storeId: number | null;
   studentId: number;
 }
 
@@ -2222,6 +2223,7 @@ export interface Orders {
   refundedAt: Timestamp | null;
   refundReason: string | null;
   status: Generated<OrderStatus>;
+  storeId: number | null;
   tcoinsCashback: Generated<number>;
   tcoinsCashbackExpiresAt: Timestamp | null;
   tcoinsRedeemed: Generated<number>;

@@ -11,7 +11,7 @@
 
 .mainRow {
   display: grid;
-  grid-template-columns: minmax(12rem, 2fr) repeat(4, minmax(8rem, 1fr)) auto;
+  grid-template-columns: minmax(12rem, 2fr) repeat(5, minmax(7.5rem, 1fr)) auto;
   gap: var(--spacing-3);
   align-items: end;
 }
@@ -227,13 +227,20 @@
   cursor: pointer;
 }
 
-@media (max-width: 1180px) {
+/* The admin sidebar leaves too little width for the search box and five filters in one row. */
+@media (max-width: 1800px) {
   .mainRow {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
   }
 
   .searchField {
     grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1180px) {
+  .mainRow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .advanced {

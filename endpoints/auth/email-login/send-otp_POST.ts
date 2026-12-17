@@ -4,13 +4,15 @@ import { schema } from "./send-otp_POST.schema";
 import { db } from "../../../helpers/db";
 import { allAccounts } from "../../../helpers/allAccounts";
 import { sendEmail } from "../../../helpers/sendEmail";
-import { getBrandedEmailHtml } from "../../../helpers/emailBaseTemplate";
+import { escapeEmailHtml, getBrandedEmailHtml } from "../../../helpers/emailBaseTemplate";
 import { getClientIp } from "../../../helpers/getClientIp";
 import { checkOtpSendTurnstile } from "../../../helpers/otpSendTurnstile";
 import { generateOtpCode } from "../../../helpers/otpVerifyGuard";
 import { checkEmailOtpRateLimit } from "../../../helpers/otpRateLimit";
 import { DISPOSABLE_EMAIL_MESSAGE, isDisposableEmail } from "../../../helpers/disposableEmail";
 import { getBlockMessageForAll } from "../../../helpers/accountSuspension";
+import { storeEmailBrandFor } from "../../../helpers/storeEmail";
+import { storeSender } from "../../../helpers/storeEmailBrand";
 import { verifyTeachAppCall } from "../../../helpers/teachAppSignature";
 import { NEW_ACCOUNT_CHECK_MESSAGE } from "../../../helpers/teacherTurnstileGate";
 
@@ -135,23 +137,27 @@ export async function handle(request: Request) {
       .execute();
 
     // 4. Send OTP via Email
+    const store = await storeEmailBrandFor(request);
+    const siteName = store?.name ?? "Testkart";
     const htmlContent = getBrandedEmailHtml({
-      title: "Your Testkart OTP",
+      title: `Your ${siteName} OTP`,
       preheaderText: `This OTP expires in ${OTP_EXPIRATION_MINUTES} minutes.`,
       audience: user?.role === "student" ? "student" : "neutral",
       eyebrow: "OTP",
       tone: "blue",
       heading: "Your login OTP",
-      bodyHtml: `<p style="margin:0;">Enter this OTP to log in to Testkart. It expires in ${OTP_EXPIRATION_MINUTES} minutes.</p>`,
+      bodyHtml: `<p style="margin:0;">Enter this OTP to log in to ${escapeEmailHtml(siteName)}. It expires in ${OTP_EXPIRATION_MINUTES} minutes.</p>`,
       codeBlock: otpCode,
       afterCtaHtml: `<p style="margin:0;">Didn't ask for this? You can ignore this email.</p>`,
+      store,
     });
 
     const emailSent = await sendEmail({
       to: email,
-      subject: `Your Testkart OTP: ${otpCode}`,
+      subject: `Your ${siteName} OTP: ${otpCode}`,
       html: htmlContent,
-      text: `Your Testkart OTP is: ${otpCode}. It expires in ${OTP_EXPIRATION_MINUTES} minutes.`,
+      text: `Your ${siteName} OTP is: ${otpCode}. It expires in ${OTP_EXPIRATION_MINUTES} minutes.`,
+      ...storeSender(store),
     });
 
     if (!emailSent.success) {

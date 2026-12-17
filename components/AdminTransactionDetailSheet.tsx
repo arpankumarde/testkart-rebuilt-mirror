@@ -23,6 +23,7 @@ import {
 } from "../helpers/transactionDisplay";
 import { sponsorshipPaymentLabel } from "../helpers/transactionDisplay";
 import { ORDER_DISCOUNT_METHOD_LABELS } from "../helpers/orderDiscountMethod";
+import { storeHost } from "../helpers/storeRules";
 import { AdminCashfreeOrderSection } from "./AdminCashfreeOrderSection";
 import styles from "./AdminTransactionDetailSheet.module.css";
 
@@ -183,6 +184,7 @@ export const AdminTransactionDetailSheet: React.FC<AdminTransactionDetailSheetPr
                 rows={[
                   ["Order ID", `#${order.id}`],
                   row("Transaction ID", order.paymentTransactionId, "None", true),
+                  ["Sold on", order.store ? `TeachApp, ${order.store.name} (${storeHost(order.store.handle)})` : "Testkart"],
                   ["Placed", formatDateTime(order.createdAt)],
                   [
                     "Payment completed",

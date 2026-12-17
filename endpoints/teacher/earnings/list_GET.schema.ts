@@ -1,5 +1,6 @@
 import { z } from "zod";
 import superjson from "superjson";
+import type { OrderSite } from "../../../helpers/orderAttribution";
 
 export const schema = z.object({});
 
@@ -15,6 +16,8 @@ export type EarningTransaction = {
   platformFeePercentage: number;
   amountEarned: number;
   transactionType: TransactionType;
+  /** Set on sales that have an order; live class sales do not carry it. */
+  soldOn?: OrderSite;
   isLiveTest?: boolean;
   liveTestEnded?: boolean;
   couponCode?: string;

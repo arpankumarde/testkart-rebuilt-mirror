@@ -66,6 +66,7 @@ import {
   paymentMethodLabel,
   paymentModeLabel,
   type OrderGateway,
+  ORDER_SITE_LABELS,
 } from "../helpers/orderAttribution";
 import { discountMethodLine, ORDER_DISCOUNT_METHOD_LABELS } from "../helpers/orderDiscountMethod";
 import {
@@ -139,6 +140,8 @@ const paymentLine = (order: AdminOrderRow) => {
   const method = paymentMethodLabel(order.paymentMethod);
   return mode ? `${method}, ${mode}` : method;
 };
+
+const soldOn = (order: AdminOrderRow) => ORDER_SITE_LABELS[order.store ? "teachapp" : "testkart"];
 
 /* Live course orders are refunded from the course's admin page, which returns the money through Cashfree and frees the seat. */
 const liveCourseUrl = (order: AdminOrderRow) => order.purchasedItemDetails.find((item) => item.type === "live_course")?.url ?? null;
@@ -393,6 +396,8 @@ export const AdminTransactionsTable: React.FC = () => {
           "Payment method": paymentMethodLabel(o.paymentMethod),
           "Payment mode": paymentModeLabel(o.paymentMode) ?? "",
           "Invoice number": o.invoiceNumber ?? "",
+          "Sold on": soldOn(o),
+          Store: o.store?.name ?? "",
           Platform: o.client ? ORDER_PLATFORM_LABELS[o.client.platform] : "Not captured",
           OS: o.client?.osName ?? "",
           "OS version": o.client?.osVersion ?? "",
@@ -544,6 +549,9 @@ export const AdminTransactionsTable: React.FC = () => {
       : "Placed before source capture started on 5 Nov 2026";
     return (
       <div className={styles.stack}>
+        <span className={styles.siteLine} title={order.store ? `TeachApp store: ${order.store.name}` : undefined}>
+          {soldOn(order)}
+        </span>
         <OrderPlatformBadge platform={order.client?.platform ?? "unknown"} className={styles.platformBadge} />
         {order.client && (
           <span className={styles.secondaryLine} title={tooltip}>
@@ -820,6 +828,7 @@ export const AdminTransactionsTable: React.FC = () => {
                     <dt>Discount</dt>
                     <dd>{discountMethodLine({ method: order.discountMethod, tcoinsRedeemed: order.tcoinsRedeemed }, order.promoCode)}</dd>
                   </div>
+                  <div className={styles.cardStat}><dt>Sold on</dt><dd>{soldOn(order)}</dd></div>
                   <div className={styles.cardStat}>
                     <dt>Source</dt>
                     <dd>{order.client ? ORDER_PLATFORM_LABELS[order.client.platform] : "Not captured"}</dd>

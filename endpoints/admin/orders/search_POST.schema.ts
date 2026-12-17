@@ -71,6 +71,8 @@ export type AdminOrderRow = {
   refundReason: string | null;
   /** Only for failed and cancelled orders with a PayU reason on record. */
   paymentFailure: PaymentFailureDetails | null;
+  /** The TeachApp store it was sold on; null for Testkart, and for store orders from before 25-12-2026. */
+  store: { handle: string; name: string } | null;
   client: AdminOrderClient | null;
 };
 

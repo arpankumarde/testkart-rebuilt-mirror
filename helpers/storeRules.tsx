@@ -5,6 +5,8 @@
  */
 
 export const STORE_ROOT_DOMAIN = "teachapp.in";
+/** Student emails from a store are sent from <its name>@ this domain, which is verified in Resend. */
+export const STORE_MAIL_DOMAIN = `mail.${STORE_ROOT_DOMAIN}`;
 
 export const STORE_RENAME_EVERY_DAYS = 30;
 /** How long an old name redirects to the new one and stays reserved for the same store. */

@@ -60,6 +60,9 @@ export const PLATFORM_EXPR = sql<string>`case
     then orders.client_device_type || '_web'
   else 'unknown' end`;
 
+/** Where the order was sold, matching ORDER_SITES. */
+export const SITE_EXPR = sql<string>`case when orders.store_id is null then 'testkart' else 'teachapp' end`;
+
 function paymentModeCondition(group: string): RawBuilder<SqlBool> {
   if (group === "unknown") return sql<SqlBool>`orders.payment_mode is null`;
   if (group === "other") {
@@ -154,6 +157,7 @@ export function orderWhere(f: AdminOrderFilters): RawBuilder<SqlBool> {
   if (f.paidFrom) conditions.push(sql<SqlBool>`orders.paid_at >= ${f.paidFrom}`);
   if (f.paidTo) conditions.push(sql<SqlBool>`orders.paid_at < ${f.paidTo}`);
 
+  if (f.sites?.length) conditions.push(sql<SqlBool>`${SITE_EXPR} in (${sql.join(f.sites)})`);
   if (f.platforms?.length) conditions.push(anyOf(f.platforms.map((p) => PLATFORM_CONDITIONS[p])));
   if (f.osNames?.length) conditions.push(facetCondition("client_os_name", f.osNames));
   if (f.browsers?.length) conditions.push(facetCondition("client_browser_name", f.browsers));
@@ -301,6 +305,8 @@ export async function loadOrderRows(ids: number[]): Promise<AdminOrderRow[]> {
       .leftJoin("students", "students.id", "orders.userId")
       .leftJoin("promoCodes", "promoCodes.id", "orders.promoCodeId")
       .leftJoin("courseBundles", "courseBundles.id", "orders.bundleId")
+      .leftJoin("stores", "stores.id", "orders.storeId")
+      .leftJoin("teachers as storeTeacher", "storeTeacher.id", "stores.teacherId")
       .select([
         "orders.id",
         "orders.userId",
@@ -337,6 +343,9 @@ export async function loadOrderRows(ids: number[]): Promise<AdminOrderRow[]> {
         "orders.clientReferrer",
         "orders.clientUserAgent",
         "orders.clientIp",
+        "stores.handle as storeHandle",
+        "storeTeacher.academyName as storeAcademyName",
+        "storeTeacher.displayName as storeTeacherName",
         "promoCodes.code as promoCode",
         "courseBundles.title as bundleTitle",
         "courseBundles.slug as bundleSlug",
@@ -568,6 +577,9 @@ export async function loadOrderRows(ids: number[]): Promise<AdminOrderRow[]> {
               paymentGatewayStatus: o.paymentGatewayStatus,
             })
           : null,
+      store: o.storeHandle
+        ? { handle: o.storeHandle, name: o.storeAcademyName || o.storeTeacherName || o.storeHandle }
+        : null,
       client: source
         ? {
             source,

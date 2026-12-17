@@ -164,6 +164,7 @@ const BreakdownBody: React.FC<BreakdownBodyProps> = ({
 };
 
 const STUDENT_OPTIONS: { value: OrderBreakdown; label: string }[] = [
+  { value: "site", label: "Sold on" },
   { value: "platform", label: "Platform" },
   { value: "os", label: "OS" },
   { value: "browser", label: "Browser" },
@@ -174,6 +175,7 @@ const STUDENT_OPTIONS: { value: OrderBreakdown; label: string }[] = [
 ];
 
 const STUDENT_FILTER: Record<Exclude<OrderBreakdown, "paymentMode">, ListKey> = {
+  site: "site",
   platform: "platform",
   os: "os",
   browser: "browser",

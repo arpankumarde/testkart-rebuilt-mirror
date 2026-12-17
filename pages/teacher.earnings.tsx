@@ -17,6 +17,7 @@ import { DateRange } from 'react-day-picker';
 import { addDays, format } from 'date-fns';
 import Papa from 'papaparse';
 import { useTeacherEarningsQuery } from '../helpers/useTeacherEarningsQuery';
+import { ORDER_SITE_LABELS } from '../helpers/orderAttribution';
 import { useQuery } from '@tanstack/react-query';
 import { getStudentAffiliateRewards } from '../endpoints/student/affiliate/rewards_GET.schema';
 import { useTeacherBankDetailsQuery } from '../helpers/useTeacherBankDetails';
@@ -196,6 +197,8 @@ const TeacherEarningsPage: React.FC = () => {
 
   const isBalanceLoading = isFetchingBalance && !balanceData;
   const isTransactionsLoading = isFetching && !transactions;
+  // Only a teacher who sells on both sites needs telling which one each sale came from.
+  const hasStoreSales = useMemo(() => !!transactions?.some((t) => t.soldOn === 'teachapp'), [transactions]);
   const isBankLoading = isFetchingBankDetails && bankDetails === undefined;
   const isWithdrawalsLoading = isFetchingWithdrawals && !withdrawalData;
   // No money has ever moved. Free enrolments still list as ₹0 sales, so the
@@ -260,6 +263,7 @@ const TeacherEarningsPage: React.FC = () => {
         Type: tx.isRefunded ? 'Refunded' : type === 'sponsored' ? 'Sponsored' : type === 'prize_deduction' ? 'Prize Deduction' : type === 'subscription' ? 'Subscription' : type === 'campaign_bonus' ? 'Bonus' : type.charAt(0).toUpperCase() + type.slice(1),
         'Item Title': itemTitle,
         'Student Name': studentName,
+        'Sold On': tx.soldOn ? ORDER_SITE_LABELS[tx.soldOn] : '',
         'Gross Amount': tx.grossAmount.toFixed(2),
         'Platform Fee %': type === 'withdrawal' || type === 'prize_deduction' || type === 'subscription' || type === 'campaign_bonus' ? '-' : `${tx.platformFeePercentage.toFixed(0)}%`,
         'Net Earnings': tx.amountEarned.toFixed(2),
@@ -582,7 +586,10 @@ const TeacherEarningsPage: React.FC = () => {
                             ) : (
                               <>
                                 <span className={styles.itemTitle}>{tx.testTitle}</span>
-                                <span className={styles.counterparty}>by {tx.studentName}</span>
+                                <span className={styles.counterparty}>
+                                  by {tx.studentName}
+                                  {hasStoreSales && tx.soldOn && `, on ${ORDER_SITE_LABELS[tx.soldOn]}`}
+                                </span>
                               </>
                             )}
                             {isPendingLiveTest && (

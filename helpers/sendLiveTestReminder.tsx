@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { sendTemplateEmail } from "./sendTemplateEmail";
+import { loadStoreEmailBrands } from "./storeEmail";
 
 export async function sendLiveTestReminder(payload: { liveTestId: number }) {
   try {
@@ -17,7 +18,12 @@ export async function sendLiveTestReminder(payload: { liveTestId: number }) {
     const enrollments = await db
       .selectFrom("liveTestEnrollments")
       .innerJoin("students", "students.id", "liveTestEnrollments.studentId")
-      .select(["students.email", "students.displayName"])
+      .leftJoin("orders", "orders.id", "liveTestEnrollments.paymentOrderId")
+      .select((eb) => [
+        "students.email",
+        "students.displayName",
+        eb.fn.coalesce("orders.storeId", "liveTestEnrollments.storeId").as("storeId"),
+      ])
       .where("liveTestEnrollments.liveTestId", "=", payload.liveTestId)
       .execute();
 
@@ -33,6 +39,7 @@ export async function sendLiveTestReminder(payload: { liveTestId: number }) {
         }).format(new Date(liveTest.startTime))
       : "Upcoming";
 
+    const stores = await loadStoreEmailBrands(enrollments.map((student) => student.storeId));
     let successCount = 0;
 
     for (const student of enrollments) {
@@ -43,7 +50,7 @@ export async function sendLiveTestReminder(payload: { liveTestId: number }) {
         testName: liveTest.title,
         scheduledDate: formattedDate,
         liveTestId: String(payload.liveTestId),
-      });
+      }, { store: stores.get(student.storeId) });
 
       if (result.success) {
         successCount++;

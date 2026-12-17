@@ -27,6 +27,15 @@ export const ORDER_PLATFORM_LABELS: Record<OrderPlatform, string> = {
   unknown: "Not captured",
 };
 
+/** Where an order was sold: Testkart's own site and apps, or a teacher's website on TeachApp (orders.store_id). */
+export const ORDER_SITES = ["testkart", "teachapp"] as const;
+export type OrderSite = (typeof ORDER_SITES)[number];
+
+export const ORDER_SITE_LABELS: Record<OrderSite, string> = {
+  testkart: "Testkart",
+  teachapp: "TeachApp",
+};
+
 /** Native app orders are identified by the app's own headers; a phone browser stays mobile_web. */
 export function orderPlatform(
   source: string | null | undefined,

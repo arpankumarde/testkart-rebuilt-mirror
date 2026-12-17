@@ -6,11 +6,16 @@ import { sendEmail } from "../../helpers/sendEmail";
 import { emailTemplatesExtra } from "../../helpers/emailTemplatesExtra";
 import { followTeacher } from "../../helpers/ensureTeacherFollow";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
+import { storeEmailBrandFor } from "../../helpers/storeEmail";
+import { storeSender } from "../../helpers/storeEmailBrand";
+import { verifyTeachAppCall } from "../../helpers/teachAppSignature";
 
 
 
 export async function handle(request: Request): Promise<Response> {
   try {
+    // Tells a TeachApp store's student from Testkart's; verify it before reading the body.
+    await verifyTeachAppCall(request);
     const { user } = await getServerUserSession(request);
 
     if (user.role === "teacher") {
@@ -80,10 +85,12 @@ export async function handle(request: Request): Promise<Response> {
 
         if (courseWithTeacher) {
           // Student free course enrollment email
+          const store = await storeEmailBrandFor(request);
           const studentEmail = emailTemplatesExtra.freeCourseEnrollment(
             student.displayName,
             courseWithTeacher.courseTitle,
-            courseWithTeacher.teacherName
+            courseWithTeacher.teacherName,
+            store
           );
           
           const studentResult = await sendEmail({
@@ -91,6 +98,7 @@ export async function handle(request: Request): Promise<Response> {
             subject: studentEmail.subject,
             html: studentEmail.html,
             text: studentEmail.text,
+            ...storeSender(store),
           });
 
           if (studentResult.success) {
