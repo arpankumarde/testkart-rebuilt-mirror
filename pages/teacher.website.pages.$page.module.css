@@ -71,6 +71,14 @@
   line-height: 1.55;
 }
 
+.noticeText {
+  margin: 0;
+}
+
+.noticeText + button {
+  margin-top: var(--spacing-2);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

@@ -3,7 +3,9 @@ import type { FixedStorePage } from "./storePages";
 /*
  * Starting text for the three fixed pages. Placeholders are filled by fillStorePage. The same text is
  * in policy-templates/ in the TeachApp repo, so change both together. It must stay true of how stores
- * work: Digikind collects payments and issues invoices, and the store sets two cookies.
+ * work: Digikind collects payments and issues invoices, and the store itself sets two cookies.
+ * helpers/storeTracking rewrites two sentences of the privacy policy when the teacher connects trackers,
+ * so change those in both files.
  */
 export const STORE_PAGE_TEMPLATES: Record<FixedStorePage, string> = {
   terms: `<p>These terms govern your use of [Store name] and the tests, courses, notes and other products sold in it (the "Services"). "We", "us" and "our" mean [Business name]. By creating an account, buying a product or otherwise using the Services, you agree to these terms. If you do not agree, do not use the Services.</p>

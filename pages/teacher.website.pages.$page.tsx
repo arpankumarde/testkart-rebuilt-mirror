@@ -16,6 +16,7 @@ import {
   storePagePath,
 } from "../helpers/storePages";
 import { STORE_PAGE_TEMPLATES } from "../helpers/storePageTemplates";
+import { trackerTextProblem, withTrackerText } from "../helpers/storeTracking";
 import { Button } from "../components/Button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../components/Dialog";
 import { Input } from "../components/Input";
@@ -33,7 +34,8 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
 const startingContent = (info: StoreInfo, page: StorePageInfo | null) => {
   if (page?.published && page.content !== null) return page.content;
   const text = page?.content ?? (page && isFixedStorePage(page.kind) ? STORE_PAGE_TEMPLATES[page.kind] : "");
-  return fillStorePage(text, info.contact, info.storeName);
+  const filled = fillStorePage(text, info.contact, info.storeName);
+  return page?.kind === "privacy" ? withTrackerText(filled, info.tracking) : filled;
 };
 
 const EditPage = ({ info, page }: { info: StoreInfo; page: StorePageInfo | null }) => {
@@ -61,6 +63,8 @@ const EditPage = ({ info, page }: { info: StoreInfo; page: StorePageInfo | null 
       : left.length > 0
         ? `Replace ${listInWords(left)} in the text before you publish.`
         : null;
+  const trackerProblem = page?.kind === "privacy" ? trackerTextProblem(content, info.tracking) : null;
+  const trackerText = trackerProblem ? withTrackerText(content, info.tracking) : content;
   const empty = !hasPageText(content) || (!fixed && !title.trim());
 
   useEffect(() => {
@@ -87,6 +91,13 @@ const EditPage = ({ info, page }: { info: StoreInfo; page: StorePageInfo | null 
         onError: (error) => toast.error(errorText(error)),
       }
     );
+  };
+
+  const updateTrackerText = () => {
+    setInitial(trackerText);
+    setContent(trackerText);
+    setEditorKey((key) => key + 1);
+    setDirty(true);
   };
 
   const removePage = () => {
@@ -144,6 +155,19 @@ const EditPage = ({ info, page }: { info: StoreInfo; page: StorePageInfo | null 
               setDirty(true);
             }}
           />
+        </div>
+      )}
+
+      {info.canChange && trackerProblem && !empty && (
+        <div className={styles.notice} role="status">
+          <p className={styles.noticeText}>
+            {trackerProblem} {trackerText === content && "Add it to the text below."}
+          </p>
+          {trackerText !== content && (
+            <Button size="sm" variant="outline" onClick={updateTrackerText}>
+              Update the text
+            </Button>
+          )}
         </div>
       )}
 

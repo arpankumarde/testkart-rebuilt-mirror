@@ -1,6 +1,7 @@
 import { z } from "zod";
 import superjson from "superjson";
 import type { StoreContact } from "../../../helpers/storePages";
+import type { StoreTracking } from "../../../helpers/storeTracking";
 
 export const schema = z.object({});
 
@@ -25,6 +26,8 @@ export type StoreInfo = {
   /** False while the contact details are only suggestions from the teacher's profile. */
   contactSaved: boolean;
   contact: StoreContact;
+  /** IDs of the analytics and ad services on the website, blank for those not connected. */
+  tracking: StoreTracking;
   pages: StorePageInfo[];
 };
 

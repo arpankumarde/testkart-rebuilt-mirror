@@ -14,6 +14,7 @@ import { StoreNameSection } from "../components/StoreNameSection";
 import { StoreDomainSection } from "../components/StoreDomainSection";
 import { StoreContactSection } from "../components/StoreContactSection";
 import { StorePagesSection } from "../components/StorePagesSection";
+import { StoreTrackingSection } from "../components/StoreTrackingSection";
 import styles from "./teacher.website.module.css";
 
 type Store = NonNullable<TeacherStoreOverview["store"]>;
@@ -97,13 +98,14 @@ const LockedPanel = ({ manager = false }: { manager?: boolean }) => (
   </section>
 );
 
-const ContactAndPages = () => {
+const DetailsSections = () => {
   const { data, isError, refetch, isFetching } = useStoreInfo();
   if (data) {
     return (
       <>
         <StoreContactSection info={data} />
         <StorePagesSection info={data} />
+        <StoreTrackingSection info={data} />
       </>
     );
   }
@@ -111,7 +113,7 @@ const ContactAndPages = () => {
     <section className={styles.panel} aria-busy={!isError} role={isError ? "alert" : undefined}>
       {isError ? (
         <>
-          <h2 className={styles.title}>Your contact details and legal pages did not load</h2>
+          <h2 className={styles.title}>Your contact details, legal pages and tracking did not load</h2>
           <div className={styles.actions}>
             <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isFetching}>
               Try again
@@ -144,7 +146,7 @@ const Body = ({ data }: { data: TeacherStoreOverview }) => {
               canChange={canChange}
             />
           )}
-          <ContactAndPages />
+          <DetailsSections />
         </>
       )}
     </>

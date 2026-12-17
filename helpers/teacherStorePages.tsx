@@ -13,6 +13,7 @@ import {
   placeholdersLeft,
   type StoreContact,
 } from "./storePages";
+import { savedStoreTracking, type StoreTracking } from "./storeTracking";
 import { loadStoreOverview, StoreRefusal } from "./teacherStore";
 import type { StoreInfo } from "../endpoints/teacher/store/info_GET.schema";
 
@@ -30,7 +31,7 @@ export function savedStoreContact(settings: unknown): SavedContact {
   return { contact, saved: true };
 }
 
-/** Contact details and legal pages for the My website pages. Until details are saved, the profile's are suggested. */
+/** Contact details, tracking and legal pages for the My website pages. Until details are saved, the profile's are suggested. */
 export async function loadStoreInfo(teacherId: number): Promise<StoreInfo> {
   const [overview, store, teacher] = await Promise.all([
     loadStoreOverview(teacherId),
@@ -62,6 +63,7 @@ export async function loadStoreInfo(teacherId: number): Promise<StoreInfo> {
           supportWhatsapp: teacher.whatsappNumber ?? "",
           businessName: teacher.academyName ?? "",
         },
+    tracking: savedStoreTracking(store.settings),
     pages: [
       ...FIXED_STORE_PAGES.map((kind) => {
         const row = byKind.get(kind);
@@ -111,6 +113,18 @@ export async function saveStoreContact(storeId: number, contact: StoreContact): 
       .where("id", "=", storeId)
       .execute();
   });
+}
+
+export async function saveStoreTracking(storeId: number, tracking: StoreTracking): Promise<void> {
+  const connected = Object.fromEntries(Object.entries(tracking).filter(([, id]) => id));
+  await db
+    .updateTable("stores")
+    .set({
+      settings: sql`settings || jsonb_build_object('tracking', ${JSON.stringify(connected)}::text::jsonb)`,
+      updatedAt: new Date(),
+    })
+    .where("id", "=", storeId)
+    .execute();
 }
 
 type PageInput = { kind: string | null; title: string; content: string; published: boolean };
