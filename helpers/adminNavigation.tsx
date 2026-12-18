@@ -46,6 +46,7 @@ import {
   Flag,
   History,
   Search,
+  Globe,
 } from "lucide-react";
 import { ANY_ADMIN, EXTRA_PAGE_RULES, hasAdminModule, type AdminModule } from "./adminPermissions";
 import { ARTICLE_LIST_HREFS } from "./adminContentSurfaces";
@@ -139,7 +140,8 @@ const groups: AdminNavGroup[] = [
       { href: "/admin/finance", label: "Finance overview", icon: PieChart, end: true, modules: ["finance"], keywords: "revenue fees payouts" },
       { href: "/admin/finance/invoices", label: "Commission invoices", icon: Receipt, modules: ["finance"], keywords: "GST platform fees tax invoices teacher" },
       { href: "/admin/affiliates", label: "Affiliate program", icon: Gift, modules: ["finance"], keywords: "educational referrals commissions rewards" },
-      { href: "/admin/transactions", label: "Transactions", icon: Receipt, modules: ["transactions"], countKeys: ["staleOrders"], keywords: "orders payments payu cashfree invoices reconciliation refunds disputes" },
+      { href: "/admin/transactions", label: "Transactions", icon: Receipt, end: true, modules: ["transactions"], countKeys: ["staleOrders"], keywords: "orders payments payu cashfree invoices reconciliation refunds disputes" },
+      { href: "/admin/transactions/payu-settlements", label: "PayU settlements", icon: Wallet, modules: ["payu_settlements"], keywords: "UTR settlement PayU fees GST refunds adjustments" },
       { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard, modules: ["subscriptions"], countKeys: ["subscriptionsExpiring7d"], keywords: "plans trials mandates" },
       { href: "/admin/teachers/earnings", label: "Teacher earnings", icon: Wallet, modules: ["teacher_earnings"], keywords: "wallet balance" },
       { href: "/admin/teachers/withdrawals", label: "Withdrawal requests", icon: ArrowDownToLine, modules: ["teacher_withdrawals"], countKeys: ["teacherWithdrawals"], keywords: "payout teacher" },
@@ -164,6 +166,7 @@ const groups: AdminNavGroup[] = [
       { href: "/admin/teachers/inquiries", label: "Teacher inquiries", icon: MessageSquare, modules: ["teacher_inquiries"], countKeys: ["inquiriesPending"], keywords: "institute leads" },
       { href: "/admin/teachers/live-teaching", label: "Live teaching", icon: Video, modules: ["live_teaching"], countKeys: ["liveTeachingPending"], keywords: "1:1 mentorship tutors group classes approve application intro video" },
       { href: "/admin/contact-submissions", label: "Contact submissions", icon: Inbox, modules: ["contact_submissions"], countKeys: ["contactNew"], keywords: "messages contact form" },
+      { href: "/admin/store-submissions", label: "Website submissions", icon: Globe, modules: ["transactions"], keywords: "teachapp store forms events registrations contact messages device ip source" },
       { href: "/admin/deleted-accounts", label: "Deleted accounts", icon: UserX, modules: ["deleted_accounts"] },
       { href: "/admin/support?status=open", label: "Support inbox", icon: LifeBuoy, modules: ["support"], countKeys: ["supportUnread"], keywords: "tickets threads help" },
     ],

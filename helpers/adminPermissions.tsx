@@ -28,7 +28,8 @@ export const ADMIN_MODULES = [
   { key: "tcoins", label: "Tcoins", group: "Marketing", hint: "Coin cashback and spend limits" },
   { key: "autopilot", label: "Revenue autopilot", group: "Marketing", hint: "Funnel, recovery and attribution figures, autopilot switch" },
   { key: "finance", label: "Finance overview", group: "Finance", hint: "Revenue, fees and payouts summary" },
-  { key: "transactions", label: "Transactions", group: "Finance", hint: "Orders, refunds, reconciliation and invoices" },
+  { key: "transactions", label: "Transactions", group: "Finance", hint: "Orders, refunds, reconciliation, invoices and website submissions" },
+  { key: "payu_settlements", label: "PayU settlements", group: "Finance", hint: "Bank transfers, PayU fees, taxes, refunds and adjustments" },
   { key: "subscriptions", label: "Subscriptions", group: "Finance", hint: "Teacher plans, trials and payments" },
   { key: "teacher_earnings", label: "Teacher earnings", group: "Finance", hint: "Wallet balances and manual payouts" },
   { key: "teacher_withdrawals", label: "Teacher withdrawals", group: "Finance", hint: "Approve and process payout requests" },
@@ -140,9 +141,13 @@ const API_RULES: Record<string, ApiRule> = {
   "admin/settings/tcoins": ["tcoins"],
   "admin/autopilot": ["autopilot"],
 
+  "admin/finance/payu-sync": ["finance","payu_settlements"],
   "admin/finance": ["finance"],
   "admin/affiliates": ["finance"],
+  "admin/orders/payu-settlements": ["payu_settlements"],
   "admin/orders": ["transactions"],
+  // Shows the same student contact, device and IP details as an order.
+  "admin/store-submissions": ["transactions"],
   "admin/payments": ["transactions"],
   "admin/subscriptions": ["subscriptions"],
   "admin/subscription-transactions": ["subscriptions"],

@@ -1,3 +1,4 @@
+import { TeacherBadge } from "./TeacherBadge";
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Zap, Calendar, Users, Trophy, IndianRupee, Clock, BookOpen } from 'lucide-react';
@@ -86,6 +87,7 @@ export const LiveTestCard: React.FC<LiveTestCardProps> = ({ liveTest, className 
             <span className={styles.creatorName}>by {liveTest.teacherName}</span>
             <VerifiedBadge isVerified={liveTest.teacherIsVerified} size="sm" className={styles.verifiedBadge} />
           </p>
+        <TeacherBadge liveTestId={liveTest.id} />
 
           {status === 'upcoming' && liveTest.startTime && (
             <CountdownDisplay target={liveTest.startTime} label="Starts in" />

@@ -1,3 +1,4 @@
+import { TeacherBadge } from "./TeacherBadge";
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { BookOpen, Users, IndianRupee, BarChart3, Plus, Globe } from 'lucide-react';
@@ -115,6 +116,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, className }) => 
             </span>
             {' '}<VerifiedBadge isVerified={course.teacherIsVerified} size="sm" />
           </p>
+        <TeacherBadge slug={course.teacherSlug} />
 
           <div className={styles.infoGrid}>
             <div className={styles.infoItem}>

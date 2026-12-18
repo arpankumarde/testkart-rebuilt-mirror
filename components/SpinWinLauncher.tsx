@@ -7,7 +7,7 @@ import { useAuth } from "../helpers/useAuth";
 import styles from "./SpinWinLauncher.module.css";
 
 /* Pages where the popup and the launcher pill never appear: checkout, payment, sign-in flows and the dwarf game. */
-const QUIET_PATHS = [/^\/lucky-dwarf/, /^\/cart/, /^\/payment/, /^\/order\//, /^\/checkout/, /^\/login/, /^\/signup/, /^\/verify-mobile/, /^\/portal\//, /^\/live-portal\//, /^\/teacher/, /^\/admin/];
+const QUIET_PATHS = [/^\/lucky-dwarf/, /^\/cart/, /^\/payment/, /^\/order\//, /^\/checkout/, /^\/login/, /^\/signup/, /^\/claim-account/, /^\/verify-mobile/, /^\/portal\//, /^\/live-portal\//, /^\/teacher/, /^\/admin/];
 
 const seenKey = (slug: string) => `tk_spin_popup_seen_${slug}`;
 

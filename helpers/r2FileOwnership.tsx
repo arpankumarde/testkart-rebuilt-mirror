@@ -64,6 +64,8 @@ const REFERENCE_COLUMNS: Record<string, string[]> = {
   news_coverage: ["image_file_id", "image_url"],
   organization_gallery_items: ["file_id", "url"],
   organizations: ["cover_image_file_id", "cover_image_url", "logo_file_id", "logo_url"],
+  teach_forms: ["cover_key", "cover_url"],
+  store_events: ["cover_key", "cover_url"],
   store_posts: ["cover_key", "cover_url"],
   students: ["avatar_file_id", "avatar_url"],
   support_message_attachments: ["file_key", "file_url"],

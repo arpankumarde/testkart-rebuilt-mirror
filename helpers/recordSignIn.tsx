@@ -3,19 +3,21 @@ import { salesDevice } from "./salesDevice";
 import { db } from "./db";
 import { readVisitorContext } from "./readVisitorContext";
 import { recordFunnelEvent } from "./recordFunnelEvent";
+import { signupDevice } from "./signupDevice";
 
 /**
  * Call once a sign-up or sign-in has succeeded and the session is set. It ties
  * the browser's visitor id to the account (identity_links), gives that
  * visitor's earlier anonymous events the user id, and records the signup or
- * login event. Best effort and never throws. Uses the global db, so call it
- * outside any transaction, and await it.
+ * login event, with the device for a sign-up. Best effort and never throws.
+ * Uses the global db, so call it outside any transaction, and await it.
  */
 export async function recordSignIn(
   request: Request,
   userId: number,
   kind: "signup" | "login",
-  method: string
+  method: string,
+  viaApp = false
 ): Promise<void> {
   const { visitorId } = readVisitorContext(request);
   if (visitorId) {
@@ -36,7 +38,8 @@ export async function recordSignIn(
       console.error("Could not link the visitor to the signed-in user:", error);
     }
   }
-  await recordFunnelEvent({ event: kind, request, userId, props: { method } });
+  const props = kind === "signup" ? { method, ...signupDevice(request, viaApp) } : { method };
+  await recordFunnelEvent({ event: kind, request, userId, props });
   const summary = method === "login_link" ? null : salesDevice(request, "Sign-in");
   if (summary) {
     try {

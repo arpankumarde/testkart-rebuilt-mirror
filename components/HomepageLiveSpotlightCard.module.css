@@ -221,6 +221,19 @@
   gap: 6px var(--spacing-2);
 }
 
+.teacherIdentity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  align-items: flex-start;
+}
+.identityLine {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  gap: 4px;
+}
+
 .teacherRow {
   display: flex;
   align-items: center;

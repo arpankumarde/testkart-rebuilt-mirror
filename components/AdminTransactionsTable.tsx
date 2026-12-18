@@ -225,7 +225,7 @@ const isInvoiced = (o: AdminOrderRow) => o.status === "completed" && o.totalAmou
 export const AdminTransactionsTable: React.FC = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const api = useTransactionFilters();
+  const api = useTransactionFilters("payu");
   const { state, filters, update } = api;
   const { data, isPending, isFetching, isError, error, isPlaceholderData } = useAdminOrderSearch(
     filters,
@@ -431,7 +431,7 @@ export const AdminTransactionsTable: React.FC = () => {
         const baseAmount = totalAmount / 1.18;
         const igst = totalAmount - baseAmount;
         const date = new Date(order.createdAt || Date.now());
-        const formattedDate = `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
+        const formattedDate = toDayString(date).split("-").reverse().join("/");
         return [
           index + 1,
           formattedDate,

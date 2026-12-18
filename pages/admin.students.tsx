@@ -11,6 +11,8 @@ import { ConsoleListEmpty } from "../components/ConsoleListEmpty";
 import { ConsoleListPagination } from "../components/ConsoleListPagination";
 import { AdminAccountStatusDialog, AccountStatusTarget } from "../components/AdminAccountStatusDialog";
 import { AdminLoginLinkDialog, LoginLinkTarget } from "../components/AdminLoginLinkDialog";
+import { AdminStudentDetailsDialog } from "../components/AdminStudentDetailsDialog";
+import { AdminSignupChannelFilter } from "../components/AdminSignupChannelFilter";
 import {
   Select,
   SelectContent,
@@ -28,10 +30,12 @@ import {
   ArrowDown,
   AlertCircle,
   Ban,
+  Eye,
   UserCheck,
 } from "lucide-react";
 import { StudentAdminView } from "../endpoints/admin/students/list_GET.schema";
 import { formatIstDateTime } from "../helpers/accountStatus";
+import { signInMethodLabel, signupSourceLabel, type SignupChannel } from "../helpers/signupOrigin";
 import styles from "./admin.students.module.css";
 
 type SortableColumn = "name" | "email" | "createdAt" | "enrolledTestsCount" | "totalSpent";
@@ -60,6 +64,12 @@ const formatDate = (date: Date | null): string => {
   });
 };
 
+const sourceOf = (student: StudentAdminView): string =>
+  student.signup ? signupSourceLabel(student.signup) : "Not recorded";
+
+const isSourceKnown = (student: StudentAdminView): boolean =>
+  !!student.signup && student.signup.channel !== "unknown" && student.signup.channel !== "untracked";
+
 /* Shared by the loading and loaded tables so the columns do not jump. */
 const TableColumns = () => (
   <colgroup>
@@ -67,6 +77,7 @@ const TableColumns = () => (
     <col className={styles.colPhone} />
     <col className={styles.colEnrolled} />
     <col className={styles.colMoney} />
+    <col className={styles.colSource} />
     <col className={styles.colDate} />
     <col className={styles.colActions} />
   </colgroup>
@@ -90,10 +101,16 @@ const StudentRowSkeleton = () => (
       <Skeleton style={{ height: "0.875rem", width: "3.5rem", marginLeft: "auto" }} />
     </td>
     <td>
+      <div className={styles.stack}>
+        <Skeleton style={{ height: "0.875rem", width: "75%" }} />
+        <Skeleton style={{ height: "0.75rem", width: "50%" }} />
+      </div>
+    </td>
+    <td>
       <Skeleton style={{ height: "0.875rem", width: "5rem" }} />
     </td>
     <td>
-      <Skeleton style={{ height: "1.5rem", width: "3.75rem", marginLeft: "auto" }} />
+      <Skeleton style={{ height: "1.5rem", width: "7.5rem", marginLeft: "auto" }} />
     </td>
   </tr>
 );
@@ -138,12 +155,15 @@ const AdminStudentsPage: React.FC = () => {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [statusTarget, setStatusTarget] = useState<AccountStatusTarget | null>(null);
   const [linkTarget, setLinkTarget] = useState<LoginLinkTarget | null>(null);
+  const [signupChannel, setSignupChannel] = useState<SignupChannel | undefined>(undefined);
+  const [selectedStudent, setSelectedStudent] = useState<StudentAdminView | null>(null);
 
   const { data, isFetching, isError, error, refetch } = useAdminStudentsQuery({
     page,
     search: searchTerm,
     sortBy,
     sortOrder,
+    signupChannel,
   });
 
   const impersonateMutation = useImpersonateMutation();
@@ -154,7 +174,7 @@ const AdminStudentsPage: React.FC = () => {
 
   useEffect(() => {
     setPage(1);
-  }, [sortBy, sortOrder]);
+  }, [sortBy, sortOrder, signupChannel]);
 
   const handleSort = (column: SortableColumn) => {
     if (sortBy === column) {
@@ -194,7 +214,14 @@ const AdminStudentsPage: React.FC = () => {
 
   const renderIdentity = (student: StudentAdminView) => (
     <span className={styles.primaryLine}>
-      <span className={styles.truncate} title={student.fullName}>{student.fullName}</span>
+      <button
+        type="button"
+        className={styles.nameButton}
+        title={student.fullName}
+        onClick={() => setSelectedStudent(student)}
+      >
+        {student.fullName}
+      </button>
       {student.accountStatus === "banned" && (
         <Badge variant="destructive" className={styles.flag}>Banned</Badge>
       )}
@@ -215,6 +242,20 @@ const AdminStudentsPage: React.FC = () => {
     const statusLabel = blocked ? "Reactivate" : "Suspend or ban";
     return (
     <div className={styles.rowActions}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-md"
+            className={styles.iconButton}
+            aria-label={`View details of ${student.fullName}`}
+            onClick={() => setSelectedStudent(student)}
+          >
+            <Eye />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>View details</TooltipContent>
+      </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
@@ -296,18 +337,29 @@ const AdminStudentsPage: React.FC = () => {
     }
 
     if (!data || data.students.length === 0) {
+      const filtered = !!searchTerm || !!signupChannel;
       return (
         <ConsoleListEmpty
           icon={<UserX size={24} />}
-          title={searchTerm ? "No students match that search" : "No students yet"}
+          title={filtered ? "No students match" : "No students yet"}
           description={
             searchTerm
               ? `Nothing found for "${searchTerm}". Try a different name or email.`
-              : "Students who sign up will be listed here."
+              : signupChannel
+                ? "Nobody has signed up from this source."
+                : "Students who sign up will be listed here."
           }
         >
-          {searchTerm && (
-            <Button variant="outline" onClick={() => setSearchTerm("")}>Clear search</Button>
+          {filtered && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSearchTerm("");
+                setSignupChannel(undefined);
+              }}
+            >
+              Clear filters
+            </Button>
           )}
         </ConsoleListEmpty>
       );
@@ -324,6 +376,7 @@ const AdminStudentsPage: React.FC = () => {
                 <th>Phone</th>
                 {renderSortableHeader("enrolledTestsCount", "Enrolled", true)}
                 {renderSortableHeader("totalSpent", "Spent", true)}
+                <th>Source</th>
                 {renderSortableHeader("createdAt", "Registered")}
                 <th><span className={styles.srOnly}>Actions</span></th>
               </tr>
@@ -350,6 +403,19 @@ const AdminStudentsPage: React.FC = () => {
                     title={formatCurrency(student.totalSpent)}
                   >
                     {formatCurrency(student.totalSpent)}
+                  </td>
+                  <td>
+                    <div className={styles.stack}>
+                      <span
+                        className={isSourceKnown(student) ? styles.valueLine : styles.emptyLine}
+                        title={sourceOf(student)}
+                      >
+                        {sourceOf(student)}
+                      </span>
+                      {student.signup?.method && (
+                        <span className={styles.secondaryLine}>{signInMethodLabel(student.signup.method)}</span>
+                      )}
+                    </div>
                   </td>
                   <td className={styles.date}>{formatDate(student.createdAt)}</td>
                   <td>{renderActions(student)}</td>
@@ -386,6 +452,10 @@ const AdminStudentsPage: React.FC = () => {
                   </dd>
                 </div>
                 <div className={styles.cardStat}>
+                  <dt>Source</dt>
+                  <dd className={isSourceKnown(student) ? undefined : styles.zero}>{sourceOf(student)}</dd>
+                </div>
+                <div className={styles.cardStat}>
                   <dt>Registered</dt>
                   <dd>{formatDate(student.createdAt)}</dd>
                 </div>
@@ -417,6 +487,7 @@ const AdminStudentsPage: React.FC = () => {
             label: "Search students",
           }}
         >
+          <AdminSignupChannelFilter side="student" value={signupChannel} onChange={setSignupChannel} />
           <Select
             value={sortBy}
             onValueChange={(val) => {
@@ -458,6 +529,7 @@ const AdminStudentsPage: React.FC = () => {
         )}
       </div>
 
+      <AdminStudentDetailsDialog student={selectedStudent} onClose={() => setSelectedStudent(null)} />
       <AdminAccountStatusDialog target={statusTarget} onClose={() => setStatusTarget(null)} />
       <AdminLoginLinkDialog target={linkTarget} onClose={() => setLinkTarget(null)} />
     </>

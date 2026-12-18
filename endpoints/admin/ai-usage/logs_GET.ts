@@ -1,3 +1,4 @@
+import { istStart } from "../../../helpers/istReporting";
 import { db } from "../../../helpers/db";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { schema, OutputType } from "./logs_GET.schema";
@@ -47,11 +48,10 @@ export async function handle(request: Request): Promise<Response> {
       );
     }
     if (parsedInput.dateFrom) {
-      query = query.where("aiGenerationLogs.createdAt", ">=", parsedInput.dateFrom);
+      query = query.where("aiGenerationLogs.createdAt", ">=", params.get("dateFrom")?.includes("T") ? parsedInput.dateFrom : istStart(parsedInput.dateFrom));
     }
     if (parsedInput.dateTo) {
-      const toDate = new Date(parsedInput.dateTo);
-      toDate.setDate(toDate.getDate() + 1);
+      const toDate = istStart(parsedInput.dateTo,1);
       query = query.where("aiGenerationLogs.createdAt", "<", toDate);
     }
 

@@ -43,7 +43,9 @@ const CONNECTORS: Record<McpAudience, ConnectorCopy> = {
     can: [
       "Read admin data, including students, teachers, orders and finance",
       "Create and edit blog, knowledge base and help articles",
-      "Manage categories, comments, news coverage, careers and exam content pages",
+      "Manage categories, comments, press coverage, careers and exam content pages",
+      "Write and publish current affairs, exam news, glossary terms and the government exams calendar",
+      "Edit teacher content, decide content reviews, answer support threads and update content reports",
     ],
     cannot: [
       "Issue refunds, process withdrawals or change subscriptions",

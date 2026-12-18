@@ -303,6 +303,19 @@ a.featured:hover .featuredImage {
   min-width: 0;
 }
 
+.teacherIdentity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  align-items: flex-start;
+}
+.identityLine {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  gap: 4px;
+}
+
 .teacher {
   display: inline-flex;
   align-items: center;
@@ -723,13 +736,6 @@ a.card:focus-visible {
   text-transform: uppercase;
   line-height: 1.2;
   white-space: nowrap;
-}
-
-.badge[data-on="media"] {
-  position: absolute;
-  top: 0.5rem;
-  left: 0.5rem;
-  box-shadow: 0 2px 0 var(--a-edge);
 }
 
 .media {

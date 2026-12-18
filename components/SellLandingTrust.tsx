@@ -1,5 +1,5 @@
 import React from "react";
-import { BookOpenCheck, IndianRupee, Star, Users, type LucideIcon } from "lucide-react";
+import { BookOpenCheck, Star, Users, type LucideIcon } from "lucide-react";
 import { useTeacherAvatarsQuery } from "../helpers/useTeacherAvatarsQuery";
 import styles from "./SellLandingTrust.module.css";
 
@@ -19,21 +19,10 @@ const TONE_CLASS: Record<SellTrustTone, string> = {
   lavender: styles.toneLavender,
 };
 
-/*
- * The figures and labels the /sell page showed before the 19-11-2026 redesign,
- * carried over unchanged from SellPageStatsBar (counted from the live database
- * on 13-10-2026). Update both together by hand. The /sell sub-pages pass their
- * own stats next to the same educator count.
- */
+// The /sell sub-pages can supply their own stats beside the educator count.
 const EDUCATORS = { value: "11,000+", label: "Educators" };
 
 const DEFAULT_STATS: SellTrustStat[] = [
-  {
-    icon: IndianRupee,
-    tone: "mint",
-    value: "₹72,000+",
-    label: "Paid to Teachers",
-  },
   {
     icon: Users,
     tone: "blue",

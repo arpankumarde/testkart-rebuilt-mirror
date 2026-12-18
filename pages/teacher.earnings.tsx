@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { hasSaleHold, SALE_HOLD_HOURS } from "../helpers/teacherSaleHold";
 import { Helmet } from 'react-helmet';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -14,7 +15,10 @@ import {
   Undo2,
 } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
-import { addDays, format } from 'date-fns';
+import { format } from 'date-fns';
+import { istCalendarDate, istPeriod, istStart, pickedDay, IST_ZONE } from '../helpers/istReporting';
+import { useIstDay } from '../helpers/useIstDay';
+const txDay = new Intl.DateTimeFormat("en-US",{timeZone:IST_ZONE,month:"short",day:"2-digit",year:"numeric"});
 import Papa from 'papaparse';
 import { useTeacherEarningsQuery } from '../helpers/useTeacherEarningsQuery';
 import { ORDER_SITE_LABELS } from '../helpers/orderAttribution';
@@ -70,9 +74,9 @@ const FirstEarningSteps = () => (
         <span className={styles.stepDetail}>Free listings bring students in; paid ones earn.</span>
       </li>
       <li>
-        <span className={styles.stepName}>What you keep lands in your balance</span>
+        <span className={styles.stepName}>Sales clear after {SALE_HOLD_HOURS} hours</span>
         <span className={styles.stepDetail}>
-          That is the price after the platform fee (<Link to="/teacher/subscription" className={styles.introLink}>see your fee</Link>). A live test sale counts once the test ends.
+          Your share after the <Link to="/teacher/subscription" className={styles.introLink}>platform fee</Link> becomes available {SALE_HOLD_HOURS} hours after payment. Live tests must also have ended.
         </span>
       </li>
       <li>
@@ -134,16 +138,28 @@ const TeacherEarningsPage: React.FC = () => {
     refetchWithdrawals();
   }, [refetchBalance, refetchWithdrawals]);
 
+  // The database releases each sale by time. Refresh the open page at the next boundary.
+  const nextRelease = balanceData?.nextReleaseAt;
+  useEffect(() => {
+    if (!nextRelease) return;
+    const delay = new Date(nextRelease).getTime() - Date.now();
+    if (!Number.isFinite(delay)) return;
+    const timer = window.setTimeout(() => { void refetchBalance(); }, Math.max(1000, delay + 250));
+    return () => window.clearTimeout(timer);
+  }, [nextRelease, refetchBalance]);
+
+  const reportDay = useIstDay();
   const filteredTransactions = useMemo(() => {
     if (!transactions) return [];
     const term = searchTerm.trim().toLowerCase();
+    const start = dateRange?.from && istStart(pickedDay(dateRange.from));
+    const end = dateRange?.from && istStart(pickedDay(dateRange.to ?? dateRange.from),1);
     return transactions.filter(t => {
-      if (dateRange?.from) {
+      if (t.transactionType === 'sale' && !(t.isPaidSale ?? (t.grossAmount > 0))) return false;
+      if (start && end) {
         if (!t.transactionDate) return false;
         const txDate = new Date(t.transactionDate);
-        const from = dateRange.from;
-        const to = dateRange.to ?? from;
-        if (!(txDate >= from && txDate <= addDays(to, 1))) return false; // include the 'to' day
+        if (!(txDate >= start && txDate < end)) return false;
       }
       if (typeFilter !== '__all' && t.transactionType !== typeFilter) return false;
       if (term) {
@@ -177,11 +193,10 @@ const TeacherEarningsPage: React.FC = () => {
 
   // Balance and totals are lifetime figures, so the date range only narrows the table.
   const summary = useMemo(() => {
-    const now = new Date();
-    const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const month = istPeriod("this_month",undefined,undefined,istStart(reportDay));
 
     const thisMonthEarnings = (transactions ?? [])
-      .filter(t => t.transactionType === 'sale' && t.transactionDate && new Date(t.transactionDate) >= firstDayOfMonth && !(t.isLiveTest && !t.liveTestEnded))
+      .filter(t => t.transactionType === 'sale' && t.transactionDate && new Date(t.transactionDate) >= month.startDate! && new Date(t.transactionDate) < month.endDate! && !(t.isLiveTest && !t.liveTestEnded))
       .reduce((acc, t) => acc + t.amountEarned, 0);
 
     return {
@@ -193,7 +208,7 @@ const TeacherEarningsPage: React.FC = () => {
       sponsoredCount: balanceData?.breakdown.sponsored.count ?? 0,
       thisMonthEarnings,
     };
-  }, [transactions, balanceData]);
+  }, [transactions, balanceData, reportDay]);
 
   const isBalanceLoading = isFetchingBalance && !balanceData;
   const isTransactionsLoading = isFetching && !transactions;
@@ -259,7 +274,7 @@ const TeacherEarningsPage: React.FC = () => {
       }
 
       return {
-        Date: tx.transactionDate ? format(new Date(tx.transactionDate), 'yyyy-MM-dd') : 'N/A',
+        Date: tx.transactionDate ? istCalendarDate(new Date(tx.transactionDate)) : 'N/A',
         Type: tx.isRefunded ? 'Refunded' : type === 'sponsored' ? 'Sponsored' : type === 'prize_deduction' ? 'Prize Deduction' : type === 'subscription' ? 'Subscription' : type === 'campaign_bonus' ? 'Bonus' : type.charAt(0).toUpperCase() + type.slice(1),
         'Item Title': itemTitle,
         'Student Name': studentName,
@@ -267,9 +282,10 @@ const TeacherEarningsPage: React.FC = () => {
         'Gross Amount': tx.grossAmount.toFixed(2),
         'Platform Fee %': type === 'withdrawal' || type === 'prize_deduction' || type === 'subscription' || type === 'campaign_bonus' ? '-' : `${tx.platformFeePercentage.toFixed(0)}%`,
         'Net Earnings': tx.amountEarned.toFixed(2),
+        'Sale hold ends (IST)': !tx.isRefunded && tx.releaseAt && hasSaleHold(tx.releaseAt) ? formatIstDateTime(tx.releaseAt) : '',
         Coupon: tx.couponCode ?? '',
         'Coupon Discount': tx.couponDiscount !== undefined ? tx.couponDiscount.toFixed(2) : '',
-        'Refunded On': tx.refundedAt ? format(new Date(tx.refundedAt), 'yyyy-MM-dd') : '',
+        'Refunded On': tx.refundedAt ? istCalendarDate(new Date(tx.refundedAt)) : '',
         'Refund Reason': tx.refundReason ?? '',
       };
     });
@@ -348,8 +364,9 @@ const TeacherEarningsPage: React.FC = () => {
                 <p className={styles.balanceValue}>{rupees.format(summary.availableBalance)}</p>
               )}
               <p className={styles.balanceNote}>
-                Includes eligible credited affiliate earnings. Affiliate earnings are available for withdrawals only.
+                Payments from 29 December 2026 (IST) have a {SALE_HOLD_HOURS}-hour refund hold. Earlier sales keep their original availability.
               </p>
+              {nextRelease && <p className={styles.balanceNote}>Next release · {formatIstDateTime(nextRelease)}</p>}
             </div>
 
             <div className={styles.balanceFoot}>
@@ -396,6 +413,7 @@ const TeacherEarningsPage: React.FC = () => {
               {summary.totalBonuses > 0 && (
                 <LedgerRow label="Bonuses" value={rupees.format(summary.totalBonuses)} isLoading={isBalanceLoading} />
               )}
+              <LedgerRow label={`Sales on hold · ${SALE_HOLD_HOURS} hours`} value={rupees.format(balanceData?.heldSales ?? 0)} isLoading={isBalanceLoading} />
               <LedgerRow label="Affiliate balance available" value={rupees.format(balanceData?.affiliateAvailable ?? 0)} isLoading={isBalanceLoading} />
               <LedgerRow label="Withdrawn in total" value={rupees.format(summary.totalWithdrawn)} isLoading={isBalanceLoading} />
               <LedgerRow label="Sales" value={summary.totalSales.toLocaleString('en-IN')} isLoading={isBalanceLoading} />
@@ -533,12 +551,14 @@ const TeacherEarningsPage: React.FC = () => {
                     const txType = tx.transactionType as string; // Cast for potentially new types like 'sponsored'
                     const isRefunded = !!tx.isRefunded;
                     const isPendingLiveTest = !!tx.isLiveTest && !tx.liveTestEnded && !isRefunded;
+                    const heldSale = txType === 'sale' && !isRefunded && tx.amountEarned > 0 &&
+                      (!tx.releaseAt || new Date(tx.releaseAt).getTime() > Date.now());
                     const isBonus = txType === 'campaign_bonus';
                     const hasNoFee = txType === 'withdrawal' || txType === 'prize_deduction' || txType === 'subscription' || isBonus;
                     const netClass =
                       isRefunded ? styles.amountRefunded :
-                      txType === 'sale' && !isPendingLiveTest ? styles.amountEarned :
-                      txType === 'sale' && isPendingLiveTest ? styles.amountPending :
+                      txType === 'sale' && (isPendingLiveTest || heldSale) ? styles.amountPending :
+                      txType === 'sale' ? styles.amountEarned :
                       isBonus && tx.amountEarned > 0 ? styles.amountEarned :
                       hasNoFee ? styles.amountOut :
                       txType === 'sponsored' && tx.amountEarned !== 0 ? styles.amountOut :
@@ -546,7 +566,7 @@ const TeacherEarningsPage: React.FC = () => {
 
                     return (
                       <tr key={i}>
-                        <td className={styles.date}>{tx.transactionDate ? format(new Date(tx.transactionDate), 'MMM dd, yyyy') : 'N/A'}</td>
+                        <td className={styles.date}>{tx.transactionDate ? txDay.format(new Date(tx.transactionDate)) : 'N/A'}</td>
                         <td>
                           <span className={`${styles.typeBadge} ${isRefunded ? styles.refunded : styles[txType]}`}>
                             {isRefunded
@@ -592,17 +612,23 @@ const TeacherEarningsPage: React.FC = () => {
                                 </span>
                               </>
                             )}
+                            {heldSale && (
+                              <span className={styles.pendingNote}>
+                                <Clock size={12} aria-hidden="true" />
+                                {tx.releaseAt ? "On hold until " + formatIstDateTime(tx.releaseAt) : "Awaiting payment confirmation"}
+                              </span>
+                            )}
                             {isPendingLiveTest && (
                               <span className={styles.pendingNote}>
                                 <Clock size={12} aria-hidden="true" />
-                                Credited after the live test ends and prizes are paid
+                                Live test settlement also required
                               </span>
                             )}
                             {isRefunded && (
                               <span className={styles.refundNote}>
                                 <Undo2 size={12} aria-hidden="true" />
                                 <span>
-                                  Refunded{tx.refundedAt ? ` on ${format(new Date(tx.refundedAt), 'MMM dd, yyyy')}` : ''}
+                                  Refunded{tx.refundedAt ? ` on ${txDay.format(new Date(tx.refundedAt))}` : ''}
                                   {tx.refundReason ? `: ${tx.refundReason}` : ''}
                                 </span>
                               </span>

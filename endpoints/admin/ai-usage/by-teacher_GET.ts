@@ -1,3 +1,4 @@
+import { istStart } from "../../../helpers/istReporting";
 import { db } from "../../../helpers/db";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { schema, OutputType } from "./by-teacher_GET.schema";
@@ -27,11 +28,10 @@ export async function handle(request: Request): Promise<Response> {
       .innerJoin("teachers", "teachers.id", "aiGenerationLogs.teacherId");
 
     if (parsedInput.dateFrom) {
-      baseQuery = baseQuery.where("aiGenerationLogs.createdAt", ">=", parsedInput.dateFrom);
+      baseQuery = baseQuery.where("aiGenerationLogs.createdAt", ">=", istStart(parsedInput.dateFrom));
     }
     if (parsedInput.dateTo) {
-      const toDate = new Date(parsedInput.dateTo);
-      toDate.setDate(toDate.getDate() + 1);
+      const toDate = istStart(parsedInput.dateTo,1);
       baseQuery = baseQuery.where("aiGenerationLogs.createdAt", "<", toDate);
     }
     if (parsedInput.searchQuery) {

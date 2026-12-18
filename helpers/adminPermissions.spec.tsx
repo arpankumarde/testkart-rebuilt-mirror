@@ -8,6 +8,20 @@ import {
 import { adminNavigation } from "./adminNavigation";
 
 describe("adminPermissions", () => {
+  it("separates PayU settlement access from orders and finance totals",()=>{
+    const page="/admin/transactions/payu-settlements";
+    const api="/_api/admin/orders/payu-settlements";
+    const payu=normalizeAdminPermissions(["payu_settlements"]);
+    expect(adminNavigation.canOpen(page,payu)).toBe(true);
+    expect(canCallAdminApi(payu,api)).toBe(true);
+    expect(canCallAdminApi(payu,"admin/finance/payu-sync")).toBe(true);
+    expect(canCallAdminApi(payu,"admin/orders/refund")).toBe(false);
+    expect(adminNavigation.canOpen("/admin/transactions",payu)).toBe(false);
+    expect(canCallAdminApi(payu,"admin/finance/payu-totals")).toBe(false);
+    expect(canCallAdminApi(["finance"],"admin/finance/payu-totals")).toBe(true);
+    expect(canCallAdminApi(["finance","transactions"],api)).toBe(false);
+    expect(adminNavigation.canOpen(page,["transactions"])).toBe(false);
+  });
   it("normalises the route key from any path form", () => {
     expect(adminApiRouteKey("/_api/admin/blog/posts/list")).toBe("admin/blog/posts/list");
     expect(adminApiRouteKey("admin/blog/posts/list")).toBe("admin/blog/posts/list");
@@ -34,6 +48,8 @@ describe("adminPermissions", () => {
     expect(canCallAdminApi([], "/_api/admin/session")).toBe(true);
     expect(canCallAdminApi([], "/_api/admin/orders/refund")).toBe(false);
     expect(canCallAdminApi(["transactions"], "/_api/admin/orders/refund")).toBe(true);
+    expect(canCallAdminApi(["transactions"], "/_api/admin/store-submissions/list")).toBe(true);
+    expect(canCallAdminApi(["contact_submissions"], "/_api/admin/store-submissions/list")).toBe(false);
     expect(canCallAdminApi(["students"], "/_api/admin/impersonate")).toBe(true);
     expect(canCallAdminApi(["courses"], "/_api/admin/content-preview/details")).toBe(true);
     expect(canCallAdminApi(["blog"], "/_api/admin/admins/update-permissions")).toBe(false);

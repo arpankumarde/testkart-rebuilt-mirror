@@ -1,4 +1,6 @@
 import { db } from "./db";
+import { educatorStats } from "./educatorStats";
+import { initialExpertReviews } from "./expertReviewPage";
 import { getEffectiveFollowerCount } from "./teacherFollowerCount";
 import { loadFeaturedResources } from "./teacherFeaturedResources";
 import { sql } from "kysely";
@@ -444,5 +446,7 @@ export async function fetchTeacherProfileServer(teacherSlug: string): Promise<Ou
     followerCount,
     isFollowing: false,
     featured,
+    reviewHighlights: await initialExpertReviews(teacher.id),
+    badgeLevel: (await educatorStats(teacher.id)).level,
   };
 }

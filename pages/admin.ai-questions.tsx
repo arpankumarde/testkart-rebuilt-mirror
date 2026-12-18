@@ -1,3 +1,4 @@
+import {pickedDay} from "../helpers/istReporting";
 import React, { useState, useMemo } from "react";
 import { Helmet } from "react-helmet";
 import { useSearchParams } from "react-router-dom";
@@ -23,8 +24,8 @@ const AdminAIQuestionsPage: React.FC = () => {
     examId: searchParams.get("examId") ? parseInt(searchParams.get("examId")!, 10) : undefined,
     markedForReview: searchParams.get("markedForReview") === 'true' ? true : searchParams.get("markedForReview") === 'false' ? false : undefined,
     hasCustomPrompt: searchParams.get("hasCustomPrompt") === 'true' ? true : searchParams.get("hasCustomPrompt") === 'false' ? false : undefined,
-    dateFrom: searchParams.get("dateFrom") ? new Date(searchParams.get("dateFrom")!) : undefined,
-    dateTo: searchParams.get("dateTo") ? new Date(searchParams.get("dateTo")!) : undefined,
+    dateFrom: searchParams.get("dateFrom") ? new Date(searchParams.get("dateFrom")!+"T00:00:00") : undefined,
+    dateTo: searchParams.get("dateTo") ? new Date(searchParams.get("dateTo")!+"T00:00:00") : undefined,
   };
 
   const [debouncedSearchQuery] = useDebounce(filters.searchQuery, 500);
@@ -45,7 +46,7 @@ const AdminAIQuestionsPage: React.FC = () => {
     if (value === undefined || value === null || value === '') {
       newParams.delete(key);
     } else if (value instanceof Date) {
-      newParams.set(key, value.toISOString().split('T')[0]);
+      newParams.set(key,pickedDay(value));
     } else {
       newParams.set(key, String(value));
     }
@@ -96,6 +97,14 @@ const AdminAIQuestionsPage: React.FC = () => {
           exams={examsData?.exams}
           onFilterChange={handleFilterChange}
           onClearFilters={clearFilters}
+          onRangeChange={range=>{
+            const next=new URLSearchParams(searchParams);
+            if(range?.from) next.set("dateFrom",pickedDay(range.from)); else next.delete("dateFrom");
+            if(range?.to) next.set("dateTo",pickedDay(range.to)); else next.delete("dateTo");
+            next.set("page","1");
+            setSearchParams(next);
+            setSelectedIds([]);
+          }}
         />
         <AIQuestionsTable
           questions={data?.questions}

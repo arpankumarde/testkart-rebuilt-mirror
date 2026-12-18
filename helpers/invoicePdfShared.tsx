@@ -150,6 +150,7 @@ export function buildBilledToStack(params: {
 export function buildInvoiceMetaBox(params: {
   invoiceNumber: string;
   invoiceDate: string;
+  transactionDate?: string;
   paymentReference: string | null;
 }): any {
   const { invoiceNumber, invoiceDate, paymentReference } = params;
@@ -167,8 +168,9 @@ export function buildInvoiceMetaBox(params: {
       },
       {
         stack: [
-          { text: "INVOICE DATE", fontSize: 9, color: "#666666", margin: [0, 0, 0, 4] },
-          { text: invoiceDate, bold: true, fontSize: 11 },
+            { text: "TRANSACTION DATE", fontSize: 9, color: "#666666", margin: [0, 0, 0, 4] },
+            { text: params.transactionDate ?? "Unavailable", bold: true, fontSize: 11 },
+            { text: "Invoice date: " + invoiceDate, fontSize: 9, margin: [0, 3, 0, 0] },
         ],
         fillColor: "#F5F5F5",
         margin: [5, 10, 10, 10],

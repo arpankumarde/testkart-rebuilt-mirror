@@ -303,12 +303,16 @@ function readClientContext(raw: string | null): ClientContext {
     const parsed = JSON.parse(decodeURIComponent(raw));
     if (!parsed || typeof parsed !== "object") return empty;
     const touch = Number(parsed.tp);
+    // A TeachApp store may send the utm source and referrer host apart (helpers/submissionClientInfo).
+    const referrer = [parsed.r, parsed.us, parsed.rh]
+      .map((value) => (typeof value === "string" ? matching(value, REFERRER_RE) : null))
+      .find((value) => value !== null);
     return {
       screen: typeof parsed.s === "string" ? matching(parsed.s, SCREEN_RE) : null,
       model: typeof parsed.m === "string" ? matching(parsed.m, MODEL_RE) : null,
       platformVersion: typeof parsed.pv === "string" ? matching(parsed.pv, VERSION_RE) : null,
       touchPoints: Number.isInteger(touch) && touch >= 0 && touch <= 20 ? touch : 0,
-      referrer: typeof parsed.r === "string" ? matching(parsed.r, REFERRER_RE)?.toLowerCase() ?? null : null,
+      referrer: referrer?.toLowerCase() ?? null,
     };
   } catch {
     return empty;

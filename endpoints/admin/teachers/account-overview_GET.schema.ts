@@ -3,6 +3,7 @@ import superjson from "superjson";
 import type { AssetStorageUsage } from "../../../helpers/assetStorageUsage";
 import type { describeRecordedPlanRates } from "../../../helpers/adminPlanOverview";
 import type { EducationFeeAgreementView } from "../../../helpers/educationFeeAgreementView";
+import type { SignupDetail } from "../../../helpers/signupOrigin";
 
 export const schema = z.object({ teacherId: z.coerce.number().int().positive() });
 export type InputType = z.infer<typeof schema>;
@@ -15,6 +16,7 @@ export type OutputType = {
   billingVerification: string | null;
   billingVisible: boolean;
   storage: AssetStorageUsage;
+  signup: SignupDetail | null;
 };
 export async function getTeacherAccountOverview(input: InputType, init?: RequestInit): Promise<OutputType> {
   const res = await fetch("/_api/admin/teachers/account-overview?teacherId=" + input.teacherId, init);

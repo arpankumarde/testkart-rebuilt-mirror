@@ -60,7 +60,9 @@ import { AdminAccountStatusDialog, AccountStatusTarget } from "../components/Adm
 import { AdminLoginLinkDialog, LoginLinkTarget } from "../components/AdminLoginLinkDialog";
 import { AdminTeacherFollowersDialog, FollowersCountTarget } from "../components/AdminTeacherFollowersDialog";
 import { AdminTeacherPlanLimitsDialog, PlanLimitsTarget } from "../components/AdminTeacherPlanLimitsDialog";
+import { AdminSignupChannelFilter } from "../components/AdminSignupChannelFilter";
 import { formatIstDateTime } from "../helpers/accountStatus";
+import { signupSourceLabel, type SignupChannel } from "../helpers/signupOrigin";
 import { TeacherAdminView } from "../endpoints/admin/teachers/list_GET.schema";
 import styles from "./admin.teachers.module.css";
 
@@ -101,6 +103,9 @@ const formatDate = (date: Date | null): string => {
     year: "numeric",
   });
 };
+
+const sourceOf = (teacher: TeacherAdminView): string =>
+  teacher.signup ? signupSourceLabel(teacher.signup) : "Not recorded";
 
 /* Shared by the loading and loaded tables so the columns do not jump. */
 const TableColumns = () => (
@@ -208,6 +213,7 @@ const AdminTeachersPage: React.FC = () => {
   const [verifyTarget, setVerifyTarget] = useState<{ id: number; name: string; isVerified: boolean } | null>(null);
   const [drmTarget, setDrmTarget] = useState<{ id: number; name: string; drmEnabled: boolean } | null>(null);
   const [managerFilter, setManagerFilter] = useState("all");
+  const [signupChannel, setSignupChannel] = useState<SignupChannel | undefined>(undefined);
   const [managerTarget, setManagerTarget] = useState<RelationshipManagerTarget | null>(null);
   const [followersTarget, setFollowersTarget] = useState<FollowersCountTarget | null>(null);
   const [planLimitsTarget, setPlanLimitsTarget] = useState<PlanLimitsTarget | null>(null);
@@ -218,6 +224,7 @@ const AdminTeachersPage: React.FC = () => {
     sortBy,
     sortOrder,
     relationshipManager: managerFilter === "all" ? "" : managerFilter,
+    signupChannel,
   });
   const { data: adminOptions } = useAdminOptionsQuery();
   const activeAdmins = (adminOptions?.admins ?? []).filter((admin) => admin.isActive);
@@ -238,7 +245,7 @@ const AdminTeachersPage: React.FC = () => {
 
   useEffect(() => {
     setPage(1);
-  }, [sortBy, sortOrder, managerFilter]);
+  }, [sortBy, sortOrder, managerFilter, signupChannel]);
 
   const handleSort = (column: SortableColumn) => {
     if (sortBy === column) {
@@ -459,18 +466,30 @@ const AdminTeachersPage: React.FC = () => {
     }
 
     if (!data || data.teachers.length === 0) {
+      const filtered = !!searchTerm || !!signupChannel || managerFilter !== "all";
       return (
         <ConsoleListEmpty
           icon={<UserX size={24} />}
-          title={searchTerm ? "No teachers match that search" : "No teachers yet"}
+          title={filtered ? "No teachers match" : "No teachers yet"}
           description={
             searchTerm
               ? `Nothing found for "${searchTerm}". Try a different name or email.`
-              : "Teachers who sign up will be listed here."
+              : filtered
+                ? "No teacher fits these filters."
+                : "Teachers who sign up will be listed here."
           }
         >
-          {searchTerm && (
-            <Button variant="outline" onClick={() => setSearchTerm("")}>Clear search</Button>
+          {filtered && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSearchTerm("");
+                setSignupChannel(undefined);
+                setManagerFilter("all");
+              }}
+            >
+              Clear filters
+            </Button>
           )}
         </ConsoleListEmpty>
       );
@@ -519,7 +538,14 @@ const AdminTeachersPage: React.FC = () => {
                   <td className={styles.num} title={formatCurrency(teacher.totalEarnings)}>
                     {formatCurrency(teacher.totalEarnings)}
                   </td>
-                  <td className={styles.date}>{formatDate(teacher.createdAt)}</td>
+                  <td className={styles.date}>
+                    <div className={styles.stack}>
+                      <span className={styles.valueLine}>{formatDate(teacher.createdAt)}</span>
+                      <span className={styles.secondaryLine} title={`Sign-up source: ${sourceOf(teacher)}`}>
+                        {sourceOf(teacher)}
+                      </span>
+                    </div>
+                  </td>
                   <td
                     className={teacher.relationshipManagerName ? undefined : styles.zero}
                     title={teacher.relationshipManagerName ?? undefined}
@@ -561,6 +587,10 @@ const AdminTeachersPage: React.FC = () => {
                     <dd>{formatDate(teacher.createdAt)}</dd>
                   </div>
                   <div className={styles.cardStat}>
+                    <dt>Source</dt>
+                    <dd className={teacher.signup?.channel === "unknown" ? styles.zero : undefined}>{sourceOf(teacher)}</dd>
+                  </div>
+                  <div className={styles.cardStat}>
                     <dt>Relationship manager</dt>
                     <dd className={teacher.relationshipManagerName ? undefined : styles.zero}>
                       {teacher.relationshipManagerName ?? "None"}
@@ -595,6 +625,7 @@ const AdminTeachersPage: React.FC = () => {
             label: "Search teachers",
           }}
         >
+          <AdminSignupChannelFilter side="teacher" value={signupChannel} onChange={setSignupChannel} />
           <Select value={managerFilter} onValueChange={setManagerFilter}>
             <SelectTrigger className={consoleToolbarControlClass} aria-label="Filter by relationship manager">
               <SelectValue placeholder="All managers" />

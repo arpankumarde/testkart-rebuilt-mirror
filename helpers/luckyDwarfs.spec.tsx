@@ -99,7 +99,7 @@ describe("isPeekPath", () => {
   });
 
   it("stays off the homepage, the game, checkout, sign-in, tests and teacher pages", () => {
-    for (const path of ["/", "/lucky-dwarf", "/cart", "/payment/success", "/login", "/signup", "/student/portal/12", "/live-portal/3", "/sell/courses", "/teacher/dashboard", "/admin"]) {
+    for (const path of ["/", "/lucky-dwarf", "/cart", "/payment/success", "/login", "/signup", "/claim-account", "/student/portal/12", "/live-portal/3", "/sell/courses", "/teacher/dashboard", "/admin"]) {
       expect(isPeekPath(path)).withContext(path).toBe(false);
     }
   });

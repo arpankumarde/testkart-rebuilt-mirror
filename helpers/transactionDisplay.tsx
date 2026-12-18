@@ -1,3 +1,4 @@
+import {istCalendarDate, IST_ZONE} from "./istReporting";
 import type { AdminOrderClient } from "../endpoints/admin/orders/search_POST.schema";
 
 /*
@@ -78,20 +79,18 @@ export const ITEM_TYPE_LABELS: Record<string, string> = {
 };
 
 export const formatDay = (date: Date): string =>
-  new Date(date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  new Date(date).toLocaleDateString("en-IN", { timeZone: IST_ZONE, day: "2-digit", month: "short", year: "numeric" });
 
 export const formatTime = (date: Date): string =>
-  new Date(date).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  new Date(date).toLocaleTimeString("en-IN", { timeZone: IST_ZONE, hour: "numeric", minute: "2-digit" });
 
 export const formatDateTime = (date: Date | null): string =>
   date ? `${formatDay(date)}, ${formatTime(date)}` : "Not recorded";
 
-/** "2026-11-09 9:37 pm" in the admin's local time, for CSV exports. */
+/** "2026-11-09 9:37 pm" in IST, for CSV exports. */
 export const toCsvDateTime = (date: Date | null): string => {
   if (!date) return "";
-  const d = new Date(date);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${formatTime(d)}`;
+  return `${istCalendarDate(new Date(date))} ${formatTime(date)}`;
 };
 
 export const formatInr = (amount: number): string =>

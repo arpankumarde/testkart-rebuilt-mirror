@@ -1,10 +1,11 @@
 import { db } from "../../../helpers/db";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
-import { OutputType } from "./list_GET.schema";
+import { schema, OutputType } from "./list_GET.schema";
 import superjson from "superjson";
 import { sql, RawBuilder } from "kysely";
 import { buildTeacherNetEarningsSql } from "../../../helpers/teacherEarningsSql";
 import { getAccountStatus } from "../../../helpers/accountStatus";
+import { loadSignupOrigins, signupChannelIs } from "../../../helpers/signupOriginQuery";
 
 // Re-wrap the shared { total: string }-typed builder as a plain string-typed scalar
 // expression for use as a single column in this paginated SELECT list.
@@ -51,6 +52,7 @@ export async function handle(request: Request): Promise<Response> {
     const sortBy = url.searchParams.get("sortBy") || "createdAt";
     const sortOrder = (url.searchParams.get("sortOrder") || "desc") as "asc" | "desc";
     const relationshipManager = url.searchParams.get("relationshipManager") || "";
+    const signupChannel = schema.shape.signupChannel.parse(url.searchParams.get("signupChannel") ?? undefined);
 
     let baseQuery = db
       .selectFrom("teachers");
@@ -60,6 +62,7 @@ export async function handle(request: Request): Promise<Response> {
     } else if (/^\d+$/.test(relationshipManager)) {
       baseQuery = baseQuery.where("teachers.relationshipManagerAdminId", "=", parseInt(relationshipManager, 10));
     }
+    if (signupChannel) baseQuery = baseQuery.where(signupChannelIs("teacher", signupChannel));
 
     let teachersQuery = baseQuery
       .selectAll("teachers")
@@ -147,6 +150,7 @@ export async function handle(request: Request): Promise<Response> {
 
     const totalCount = parseInt(totalResult.count, 10);
     const totalPages = Math.ceil(totalCount / limit);
+    const signups = await loadSignupOrigins("teacher", teachers.map((t) => t.id));
 
     const output: OutputType = {
       teachers: teachers.map((t) => ({
@@ -191,6 +195,7 @@ export async function handle(request: Request): Promise<Response> {
         signupSource: t.signupSource,
         productInterest: t.productInterest,
         websiteUrl: t.websiteUrl,
+        signup: signups.get(t.id) ?? null,
       })),
       totalCount,
       currentPage: page,

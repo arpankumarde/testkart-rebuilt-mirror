@@ -1,4 +1,6 @@
 import React from "react";
+import { Link } from "react-router-dom";
+import { Button } from "../components/Button";
 import { Helmet } from "react-helmet";
 import { AdminTransactionsTable } from "../components/AdminTransactionsTable";
 import { AdminSubscriptionTransactionsTable } from "../components/AdminSubscriptionTransactionsTable";
@@ -34,6 +36,7 @@ const AdminTransactionsPage: React.FC = () => {
       </Helmet>
       <div className={styles.page}>
         <ConsolePageHeader title="Transactions">
+          <Button variant="outline" asChild><Link to="/admin/transactions/payu-settlements">PayU settlements</Link></Button>
           {view !== "promo" && <AdminTransactionsBreakdown key={view} scope={view} />}
         </ConsolePageHeader>
 

@@ -1,0 +1,32 @@
+.byline,.profile {
+ display:flex;
+ align-items:center;
+ width:fit-content;
+ max-width:100%;
+ min-width:0;
+ gap:4px;
+ margin:2px 0 0;
+ font:500 .6875rem/1.3 var(--font-family-base,system-ui,sans-serif);
+ letter-spacing:normal;
+ text-transform:none;
+ color:var(--muted-foreground);
+ text-align:left;
+ white-space:normal;
+}
+.profile {
+ font-size:1rem;
+ font-weight:650;
+ gap:7px;
+ margin:0;
+ color:inherit;
+}
+.byline img,.profile img {
+ display:block; flex:none; object-fit:contain;
+ border:0; box-shadow:none; border-radius:0;
+}
+.byline img {width:14px;height:14px}
+.profile img {width:25px;height:25px}
+@container expert (max-width:40rem) {
+ .profile {font-size:.75rem;gap:4px}
+ .profile img {width:18px;height:18px}
+}

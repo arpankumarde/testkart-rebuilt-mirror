@@ -56,6 +56,13 @@ export default function VerifyMobilePage() {
     defaultValues: { otpCode: "" },
   });
 
+  const savedMobile =
+    authState.type === "authenticated" && !authState.user.mobileVerified ? authState.user.mobileNumber : null;
+  const { setValues: setMobileValues } = mobileForm;
+  useEffect(() => {
+    if (savedMobile) setMobileValues((prev) => (prev.mobileNumber ? prev : { mobileNumber: savedMobile }));
+  }, [savedMobile, setMobileValues]);
+
   useEffect(() => {
     let timer: NodeJS.Timeout;
     if (step === "enter-otp" && countdown > 0) {

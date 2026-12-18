@@ -15,7 +15,14 @@ export type OutputType={
   commissionIssued:number; creatorIssued:number; subscriptionsIssued:number;
   noNewDocuments:number; failures:{kind:"order"|"subscription";id:number}[];
   next:Cursor|null;
+  remaining?:number;
+  batchesLeft?:number;
 };
+export async function getInvoiceQueue(){
+  const response=await fetch("/_api/admin/finance/invoices?view=queue",{credentials:"same-origin"});
+  if(!response.ok)throw new Error("Could not load invoice counts.");
+  return superjson.parse<{commission:number;customer:number;subscription:number;historical:number;blocked:number;orders:number;subscriptions:number}>(await response.text());
+}
 export async function postReconcileInvoices(input:InputType):Promise<OutputType>{
   const response=await fetch("/_api/admin/finance/reconcile-invoices",{
     method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},

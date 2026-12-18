@@ -117,6 +117,40 @@
   outline-offset: 2px;
 }
 
+.content :global(.tableWrapper) {
+  overflow-x: auto;
+}
+
+.content table {
+  width: 100%;
+  margin: 0 0 var(--spacing-3);
+  border-collapse: collapse;
+}
+
+.content th,
+.content td {
+  min-width: 7rem;
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.content th {
+  background-color: var(--muted);
+  font-weight: 700;
+}
+
+.content th p,
+.content td p {
+  margin: 0;
+}
+
+.content :global(.selectedCell) {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
 @media (max-width: 640px) {
   .content {
     padding: var(--spacing-4);

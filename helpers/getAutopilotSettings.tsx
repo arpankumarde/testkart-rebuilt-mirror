@@ -37,6 +37,7 @@ export type AutopilotSettings = {
   weeklyMessageCap: number;
   sendWindowStartHour: number;
   sendWindowEndHour: number;
+  /** The most Tcoins all playbooks together may give in one IST day (one Tcoin costs Testkart Rs 1). */
   dailyOfferBudgetRupees: number;
   offerMarginShare: number;
   /** What one send costs us, in paise (fractions allowed). WhatsApp is priced by the template's Meta category. */
@@ -51,9 +52,21 @@ export type AutopilotSettings = {
   whatsappTemplates: Record<string, string>;
   /** Days the Tcoins on a playbook's offer last, per playbook key; missing keys use DEFAULT_OFFER_EXPIRY_DAYS. */
   tcoinExpiryDays: Record<string, number>;
+  /** Whether a playbook may give Tcoins and how many a day, per playbook key; missing keys use DEFAULT_TCOIN_OFFER_RULE. */
+  tcoinOffers: Record<string, TcoinOfferRule>;
   /** Channels left on. A channel switched off is skipped, and the next channel the person can get is used. */
   channels: ChannelSwitches;
 };
+
+/** dailyLimit null: no limit of its own, only the shared dailyOfferBudgetRupees. */
+export type TcoinOfferRule = { enabled: boolean; dailyLimit: number | null };
+
+export const DEFAULT_TCOIN_OFFER_RULE: TcoinOfferRule = { enabled: true, dailyLimit: null };
+
+export const MAX_DAILY_TCOINS = 100000;
+
+export const tcoinOfferRule = (settings: AutopilotSettings, playbookKey: string): TcoinOfferRule =>
+  settings.tcoinOffers[playbookKey] ?? DEFAULT_TCOIN_OFFER_RULE;
 
 export const AUTOPILOT_SETTINGS_KEY = "rev_autopilot";
 
@@ -78,6 +91,7 @@ export const DEFAULT_AUTOPILOT_SETTINGS: AutopilotSettings = {
   aiProvider: "deepseek",
   whatsappTemplates: DEFAULT_WHATSAPP_TEMPLATE_NAMES,
   tcoinExpiryDays: {},
+  tcoinOffers: {},
   channels: { email: true, whatsapp: true, push: true },
 };
 
@@ -101,7 +115,7 @@ export function normalizeAutopilotSettings(raw: unknown): AutopilotSettings {
     weeklyMessageCap: num(v.weeklyMessageCap, d.weeklyMessageCap, 0, 14),
     sendWindowStartHour: num(v.sendWindowStartHour, d.sendWindowStartHour, 0, 23),
     sendWindowEndHour: num(v.sendWindowEndHour, d.sendWindowEndHour, 1, 24),
-    dailyOfferBudgetRupees: num(v.dailyOfferBudgetRupees, d.dailyOfferBudgetRupees, 0, 100000),
+    dailyOfferBudgetRupees: num(v.dailyOfferBudgetRupees, d.dailyOfferBudgetRupees, 0, MAX_DAILY_TCOINS),
     offerMarginShare: num(v.offerMarginShare, d.offerMarginShare, 0, 1),
     channelCostPaise: {
       email: num(costs.email, d.channelCostPaise.email, 0, 1000),
@@ -124,6 +138,15 @@ export function normalizeAutopilotSettings(raw: unknown): AutopilotSettings {
       Object.entries(v.tcoinExpiryDays && typeof v.tcoinExpiryDays === "object" ? (v.tcoinExpiryDays as Record<string, unknown>) : {})
         .filter(([key, value]) => /^[a-z_]{1,40}$/.test(key) && typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 365)
         .map(([key, value]) => [key, value as number])
+    ),
+    tcoinOffers: Object.fromEntries(
+      Object.entries(v.tcoinOffers && typeof v.tcoinOffers === "object" ? (v.tcoinOffers as Record<string, unknown>) : {})
+        .filter(([key, value]) => /^[a-z_]{1,40}$/.test(key) && value !== null && typeof value === "object")
+        .map(([key, value]) => {
+          const rule = value as Record<string, unknown>;
+          const dailyLimit = typeof rule.dailyLimit === "number" ? num(rule.dailyLimit, 0, 0, MAX_DAILY_TCOINS) : null;
+          return [key, { enabled: rule.enabled !== false, dailyLimit }];
+        })
     ),
     channels: {
       email: switches.email !== false,

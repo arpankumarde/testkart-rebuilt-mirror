@@ -1,5 +1,5 @@
 .section {
-  padding: clamp(3.5rem, 8vw, 6rem) var(--sl-gutter);
+  padding: clamp(2.5rem,5vw,4rem) var(--sl-gutter);
   background-color: var(--sl-alt);
 }
 
@@ -121,7 +121,7 @@
 @media (max-width: 760px) {
   .steps {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2.5rem;
+    gap: 1.5rem;
   }
 
   .steps::before {

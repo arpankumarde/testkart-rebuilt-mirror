@@ -26,6 +26,7 @@ import {
   sideFromRoleParam,
 } from "../../../helpers/loginAccount";
 import { insertAccount, updateAccount } from "../../../helpers/accountRows";
+import { claimImportedAccount } from "../../../helpers/importedAccountClaims";
 import { allAccounts } from "../../../helpers/allAccounts";
 import { storeEmailBrandFor } from "../../../helpers/storeEmail";
 import { verifyTeachAppCall } from "../../../helpers/teachAppSignature";
@@ -122,6 +123,7 @@ export async function handle(request: Request) {
       return new Response(superjson.stringify(choiceOutput));
     }
     let user = resolution.kind === "existing" ? resolution.account : undefined;
+    if (!user && side === "student") user = (await claimImportedAccount({ email }, "email_otp")) ?? undefined;
 
     if (user) {
       const blockedMessage = await getAccountBlockMessage(user.id);

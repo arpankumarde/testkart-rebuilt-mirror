@@ -1,3 +1,4 @@
+import { AskTestkartAI } from "../components/AskTestkartAI";
 import { SEOHead } from "../components/SEOHead";
 import { TeachHero } from "../components/TeachHero";
 import { TeachingReasons } from "../components/TeachingReasons";
@@ -24,6 +25,7 @@ export default function TeachPage() {
       <HowToBegin />
       <InstructorTestimonial />
       <InstructorSupport />
+      <AskTestkartAI page="/teach" />
       <TeachFAQ />
       <TeachFinalCTA />
     </div>

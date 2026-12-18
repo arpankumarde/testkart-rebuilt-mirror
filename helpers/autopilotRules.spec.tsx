@@ -1,4 +1,5 @@
-import { nextSendTime, offerCoins, pickVariant } from "./autopilotRules";
+import { nextSendTime, offerCoins, pickVariant, tcoinsLeftToday } from "./autopilotRules";
+import { DEFAULT_TCOIN_OFFER_RULE, normalizeAutopilotSettings, tcoinOfferRule } from "./getAutopilotSettings";
 
 function seeded(seed: number): () => number {
   let state = seed >>> 0;
@@ -70,5 +71,39 @@ describe("offerCoins", () => {
   it("offers nothing when the budget is spent or the value is tiny", () => {
     expect(offerCoins({ ...base, takeRupees: 140, cartRupees: 999, budgetLeftRupees: 3 })).toBe(0);
     expect(offerCoins({ ...base, takeRupees: 6, cartRupees: 30 })).toBe(0);
+  });
+});
+
+describe("tcoinsLeftToday", () => {
+  const base = { sharedLimit: 500, givenByPlaybook: 80, givenByAll: 200 };
+
+  it("gives nothing when the playbook's Tcoins are off", () => {
+    expect(tcoinsLeftToday({ ...base, rule: { enabled: false, dailyLimit: null } })).toBe(0);
+    expect(tcoinsLeftToday({ ...base, rule: { enabled: false, dailyLimit: 400 } })).toBe(0);
+  });
+
+  it("uses only the shared limit when the playbook has none of its own", () => {
+    expect(tcoinsLeftToday({ ...base, rule: { enabled: true, dailyLimit: null } })).toBe(300);
+  });
+
+  it("stops at the smaller of the playbook's limit and the shared limit", () => {
+    expect(tcoinsLeftToday({ ...base, rule: { enabled: true, dailyLimit: 100 } })).toBe(20);
+    expect(tcoinsLeftToday({ ...base, givenByAll: 490, rule: { enabled: true, dailyLimit: 100 } })).toBe(10);
+  });
+
+  it("never goes below zero after a limit is lowered", () => {
+    expect(tcoinsLeftToday({ ...base, rule: { enabled: true, dailyLimit: 50 } })).toBe(0);
+  });
+});
+
+describe("Tcoin offer settings", () => {
+  it("keeps playbooks as they were until a rule is saved", () => {
+    expect(tcoinOfferRule(normalizeAutopilotSettings({}), "cart_abandoned")).toEqual(DEFAULT_TCOIN_OFFER_RULE);
+  });
+
+  it("survives being saved and read back", () => {
+    const tcoinOffers = { cart_abandoned: { enabled: false, dailyLimit: 150 }, free_to_paid: { enabled: true, dailyLimit: null } };
+    const saved = normalizeAutopilotSettings({ tcoinOffers });
+    expect(normalizeAutopilotSettings(JSON.parse(JSON.stringify(saved))).tcoinOffers).toEqual(tcoinOffers);
   });
 });

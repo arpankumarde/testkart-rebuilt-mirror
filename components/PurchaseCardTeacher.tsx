@@ -1,3 +1,4 @@
+import { TeacherBadge } from "./TeacherBadge";
 import React from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
@@ -47,6 +48,7 @@ export const PurchaseCardTeacher: React.FC<PurchaseCardTeacherProps> = ({
           <span className={styles.name}>{name}</span>
           <VerifiedBadge isVerified={isVerified} size="sm" />
         </span>
+        <TeacherBadge slug={slug} />
         {showAcademy && <span className={styles.academy}>{academy}</span>}
       </div>
       <ChevronRight size={20} className={styles.chevron} aria-hidden="true" />

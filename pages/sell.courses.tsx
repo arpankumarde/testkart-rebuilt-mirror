@@ -1,3 +1,4 @@
+import { AskTestkartAI } from "../components/AskTestkartAI";
 import React from "react";
 import { Helmet } from "react-helmet";
 import { Link } from "react-router-dom";
@@ -519,6 +520,7 @@ const SellOnlineCoursesPage: React.FC = () => {
         <SellLandingTrust stats={COURSE_STATS} />
 
         {/* 7. FAQ */}
+        <AskTestkartAI page="/sell/courses" />
         <SellCoursesFAQ />
 
         {/* 8. Final CTA */}

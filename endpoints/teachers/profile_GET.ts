@@ -1,4 +1,6 @@
 import { db } from "../../helpers/db";
+import { educatorStats } from "../../helpers/educatorStats";
+import { initialExpertReviews } from "../../helpers/expertReviewPage";
 import { getEffectiveFollowerCount } from "../../helpers/teacherFollowerCount";
 import { loadFeaturedResources } from "../../helpers/teacherFeaturedResources";
 import { OutputType, TestListItem, LiveTestListItem, CourseListItem, ShopProductListItem } from "./profile_GET.schema";
@@ -508,6 +510,8 @@ export async function handle(request: Request) {
       followerCount,
       isFollowing: !!followingRow,
       featured,
+      reviewHighlights: await initialExpertReviews(teacher.id),
+    badgeLevel: (await educatorStats(teacher.id)).level,
     };
 
     return new Response(superjson.stringify(response));

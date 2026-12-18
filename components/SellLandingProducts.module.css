@@ -1,5 +1,5 @@
 .section {
-  padding: clamp(3.5rem, 8vw, 6rem) var(--sl-gutter);
+  padding: clamp(2.5rem,5vw,4rem) var(--sl-gutter);
   background-color: var(--sl-alt);
 }
 
@@ -51,7 +51,7 @@
   flex-direction: column;
   align-items: flex-start;
   width: 100%;
-  padding: 1.75rem 1.5rem 1.5rem;
+  padding: 1.25rem;
   border-radius: var(--sl-radius);
   background-color: var(--t-bg);
   border: 1px solid var(--t-deep);
@@ -221,9 +221,20 @@
 }
 
 @media (max-width: 560px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
+  .grid { grid-template-columns: minmax(0,1fr); gap: .75rem; }
+  .card {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0,1fr) 1rem;
+    align-items: center;
+    gap: .25rem .75rem;
+    padding: 1rem .875rem;
+    box-sizing: border-box;
   }
+  .card .shape { display: none; }
+  .card .iconTile { width: 2.25rem; height: 2.25rem; margin: 0; grid-row: 1 / 3; border-radius: .75rem; }
+  .cardTitle { margin: 0; font-size: 1rem; }
+  .cardText { grid-column: 2; margin: 0; font-size: .875rem; line-height: 1.4; }
+  .card .explore { grid-column: 3; grid-row: 1 / 3; font-size: 0; gap: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

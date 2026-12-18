@@ -95,11 +95,8 @@ const TransactionStatusBadge: React.FC<{ status: TransactionStatus }> = ({ statu
   </Badge>
 );
 
-const formatDay = (date: Date): string =>
-  new Date(date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-
-const formatTime = (date: Date): string =>
-  new Date(date).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+import { formatDay, formatTime } from "../helpers/transactionDisplay";
+import { istCalendarDate } from "../helpers/istReporting";
 
 const renderDate = (date: Date | null) =>
   date ? (
@@ -263,7 +260,7 @@ export const AdminSubscriptionTransactionsTable: React.FC<Props> = ({ className 
       const baseAmount = total / 1.18;
       const igst = total - baseAmount;
       const date = new Date(t.transactionDate || Date.now());
-      const formattedDate = `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
+      const formattedDate = istCalendarDate(date).split("-").reverse().join("/");
       return [index + 1, formattedDate, t.invoiceNumber!, "", t.teacherName, t.planName, `  ${baseAmount.toFixed(2)} `, "18", "", "", `  ${igst.toFixed(2)} `, "", `  ${total.toFixed(2)} `];
     });
     const header1 =

@@ -1,0 +1,166 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+  padding: var(--spacing-3);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  cursor: pointer;
+  transition: border-color 150ms ease;
+}
+
+.option:hover,
+.option:has(.radio:checked) {
+  border-color: var(--primary);
+}
+
+.option:has(.radio:focus-visible) {
+  box-shadow: var(--shadow-focus);
+}
+
+.options:disabled .option {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-2);
+}
+
+.radio {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: inherit;
+}
+
+.radio:focus-visible {
+  outline: none;
+}
+
+.name {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+/* A small drawing of the website. The colours are TeachApp's own, not Testkart's. */
+.sample {
+  --look-page: #fffdf9;
+  --look-line: #e6e1db;
+  --look-ink: #212736;
+  --look-soft: #d9d3cb;
+  --look-button: #fdba91;
+  --look-radius: 0.5rem;
+  --look-one: #c0aeea;
+  --look-two: #93d3b9;
+  --look-three: #f3d06d;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--look-line);
+  border-radius: var(--radius-md);
+  background-color: var(--look-page);
+}
+
+.sample[data-look="classic"] {
+  --look-page: #ffffff;
+  --look-line: #d5d9e9;
+  --look-ink: #171c3b;
+  --look-soft: #d5d9e9;
+  --look-button: #24388f;
+  --look-radius: 0.1875rem;
+  --look-one: #f9dce2;
+  --look-two: #d3e5f4;
+  --look-three: #d6e9d0;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  width: 2rem;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background-color: var(--look-ink);
+}
+
+.button {
+  width: 1.75rem;
+  height: 0.75rem;
+  border-radius: var(--look-radius);
+  background-color: var(--look-button);
+}
+
+.heading {
+  width: 60%;
+  height: 0.625rem;
+  margin-top: 0.25rem;
+  border-radius: 0.25rem;
+  background-color: var(--look-ink);
+}
+
+.line {
+  width: 80%;
+  height: 0.375rem;
+  border-radius: 0.25rem;
+  background-color: var(--look-soft);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+  margin-top: 0.25rem;
+}
+
+.card {
+  height: 2.25rem;
+  border-radius: var(--look-radius);
+  background-color: var(--look-one);
+}
+
+.card:nth-child(2) {
+  background-color: var(--look-two);
+}
+
+.card:nth-child(3) {
+  background-color: var(--look-three);
+}
+
+@media (max-width: 640px) {
+  .options {
+    gap: var(--spacing-3);
+  }
+
+  .option {
+    padding: var(--spacing-2);
+  }
+}

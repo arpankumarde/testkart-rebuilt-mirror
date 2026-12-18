@@ -10,7 +10,7 @@ import { Skeleton } from "../components/Skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../components/Tabs";
 import { AutopilotLedger } from "../components/AutopilotLedger";
 import { AutopilotOperations } from "../components/AutopilotOperations";
-import { AutopilotOfferExpiry } from "../components/AutopilotOfferExpiry";
+import { AutopilotTcoinOffers } from "../components/AutopilotTcoinOffers";
 import { AutopilotCopyVariants } from "../components/AutopilotCopyVariants";
 import { AutopilotChannels } from "../components/AutopilotChannels";
 import { toast } from "sonner";
@@ -381,9 +381,15 @@ const AdminAutopilotPage: React.FC = () => {
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Tcoin offers</h2>
             <p className={styles.aiText}>
-              How long the Tcoins on each playbook's offer message last. The message tells the student the last day.
+              Choose which playbooks add Tcoins to their offer message, how many they may give in a day, and how long the
+              coins last. Once a limit is reached, or with Tcoins off, the message still goes out without coins. One Tcoin
+              costs Testkart Rs 1, and the day starts at midnight. Onboarding and repeat purchase never give Tcoins.
             </p>
-            {!data ? <Skeleton className={styles.blockSkeleton} /> : <AutopilotOfferExpiry offers={data.tcoinOffers ?? []} />}
+            {!data ? (
+              <Skeleton className={styles.blockSkeleton} />
+            ) : (
+              <AutopilotTcoinOffers offers={data.tcoinOffers} sharedLimit={data.settings.dailyTcoinLimit} />
+            )}
           </section>
 
           <section className={styles.card}>

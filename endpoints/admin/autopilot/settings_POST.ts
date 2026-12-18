@@ -12,8 +12,9 @@ import { getClaudeApiKey } from "../../../helpers/claudeText";
 
 /**
  * Admin (autopilot module): the kill switch, shadow mode, each channel's switch,
- * the AI provider for the autopilot's own AI (DeepSeek, Claude or Floot AI) and how many
- * days each playbook's offer Tcoins last. The holdout salt
+ * the AI provider for the autopilot's own AI (DeepSeek, Claude or Floot AI), and the
+ * Tcoin offers: on or off and a daily limit per playbook, the limit they share, and how
+ * many days the coins last. The holdout salt
  * is created once, the first time settings are saved, and never changed here,
  * so holdout membership stays fixed for the life of the autopilot.
  */
@@ -33,6 +34,8 @@ export async function handle(request: Request): Promise<Response> {
       ...(input.shadow !== undefined ? { shadow: input.shadow } : {}),
       ...(input.aiProvider !== undefined ? { aiProvider: input.aiProvider } : {}),
       ...(input.tcoinExpiryDays !== undefined ? { tcoinExpiryDays: { ...current.tcoinExpiryDays, ...input.tcoinExpiryDays } } : {}),
+      ...(input.tcoinOffers !== undefined ? { tcoinOffers: { ...current.tcoinOffers, ...input.tcoinOffers } } : {}),
+      ...(input.dailyTcoinLimit !== undefined ? { dailyOfferBudgetRupees: input.dailyTcoinLimit } : {}),
       ...(input.channels !== undefined
         ? {
             channels: {
@@ -56,7 +59,8 @@ export async function handle(request: Request): Promise<Response> {
 
     console.log(
       `Autopilot settings changed by admin ${admin.id}: enabled=${next.enabled} shadow=${next.shadow} ai=${next.aiProvider} ` +
-        `email=${next.channels.email} whatsapp=${next.channels.whatsapp} push=${next.channels.push}`
+        `email=${next.channels.email} whatsapp=${next.channels.whatsapp} push=${next.channels.push} ` +
+        `tcoinsPerDay=${next.dailyOfferBudgetRupees} tcoinOffers=${JSON.stringify(next.tcoinOffers)}`
     );
     return new Response(
       superjson.stringify({

@@ -22,7 +22,9 @@ import { SignJWT } from "jose";
 import { SessionExpirationSeconds } from "../../helpers/getSetServerSession";
 import { validateRedirectPath } from "../../helpers/validateRedirectPath";
 import { isAppDeepLink } from "../../helpers/isAppDeepLink";
+import { takeAppSignInContext } from "../../helpers/appSignInContext";
 import { getAccountBlockMessage } from "../../helpers/accountSuspension";
+import { recordSignIn } from "../../helpers/recordSignIn";
 
 export async function handle(request: Request) {
   try {
@@ -94,7 +96,10 @@ export async function handle(request: Request) {
 
     // Get userId directly from the database
     const linkUserId: number | null = oauthState.userId;
-    const storedRedirectPath: string | null = oauthState.redirectToPath;
+    const { redirectPath: storedRedirectPath, appRequest } = takeAppSignInContext(
+      oauthState.redirectToPath,
+      request.url
+    );
     const actualRedirectPath: string | null =
       storedRedirectPath !== null && isAppDeepLink(storedRedirectPath)
         ? storedRedirectPath
@@ -535,6 +540,9 @@ export async function handle(request: Request) {
       console.log(
         `Mobile OAuth redirect for user ${user.id} to deep link: ${actualRedirectPath}`
       );
+
+      // The app gets its session here and never calls establish_session, which records web sign-ins.
+      await recordSignIn(appRequest ?? request, user.id, isNewUser ? "signup" : "login", "oauth", true);
 
       return new Response("Redirecting...", {
         status: 302,

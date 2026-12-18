@@ -1,3 +1,4 @@
+import {istStart} from "./istReporting";
 import { Kysely, Transaction, sql } from "kysely";
 import { db } from "./db";
 import { DB } from "./schema";
@@ -7,7 +8,7 @@ export { getPlanBaseName } from "./teacherPlanAccess";
 
 /**
  * Sum of numberOfQuestions across this teacher's completed AI question
- * generations today (UTC calendar day). Only "done" attempts count - a
+ * generations today (IST calendar day). Only "done" attempts count - a
  * failed or still-pending call never consumed quota.
  */
 async function getQuestionsGeneratedToday(
@@ -15,8 +16,7 @@ async function getQuestionsGeneratedToday(
   trx?: Transaction<DB> | Kysely<DB>
 ): Promise<number> {
   const queryBuilder = trx ?? db;
-  const startOfDay = new Date();
-  startOfDay.setUTCHours(0, 0, 0, 0);
+  const startOfDay = istStart(new Date());
 
   const result = await queryBuilder
     .selectFrom("aiGenerationLogs")
@@ -27,6 +27,7 @@ async function getQuestionsGeneratedToday(
     .where("feature", "=", "question_generation")
     .where("status", "=", "done")
     .where("createdAt", ">=", startOfDay)
+    .where("createdAt", "<", istStart(startOfDay,1))
     .executeTakeFirst();
 
   return Number(result?.total ?? 0);

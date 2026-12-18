@@ -22,6 +22,7 @@ type AIQuestionsFiltersProps = {
   filters: FilterValues;
   exams?: ExamWithCategory[];
   onFilterChange: (key: string, value: string | number | boolean | Date | undefined | null) => void;
+  onRangeChange: (range: DateRange | undefined) => void;
   onClearFilters: () => void;
 };
 
@@ -29,6 +30,7 @@ export const AIQuestionsFilters: React.FC<AIQuestionsFiltersProps> = ({
   filters,
   exams,
   onFilterChange,
+  onRangeChange,
   onClearFilters,
 }) => {
   return (
@@ -64,10 +66,7 @@ export const AIQuestionsFilters: React.FC<AIQuestionsFiltersProps> = ({
             <Calendar
               mode="range"
               selected={{ from: filters.dateFrom, to: filters.dateTo }}
-              onSelect={(range: DateRange | undefined) => {
-                onFilterChange('dateFrom', range?.from);
-                onFilterChange('dateTo', range?.to);
-              }}
+              onSelect={onRangeChange}
             />
           </PopoverContent>
         </Popover>

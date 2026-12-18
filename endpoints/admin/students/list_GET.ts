@@ -1,9 +1,10 @@
 import { db } from "../../../helpers/db";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
-import { OutputType } from "./list_GET.schema";
+import { schema, OutputType } from "./list_GET.schema";
 import superjson from "superjson";
 import { sql } from "kysely";
 import { getAccountStatus } from "../../../helpers/accountStatus";
+import { loadSignupOrigins, signupChannelIs } from "../../../helpers/signupOriginQuery";
 
 function getStudentSortExpression(sortBy: string) {
   switch (sortBy) {
@@ -33,8 +34,10 @@ export async function handle(request: Request): Promise<Response> {
     const offset = (page - 1) * limit;
     const sortBy = url.searchParams.get("sortBy") || "createdAt";
     const sortOrder = (url.searchParams.get("sortOrder") || "desc") as "asc" | "desc";
+    const signupChannel = schema.shape.signupChannel.parse(url.searchParams.get("signupChannel") ?? undefined);
 
-    const baseQuery = db.selectFrom("students");
+    let baseQuery = db.selectFrom("students");
+    if (signupChannel) baseQuery = baseQuery.where(signupChannelIs("student", signupChannel));
 
     let studentsQuery = baseQuery
       .selectAll("students")
@@ -88,6 +91,7 @@ export async function handle(request: Request): Promise<Response> {
 
     const totalCount = parseInt(totalResult.count, 10);
     const totalPages = Math.ceil(totalCount / limit);
+    const signups = await loadSignupOrigins("student", students.map((s) => s.id));
 
     const output: OutputType = {
       students: students.map((s) => ({
@@ -104,6 +108,7 @@ export async function handle(request: Request): Promise<Response> {
         suspendedBy: s.suspendedBy,
         enrolledTestsCount: parseInt(s.enrolledTestsCount as any, 10),
         totalSpent: parseFloat(s.totalSpent as any),
+        signup: signups.get(s.id) ?? null,
       })),
       totalCount,
       currentPage: page,

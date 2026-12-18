@@ -1,7 +1,13 @@
+import { SALE_HOLD_HOURS } from "../helpers/teacherSaleHold";
+import { pickedDay } from "../helpers/istReporting";
 import React, { useState } from "react";
 import { Helmet } from "react-helmet";
 import { useAdminFinanceSummaryQuery } from "../helpers/useAdminFinance";
 import { PeriodType } from "../endpoints/admin/finance/summary_GET.schema";
+import { usePayuLedger } from "../helpers/usePayuLedger";
+import { useIstDay } from "../helpers/useIstDay";
+import { useQuery } from "@tanstack/react-query";
+import type { OutputType as PayuTotals } from "../endpoints/admin/finance/payu-totals_GET.schema";
 import { AdminFinanceTrends } from "../components/AdminFinanceTrends";
 import {
   Select,
@@ -84,14 +90,34 @@ const StatCard = ({
 );
 
 const AdminFinancePage: React.FC = () => {
-  const [period, setPeriod] = useState<PeriodType>("all");
+  const [period, setPeriod] = useState<PeriodType>("this_month");
   const [startDate, setStartDate] = useState<Date | undefined>(undefined);
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
+  const sync = usePayuLedger();
+  const today = useIstDay();
+  const params = new URLSearchParams({period});
+  if (period === "custom" && startDate && endDate) {
+    params.set("startDate", pickedDay(startDate));
+    params.set("endDate", pickedDay(endDate));
+  }
+  const ready = period !== "custom" || !!(startDate && endDate && pickedDay(startDate) <= pickedDay(endDate));
+  const payu = useQuery<PayuTotals>({
+    queryKey: ["admin","payu-totals",params.toString(),today],
+    enabled: ready,
+    staleTime: 60_000,
+    queryFn: async ({signal}) => {
+      const response = await fetch("/_api/admin/finance/payu-totals?"+params,{signal,cache:"no-store"});
+      if (!response.ok) throw Error("Unable to load PayU settlements");
+      return response.json();
+    }
+  });
+  const settlementNote = !ready ? "Choose a valid date range" : payu.isError ? "Unable to update settlements" :
+    payu.data?.partial ? "Partial settlement data" : sync.isError ? "Showing saved settlements" : "";
 
   const { data, isFetching, isError, error } = useAdminFinanceSummaryQuery({
     period,
-    startDate: startDate?.toISOString(),
-    endDate: endDate?.toISOString(),
+    startDate: startDate && pickedDay(startDate),
+    endDate: endDate && pickedDay(endDate),
   });
 
 
@@ -198,6 +224,15 @@ const AdminFinancePage: React.FC = () => {
           </div>
         </section>
 
+        <div className={styles.grid} aria-label="PayU settlements">
+          <StatCard title="Net settlement (PayU)" icon={<Wallet size={18} />}
+            value={ready && payu.data ? formatCurrency(payu.data.net) : "—"}
+            subLabel={settlementNote || "By settlement date (IST)"} isLoading={ready && payu.isLoading} />
+          <StatCard title="Total deductions at PayU" icon={<Receipt size={18} />}
+            value={ready && payu.data ? formatCurrency(payu.data.deductions) : "—"}
+            subLabel={settlementNote || "Gross payments − net settlement"} isLoading={ready && payu.isLoading} />
+        </div>
+
         {/* Revenue Breakdown by Product Type */}
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Product sales {data && ' · '+formatCurrency(productRevenueSum)}</h2>
@@ -275,10 +310,10 @@ const AdminFinancePage: React.FC = () => {
           <h2 className={styles.sectionTitle}>Teacher payouts</h2>
           <div className={styles.grid}>
             <StatCard
-              title="Wallet balance"
+              title="Teacher balances including holds"
               value={data ? formatCurrency(data.totalTeacherWalletBalance) : "₹0"}
               icon={<Wallet size={18} />}
-              subLabel="What we owe teachers"
+              subLabel={`Includes sales in the ${SALE_HOLD_HOURS}-hour hold`}
               badge="All time"
               isLoading={isFetching}
             />

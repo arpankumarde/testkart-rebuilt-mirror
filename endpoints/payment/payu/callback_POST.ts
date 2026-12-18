@@ -20,6 +20,7 @@ import { isLiveOrderRef } from "../../../helpers/liveOrderRefs";
 import { liveOrderReturnUrl } from "../../../helpers/liveGateway";
 import { refundUnfulfilledLiveOrder } from "../../../helpers/liveCourseServer";
 import { registerPayuPackageMandate } from "../../../helpers/livePackages";
+import { loadStoreOverview } from "../../../helpers/teacherStore";
 
 function isDeepLink(url: string): boolean {
   return url.includes("://") && !url.startsWith("http://") && !url.startsWith("https://");
@@ -158,6 +159,29 @@ export async function handle(request: Request) {
       });
     }
 
+    // A signed form payment has no cart or product enrolment. Resolve the receipt
+    // through the saved order, never through a client-supplied return URL.
+    if(txnid.startsWith("form-")){
+      const receipt=await db.selectFrom("orders as o").innerJoin("teachFormResponses as r","r.orderId","o.id")
+        .leftJoin("teachForms as f","f.id","r.formId")
+        .select(["o.id","o.totalAmount","r.id as responseId","r.formId","r.amount as expected","f.teacherId"])
+        .where("o.paymentTransactionId","=",txnid).where("o.paymentMethod","=","payu").executeTakeFirst();
+      if(!receipt||Number(amount)!==Number(receipt.totalAmount)||Number(amount)!==Number(receipt.expected)){
+        return new Response("Payment details did not match.",{status:400});
+      }
+      const ok=status==="success";
+      const cancelled=isPayUCancellation({status,unmappedstatus});
+      if(ok||cancelled||status==="failure"||status==="failed"){
+        await db.updateTable("orders").set(ok?{
+          status:"completed",paidAt:new Date(),paymentMode:normalizePaymentMode(validatedData.mode)
+        }:{status:cancelled?"cancelled":"failed",...extractPayUFailure(validatedData)})
+          .where("id","=",receipt.id).where("status","in",ok?["pending","cancelled","failed"]:["pending"])
+          .where("refundedAt","is",null).execute();
+      }
+      // The form lives on the teacher's website, which has its own payment return and does not follow this.
+      const host=receipt.teacherId?(await loadStoreOverview(receipt.teacherId).catch(()=>null))?.store?.host:null;
+      return Response.redirect(host?"https://"+host+"/forms/"+receipt.formId+"?receipt="+receipt.responseId:baseUrl,303);
+    }
     // PayU's reason fields are not covered by the response hash; only the hashed status decides the outcome.
     const failureColumns = extractPayUFailure(validatedData);
     // A payment link (helpers/payLinkServer): someone else paid for the student, so never sign this browser in as them.

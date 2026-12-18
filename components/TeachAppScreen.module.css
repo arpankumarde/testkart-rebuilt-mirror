@@ -100,11 +100,13 @@
   font-size: 0.875rem;
   color: var(--foreground);
 }
+
 .benefits li {
   display: flex;
   gap: 0.5rem;
   align-items: flex-start;
 }
+
 .benefits svg {
   flex-shrink: 0;
   margin-top: 0.1rem;

@@ -104,6 +104,7 @@ export const UNMANAGED_EMAILS: { name: string; source: string }[] = [
   { name: "Login OTP", source: "endpoints/auth/email-login/send-otp_POST" },
   { name: "Signup OTP", source: "endpoints/auth/email-signup/send-otp_POST" },
   { name: "Email verification OTP", source: "endpoints/auth/send-email-otp_POST" },
+  { name: "Claim link for imported accounts", source: "helpers/importedAccountClaimEmail" },
   { name: "Admin password reset", source: "endpoints/admin/password-reset/request_POST" },
   { name: "Admin alerts (verification, withdrawals)", source: "helpers/sendAdminNotification" },
   { name: "Support ticket and reply alerts", source: "endpoints/teacher/support/thread/*, endpoints/admin/support/thread/reply_POST" },

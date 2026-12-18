@@ -13,6 +13,9 @@ export type EarningTransaction = {
   testTitle: string;
   studentName: string;
   grossAmount: number;
+  releaseAt?: Date | null;
+  /** Student paid after discounts, independent of teacher-funded or platform-funded earnings. */
+  isPaidSale?: boolean;
   platformFeePercentage: number;
   amountEarned: number;
   transactionType: TransactionType;

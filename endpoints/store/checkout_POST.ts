@@ -17,6 +17,7 @@ import { grantFreeOrderItems } from "../../helpers/freeCartOrder";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { getTeacherPlatformFee } from "../../helpers/getTeacherPlatformFee";
 import { getOrderClientInfo, getOrderStore } from "../../helpers/orderClientInfo";
+import { getOwnWebsiteFee } from "../../helpers/ownWebsiteFee";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
 import { sanitizePayuText } from "../../helpers/sanitizePayuText";
 import { storeBasketProblem, storeLineKey } from "../../helpers/storeCheckoutPricing";
@@ -28,7 +29,8 @@ import { schema, type OutputType } from "./checkout_POST.schema";
  * Starts a payment on a teacher's TeachApp store: the store's own cart, or one item. The student's
  * Testkart cart is neither read nor changed, and the payment endpoints leave it alone for an order with
  * a store_id. Only the store teacher's codes and offers apply (helpers/storeCheckoutPricing); Tcoins,
- * cashback and affiliate credit are Testkart's and are not given here.
+ * cashback and affiliate credit are Testkart's and are not given here. The fee is the teacher's own
+ * website rate where they have one, else the marketplace fee.
  */
 export async function handle(request: Request) {
   try {
@@ -65,12 +67,13 @@ export async function handle(request: Request) {
       const live = items[0].kind === "live" ? items[0] : null;
       const isFree = priced.payable <= 0;
       const txnid = live ? `live-test-${live.id}-${nanoid(12)}` : `testkart-${nanoid(12)}`;
+      const websiteFee = await getOwnWebsiteFee(store.teacherId, trx);
       const bundleColumns = bundle
         ? {
             bundleId: bundle.id,
             bundleAccessPlanId: bundle.planId,
             bundleAccessMonths: bundle.accessMonths,
-            platformFeePercentage: (await getOrdinaryEducationBundleMarketplaceFee(bundle.id, store.teacherId, trx)).toFixed(2),
+            platformFeePercentage: (websiteFee ?? await getOrdinaryEducationBundleMarketplaceFee(bundle.id, store.teacherId, trx)).toFixed(2),
           }
         : {};
 
@@ -96,11 +99,12 @@ export async function handle(request: Request) {
         const rows = [];
         for (const item of items) {
           const fee =
-            item.kind === "live"
+            websiteFee ??
+            (item.kind === "live"
               ? await getTeacherPlatformFee(store.teacherId, trx)
               : item.kind === "test"
                 ? await getOrdinaryTestSeriesMarketplaceFee(item.id, store.teacherId, trx)
-                : await getFixedPriceEducationMarketplaceFee(item.kind === "course" ? "course" : "digital_product", store.teacherId, trx);
+                : await getFixedPriceEducationMarketplaceFee(item.kind === "course" ? "course" : "digital_product", store.teacherId, trx));
           rows.push({
             orderId,
             mockTestId: item.mockTestId,

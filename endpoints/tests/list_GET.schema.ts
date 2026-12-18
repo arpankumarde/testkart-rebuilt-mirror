@@ -11,6 +11,7 @@ export const schema = z.object({
   minPrice: z.string().optional(),
   maxPrice: z.string().optional(),
   sortBy: z.enum(['newest', 'price_asc', 'price_desc', 'popular', 'rating', 'recommended']).optional(),
+  diversity: z.literal("hub").optional(),
   /** A series id: lists the other series that share an exam with it. */
   relatedTo: z.string().optional(),
   page: z.string().optional(),
@@ -86,6 +87,7 @@ export const getTestsList = async (
   if (filters.minPrice) params.append('minPrice', filters.minPrice);
   if (filters.maxPrice) params.append('maxPrice', filters.maxPrice);
   if (filters.sortBy) params.append('sortBy', filters.sortBy);
+  if (filters.diversity) params.append("diversity", filters.diversity);
   if (filters.relatedTo) params.append('relatedTo', filters.relatedTo);
   if (filters.page) params.append('page', filters.page);
   if (filters.limit) params.append('limit', filters.limit);

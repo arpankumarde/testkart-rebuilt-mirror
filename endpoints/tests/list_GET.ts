@@ -1,4 +1,5 @@
 import { db } from "../../helpers/db";
+import { fetchTestsListServer } from "../../helpers/fetchTestsListServer";
 import { sql } from "kysely";
 import { OutputType } from "./list_GET.schema";
 import superjson from "superjson";
@@ -35,6 +36,15 @@ export async function handle(request: Request) {
     const sortBy = url.searchParams.get('sortBy') || 'popular';
     const page = parseInt(url.searchParams.get('page') || '1', 10);
     const limit = parseInt(url.searchParams.get('limit') || '20', 10);
+    // Reuse the anonymous SSR query for all pages of the default catalogue.
+    if (isPublicView(request) && url.searchParams.get("diversity")==="hub" &&
+        sortBy==="popular" && !search && !examId && !language && !priceType &&
+        !minPrice && !maxPrice && !url.searchParams.get("relatedTo")) {
+      if (!Number.isSafeInteger(page) || page<1 || limit!==12)
+        return new Response("Invalid catalogue page", {status:400});
+      const result=await fetchTestsListServer({sortBy:"popular",diversity:"hub",page:String(page),limit:"12"});
+      return new Response(superjson.stringify(result),{headers:listCacheHeaders(request)});
+    }
 
     // Start building the query
     let query = db

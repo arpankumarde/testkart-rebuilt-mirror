@@ -12,6 +12,7 @@ import { priceChangeActor, setPriceChangeActor } from "../../../helpers/productP
 import { schema, OutputType } from "./update_POST.schema";
 import superjson from "superjson";
 import { minimumPriceError } from "../../../helpers/minimumPrice";
+import { nextSeriesDiscount, seriesDiscountError } from "../../../helpers/testSeriesPricing";
 
 async function generateUniqueSlug(baseTitle: string, excludeTestId: number): Promise<string> {
   const baseSlug = slugify(baseTitle);
@@ -89,14 +90,11 @@ export async function handle(request: Request): Promise<Response> {
 
     const { testId, examName, examNames, ...fields } = input;
 
-    const priceError = minimumPriceError(
-      "test",
-      {
-        price: input.price,
-        discountPrice: input.discountPrice !== undefined ? input.discountPrice : existingTest.discountPrice,
-      },
-      existingTest
-    );
+    // A discount the request leaves out is kept, so it is checked against the new price here.
+    const discountPrice = nextSeriesDiscount(input.price, input.discountPrice, existingTest.discountPrice);
+    const priceError =
+      seriesDiscountError(input.price, discountPrice) ??
+      minimumPriceError("test", { price: input.price, discountPrice }, existingTest);
     if (priceError) {
       return new Response(superjson.stringify({ error: priceError }), { status: 400 });
     }
@@ -122,7 +120,12 @@ export async function handle(request: Request): Promise<Response> {
       await setPriceChangeActor(trx, priceChangeActor({ user, teacherRole, impersonatorAdminId, session }));
       return trx
         .updateTable("mockTests")
-        .set(buildMockTestUpdateSet(fields, { now: new Date(), slug, exam: exams ? primaryExamFields(exams) : undefined }))
+        .set(
+          buildMockTestUpdateSet(
+            { ...fields, discountPrice },
+            { now: new Date(), slug, exam: exams ? primaryExamFields(exams) : undefined }
+          )
+        )
         .where("id", "=", testId)
         .returningAll()
         .executeTakeFirstOrThrow();

@@ -15,7 +15,7 @@ import { TeacherOverviewQuickActions } from "../components/TeacherOverviewQuickA
 import { TeacherOverviewShelf } from "../components/TeacherOverviewShelf";
 import { TeacherOverviewProfileChecklist } from "../components/TeacherOverviewProfileChecklist";
 import { TeacherOverviewCreatorBonus } from "../components/TeacherOverviewCreatorBonus";
-import { TeacherOverviewTeachAppPromo } from "../components/TeacherOverviewTeachAppPromo";
+import { TeacherOverviewTeachAppCard } from "../components/TeacherOverviewTeachAppCard";
 import { TeacherOverviewEarningsChart } from "../components/TeacherOverviewEarningsChart";
 import { TeacherOverviewTopSellers } from "../components/TeacherOverviewTopSellers";
 import { TeacherOverviewHelpStrip } from "../components/TeacherOverviewHelpStrip";
@@ -142,7 +142,7 @@ const TeacherDashboardPage: React.FC = () => {
             ) : (
               <TeacherOverviewQuickActions isOwner={!isManager} />
             )}
-            {!isManager && <TeacherOverviewTeachAppPromo />}
+            {!isManager && <TeacherOverviewTeachAppCard />}
           </div>
 
           <TeacherOverviewLiveTeaching isOwner={!isManager} sessionsOnly={!hasTodo} />

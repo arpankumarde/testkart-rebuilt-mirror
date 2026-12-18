@@ -15,9 +15,9 @@ type Props = {
  * app under their own name, logo and domain. Styled after teachapp.in's own
  * look (bold marker-highlighted headline, dotted backdrop, dark pill CTA
  * with a peach arrow) rather than the console's usual card, so it
- * reads as its own product, not another Testkart feature. Owner-only (a team
- * manager has no say in going white-label) and always shown: it sits beside
- * the To do list on the Overview and cannot be dismissed.
+ * reads as its own product, not another Testkart feature. Shown by
+ * TeacherOverviewTeachAppCard to owners who have no website and no plan that
+ * includes one; it cannot be dismissed.
  */
 export const TeacherOverviewTeachAppPromo: React.FC<Props> = ({ className }) => (
   <section className={`${styles.card} ${className ?? ""}`.trim()} aria-labelledby="teachapp-promo-title">

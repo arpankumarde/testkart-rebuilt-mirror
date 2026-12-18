@@ -2,7 +2,9 @@ import { createHash, randomUUID } from "crypto";
 import { z } from "zod";
 import type { AppCallContext } from "@floot/apps";
 import { appCallError } from "@floot/apps";
+import { queueTask } from "@floot/queueTask";
 import { PAYU_MODE } from "./_publicConfigs";
+import { claimEmailRunSchema, claimEmailStatus, type ClaimEmailStatus } from "./importedAccountClaimEmail";
 
 export type PayuAutopayTestFormInput = {
   amount: number;
@@ -19,6 +21,31 @@ export type PayuAutopayTestForm = {
   payuUrl: string;
   fields: Record<string, string>;
 };
+
+export type ImportedAccountClaimEmailInput = {
+  /** Leave out to only count who is next. */
+  send?: boolean;
+  /** People per run, 1 to 2000. */
+  limit?: number;
+  /** Only people last active on their old platform on or after this date (YYYY-MM-DD). */
+  activeSince?: string;
+};
+
+/**
+ * Counts the unclaimed imported accounts still to be emailed and, with send, queues the next batch of claim
+ * emails. Owner-only.
+ */
+export async function emailImportedAccountClaims(
+  input: ImportedAccountClaimEmailInput,
+  ctx: AppCallContext
+): Promise<ClaimEmailStatus & { queued: number }> {
+  if (!ctx.caller.sameOwner) throw appCallError("Not allowed");
+  const { limit, activeSince } = claimEmailRunSchema.parse(input ?? {});
+  const status = await claimEmailStatus(activeSince);
+  if (input?.send !== true || status.stopped || status.waiting === 0) return { ...status, queued: 0 };
+  await queueTask("importedAccountClaimEmailTask", { limit, activeSince });
+  return { ...status, queued: Math.min(limit, status.waiting) };
+}
 
 const inputSchema = z.object({
   amount: z.number().positive().max(15000),

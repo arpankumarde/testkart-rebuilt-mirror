@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { diverseTestIds } from "./diverseTestIds";
 import { sql } from "kysely";
 import type { InputType, OutputType } from "../endpoints/tests/list_GET.schema";
 import { slugify } from "./slugify";
@@ -8,10 +9,7 @@ import { mockTestShownPriceSql, paidFirst, sortPutsPaidFirst } from "./paidFirst
 import { mockTestValueScoreSql, relatedToMockTest } from "./mockTestRecommendation";
 
 /**
- * Direct-DB counterpart to endpoints/tests/list_GET.ts, for use ONLY from
- * page prefetch (e.g. pages/exams.$examSlug.mock-tests.prefetch.ts) — see
- * helpers/fetchBlogPostDetailServer.tsx for why the network endpoint can't
- * be called from within the SSR pass.
+ * Anonymous catalogue query for SSR and paginated public hub requests.
  *
  * Enrollment personalization (isEnrolled) is intentionally always false
  * here, matching the same anonymous-safe convention already used by
@@ -155,9 +153,9 @@ export async function fetchTestsListServer(
     if (maxPrice) query = query.where("mockTests.price", "<=", maxPrice);
   }
 
-  const countQuery = query.clearSelect().select((eb) => eb.fn.countAll<number>().as("count"));
-  const countResult = await countQuery.executeTakeFirst();
-  const totalCount = Number(countResult?.count ?? 0);
+  const diversify = filters.diversity === "hub" && sortBy === "popular" && !scope.ids &&
+    !search && !examId && !language && !priceType && !minPrice && !maxPrice && !filters.relatedTo;
+  let totalCount: number;
 
   if (sortPutsPaidFirst(sortBy)) {
     query = query.orderBy(paidFirst(mockTestShownPriceSql));
@@ -188,9 +186,27 @@ export async function fetchTestsListServer(
   }
 
   const offset = (page - 1) * limit;
-  query = query.limit(limit).offset(offset);
-
+  let pageIds: number[] | undefined;
+  if (diversify) {
+    // The admin-picked row is rendered separately. Fetch only ranking keys
+    // for the whole grid, then hydrate the selected page's cards.
+    const candidates = await query.clearSelect()
+      .select(["mockTests.id", "mockTests.teacherId"])
+      .where("mockTests.id","not in",db.selectFrom("catalogueFeaturedItems").select("itemId").where("section","=","tests"))
+      .orderBy("mockTests.id","desc").execute();
+    totalCount = candidates.length;
+    pageIds = diverseTestIds(candidates).slice(offset,offset+limit);
+    query = query.clearOrderBy().where("mockTests.id","in",pageIds.length ? pageIds : [-1]);
+  } else {
+    const count = await query.clearOrderBy().clearSelect().select(eb=>eb.fn.countAll<number>().as("count")).executeTakeFirst();
+    totalCount = Number(count?.count ?? 0);
+    query = query.limit(limit).offset(offset);
+  }
   const tests = await query.execute();
+  if (pageIds) {
+    const position = new Map(pageIds.map((id,index)=>[id,index]));
+    tests.sort((a,b)=>position.get(a.id)!-position.get(b.id)!);
+  }
 
   const testIds = tests.map((test) => test.id);
   const mockTestItemsByPackage: Map<number, { total: number; free: number }> = new Map();

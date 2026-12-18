@@ -1,3 +1,4 @@
+import { AskTestkartAI } from "../components/AskTestkartAI";
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, Building2, ClipboardCheck, FileText, Globe2, GraduationCap, Layers3, MonitorSmartphone, Palette, Store, WalletCards, Package, Video } from "lucide-react";
@@ -83,6 +84,7 @@ export default function WhiteLabelPage() {
         <div><h2>Built for the way you teach.</h2><p className={styles.body}>Whether you teach independently or manage an institute, an own-brand learning platform gives students a consistent place to find your content.</p><div className={styles.audienceList}><div><GraduationCap/><span><strong>Independent teachers</strong><small>Develop a recognizable online teaching brand.</small></span></div><div><Building2/><span><strong>Coaching institutes</strong><small>Bring batches and learning resources under one academy identity.</small></span></div></div></div>
         <div className={styles.steps}><h3>How to get started</h3><ol><li><strong>Tell us about your academy</strong><p>Share your content types, branding and platform requirements.</p></li><li><strong>Discuss your setup</strong><p>Review supported features, domain, app options and commercial terms with our team.</p></li><li><strong>Prepare your branded launch</strong><p>Confirm the setup and plan how to introduce your students to your platform.</p></li></ol><Button asChild className={styles.primary}><a href={enquiry}>Talk to our team <ArrowRight size={16} aria-hidden="true"/></a></Button></div>
       </section>
+      <AskTestkartAI page="/white-label" />
       <section className={styles.tint}>
         <div className={styles.wrap + " " + styles.section + " " + styles.faqGrid}>
           <div><h2>Frequently asked questions</h2><p className={styles.body}>Have a specific requirement? <a href={enquiry}>Contact our team.</a></p></div>

@@ -73,6 +73,7 @@ export async function handle(request: Request): Promise<Response> {
         "teachers.displayName as teacherName",
         "teachers.email as teacherEmail",
         asScalar(buildTeacherNetEarningsSql(teacherIdRef)).as("totalEarnings"),
+        asScalar(buildTeacherAvailableBalanceSql(teacherIdRef)).as("releasedBalance"),
         asScalar(buildTeacherWithdrawalsSql(teacherIdRef, "completed")).as("totalWithdrawals"),
         asScalar(buildTeacherWithdrawalsSql(teacherIdRef, "pending")).as("pendingWithdrawals"),
         asScalar(buildTeacherSponsoredDeductionsSql(teacherIdRef)).as("totalSponsored"),
@@ -128,7 +129,7 @@ export async function handle(request: Request): Promise<Response> {
           totalSponsored,
           totalPrizeDeductions,
           totalSubscriptionWalletPayments,
-          availableBalance: Math.max(0, Math.round((totalEarnings - totalWithdrawals - totalSponsored - totalPrizeDeductions - totalSubscriptionWalletPayments) * 100) / 100),
+          availableBalance: Math.max(0, Math.round(Number(e.releasedBalance) * 100) / 100),
           transactionsCount: parseInt(e.transactionsCount as string, 10),
         };
       }),

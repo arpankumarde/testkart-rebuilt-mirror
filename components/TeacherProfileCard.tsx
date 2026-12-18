@@ -1,3 +1,4 @@
+import { TeacherBadge } from "./TeacherBadge";
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -112,6 +113,7 @@ export const TeacherProfileCard = ({ teacher, className, variant = 'default', to
             <span className={styles.nameInline}>{displayName}</span>
             <VerifiedBadge isVerified={!!teacher.isVerified} size="sm" />
           </div>
+          <TeacherBadge id={teacher.id} />
           {tagline && tagline.trim() !== '' && (
             <span className={styles.taglineInline}>{tagline}</span>
           )}
@@ -135,6 +137,7 @@ export const TeacherProfileCard = ({ teacher, className, variant = 'default', to
           </Avatar>
           <div className={styles.compactInfo}>
             <h3 className={styles.nameCompact}>{displayName} <VerifiedBadge isVerified={!!teacher.isVerified} size="sm" /></h3>
+          <TeacherBadge id={teacher.id} />
             {currentPosition && (
               <p className={styles.currentPositionCompact}>
                 {currentPosition.position} at {currentPosition.companyName}
@@ -174,8 +177,8 @@ export const TeacherProfileCard = ({ teacher, className, variant = 'default', to
         <div className={styles.headerContent}>
           <div className={styles.headerTop}>
             <h2 className={styles.name}>{displayName} <VerifiedBadge isVerified={!!teacher.isVerified} size="md" /></h2>
-            {/* Optional: Add a "Top Mentor" badge here if we have that data in the future */}
           </div>
+          <TeacherBadge id={teacher.id} />
 
           {currentPosition && (
             <p className={styles.headerPosition}>

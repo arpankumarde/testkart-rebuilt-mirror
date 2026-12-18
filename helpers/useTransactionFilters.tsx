@@ -1,3 +1,5 @@
+import { istStart, istCalendarDate, isCalendarDate } from "./istReporting";
+import {useIstDay} from "./useIstDay";
 import { useCallback, useMemo } from "react";
 import { useListUrlParams, type ListUrlParamUpdates } from "./useListUrlParams";
 import { OrderStatusArrayValues, type OrderStatus } from "./schema";
@@ -78,7 +80,8 @@ const LIST_ALLOWED: Partial<Record<ListKey, readonly string[]>> = {
 export const ADVANCED_KEYS = [
   "method",
   "mode",
-  "gateway",
+  "platform",
+  "kind",
   "os",
   "browser",
   "device",
@@ -91,52 +94,22 @@ export const ADVANCED_KEYS = [
   "paid",
 ] as const;
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+export const toDayString = istCalendarDate;
 
-function parseDay(value: string | null): Date | null {
-  if (!value || !DAY.test(value)) return null;
-  const [y, m, d] = value.split("-").map(Number);
-  const date = new Date(y, m - 1, d);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function addDays(date: Date, days: number): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-}
-
-export function toDayString(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/** Local-day bounds for a preset; the upper bound is exclusive. */
 export function rangeBounds(
   preset: DateRangePreset,
   from: string | null,
   to: string | null,
   today: Date = new Date()
 ): { from?: Date; to?: Date } {
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const tomorrow = addDays(start, 1);
-  switch (preset) {
-    case "today":
-      return { from: start, to: tomorrow };
-    case "7d":
-      return { from: addDays(start, -6), to: tomorrow };
-    case "30d":
-      return { from: addDays(start, -29), to: tomorrow };
-    case "90d":
-      return { from: addDays(start, -89), to: tomorrow };
-    case "month":
-      return { from: new Date(start.getFullYear(), start.getMonth(), 1), to: tomorrow };
-    case "custom": {
-      const f = parseDay(from);
-      const t = parseDay(to);
-      return { from: f ?? undefined, to: t ? addDays(t, 1) : undefined };
-    }
-    default:
-      return {};
-  }
+  if (preset === "all") return {};
+  if (preset === "custom") return {
+    from: from && isCalendarDate(from) ? istStart(from) : undefined,
+    to: to && isCalendarDate(to) ? istStart(to,1) : undefined
+  };
+  const day = istCalendarDate(today);
+  const days = preset === "90d" ? 90 : preset === "30d" ? 30 : preset === "7d" ? 7 : 1;
+  return { from: preset === "month" ? istStart(day.slice(0,7)+"-01") : istStart(day,1-days), to: istStart(day,1) };
 }
 
 const numberParam = (value: string | null): number | undefined => {
@@ -161,10 +134,10 @@ export type TransactionUrlState = {
   page: number;
 };
 
-export function useTransactionFilters() {
+export function useTransactionFilters(defaultGateway?: "payu") {
   const { searchParams, write } = useListUrlParams();
   const paramString = searchParams.toString();
-  const dayKey = toDayString(new Date());
+  const dayKey = useIstDay();
 
   const state = useMemo<TransactionUrlState>(() => {
     const params = new URLSearchParams(paramString);
@@ -176,6 +149,12 @@ export function useTransactionFilters() {
         : [];
       const allowed = LIST_ALLOWED[key];
       lists[key] = allowed ? values.filter((v) => allowed.includes(v)) : values;
+    }
+    // Dashboard links with existing filters must keep the scope of their counts.
+    // "all" is an explicit cleared gateway and is excluded by LIST_ALLOWED.
+    if (defaultGateway && !params.has("gateway") &&
+        ![...LIST_KEYS, "q", "filter", "range", "from", "to", "paidFrom", "paidTo", "discount", "min", "max"].some(k => params.has(k))) {
+      lists.gateway = [defaultGateway];
     }
     lists.teacher = lists.teacher.filter((v) => /^\d{1,9}$/.test(v));
 
@@ -208,7 +187,7 @@ export function useTransactionFilters() {
       },
       page: Number.isInteger(page) && page > 0 ? page : 1,
     };
-  }, [paramString]);
+  }, [paramString, defaultGateway]);
 
   const filters = useMemo<AdminOrderFilters>(() => {
     const { lists } = state;
@@ -246,13 +225,16 @@ export function useTransactionFilters() {
 
   /** Any filter change goes through here, so the page always resets with it. */
   const update = useCallback(
-    (updates: ListUrlParamUpdates, keepPage = false) => write(keepPage ? updates : { ...updates, page: null }),
-    [write]
+    (updates: ListUrlParamUpdates, keepPage = false) => {
+      const gateway = defaultGateway ? { gateway: state.lists.gateway.join(",") || "all" } : {};
+      write({ ...gateway, ...updates, ...(keepPage ? {} : { page: null }) });
+    },
+    [write, defaultGateway, state.lists.gateway]
   );
 
   const setList = useCallback(
-    (key: ListKey, values: string[]) => update({ [key]: values.length ? values.join(",") : null }),
-    [update]
+    (key: ListKey, values: string[]) => update({ [key]: values.length ? values.join(",") : key === "gateway" && defaultGateway ? "all" : null }),
+    [update, defaultGateway]
   );
 
   const clearAll = useCallback(() => {
@@ -270,11 +252,12 @@ export function useTransactionFilters() {
       page: null,
     };
     for (const key of LIST_KEYS) cleared[key] = null;
+    if (defaultGateway) cleared.gateway = "all";
     write(cleared);
-  }, [write]);
+  }, [write, defaultGateway]);
 
   const advancedCount =
-    (["method", "mode", "gateway", "os", "browser", "device", "brand", "product", "teacher", "promo"] as const).filter(
+    (["method", "mode", "kind", "platform", "os", "browser", "device", "brand", "product", "teacher", "promo"] as const).filter(
       (key) => state.lists[key].length > 0
     ).length +
     (state.discount ? 1 : 0) +

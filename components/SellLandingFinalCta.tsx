@@ -7,13 +7,12 @@ export const SellLandingFinalCta = () => (
     <div className={styles.panel}>
       <span className={styles.accent} aria-hidden="true" />
       <h2 id="sell-final-title" className={styles.title}>
-        Ready to Turn Your Knowledge into Opportunity?
+        Ready to list your first product?
       </h2>
       <p className={styles.text}>
-        Join Testkart and start sharing your educational products with students.
+        Create a teacher account and start with a test, a course or a PDF.
       </p>
-      <SellStartLink />
-      <p className={styles.note}>Free to join. No setup fees.</p>
+      <SellStartLink>Start selling for free</SellStartLink>
     </div>
   </section>
 );

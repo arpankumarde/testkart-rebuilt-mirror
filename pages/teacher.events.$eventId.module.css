@@ -1,0 +1,149 @@
+/* No padding of its own: TeacherDashboardLayout's .pageBody owns the gutter. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 52rem;
+  min-width: 0;
+  padding: var(--spacing-6);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
+}
+
+.top,
+.topEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.top {
+  justify-content: space-between;
+}
+
+.field,
+.moment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.label {
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* A legend does not take part in its fieldset's flex gap. */
+legend.label {
+  margin-bottom: var(--spacing-1);
+}
+
+.hint {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--sp-text);
+}
+
+.moments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.moments + .hint {
+  margin-top: calc(-1 * var(--spacing-3));
+}
+
+.momentInputs {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--spacing-2);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-6);
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: 2rem;
+  font-size: 0.875rem;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.cover {
+  width: 100%;
+  max-width: 26rem;
+  border-radius: var(--radius-md);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--fc-butter-line);
+  border-radius: var(--radius-md);
+  background-color: var(--fc-butter-tint);
+  color: var(--fc-butter-ink);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.problem {
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--error-text);
+  border-radius: var(--radius-md);
+  background-color: var(--sp-card);
+  color: var(--error-text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+@media (max-width: 640px) {
+  .page {
+    gap: var(--spacing-4);
+  }
+
+  .panel {
+    padding: var(--spacing-4);
+  }
+
+  .moments {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

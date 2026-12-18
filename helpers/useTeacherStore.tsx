@@ -11,9 +11,11 @@ import { getTeacherStoreInfo, type StoreInfo } from "../endpoints/teacher/store/
 import { postTeacherStoreContact } from "../endpoints/teacher/store/contact_POST.schema";
 import { postTeacherStorePageRemove } from "../endpoints/teacher/store/page/remove_POST.schema";
 import { postTeacherStorePageSave, type InputType as SavePageInput } from "../endpoints/teacher/store/page/save_POST.schema";
+import { postTeacherStoreTheme } from "../endpoints/teacher/store/theme_POST.schema";
 import { postTeacherStoreTracking } from "../endpoints/teacher/store/tracking_POST.schema";
 import type { StoreContact } from "./storePages";
 import { storeNameProblem } from "./storeRules";
+import type { StoreTheme } from "./storeTheme";
 import type { StoreTracking } from "./storeTracking";
 
 const TEACHER_STORE_QUERY_KEY = ["teacher", "store"] as const;
@@ -68,7 +70,7 @@ export const useRemoveStoreDomain = () => useStoreMutation((_: void) => postTeac
 
 const STORE_INFO_QUERY_KEY = ["teacher", "store-info"] as const;
 
-/** Contact details, tracking and legal pages. A refetch must not replace what the teacher is typing, so forms copy it once. */
+/** Theme, contact details, tracking and legal pages. A refetch must not replace what the teacher is typing, so forms copy it once. */
 export const useStoreInfo = (enabled = true) =>
   useQuery({
     queryKey: STORE_INFO_QUERY_KEY,
@@ -87,6 +89,8 @@ function useStoreInfoMutation<Input, Output>(mutationFn: (input: Input) => Promi
   });
 }
 
+export const useSaveStoreTheme = () =>
+  useStoreInfoMutation((theme: StoreTheme) => postTeacherStoreTheme({ theme }), (info) => info);
 export const useSaveStoreContact = () =>
   useStoreInfoMutation((contact: StoreContact) => postTeacherStoreContact(contact), (info) => info);
 export const useSaveStoreTracking = () =>

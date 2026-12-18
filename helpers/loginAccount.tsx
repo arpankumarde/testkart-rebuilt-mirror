@@ -26,7 +26,7 @@ export type { AccountSide };
 
 export type LoginIdentifier = { email: string } | { mobileNumber: string };
 
-export type LoginMethod = "email_otp" | "mobile_otp" | "password" | "google" | "apple";
+export type LoginMethod = "email_otp" | "mobile_otp" | "password" | "google" | "apple" | "claim_link";
 
 const LOGIN_METHODS: readonly LoginMethod[] = ["email_otp", "mobile_otp", "password", "google", "apple"];
 

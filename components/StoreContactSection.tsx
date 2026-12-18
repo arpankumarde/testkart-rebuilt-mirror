@@ -1,8 +1,9 @@
-import React, { useEffect, useId, useState } from "react";
+import React, { useId, useState } from "react";
 import { toast } from "sonner";
 import type { StoreInfo } from "../endpoints/teacher/store/info_GET.schema";
 import { storeContactSchema, type StoreContact } from "../helpers/storePages";
 import { useSaveStoreContact } from "../helpers/useTeacherStore";
+import { useUnsavedChangesGuard } from "../helpers/useUnsavedChangesGuard";
 import { Button } from "./Button";
 import { Input } from "./Input";
 import { Textarea } from "./Textarea";
@@ -52,16 +53,7 @@ export const StoreContactSection = ({ info }: { info: StoreInfo }) => {
   const [errors, setErrors] = useState<Partial<Record<Key, string>>>({});
   const save = useSaveStoreContact();
   const published = info.pages.some((page) => page.published);
-
-  useEffect(() => {
-    if (!touched) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [touched]);
+  const guard = useUnsavedChangesGuard(touched);
 
   const set = (key: Key, value: string) => {
     setValues((current) => ({ ...current, [key]: value }));
@@ -91,10 +83,7 @@ export const StoreContactSection = ({ info }: { info: StoreInfo }) => {
   };
 
   return (
-    <section className={panel.panel} aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className={panel.title}>
-        Contact details
-      </h2>
+    <section className={panel.panel} aria-label="Contact details">
       <p className={panel.text}>
         Everything here is public on your website's Contact page. Leave a field empty to keep it off.
         {!info.contactSaved && " We started with the details on your profile. Check them and save."}
@@ -146,6 +135,7 @@ export const StoreContactSection = ({ info }: { info: StoreInfo }) => {
           </Button>
         </div>
       </form>
+      {guard.dialog}
     </section>
   );
 };

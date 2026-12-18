@@ -21,6 +21,7 @@ const STUDY_NOTE_SORTS = ["newest", "popular", "price_asc", "price_desc"] as con
 // pages/mock-test.tsx: sort and search from the URL, page 1 of 12.
 export const mockTestHubFilters = (params: URLSearchParams) => ({
   sortBy: pickSort(MOCK_TEST_SORTS, params.get("sort"), "popular"),
+  diversity: !params.get("search") && pickSort(MOCK_TEST_SORTS, params.get("sort"), "popular") === "popular" && params.get("category") !== "current-affairs" ? "hub" as const : undefined,
   search: params.get("search") || undefined,
   page: "1",
   limit: "12",

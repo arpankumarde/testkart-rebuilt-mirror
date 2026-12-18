@@ -1,6 +1,6 @@
 import { z } from "zod";
 import superjson from "superjson";
-import { MAX_POST_EXCERPT, MAX_POST_LENGTH, MAX_POST_SLUG, MAX_POST_TITLE } from "../../../helpers/storePosts";
+import { MAX_CATEGORIES, MAX_POST_EXCERPT, MAX_POST_LENGTH, MAX_POST_SLUG, MAX_POST_TITLE } from "../../../helpers/storePosts";
 import type { OutputType as PostOutput } from "./post_GET.schema";
 
 export const schema = z.object({
@@ -13,6 +13,8 @@ export const schema = z.object({
   content: z.string().max(MAX_POST_LENGTH, "This post is too long. Shorten it and try again."),
   coverKey: z.string().min(1).max(300).nullable(),
   published: z.boolean(),
+  /** Left out, the post keeps the categories it has. */
+  categoryIds: z.array(z.number().int().positive()).max(MAX_CATEGORIES).optional(),
   /** updatedAt of the version being edited, so one person cannot overwrite another's changes. Null for a new post. */
   updatedAt: z.date().nullable(),
 });

@@ -4,6 +4,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Library, RotateCw, Users } from 
 import type { HomepageTeacher } from "../endpoints/homepage/data_GET.schema";
 import { Avatar, AvatarImage, AvatarFallback } from "./Avatar";
 import { VerifiedBadge } from "./VerifiedBadge";
+import { TeacherBadge } from "./TeacherBadge";
 import { Skeleton } from "./Skeleton";
 import styles from "./HomepageTeacherSpotlight.module.css";
 
@@ -208,6 +209,7 @@ function TeacherCard({ teacher, rank }: { teacher: HomepageTeacher; rank: number
           <span className={styles.name}>{name}</span>
           <VerifiedBadge isVerified={teacher.isVerified} size="sm" className={styles.verified} />
         </span>
+        <TeacherBadge id={teacher.id} />
         {description && <span className={styles.tagline}>{description}</span>}
         <span className={styles.stats}>
           <span className={styles.stat}>

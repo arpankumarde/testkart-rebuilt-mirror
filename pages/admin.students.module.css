@@ -43,12 +43,16 @@
   width: 6rem;
 }
 
+.colSource {
+  width: 9rem;
+}
+
 .colDate {
   width: 6.75rem;
 }
 
 .colActions {
-  width: 7.5rem;
+  width: 9.5rem;
 }
 
 .table th,
@@ -124,11 +128,28 @@
   color: var(--foreground);
 }
 
-.truncate {
+.nameButton {
   min-width: 0;
+  padding: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.nameButton:hover {
+  text-decoration: underline;
+}
+
+.nameButton:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
 }
 
 .valueLine,
@@ -314,8 +335,8 @@
   }
 }
 
-/* The five fixed columns take 32.75rem; 48rem leaves the Student column at least 15.25rem. */
-@container results (min-width: 48rem) {
+/* The six fixed columns take 43.75rem; 60rem leaves the Student column at least 16.25rem. */
+@container results (min-width: 60rem) {
   .tableContainer {
     display: block;
   }

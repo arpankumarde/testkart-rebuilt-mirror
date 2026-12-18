@@ -1,3 +1,4 @@
+import { TeacherBadge } from "./TeacherBadge";
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Star } from "lucide-react";
@@ -47,7 +48,6 @@ export function TeacherProductCard({
   originalPriceLabel,
   isFree,
   offerLabel,
-  examName,
 }: TeacherProductCardProps) {
   const navigate = useNavigate();
 
@@ -83,7 +83,7 @@ export function TeacherProductCard({
               <span className={styles.teacherName}>{teacherName}</span>
               <VerifiedBadge isVerified={teacherIsVerified} size="sm" />
             </div>
-                        {examName && examName !== 'Unspecified' && <span className={styles.examLabel}>Exam: {examName}</span>}
+                        <TeacherBadge slug={teacherSlug} />
           </div>
         </div>
       </div>

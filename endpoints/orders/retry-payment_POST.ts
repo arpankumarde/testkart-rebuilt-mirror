@@ -208,13 +208,13 @@ async function priceCartOrder(trx: Transaction<DB>, order: OrderRow, userId: num
       const feeFor = await platformFeeLookup(trx);
       for (const row of rows) {
         const teacherId = row.mockTestId ? row.testTeacherId : row.courseId ? row.courseTeacherId : row.digitalProductTeacherId;
-        const preserveFee = !!fixedPriceEducationKind(row) || (!!row.mockTestId && !!row.testTeacherId && row.courseId == null && row.digitalProductId == null && await isOrdinaryTestSeries(row.mockTestId, row.testTeacherId, trx));
+        const preserveFee = order.storeId !== null || !!fixedPriceEducationKind(row) || (!!row.mockTestId && !!row.testTeacherId && row.courseId == null && row.digitalProductId == null && await isOrdinaryTestSeries(row.mockTestId, row.testTeacherId, trx));
         await trx
           .updateTable("orderItems")
           .set({
             priceAtPurchase: rowPrice(row).toFixed(2),
             ...orderItemDiscount(stack, cartRowKey(row)),
-            // Existing ordinary educational orders retain their fee snapshot, including on retry.
+            // Orders from a teacher's website and ordinary educational items keep their fee snapshot on retry.
             ...(preserveFee ? {} : { platformFeePercentage: (await feeFor(teacherId)).toFixed(2) }),
           })
           .where("id", "=", row.orderItemId)
@@ -264,7 +264,7 @@ async function priceBundleOrder(trx: Transaction<DB>, order: OrderRow, userId: n
   if (useTcoins && tcoins.tcoinsRedeemed < order.tcoinsRedeemed) {
     notes.push("Fewer Tcoins are available than when you placed this order.");
   }
-  const preserveFee = order.platformFeePercentage != null && await isOrdinaryEducationBundle(bundle.id, bundle.teacherId, trx);
+  const preserveFee = order.platformFeePercentage != null && (order.storeId !== null || await isOrdinaryEducationBundle(bundle.id, bundle.teacherId, trx));
   const platformFeePercentage = preserveFee ? Number(order.platformFeePercentage) : await getTeacherPlatformFee(bundle.teacherId, trx);
 
   return {
@@ -319,7 +319,10 @@ async function priceLiveTestOrder(trx: Transaction<DB>, order: OrderRow, userId:
     write: async () => {
       await trx
         .updateTable("orderItems")
-        .set({ priceAtPurchase: amount.toFixed(2), platformFeePercentage: platformFeePercentage.toFixed(2) })
+        .set({
+          priceAtPurchase: amount.toFixed(2),
+          ...(order.storeId !== null ? {} : { platformFeePercentage: platformFeePercentage.toFixed(2) }),
+        })
         .where("orderId", "=", order.id)
         .execute();
     },

@@ -1,11 +1,12 @@
-import React from "react";
+import React, { useState } from "react";
 import { Helmet } from "react-helmet";
 import { Link } from "react-router-dom";
-import { ExternalLink, Globe, Newspaper, Plus } from "lucide-react";
-import type { BlogPostSummary, BlogSite } from "../endpoints/teacher/blog/list_GET.schema";
+import { ExternalLink, Globe, Newspaper, Plus, Tags } from "lucide-react";
+import type { BlogCategory, BlogPostSummary, BlogSite } from "../endpoints/teacher/blog/list_GET.schema";
 import { storePostPath } from "../helpers/storePosts";
 import { useAuth } from "../helpers/useAuth";
 import { useTeacherBlog } from "../helpers/useTeacherBlog";
+import { BlogCategoriesDialog } from "../components/BlogCategoriesDialog";
 import { Button } from "../components/Button";
 import { Skeleton } from "../components/Skeleton";
 import { TeacherListEmpty } from "../components/TeacherListEmpty";
@@ -16,7 +17,7 @@ import styles from "./teacher.blog.module.css";
 const formatDate = (value: Date) => value.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 const NOTICES: Partial<Record<BlogSite["state"], string>> = {
-  off: "Your website is switched off, so nobody can read these posts. Switch it on under My website.",
+  off: "Your website is switched off, so nobody can read these posts. Switch it on in Overview.",
   plan_ended: "Your plan does not include a website any more, so nobody can read these posts. They are kept, and you can still unpublish or delete them.",
   suspended: "Your website is suspended, so its posts cannot be read or changed. Contact support to sort it out.",
 };
@@ -37,19 +38,25 @@ const NoWebsite = ({ site, isOwner }: { site: BlogSite; isOwner: boolean }) => (
       site.eligible
         ? isOwner
           ? "Your blog posts are shown on your own website. Choose its name, then come back to write."
-          : "Blog posts are shown on the academy's own website. Ask the account owner to create it under My website."
+          : "Blog posts are shown on the academy's own website. Ask the account owner to create it in TeachApp."
         : "Write articles for your students and for search engines, shown on a website under your own name. The website is included with the Business plan."
     }
   >
     {isOwner && (
       <Button asChild>
-        <Link to={site.eligible ? "/teacher/website" : "/teacher/subscription"}>{site.eligible ? "Go to My website" : "Explore Business plan"}</Link>
+        <Link to={site.eligible ? "/teacher/website" : "/teacher/subscription"}>{site.eligible ? "Create website" : "Explore Business plan"}</Link>
       </Button>
     )}
   </TeacherListEmpty>
 );
 
-const PostRow = ({ post, site }: { post: BlogPostSummary; site: BlogSite }) => (
+const categoryNames = (post: BlogPostSummary, categories: BlogCategory[]) =>
+  categories
+    .filter((category) => post.categoryIds.includes(category.id))
+    .map((category) => category.name)
+    .join(", ");
+
+const PostRow = ({ post, site, categories }: { post: BlogPostSummary; site: BlogSite; categories: BlogCategory[] }) => (
   <li className={styles.row}>
     {post.coverUrl ? (
       <img src={post.coverUrl} alt="" className={styles.cover} loading="lazy" />
@@ -67,6 +74,7 @@ const PostRow = ({ post, site }: { post: BlogPostSummary; site: BlogSite }) => (
         <span>
           {post.published && post.publishedAt ? `Published ${formatDate(post.publishedAt)}` : `Last changed ${formatDate(post.updatedAt)}`}
         </span>
+        {post.categoryIds.length > 0 && <span className={styles.categories}>{categoryNames(post, categories)}</span>}
       </div>
     </div>
     <div className={styles.actions}>
@@ -90,16 +98,22 @@ const TeacherBlogPage: React.FC = () => {
   const { authState } = useAuth();
   const isOwner = authState.type === "authenticated" && authState.user.teacherRole !== "manager";
   const { data, error, refetch, isFetching } = useTeacherBlog();
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const notice = data && NOTICES[data.site.state];
 
   return (
     <>
       <Helmet>
-        <title>Website blog - Testkart</title>
+        <title>Blog - TeachApp - Testkart</title>
         <meta name="description" content="Write blog posts for your own website." />
       </Helmet>
       <div className={styles.page}>
-        <TeacherPageHeader title="Website blog" description="Posts appear under your academy's name on your own website only, not on Testkart.">
+        <TeacherPageHeader title="Blog" description="Posts appear under your academy's name on your own website only, not on Testkart.">
+          {data && data.site.canChange && (
+            <Button variant="outline" onClick={() => setCategoriesOpen(true)}>
+              <Tags size={16} aria-hidden="true" /> Categories
+            </Button>
+          )}
           {data && data.site.canChange && data.posts.length > 0 && <NewPostButton />}
         </TeacherPageHeader>
 
@@ -116,7 +130,7 @@ const TeacherBlogPage: React.FC = () => {
               {data.posts.length > 0 ? (
                 <ul className={styles.list}>
                   {data.posts.map((post) => (
-                    <PostRow key={post.id} post={post} site={data.site} />
+                    <PostRow key={post.id} post={post} site={data.site} categories={data.categories} />
                   ))}
                 </ul>
               ) : (
@@ -128,6 +142,7 @@ const TeacherBlogPage: React.FC = () => {
                   {data.site.canChange && <NewPostButton />}
                 </TeacherListEmpty>
               )}
+              <BlogCategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} categories={data.categories} posts={data.posts} />
             </>
           )
         ) : error ? (

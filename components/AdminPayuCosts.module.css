@@ -1,0 +1,7 @@
+.panel{display:grid;gap:0.8rem;border:1px solid var(--border);background:var(--card);border-radius:1rem;padding:clamp(1rem,2vw,1.5rem);min-width:0}
+.heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem}
+.heading h2{font-size:1.15rem;margin:0}
+.panel p,.metrics dt{font-size:.875rem;color:var(--muted-foreground);line-height:1.55;margin:.2rem 0}
+.panel a{color:inherit;text-decoration:underline}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:1rem;border-block:1px solid var(--border);padding:1rem 0}
+.metrics dd{font-size:1.35rem;font-weight:700;margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

@@ -101,15 +101,16 @@ const OnlineMockTestsPage: React.FC = () => {
     () => ({
       sortBy,
       search: debouncedSearch || undefined,
+      diversity: !onlyQuizzes && !debouncedSearch && sortBy === DEFAULT_SORT ? "hub" as const : undefined,
       page: page.toString(),
       limit: ITEMS_PER_PAGE.toString(),
     }),
-    [sortBy, debouncedSearch, page],
+    [sortBy, debouncedSearch, page, onlyQuizzes],
   );
 
   const { data, isFetching: testsFetching, error, isPlaceholderData: testsPlaceholder } = useTestsQuery(queryFilters, !onlyQuizzes);
-  const quizzes = useCurrentAffairsList(quizCatalogueFilters(page, onlyQuizzes, debouncedSearch), true);
-  const isFetching = (!onlyQuizzes && testsFetching) || quizzes.isFetching;
+  const quizzes = useCurrentAffairsList(quizCatalogueFilters(page, true, debouncedSearch), onlyQuizzes);
+  const isFetching = onlyQuizzes ? quizzes.isFetching : testsFetching;
 
   // The admin-picked Featured row leads the default view only; its tests leave the grid below it.
   const showFeatured = !onlyQuizzes && !debouncedSearch && sortBy === DEFAULT_SORT;
@@ -121,9 +122,10 @@ const OnlineMockTestsPage: React.FC = () => {
   // until the effect below copies it into allTests.
   const shownTests = onlyQuizzes ? [] :
     allTests.length === 0 && page === 1 && !testsPlaceholder && data?.pagination.page === 1 ? data.tests : allTests;
-  const shownQuizzes = allQuizzes.length === 0 && page === 1 && !quizzes.isPlaceholderData ? quizzes.data?.rows ?? [] : allQuizzes;
-  const totalCount = (onlyQuizzes ? 0 : data?.pagination.totalCount ?? 0) + (quizzes.data?.total ?? 0);
-  const hasMore = (!onlyQuizzes && page < (data?.pagination.totalPages ?? 0)) || page < (quizzes.data?.totalPages ?? 0);
+  const shownQuizzes = !onlyQuizzes ? [] :
+    allQuizzes.length === 0 && page === 1 && !quizzes.isPlaceholderData ? quizzes.data?.rows ?? [] : allQuizzes;
+  const totalCount = onlyQuizzes ? quizzes.data?.total ?? 0 : (data?.pagination.totalCount ?? 0) + featuredTests.length;
+  const hasMore = page < (onlyQuizzes ? quizzes.data?.totalPages ?? 0 : data?.pagination.totalPages ?? 0);
 
   useEffect(() => {
     if (!onlyQuizzes && !testsPlaceholder && data && data.pagination.page === page) {
@@ -138,9 +140,9 @@ const OnlineMockTestsPage: React.FC = () => {
   }, [data, page, onlyQuizzes, testsPlaceholder]);
 
   useEffect(() => {
-    if (!quizzes.data || quizzes.isPlaceholderData) return;
+    if (!onlyQuizzes || !quizzes.data || quizzes.isPlaceholderData) return;
     setAllQuizzes(prev => page === 1 ? quizzes.data!.rows : [...prev, ...quizzes.data!.rows.filter(card => !prev.some(existing => existing.id === card.id))]);
-  }, [quizzes.data, quizzes.isPlaceholderData, page, sortBy]);
+  }, [quizzes.data, quizzes.isPlaceholderData, page, sortBy, onlyQuizzes]);
 
   const handleSortChange = useCallback(
     (value: string) => {
@@ -247,7 +249,7 @@ const OnlineMockTestsPage: React.FC = () => {
       ));
     }
 
-    if ((onlyQuizzes ? quizzes.isError : error && quizzes.isError) && page === 1) {
+    if ((onlyQuizzes ? quizzes.isError : error) && page === 1) {
       return (
         <div className={styles.stateContainer}>
           <p className={styles.errorText}>
@@ -257,6 +259,7 @@ const OnlineMockTestsPage: React.FC = () => {
       );
     }
 
+    if (featuredTests.length > 0 && !shownTests.length) return null;
     if (!isFetching && shownTests.length === 0 && shownQuizzes.length === 0) {
       return (
         <div className={styles.stateContainer}>
@@ -267,28 +270,16 @@ const OnlineMockTestsPage: React.FC = () => {
     }
 
     const regular = shownTests.filter(test => !featuredIds.has(test.id));
-    const quizCards = shownQuizzes.map(card => <CurrentAffairsMockTestCard key={`ca-${card.id}`} card={card} />);
-    let cards: React.ReactNode[];
-    if (onlyQuizzes) cards = quizCards;
-    else if (sortBy === "price_asc") cards = [...quizCards, ...regular.map(renderTestCard)];
-    else if (sortBy === "price_desc") cards = [...regular.map(renderTestCard), ...quizCards];
-    else {
-      // Retain the regular catalogue's selected order; mix recent free quizzes among it.
-      cards = [];
-      let nextQuiz = 0;
-      regular.forEach((test, index) => {
-        cards.push(renderTestCard(test));
-        if ((index + 1) % 3 === 0 && nextQuiz < quizCards.length) cards.push(quizCards[nextQuiz++]);
-      });
-      cards.push(...quizCards.slice(nextQuiz));
-    }
+    const cards = onlyQuizzes
+      ? shownQuizzes.map(card => <CurrentAffairsMockTestCard key={`ca-${card.id}`} card={card} />)
+      : regular.map(renderTestCard);
     return (
       <>
         {cards}
         {hasMore && (
           <div className={styles.loadMoreContainer}>
             <p className={styles.loadMoreInfo}>
-              Showing {shownTests.length + shownQuizzes.length} of {totalCount}
+              Showing {regular.length + featuredTests.length + shownQuizzes.length} of {totalCount}
             </p>
             <Button
               onClick={() => setPage((p) => p + 1)}

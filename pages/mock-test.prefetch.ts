@@ -16,7 +16,7 @@ export const prefetch: PagePrefetchFn = async ({ qc, url }) => {
         queryKey: ["tests", "list", filters],
         queryFn: () => fetchTestsListServer(filters),
       }) : null,
-      qc.prefetchQuery({ queryKey: ["current-affairs", "list", quizFilters], queryFn: () => currentAffairsPublicServer.fetchList(quizFilters) }),
+      onlyQuizzes ? qc.prefetchQuery({ queryKey: ["current-affairs", "list", quizFilters], queryFn: () => currentAffairsPublicServer.fetchList(quizFilters) }) : null,
       // The Featured row only shows on the default view; a failure there must not cost the list.
       !onlyQuizzes && !filters.search && filters.sortBy === "popular"
         ? qc

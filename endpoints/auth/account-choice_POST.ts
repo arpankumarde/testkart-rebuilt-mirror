@@ -4,6 +4,7 @@ import { schema } from "./account-choice_POST.schema";
 import { db } from "../../helpers/db";
 import { allAccounts } from "../../helpers/allAccounts";
 import { getAccountBlockMessage } from "../../helpers/accountSuspension";
+import { claimImportedAccount } from "../../helpers/importedAccountClaims";
 import {
   createLoginAccount,
   findLoginAccounts,
@@ -44,6 +45,15 @@ export async function handle(request: Request) {
       const blockedMessage = await getAccountBlockMessage(existing.id);
       if (blockedMessage) return fail(blockedMessage, 403);
       return await startLoginSession(request, existing, "login", payload.method);
+    }
+
+    if (payload.side === "student") {
+      const claimed = await claimImportedAccount(identifier, payload.email ? "email_otp" : "mobile_otp");
+      if (claimed) {
+        const blockedMessage = await getAccountBlockMessage(claimed.id);
+        if (blockedMessage) return fail(blockedMessage, 403);
+        return await startLoginSession(request, claimed, "login", payload.method);
+      }
     }
 
     if ("mobileNumber" in identifier) {

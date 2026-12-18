@@ -57,6 +57,7 @@ const examFacts = (examName?: string | null): ExpertResourceFact[] =>
 
 const educatorOf = (item: SearchResultItem) => ({
   name: item.teacherName,
+          slug: item.teacherSlug,
   avatarUrl: item.teacherAvatarUrl,
   isVerified: item.teacherIsVerified,
 });
@@ -310,6 +311,7 @@ const ResultSections = ({ sections, lists, totals, isLoading, perSection, query 
                 facts={studyNoteFacts({ examName: product.examName, pageCount: product.pageCount, fileCount: product.fileCount ?? 0 })}
                 educator={{
                   name: product.teacherName,
+          slug: product.teacherSlug,
                   avatarUrl: product.teacherAvatarUrl,
                   isVerified: product.teacherIsVerified,
                 }}

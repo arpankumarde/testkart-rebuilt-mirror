@@ -1,3 +1,4 @@
+import { istStart } from "../../../helpers/istReporting";
 import { db } from "../../../helpers/db";
 import { describeDevice } from "../../../helpers/salesDevice";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
@@ -135,11 +136,11 @@ export async function handle(request: Request): Promise<Response> {
     if(followUpFilter==="upcoming")baseQuery=baseQuery.where("salesContacts.followUpDate",">",today);
 
     if (signupDateFrom) {
-      baseQuery = baseQuery.where(sql<Date>`greatest(${createdAtExpr},sales_contacts.last_enquiry_at)`, ">=", new Date(signupDateFrom+"T00:00:00+05:30"));
+      baseQuery = baseQuery.where(sql<Date>`greatest(${createdAtExpr},sales_contacts.last_enquiry_at)`, ">=", istStart(signupDateFrom));
     }
 
     if (signupDateTo) {
-      baseQuery = baseQuery.where(sql<Date>`greatest(${createdAtExpr},sales_contacts.last_enquiry_at)`, "<=", new Date(signupDateTo + "T23:59:59.999+05:30"));
+      baseQuery = baseQuery.where(sql<Date>`greatest(${createdAtExpr},sales_contacts.last_enquiry_at)`, "<", istStart(signupDateTo,1));
     }
 
     // The Overview's overdue follow-ups tile uses this exact condition, so its link lands on the same rows.

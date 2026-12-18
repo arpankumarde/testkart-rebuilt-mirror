@@ -1,3 +1,4 @@
+import { TeacherBadge } from "./TeacherBadge";
 import React from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "./Button";
@@ -161,6 +162,7 @@ export const TestCard: React.FC<TestCardProps> = ({ test, className }) => {
 
           {/* Creator */}
           <p className={styles.creator}>By: {creatorDisplayName} <VerifiedBadge isVerified={test.teacherIsVerified} size="sm" /></p>
+        <TeacherBadge slug={test.teacherSlug} />
 
           {/* Rating and Reviews */}
           {hasRating && (

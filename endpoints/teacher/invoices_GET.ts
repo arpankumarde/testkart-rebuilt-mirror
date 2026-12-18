@@ -13,13 +13,14 @@ export async function handle(request:Request){
     const p=params(request);
     if(p.view==="creator-pdf"){
       if(!p.id)return json({error:"Invoice ID required"},400);
-      const row=await db.selectFrom("creatorSalesInvoices").select(["snapshot","invoiceNumber"]).where("id","=",String(p.id)).where("teacherId","=",effectiveTeacherId).executeTakeFirst();
+      const row=await db.selectFrom("creatorSalesInvoices").select(["snapshot","invoiceNumber","orderId"]).where("id","=",String(p.id)).where("teacherId","=",effectiveTeacherId).executeTakeFirst();
       if(!row)return json({error:"Invoice not found"},404);
-      return pdfResponse(await creatorSalesInvoicePdf([row.snapshot as unknown as CreatorInvoiceSnapshot]),row.invoiceNumber);
+    const sale=await db.selectFrom("orders").select("paidAt").where("id","=",row.orderId).executeTakeFirst();
+      return pdfResponse(await creatorSalesInvoicePdf([row.snapshot as unknown as CreatorInvoiceSnapshot],sale?.paidAt??null),row.invoiceNumber);
     }
     if(p.view==="creator-sales"){
-      const rows=await db.selectFrom("creatorSalesInvoices").select(["id","invoiceNumber","issuedAt","grossPaise"]).where("teacherId","=",effectiveTeacherId).orderBy("issuedAt","desc").limit(51).offset((p.page-1)*50).execute();
-      return json({rows:[],hasMore:rows.length>50,subscriptions:rows.slice(0,50).map(r=>({id:Number(r.id),invoiceNumber:r.invoiceNumber,date:new Date(r.issuedAt).toISOString(),amount:Number(r.grossPaise)/100,refunded:false}))});
+    const rows=await db.selectFrom("creatorSalesInvoices as i").innerJoin("orders as o","o.id","i.orderId").select(["i.id","i.invoiceNumber","o.paidAt","i.grossPaise"]).where("i.teacherId","=",effectiveTeacherId).orderBy("o.paidAt","desc").orderBy("i.id","desc").limit(51).offset((p.page-1)*50).execute();
+      return json({rows:[],hasMore:rows.length>50,subscriptions:rows.slice(0,50).map(r=>({id:Number(r.id),invoiceNumber:r.invoiceNumber,date:r.paidAt?new Date(r.paidAt).toISOString():"",amount:Number(r.grossPaise)/100,refunded:false}))});
     }
     if(p.view==="pdf"){
       if(!p.id)return json({error:"Invoice ID required"},400);
@@ -35,8 +36,8 @@ export async function handle(request:Request){
       return pdfResponse(pdf.pdfBuffer,pdf.invoiceNumber);
     }
     if(p.view==="subscriptions"){
-      const rows=await db.selectFrom("subscriptionTransactions").select(["id","invoiceNumber","createdAt","amount","status"]).where("teacherId","=",effectiveTeacherId).where("status","=","completed").where("invoiceNumber","is not",null).orderBy("createdAt","desc").limit(51).offset((p.page-1)*50).execute();
-      return json({rows:[],hasMore:rows.length>50,subscriptions:rows.slice(0,50).map(r=>({id:r.id,invoiceNumber:r.invoiceNumber!,date:new Date(r.createdAt??0).toISOString(),amount:Number(r.amount),refunded:false}))});
+      const rows=await db.selectFrom("subscriptionTransactions").select(["id","invoiceNumber","transactionDate","amount","status"]).where("teacherId","=",effectiveTeacherId).where("status","=","completed").where("invoiceNumber","is not",null).orderBy("transactionDate","desc").orderBy("id","desc").limit(51).offset((p.page-1)*50).execute();
+      return json({rows:[],hasMore:rows.length>50,subscriptions:rows.slice(0,50).map(r=>({id:r.id,invoiceNumber:r.invoiceNumber!,date:r.transactionDate?new Date(r.transactionDate).toISOString():"",amount:Number(r.amount),refunded:false}))});
     }
     if(p.view==="pending")return json(await listPendingCommission((p.page-1)*50,50,effectiveTeacherId));
     if(p.view==="issued")return json(await listIssuedCommission((p.page-1)*50,50,effectiveTeacherId));

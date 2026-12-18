@@ -137,6 +137,16 @@
   padding: 2rem 0;
 }
 
+.profileLabels {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .375rem .875rem;
+  margin-bottom: .75rem;
+  color: var(--bn-ink);
+}
+.profileLabels .examChip { margin-bottom: 0; }
+
 .examChip {
   display: inline-flex;
   align-items: center;
@@ -190,8 +200,10 @@
 
 /* Overrides the badge's own text-bottom, which hangs low against a heading. */
 .nameBadge {
+  width: clamp(20px, .78em, 36px);
+  height: clamp(20px, .78em, 36px);
   margin-left: var(--spacing-2);
-  vertical-align: middle;
+  vertical-align: -.04em;
 }
 
 .tagline {
@@ -1284,8 +1296,10 @@
     line-height: 1.18;
   }
 
+  .profileLabels { gap: .3125rem .5rem; margin-bottom: .5rem; }
   .nameBadge {
     margin-left: 0.25rem;
+    vertical-align: middle;
   }
 
   .tagline {

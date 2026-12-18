@@ -8,7 +8,7 @@
 
 .columns {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .column {
@@ -113,8 +113,6 @@
   .column:nth-child(odd) {
     border-left: none;
   }
-
-  .column:last-child { grid-column: 1 / -1; }
 
   .column:nth-child(n + 3) {
     border-top: 1px solid var(--border);

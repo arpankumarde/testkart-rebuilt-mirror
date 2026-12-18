@@ -1,3 +1,4 @@
+import { AskTestkartAI } from "../components/AskTestkartAI";
 import React, { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BookOpen, Youtube } from "lucide-react";
@@ -166,6 +167,7 @@ export default function DemoPage() {
         </div>
       </div>
 
+      <AskTestkartAI page="/demo" />
       <JoinTestkart audience="teacher" />
     </div>
   );

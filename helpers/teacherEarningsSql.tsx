@@ -1,4 +1,5 @@
 import { sql, RawBuilder } from "kysely";
+import { SALE_HOLD_START, SALE_HOLD_HOURS } from "./teacherSaleHold";
 
 /**
  * Shared SQL fragments for computing a teacher's net earnings and the other
@@ -224,6 +225,17 @@ function earningsRowsFragment(teacherIdExpr?: TeacherIdExpr, window?: TeacherEar
       AND o.id NOT IN (
         SELECT tse.order_id FROM teacher_sponsored_enrollments tse WHERE tse.order_id IS NOT NULL
       )
+    UNION ALL
+    SELECT round(o.total_amount*(1-o.platform_fee_percentage/100),2),o.total_amount,
+      coalesce(o.paid_at,o.created_at),o.id,o.user_id,'form'::text,r.form_title::text,
+      NULL::text,o.id,o.promo_code_id,0::numeric,f.teacher_id
+    FROM teach_form_responses r
+    JOIN orders o ON o.id=r.order_id
+    JOIN teach_forms f ON r.form_id=f.id
+    WHERE o.status='completed' AND o.refunded_at IS NULL AND o.gateway_env IS DISTINCT FROM 'sandbox'
+      AND o.total_amount=r.amount AND r.amount>0
+      ${teacherFilter("f.teacher_id", teacherIdExpr)}
+      ${windowFilter("coalesce(o.paid_at,o.created_at)", window)}
   )`;
 }
 
@@ -551,14 +563,42 @@ export function buildTeacherCampaignCreditsSql(teacherIdExpr?: TeacherIdExpr) {
   )`;
 }
 
+// Payment age is independent of the IST calendar and class completion rules.
+// An order must have a recorded payment time. Standalone earned class credits
+// without an order use the class timestamp. A refund removes the entire row.
+// Historical earnings remain available under their original settlement rules.
+export function saleReleaseAt(paidAt: RawBuilder<unknown>) {
+  return sql<Date | null>`(CASE WHEN ${paidAt} < ${SALE_HOLD_START}::timestamptz
+    THEN ${paidAt} ELSE ${paidAt} + make_interval(hours => ${SALE_HOLD_HOURS}::int) END)`;
+}
+export function buildTeacherSaleSettlementSql(teacherIdExpr?: TeacherIdExpr) {
+  return sql<{total:string; released:string; held:string; count:string; nextRelease:Date|null}>`(
+    SELECT coalesce(sum(earnings),0) AS total, count(*) AS count,
+      coalesce(sum(earnings) FILTER (WHERE release_at <= statement_timestamp()),0) AS released,
+      coalesce(sum(earnings) FILTER (WHERE release_at IS NULL OR release_at > statement_timestamp()),0) AS held,
+      min(release_at) FILTER (WHERE earnings > 0 AND release_at > statement_timestamp()) AS next_release
+    FROM (
+      SELECT e.earnings,
+        ${saleReleaseAt(sql`(CASE WHEN e.order_id IS NULL THEN e.sold_at ELSE payment.paid_at END)`)} AS release_at
+      FROM (
+        SELECT earnings, order_id, sold_at FROM ${earningsRowsFragment(teacherIdExpr)} products
+        UNION ALL
+        SELECT earnings, order_id, sold_at FROM ${liveSessionRowsFragment(teacherIdExpr)} sessions
+      ) e
+      LEFT JOIN orders payment ON payment.id=e.order_id
+      WHERE e.order_id IS NULL OR (payment.status='completed' AND payment.refunded_at IS NULL)
+    ) eligible
+  )`;
+}
+
 /**
  * The full available-balance formula, composed from the builders above:
- * netEarnings + campaignCredits - completed withdrawals - pending withdrawals
+ * released sale earnings + campaignCredits - completed withdrawals - pending withdrawals
  *   - sponsoredDeductions - prizeDeductions - subscriptionWalletPayments
  */
 export function buildTeacherAvailableBalanceSql(teacherIdExpr?: TeacherIdExpr) {
   return sql<{ total: string }>`(
-    ${buildTeacherNetEarningsSql(teacherIdExpr)}
+    (SELECT released FROM ${buildTeacherSaleSettlementSql(teacherIdExpr)} settlement)
     + ${buildTeacherCampaignCreditsSql(teacherIdExpr)}
     - ${buildTeacherWithdrawalsSql(teacherIdExpr, "completed", true)}
     - ${buildTeacherWithdrawalsSql(teacherIdExpr, "pending", true)}

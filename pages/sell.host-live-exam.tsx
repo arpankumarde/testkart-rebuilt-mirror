@@ -1,3 +1,4 @@
+import { AskTestkartAI } from "../components/AskTestkartAI";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet";
@@ -650,6 +651,7 @@ const HostLiveExamPage: React.FC = () => (
         </section>
       </div>
 
+      <AskTestkartAI page="/sell/host-live-exam" />
       <section className={styles.faqSection} aria-labelledby="live-faq-title">
         <div className={styles.faqLayout}>
           <div className={styles.faqIntro}>

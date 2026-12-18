@@ -23,12 +23,14 @@ export async function handle(request: Request) {
     }
 
     // Mark unread teacher messages as read upon view
-    await db.updateTable("supportMessages")
-      .set({ isRead: true })
-      .where("threadId", "=", thread.id)
-      .where("senderType", "=", "teacher")
-      .where("isRead", "=", false)
-      .execute();
+    if (!input.keepUnread) {
+      await db.updateTable("supportMessages")
+        .set({ isRead: true })
+        .where("threadId", "=", thread.id)
+        .where("senderType", "=", "teacher")
+        .where("isRead", "=", false)
+        .execute();
+    }
 
     const messages = await db.selectFrom("supportMessages")
       .leftJoin(allAccounts(db).as("users"), (join) => join

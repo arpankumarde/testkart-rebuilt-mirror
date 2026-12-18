@@ -159,6 +159,7 @@ export const ExamProductsSection: React.FC<ExamProductsSectionProps> = ({
               facts={studyNoteFacts(product)}
               educator={{
                 name: product.teacherName,
+          slug: product.teacherSlug,
                 avatarUrl: product.teacherAvatar,
                 isVerified: product.teacherIsVerified,
               }}

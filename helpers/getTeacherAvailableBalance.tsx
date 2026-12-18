@@ -2,8 +2,7 @@ import { db } from "./db";
 import { Kysely, Transaction } from "kysely";
 import { DB } from "./schema";
 import {
-  buildTeacherNetEarningsSql,
-  buildTeacherSalesCountSql,
+  buildTeacherSaleSettlementSql,
   buildTeacherWithdrawalsSql,
   buildTeacherSponsoredDeductionsSql,
   buildTeacherPrizeDeductionsSql,
@@ -13,6 +12,8 @@ import {
 
 export type TeacherBalanceBreakdown = {
   totalEarned: number;
+  heldSales: number;
+  nextReleaseAt: Date | null;
   /** Campaign bonuses credited by admins; added to the balance on top of totalEarned. */
   totalCampaignBonuses: number;
   totalWithdrawn: number;
@@ -34,7 +35,7 @@ export type TeacherBalanceBreakdown = {
 
 /**
  * Calculates the full balance breakdown for a teacher.
- * Formula: availableBalance = totalEarned + totalCampaignBonuses - totalWithdrawn
+ * Formula: availableBalance = releasedSales + totalCampaignBonuses - totalWithdrawn
  *   - totalPendingWithdrawals - totalSponsored - totalPrizeDeductions
  *   - totalSubscriptionWalletPayments
  *
@@ -56,7 +57,6 @@ export async function getTeacherAvailableBalance(
 
   const [
     earningsResult,
-    salesCountResult,
     withdrawalsResult,
     pendingWithdrawalsResult,
     sponsoredResult,
@@ -64,8 +64,7 @@ export async function getTeacherAvailableBalance(
     subWalletResult,
     campaignResult,
   ] = await Promise.all([
-    buildTeacherNetEarningsSql(teacherId).execute(queryBuilder),
-    buildTeacherSalesCountSql(teacherId).execute(queryBuilder),
+    buildTeacherSaleSettlementSql(teacherId).execute(queryBuilder),
     buildTeacherWithdrawalsSql(teacherId, "completed", true).execute(queryBuilder),
     buildTeacherWithdrawalsSql(teacherId, "pending", true).execute(queryBuilder),
     buildTeacherSponsoredDeductionsSql(teacherId).execute(queryBuilder),
@@ -114,8 +113,12 @@ export async function getTeacherAvailableBalance(
         .executeTakeFirst(),
     ]);
 
-  const totalEarned = Number(earningsResult.rows[0]?.total ?? 0);
-  const salesCount = Number(salesCountResult.rows[0]?.total ?? 0);
+  const sales = earningsResult.rows[0];
+  const totalEarned = Number(sales.total);
+  const releasedSales = Number(sales.released);
+  const heldSales = Math.round(Number(sales.held)*100)/100;
+  const nextReleaseAt = sales.nextRelease ? new Date(sales.nextRelease) : null;
+  const salesCount = Number(sales.count);
   const totalWithdrawn = Number(withdrawalsResult.rows[0]?.total ?? 0);
   const totalPendingWithdrawals = Number(pendingWithdrawalsResult.rows[0]?.total ?? 0);
   const totalSponsored = Number(sponsoredResult.rows[0]?.total ?? 0);
@@ -131,7 +134,7 @@ export async function getTeacherAvailableBalance(
   // Round to 2 decimal places to avoid floating-point drift
   const rawBalance =
     Math.round(
-      (totalEarned +
+      (releasedSales +
         totalCampaignBonuses -
         totalWithdrawn -
         totalPendingWithdrawals -
@@ -143,6 +146,8 @@ export async function getTeacherAvailableBalance(
   const availableBalance = Math.max(0, rawBalance);
 
   return {
+    heldSales,
+    nextReleaseAt,
     totalEarned,
     totalCampaignBonuses,
     totalWithdrawn,

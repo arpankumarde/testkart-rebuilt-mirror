@@ -8,22 +8,22 @@ const STEPS = [
     number: "01",
     icon: PenLine,
     tone: styles.lavender,
-    title: "Create your product",
-    text: "Build a mock test, set up a course or upload your notes from the teacher dashboard.",
+    title: "Create a free profile",
+    text: "Add your teaching experience and the exams you teach.",
   },
   {
     number: "02",
     icon: Rocket,
     tone: styles.peach,
-    title: "Publish it on Testkart",
-    text: "Set your price and submit it. Our team reviews it, and once approved it goes live in the store.",
+    title: "List your first product",
+    text: "Upload notes, build a test or add lessons. Set a price and submit for review.",
   },
   {
     number: "03",
     icon: Wallet,
     tone: styles.mint,
-    title: "Reach students and earn",
-    text: "Students find and buy it on Testkart. Your share lands in your balance, ready to withdraw.",
+    title: "Reach students",
+    text: "Once approved, your product appears in the marketplace. Share its link and track sales.",
   },
 ];
 
@@ -32,8 +32,7 @@ export const SellLandingSteps = () => (
     <div className={styles.container}>
       <SellLandingHeading
         id="sell-steps-title"
-        eyebrow="How it works"
-        title="From Creating to Earning, Made Simple."
+        title="How to start selling"
       />
 
       <ol className={styles.steps}>

@@ -86,6 +86,10 @@
   color: var(--sp-text);
 }
 
+.categories {
+  overflow-wrap: anywhere;
+}
+
 .actions {
   display: flex;
   flex-shrink: 0;

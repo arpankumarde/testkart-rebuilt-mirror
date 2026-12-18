@@ -1,3 +1,4 @@
+import { AskTestkartAI } from "../components/AskTestkartAI";
 import React from "react";
 import { Helmet } from "react-helmet";
 import { Link } from "react-router-dom";
@@ -381,6 +382,7 @@ const AiQuizGeneratorPage: React.FC = () => {
           </form>
         </section>
 
+        <AskTestkartAI page="/ai-quiz-generator" />
         {/* FAQ Section */}
         <section className={styles.faqSection}>
           <div className={styles.sectionHeader}>

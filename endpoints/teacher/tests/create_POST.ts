@@ -72,7 +72,7 @@ export async function handle(request: Request): Promise<Response> {
         ...primaryExamFields(exams),
         subject: JSON.stringify(input.subjects || []),
         price: input.price.toString(),
-        discountPrice: input.discountPrice !== null && input.discountPrice !== undefined ? input.discountPrice.toString() : null,
+        discountPrice: input.discountPrice ? input.discountPrice.toString() : null,
         isFree: input.isFree,
         thumbnailUrl: input.thumbnailUrl || null,
         thumbnailFileId: input.thumbnailFileId || null,

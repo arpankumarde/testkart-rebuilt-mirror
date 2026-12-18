@@ -1,6 +1,6 @@
 import { sql } from "kysely";
 import { db } from "./db";
-import { getAutopilotSettings, offerExpiryDays } from "./getAutopilotSettings";
+import { getAutopilotSettings, offerExpiryDays, tcoinOfferRule } from "./getAutopilotSettings";
 import { posteriorLift } from "./posteriorLift";
 import { AUTOPILOT_PLAYBOOKS } from "./autopilotPlaybooks";
 import type { AutopilotAiProvider } from "./aiModels";
@@ -26,6 +26,8 @@ export type AutopilotDashboard = {
     deepseekConfigured: boolean;
     claudeConfigured: boolean;
     channels: { email: boolean; whatsapp: boolean; push: boolean };
+    /** The most Tcoins all playbooks together may give in one IST day. */
+    dailyTcoinLimit: number;
   };
   kpis: {
     paidOrders: number;
@@ -76,8 +78,8 @@ export type AutopilotDashboard = {
   teacherOwnLinks: { teacherName: string; ownOrders: number; ownGmv: number; totalGmv: number; feeAtTwelve: number; feeNow: number }[];
   checks: { key: string; status: string; value: number | null; ranAt: Date; detail: unknown }[];
   replies: { id: string; channel: string; body: string; receivedAt: Date; userName: string | null; playbook: string | null }[];
-  /** Playbooks that give Tcoins on a step, with how many days those coins last. */
-  tcoinOffers: { key: string; label: string; expiryDays: number }[];
+  /** Playbooks that can give Tcoins on a step: their switch, daily limit (null: only the shared one), coin life and coins given today. */
+  tcoinOffers: { key: string; label: string; expiryDays: number; enabled: boolean; dailyLimit: number | null; givenToday: number }[];
 };
 
 type Row = Record<string, unknown>;
@@ -128,6 +130,14 @@ export async function getAutopilotDashboard(days: number): Promise<AutopilotDash
   const offers = await sql<Row>`
     SELECT coalesce(sum(cost_rupees), 0)::float AS rupees FROM rev_offers WHERE shadow = false AND created_at >= ${since}
   `.execute(db);
+  const offersToday = await sql<Row>`
+    SELECT e.playbook_key, coalesce(sum(o.coins), 0)::int AS coins
+    FROM rev_offers o JOIN rev_enrolments e ON e.id = o.enrolment_id
+    WHERE o.shadow = false
+      AND o.created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'
+    GROUP BY 1
+  `.execute(db);
+  const givenToday = new Map(offersToday.rows.map((row) => [str(row, "playbook_key"), num(row, "coins")]));
 
   const coverage = await sql<Row>`
     SELECT count(*)::int AS total,
@@ -304,6 +314,8 @@ export async function getAutopilotDashboard(days: number): Promise<AutopilotDash
       key: playbook.key,
       label: playbook.label,
       expiryDays: offerExpiryDays(settings, playbook.key),
+      ...tcoinOfferRule(settings, playbook.key),
+      givenToday: givenToday.get(playbook.key) ?? 0,
     })),
     settings: {
       enabled: settings.enabled,
@@ -314,6 +326,7 @@ export async function getAutopilotDashboard(days: number): Promise<AutopilotDash
       deepseekConfigured: Boolean(process.env.DEEPSEEK_API_KEY),
       claudeConfigured: Boolean(getClaudeApiKey()),
       channels: settings.channels,
+      dailyTcoinLimit: settings.dailyOfferBudgetRupees,
     },
     kpis: {
       paidOrders: num(k, "paid_orders"),

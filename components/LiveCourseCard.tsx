@@ -1,3 +1,4 @@
+import { TeacherBadge } from "./TeacherBadge";
 import React from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, Video } from "lucide-react";
@@ -23,6 +24,7 @@ export const LiveCourseCard: React.FC<{ course: LiveCourseSummary }> = ({ course
         </div>
         <h3 className={styles.title}>{course.title}</h3>
         <span className={styles.teacher}>{course.teacher.name}</span>
+        <TeacherBadge id={course.teacher.id} />
         <ul className={styles.facts}>
           <li>
             <CalendarDays size={13} aria-hidden="true" />

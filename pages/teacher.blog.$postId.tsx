@@ -17,6 +17,7 @@ import {
 } from "../helpers/storePosts";
 import { useRemoveBlogPost, useSaveBlogPost, useTeacherBlog, useTeacherBlogPost } from "../helpers/useTeacherBlog";
 import { useUnsavedChangesGuard } from "../helpers/useUnsavedChangesGuard";
+import { BlogCategoryPicker } from "../components/BlogCategoryPicker";
 import { Button } from "../components/Button";
 import { ConsoleConfirmDialog } from "../components/ConsoleConfirmDialog";
 import { ImageUploader } from "../components/ImageUploader";
@@ -36,6 +37,7 @@ type Draft = {
   excerpt: string;
   content: string;
   cover: { url: string; key: string } | null;
+  categoryIds: number[];
 };
 
 const draftOf = (post: BlogPost | null): Draft => ({
@@ -44,12 +46,14 @@ const draftOf = (post: BlogPost | null): Draft => ({
   excerpt: post?.excerpt ?? "",
   content: post?.content ?? "",
   cover: post?.coverUrl && post.coverKey ? { url: post.coverUrl, key: post.coverKey } : null,
+  categoryIds: post?.categoryIds ?? [],
 });
 
 const EditPost = ({ site, post }: { site: BlogSite; post: BlogPost | null }) => {
   const navigate = useNavigate();
   const save = useSaveBlogPost();
   const remove = useRemoveBlogPost();
+  const { data: blog, error: blogError } = useTeacherBlog();
   const [draft, setDraft] = useState(() => draftOf(post));
   const [initialContent] = useState(draft.content);
   const [slugTyped, setSlugTyped] = useState(false);
@@ -74,6 +78,13 @@ const EditPost = ({ site, post }: { site: BlogSite; post: BlogPost | null }) => 
     setDirty(true);
   };
   const setUploading = (on: boolean) => setUploads((count) => count + (on ? 1 : -1));
+  const toggleCategory = (id: number, on: boolean) => {
+    setDraft((current) => {
+      const others = current.categoryIds.filter((other) => other !== id);
+      return { ...current, categoryIds: on ? [...others, id] : others };
+    });
+    setDirty(true);
+  };
 
   const submit = (publish: boolean) => {
     if (busy) return;
@@ -87,6 +98,7 @@ const EditPost = ({ site, post }: { site: BlogSite; post: BlogPost | null }) => 
         content: sent.content,
         coverKey: sent.cover?.key ?? null,
         published: publish,
+        categoryIds: sent.categoryIds,
         updatedAt: seenAt,
       },
       {
@@ -119,7 +131,7 @@ const EditPost = ({ site, post }: { site: BlogSite; post: BlogPost | null }) => 
     <section className={styles.panel} aria-label="Blog post">
       <div className={styles.top}>
         <Button size="sm" variant="ghost" onClick={() => guard.leave(LIST)}>
-          <ArrowLeft size={16} aria-hidden="true" /> Website blog
+          <ArrowLeft size={16} aria-hidden="true" /> Blog
         </Button>
         {post && <TeacherStatusPill status={published ? "live" : "draft"} label={published ? "Published" : "Draft"} />}
       </div>
@@ -185,6 +197,26 @@ const EditPost = ({ site, post }: { site: BlogSite; post: BlogPost | null }) => 
           onChange={(content) => change({ content })}
           onUploadingChange={setUploading}
         />
+      </div>
+
+      <div className={styles.field}>
+        <span id="blog-categories" className={styles.label}>
+          Categories (optional)
+        </span>
+        {blog ? (
+          <BlogCategoryPicker
+            categories={blog.categories}
+            selected={draft.categoryIds}
+            onToggle={toggleCategory}
+            labelledBy="blog-categories"
+            disabled={locked}
+          />
+        ) : blogError ? (
+          <p className={styles.hint}>Your categories did not load. Reload the page to change them.</p>
+        ) : (
+          <Skeleton style={{ height: "2.5rem", width: "100%" }} />
+        )}
+        <p className={styles.hint}>Group your posts by topic. A post can be in more than one category.</p>
       </div>
 
       <div className={styles.field}>
@@ -288,7 +320,7 @@ const TeacherBlogPostPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>{`${saved.data?.post.title ?? "New post"} - Website blog - Testkart`}</title>
+        <title>{`${saved.data?.post.title ?? "New post"} - Blog - TeachApp - Testkart`}</title>
       </Helmet>
       <div className={styles.page}>
         <TeacherPageHeader title={isNew ? "New post" : "Edit post"} />
@@ -299,7 +331,7 @@ const TeacherBlogPostPage: React.FC = () => {
             <p className={styles.hint}>{error?.message ?? "You need a website on your plan before you can write a post."}</p>
             <div className={styles.actions}>
               <Button asChild size="sm" variant="outline">
-                <Link to={LIST}>Back to Website blog</Link>
+                <Link to={LIST}>Back to Blog</Link>
               </Button>
             </div>
           </section>

@@ -1,3 +1,4 @@
+import { useTeacherStore } from '../helpers/useTeacherStore';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
@@ -28,11 +29,17 @@ import {
   Megaphone,
   Newspaper,
   Building2,
+  CalendarDays,
   Plus,
   Video,
   ClipboardList,
   Receipt,
   SlidersHorizontal,
+  ArrowLeft,
+  Activity,
+  Contact,
+  FileText,
+  Palette,
 } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
 import { useLiveTeachingStatusPeek } from '../helpers/useLiveTeaching';
@@ -89,6 +96,8 @@ type TeacherNavItem = {
   ownerOnly?: boolean;
   /** Shown only while an admin has the Creator Bonus switched on. */
   creatorBonus?: boolean;
+  /** Swaps this sidebar for another one, so the row carries an arrow. */
+  opensSidebar?: boolean;
   /** For items that stay active across a whole flow, not just one path. */
   isActiveFor?: (pathname: string) => boolean;
 };
@@ -182,8 +191,7 @@ const NAV_GROUPS: TeacherNavGroup[] = [
     label: 'Grow',
     items: [
       { href: '/teacher/creator-bonus', label: 'Creator Bonus', icon: Gift, badge: 'New', creatorBonus: true },
-      { href: '/teacher/website', label: 'My website', icon: Globe, isActiveFor: (p) => p.startsWith('/teacher/website') },
-      { href: '/teacher/blog', label: 'Website blog', icon: Newspaper, isActiveFor: (p) => p.startsWith('/teacher/blog') },
+      { href: '/teacher/website', label: 'TeachApp', icon: Globe, opensSidebar: true },
       { href: '/teacher/promo-codes', label: 'Promo codes', icon: Tag },
       { href: '/teacher/analytics', label: 'Analytics', icon: TrendingUp, ownerOnly: true },
     ],
@@ -216,6 +224,34 @@ const NAV_GROUPS: TeacherNavGroup[] = [
         icon: Headset,
         count: { read: (a) => a.supportUnread, noun: 'unread' },
       },
+    ],
+  },
+];
+
+/** The teacher's own website has its own sidebar on these paths. */
+export const isTeachAppPath = (pathname: string) => /^\/teacher\/(website|blog|events)(\/|$)/.test(pathname);
+
+const TEACHAPP_GROUPS: TeacherNavGroup[] = [
+  {
+    key: 'teachapp',
+    alwaysOpen: true,
+    items: [
+      { href: '/teacher/website', label: 'Overview', icon: LayoutDashboard },
+      { href: '/teacher/website/transactions', label: 'Transactions', icon: CreditCard, ownerOnly: true },
+      { href: '/teacher/website/domain', label: 'Domain', icon: Globe, ownerOnly: true },
+      { href: '/teacher/website/theme', label: 'Theme', icon: Palette, ownerOnly: true },
+      { href: '/teacher/blog', label: 'Blog', icon: Newspaper, isActiveFor: (p) => p.startsWith('/teacher/blog') },
+      { href: '/teacher/website/forms', label: 'Forms', icon: ClipboardList, ownerOnly: true },
+      { href: '/teacher/events', label: 'Events', icon: CalendarDays, isActiveFor: (p) => p.startsWith('/teacher/events') },
+      {
+        href: '/teacher/website/pages',
+        label: 'Legal pages',
+        icon: FileText,
+        ownerOnly: true,
+        isActiveFor: (p) => p.startsWith('/teacher/website/pages'),
+      },
+      { href: '/teacher/website/contact', label: 'Contact details', icon: Contact, ownerOnly: true },
+      { href: '/teacher/website/tracking', label: 'Tracking and ads', icon: Activity, ownerOnly: true },
     ],
   },
 ];
@@ -300,6 +336,7 @@ const NavItemLink = ({
           </span>
         )
       )}
+      {item.opensSidebar && <ChevronRight size={16} className={styles.navArrow} aria-hidden="true" />}
     </NavLink>
   );
 
@@ -337,11 +374,14 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
   const { authState, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const inTeachApp = isTeachAppPath(location.pathname);
   const isDarkMode = useDarkModeObserver();
   const { openChooser } = useTeacherCreateChooser();
 
   const user = authState.type === 'authenticated' ? authState.user : null;
   const isManager = user?.role === 'teacher' && user.teacherRole === 'manager';
+  const website = useTeacherStore(inTeachApp && user?.role === 'teacher' && !isManager);
+  const liveWebsite = website.data?.store?.state === 'live' && !website.isError;
   // The Overview's own cached request; with the app-wide no-refetch-on-mount
   // default this is one fetch per session, shared with the dashboard.
   const { data: overview } = useTeacherDashboardOverview('30d', user?.role === 'teacher');
@@ -359,13 +399,14 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
 
   const groups = useMemo(
     () =>
-      NAV_GROUPS.map((group) => ({
+      (inTeachApp ? TEACHAPP_GROUPS : NAV_GROUPS).map((group) => ({
         ...group,
         items: (group.key === 'live_teaching' ? liveTeachingItems(liveStatus) : group.items).filter(
           (item) => !(item.ownerOnly && isManager) && !(item.creatorBonus && !creatorBonusOn)
+            && (!['/teacher/website/transactions','/teacher/website/forms'].includes(item.href) || liveWebsite)
         ),
       })).filter((group) => group.items.length > 0),
-    [isManager, liveStatus, creatorBonusOn]
+    [inTeachApp, isManager, liveStatus, creatorBonusOn, liveWebsite]
   );
 
   // A route the editor forces collapsed stays collapsed; otherwise the
@@ -420,6 +461,14 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
     </button>
   );
 
+  const backLink = (
+    <Link to="/teacher/dashboard" className={styles.backLink} onClick={handleNavigate}>
+      <ArrowLeft size={18} aria-hidden="true" />
+      <span className={styles.backLabel}>Back to dashboard</span>
+    </Link>
+  );
+  const topAction = inTeachApp ? backLink : createButton;
+
   const handleLogout = async () => {
     await logout();
     onMobileClose?.();
@@ -429,13 +478,13 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
   return (
     <aside
       className={`${styles.sidebar} ${rail ? styles.rail : ''} ${isMobileOpen ? styles.open : ''} ${className || ''}`}
-      aria-label="Teacher navigation"
+      aria-label={inTeachApp ? 'TeachApp navigation' : 'Teacher navigation'}
     >
       <div className={styles.sidebarHeader}>
         <Link to="/" className={styles.brand} aria-label="Testkart home" onClick={handleNavigate}>
           <img src={getBrandLogo(isDarkMode)} alt="Testkart" className={styles.logoImage} />
           <img src={BRAND_FAVICON} alt="" className={styles.brandMark} />
-          <span className={styles.chip}>Teacher</span>
+          <span className={styles.chip}>{inTeachApp ? 'TeachApp' : 'Teacher'}</span>
         </Link>
         <ThemeModeSwitch className={styles.headerThemeSwitch} />
         <Button
@@ -452,15 +501,15 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
       <div className={styles.createRow}>
         {rail ? (
           <Tooltip>
-            <TooltipTrigger asChild>{createButton}</TooltipTrigger>
-            <TooltipContent side="right">Create</TooltipContent>
+            <TooltipTrigger asChild>{topAction}</TooltipTrigger>
+            <TooltipContent side="right">{inTeachApp ? 'Back to dashboard' : 'Create'}</TooltipContent>
           </Tooltip>
         ) : (
-          createButton
+          topAction
         )}
       </div>
 
-      <nav className={styles.nav} aria-label="Teacher sections">
+      <nav className={styles.nav} aria-label={inTeachApp ? 'TeachApp sections' : 'Teacher sections'}>
         {groups.map((group, index) => {
           const isExpanded = group.alwaysOpen || !!expandedGroups[group.key];
 

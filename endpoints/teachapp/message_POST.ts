@@ -3,6 +3,7 @@ import { schema, type OutputType } from "./message_POST.schema";
 import { db } from "../../helpers/db";
 import { saveStoreMessage } from "../../helpers/storeMessages";
 import { sendStoreMessageEmail } from "../../helpers/storeMessageEmail";
+import { getSubmissionClientInfo } from "../../helpers/submissionClientInfo";
 import { verifyTeachAppCall } from "../../helpers/teachAppSignature";
 import { hasStorePlan, storeErrorResponse, storeJson, StoreRefusal } from "../../helpers/teacherStore";
 import { savedStoreContact } from "../../helpers/teacherStorePages";
@@ -41,7 +42,7 @@ export async function handle(request: Request): Promise<Response> {
     const to = contact.supportEmail || (saved ? null : store.publicEmail) || store.email;
     if (!to) throw new StoreRefusal(NOT_SENT, 502);
 
-    const messageId = await saveStoreMessage(store.id, call.clientIp, input);
+    const messageId = await saveStoreMessage(store.id, call.clientIp, input, getSubmissionClientInfo(request));
     const result = await sendStoreMessageEmail({
       to,
       teacherName: store.displayName,

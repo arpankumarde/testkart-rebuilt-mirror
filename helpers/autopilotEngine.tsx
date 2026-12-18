@@ -1,8 +1,8 @@
 import { sql } from "kysely";
 import { db } from "./db";
-import { getAutopilotSettings, messageCostPaise, offerExpiryDays, type AutopilotSettings } from "./getAutopilotSettings";
+import { getAutopilotSettings, messageCostPaise, offerExpiryDays, tcoinOfferRule, type AutopilotSettings } from "./getAutopilotSettings";
 import { isInGlobalHoldout } from "./isInGlobalHoldout";
-import { nextSendTime, offerCoins, pickVariant } from "./autopilotRules";
+import { nextSendTime, offerCoins, pickVariant, tcoinsLeftToday } from "./autopilotRules";
 import { AUTOPILOT_PLAYBOOKS, type Playbook, type PlaybookContext } from "./autopilotPlaybooks";
 import { loadCopyState, statsForLiveKeys, variantStats } from "./autopilotCopyVariants";
 import { createMessageLink } from "./createMessageLink";
@@ -39,7 +39,8 @@ import {
  *    channel, then the variant (Thompson sampling on paid conversions over the
  *    step's live versions: built-in a/b plus approved AI or admin copy from
  *    helpers/autopilotCopyVariants) and the offer (Tcoins within the margin
- *    rule and the daily budget).
+ *    rule, the playbook's own switch and daily limit, and the daily limit all
+ *    playbooks share; a step with no coins still sends its message).
  * 3. rescue: a WhatsApp message Meta refused after accepting it (the failure
  *    arrives later through webhooks/waplify) is sent again by email when the
  *    person has a usable address.
@@ -178,12 +179,22 @@ async function takeForContext(ctx: PlaybookContext): Promise<number> {
   return ctx.amount * 0.268;
 }
 
-async function offerBudgetLeft(settings: AutopilotSettings, shadow: boolean): Promise<number> {
+async function offerBudgetLeft(settings: AutopilotSettings, playbookKey: string): Promise<number> {
+  const rule = tcoinOfferRule(settings, playbookKey);
+  if (!rule.enabled) return 0;
   const result = await sql<Row>`
-    SELECT coalesce(sum(cost_rupees), 0)::float AS spent FROM rev_offers
-    WHERE shadow = ${shadow} AND created_at > date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'
+    SELECT coalesce(sum(o.cost_rupees), 0)::float AS spent,
+      coalesce(sum(o.cost_rupees) FILTER (WHERE e.playbook_key = ${playbookKey}), 0)::float AS spent_by_playbook
+    FROM rev_offers o LEFT JOIN rev_enrolments e ON e.id = o.enrolment_id
+    WHERE o.shadow = ${settings.shadow}
+      AND o.created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'
   `.execute(db);
-  return Math.max(0, settings.dailyOfferBudgetRupees - num(result.rows[0], "spent"));
+  return tcoinsLeftToday({
+    rule,
+    sharedLimit: settings.dailyOfferBudgetRupees,
+    givenByPlaybook: num(result.rows[0], "spent_by_playbook"),
+    givenByAll: num(result.rows[0], "spent"),
+  });
 }
 
 async function tcoinsLimits(): Promise<{ redeemPercent: number; maxRedeem: number; enabled: boolean }> {
@@ -372,7 +383,7 @@ export async function dispatchDue(settings: AutopilotSettings, counts: EngineCou
           marginShare: settings.offerMarginShare,
           redeemPercent: tcoins.redeemPercent,
           maxRedeem: tcoins.maxRedeem,
-          budgetLeftRupees: await offerBudgetLeft(settings, settings.shadow),
+          budgetLeftRupees: await offerBudgetLeft(settings, playbook.key),
         });
       }
       const slot: TemplateSlot = coins > 0 ? "offer" : enrolment.nextStep === 1 ? "first" : "followup";

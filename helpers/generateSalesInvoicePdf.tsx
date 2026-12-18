@@ -1,21 +1,13 @@
 import { db } from "./db";
 import PdfPrinter from "pdfmake";
 import type { TDocumentDefinitions, TableCell } from "pdfmake/interfaces";
-import { getRobotoFonts } from "./robotoPdfFonts";
+import { invoiceDay, invoiceFonts } from "./invoiceFonts";
 import { creatorSalesInvoicePdf, type CreatorInvoiceSnapshot } from "./creatorSalesInvoicePdf";
 import { buildBilledToStack, buildInvoiceMetaBox, getInvoiceLogoDataUri, getInvoiceSupplier } from "./invoicePdfShared";
 import type { BillingDetails } from "../endpoints/account/billing-details_GET.schema";
 
 export class InvoiceNotEligibleError extends Error {}
 
-const formatDate = (date: Date | null): string => {
-  if (!date) return "";
-  const d = new Date(date);
-  const day = String(d.getDate()).padStart(2, "0");
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const year = d.getFullYear();
-  return `${day}/${month}/${year}`;
-};
 
 const formatCurrency = (amount: number): string => `Rs. ${amount.toFixed(2)}`;
 
@@ -49,6 +41,7 @@ export async function generateSalesInvoicePdf(
     .select([
       "orders.id",
       "orders.createdAt",
+      "orders.paidAt",
       "orders.totalAmount",
       "orders.status",
       "orders.paymentMethod",
@@ -81,7 +74,7 @@ export async function generateSalesInvoicePdf(
     // teacher's product. Only render immutable seller documents already issued.
     const docs=await db.selectFrom("creatorSalesInvoices").select("snapshot").where("orderId","=",orderId).orderBy("id","asc").execute();
     if(!docs.length)throw new InvoiceNotEligibleError("The seller invoice is not available. The teacher's bank and billing details or applicable tax classification require verification.");
-    return {pdfBuffer:await creatorSalesInvoicePdf(docs.map(d=>d.snapshot as unknown as CreatorInvoiceSnapshot)),invoiceNumber:"order-"+orderId,studentName:order.studentName,studentEmail:order.studentEmail};
+    return {pdfBuffer:await creatorSalesInvoicePdf(docs.map(d=>d.snapshot as unknown as CreatorInvoiceSnapshot),order.paidAt),invoiceNumber:"order-"+orderId,studentName:order.studentName,studentEmail:order.studentEmail};
   }
 
   const rawItems = await db
@@ -176,7 +169,8 @@ export async function generateSalesInvoicePdf(
     },
     buildInvoiceMetaBox({
       invoiceNumber,
-      invoiceDate: formatDate(order.createdAt),
+      invoiceDate: invoiceDay(order.createdAt),
+      transactionDate: invoiceDay(order.paidAt),
       paymentReference: order.paymentTransactionId,
     }),
     {
@@ -276,8 +270,7 @@ export async function generateSalesInvoicePdf(
     },
   };
 
-  const robotoFonts = await getRobotoFonts();
-  const printer = new PdfPrinter({ Roboto: robotoFonts });
+  const printer = new PdfPrinter(await invoiceFonts(docDefinition));
   const pdfDoc = printer.createPdfKitDocument(docDefinition);
 
   const chunks: Buffer[] = [];

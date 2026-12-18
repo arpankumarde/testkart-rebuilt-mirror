@@ -1,3 +1,4 @@
+import { AskTestkartAI } from "../components/AskTestkartAI";
 import React from "react";
 import { Helmet } from "react-helmet";
 import { SEOHead } from "../components/SEOHead";
@@ -249,6 +250,7 @@ const MockTestPage: React.FC = () => {
         </section>
 
         {/* FAQ Section */}
+        <AskTestkartAI page="/sell/mock-test" />
         <MockTestFAQSection />
 
         {/* Final CTA Section */}

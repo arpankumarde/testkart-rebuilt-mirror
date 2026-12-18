@@ -12,6 +12,8 @@ export type BalanceBreakdownItem = {
 
 export type OutputType = {
   totalEarned: number;
+  heldSales: number;
+  nextReleaseAt: Date | null;
   /** Creator Bonus credits, on top of totalEarned. */
   totalCampaignBonuses: number;
   totalWithdrawn: number;

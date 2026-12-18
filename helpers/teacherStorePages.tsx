@@ -13,6 +13,7 @@ import {
   placeholdersLeft,
   type StoreContact,
 } from "./storePages";
+import { savedStoreTheme, type StoreTheme } from "./storeTheme";
 import { savedStoreTracking, type StoreTracking } from "./storeTracking";
 import { loadStoreOverview, StoreRefusal } from "./teacherStore";
 import type { StoreInfo } from "../endpoints/teacher/store/info_GET.schema";
@@ -31,11 +32,11 @@ export function savedStoreContact(settings: unknown): SavedContact {
   return { contact, saved: true };
 }
 
-/** Contact details, tracking and legal pages for the My website pages. Until details are saved, the profile's are suggested. */
+/** Theme, contact details, tracking and legal pages for the TeachApp pages. Until details are saved, the profile's are suggested. */
 export async function loadStoreInfo(teacherId: number): Promise<StoreInfo> {
   const [overview, store, teacher] = await Promise.all([
     loadStoreOverview(teacherId),
-    db.selectFrom("stores").select(["id", "settings"]).where("teacherId", "=", teacherId).executeTakeFirst(),
+    db.selectFrom("stores").select(["id", "settings", "branding"]).where("teacherId", "=", teacherId).executeTakeFirst(),
     db
       .selectFrom("teachers")
       .select(["displayName", "academyName", "publicEmail", "publicPhone", "whatsappNumber"])
@@ -53,6 +54,7 @@ export async function loadStoreInfo(teacherId: number): Promise<StoreInfo> {
     storeName,
     url: overview.store.state === "live" ? `https://${overview.store.host}` : null,
     canChange: overview.eligible && overview.store.state !== "suspended",
+    theme: savedStoreTheme(store.branding),
     contactSaved: saved,
     contact: saved
       ? contact
@@ -128,6 +130,18 @@ export async function saveStoreTracking(storeId: number, tracking: StoreTracking
 }
 
 type PageInput = { kind: string | null; title: string; content: string; published: boolean };
+
+/** Changes only the theme, so anything else kept in stores.branding stays. */
+export async function saveStoreTheme(storeId: number, theme: StoreTheme): Promise<void> {
+  await db
+    .updateTable("stores")
+    .set({
+      branding: sql`branding || jsonb_build_object('theme', ${theme}::text)`,
+      updatedAt: new Date(),
+    })
+    .where("id", "=", storeId)
+    .execute();
+}
 
 /** Creates or changes one page and returns its kind. The store row is locked, so limits and addresses hold. */
 export async function saveStorePage(storeId: number, input: PageInput): Promise<string> {

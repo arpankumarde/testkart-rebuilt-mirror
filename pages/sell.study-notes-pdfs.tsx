@@ -1,3 +1,4 @@
+import { AskTestkartAI } from "../components/AskTestkartAI";
 import React from "react";
 import { Helmet } from "react-helmet";
 import { Link } from "react-router-dom";
@@ -338,6 +339,7 @@ const SellDigitalProductsPage: React.FC = () => {
           </div>
         </section>
 
+        <AskTestkartAI page="/sell/study-notes-pdfs" />
         {/* FAQ Section */}
         <section className={styles.section}>
           <div className={styles.sectionHeader}>

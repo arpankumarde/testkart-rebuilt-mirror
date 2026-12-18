@@ -30,11 +30,14 @@ const STORE_PAGES: [RegExp, string][] = [
 ];
 
 const TESTKART_URL = /https:\/\/testkart\.in(\/[^\s"<]*)?/g;
+/* Stores have no unsubscribe page of their own, so that link stays as it is. */
+const KEPT_PATHS = /^\/(_api\/)?email\/unsubscribe\b/;
 
 /** Points every testkart.in link in a URL or a text body at the same page of the store. */
 export const withStoreLinks = (value: string, store: StoreEmailBrand | null | undefined): string =>
   store
-    ? value.replace(TESTKART_URL, (_, path: string | undefined) => {
+    ? value.replace(TESTKART_URL, (whole, path: string | undefined) => {
+        if (KEPT_PATHS.test(path ?? "")) return whole;
         const page = STORE_PAGES.find(([pattern]) => pattern.test(path ?? ""))?.[1] ?? "";
         return `https://${store.host}${page}`;
       })

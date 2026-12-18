@@ -38,6 +38,7 @@ import { coursePriceView } from "../helpers/courseCouponOffer";
 import { Placeholder } from "../helpers/placeholderImages";
 import { Avatar, AvatarFallback, AvatarImage } from "./Avatar";
 import { VerifiedBadge } from "./VerifiedBadge";
+import { TeacherBadge } from "./TeacherBadge";
 import { Skeleton } from "./Skeleton";
 import styles from "./HomepageUgcNetSpotlight.module.css";
 import { WinterSection } from "./WinterSection";
@@ -77,13 +78,13 @@ type ResourceMeta = { icon: LucideIcon; text: string };
 
 type Resource = ItemPriceProps & {
   key: string;
+  /** Shown only on the text cover, never over a thumbnail. */
   badge: string;
-  /** Whether the badge also goes over a real thumbnail (notes yes, mock tests no). */
-  badgeOnImage: boolean;
   icon: LucideIcon;
   title: string;
   link: string;
   teacherName: string;
+  teacherSlug: string | null;
   teacherAvatarUrl: string | null;
   teacherIsVerified: boolean;
   thumbnailUrl: string | null;
@@ -100,11 +101,11 @@ function testResource(test: TestListItem): Resource {
   return {
     key: `test-${test.id}`,
     badge: "Mock test",
-    badgeOnImage: false,
     icon: ClipboardCheck,
     title: test.title.trim(),
     link: `/mock-test/${test.slug}`,
     teacherName: test.teacherName,
+    teacherSlug: test.teacherSlug ?? null,
     teacherAvatarUrl: test.teacherAvatarUrl,
     teacherIsVerified: test.teacherIsVerified,
     thumbnailUrl: test.thumbnailUrl,
@@ -133,16 +134,16 @@ function noteResource(note: ShopProductListItem): Resource {
   return {
     key: `note-${note.id}`,
     badge: kind.badge,
-    badgeOnImage: true,
     icon: kind.icon,
     title: note.title.trim(),
     link: `/study-notes/${note.slug}`,
     teacherName: note.teacherName,
+    teacherSlug: note.teacherSlug ?? null,
     teacherAvatarUrl: note.teacherAvatar,
     teacherIsVerified: note.teacherIsVerified,
     thumbnailUrl: note.thumbnailUrl,
     meta,
-    ...itemPriceProps(note.price),
+    ...itemPriceProps(note.price, note.discountPrice),
   };
 }
 
@@ -358,8 +359,13 @@ function FeaturedCourseCard({ course }: { course: CourseListItem }) {
             {course.teacherAvatarUrl && <AvatarImage src={course.teacherAvatarUrl} alt="" />}
             <AvatarFallback>{initials(course.teacherName)}</AvatarFallback>
           </Avatar>
-          <span className={styles.featuredTeacherName}>{course.teacherName}</span>
-          <VerifiedBadge isVerified={course.teacherIsVerified} size="sm" />
+          <span className={styles.teacherIdentity}>
+            <span className={styles.identityLine}>
+              <span className={styles.featuredTeacherName}>{course.teacherName}</span>
+              <VerifiedBadge isVerified={course.teacherIsVerified} size="sm" />
+            </span>
+            <TeacherBadge slug={course.teacherSlug} />
+          </span>
         </span>
         <h3 className={styles.featuredTitle}>{course.title}</h3>
         <div className={styles.featuredPills}>
@@ -555,10 +561,8 @@ function ResourcesCarousel({
 }
 
 /**
- * One card for either type. With a thumbnail it shows the image (notes keep
- * their badge on it, mock tests leave it clean) and the title below; without
- * one (or if the image fails) the
- * top becomes a pastel panel with the type icon, badge and title, which
+ * One card for either type. With a thumbnail it shows the image on its own and
+ * the title below; without one (or if the image fails) the top becomes a pastel panel with the type icon, badge and title, which
  * stretches so the card matches its neighbours' height.
  */
 function ResourceCard({ resource }: { resource: Resource }) {
@@ -579,12 +583,6 @@ function ResourceCard({ resource }: { resource: Resource }) {
               className={styles.mediaImage}
               onError={() => setImageFailed(true)}
             />
-            {resource.badgeOnImage && (
-              <span className={styles.badge} data-on="media">
-                <Icon size={12} strokeWidth={2.5} aria-hidden />
-                {resource.badge}
-              </span>
-            )}
           </span>
           <span className={styles.cardTitle}>{resource.title}</span>
         </>
@@ -609,8 +607,13 @@ function ResourceCard({ resource }: { resource: Resource }) {
             {resource.teacherAvatarUrl && <AvatarImage src={resource.teacherAvatarUrl} alt="" />}
             <AvatarFallback>{initials(resource.teacherName)}</AvatarFallback>
           </Avatar>
-          <span className={styles.teacherName}>{resource.teacherName}</span>
-          <VerifiedBadge isVerified={resource.teacherIsVerified} size="sm" />
+          <span className={styles.teacherIdentity}>
+            <span className={styles.identityLine}>
+              <span className={styles.teacherName}>{resource.teacherName}</span>
+              <VerifiedBadge isVerified={resource.teacherIsVerified} size="sm" />
+            </span>
+            <TeacherBadge slug={resource.teacherSlug} />
+          </span>
         </span>
 
         {resource.meta.length > 0 && (

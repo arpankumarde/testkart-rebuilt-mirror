@@ -1,3 +1,4 @@
+import { TeacherBadge } from "./TeacherBadge";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ClipboardCheck, FileText, MonitorPlay, Package, Radio, Star } from "lucide-react";
@@ -29,7 +30,7 @@ interface ExpertResourceCardProps {
   isLiveNow?: boolean;
   price: ItemPriceProps;
   /** Adds an educator row under the title, for listings that mix teachers. */
-  educator?: { name: string; avatarUrl: string | null; isVerified: boolean };
+  educator?: { slug?:string|null; name: string; avatarUrl: string | null; isVerified: boolean };
 }
 
 const initials = (name: string) => name.replace(/^Dr\.?\s+/i, "").trim().substring(0, 2).toUpperCase();
@@ -110,8 +111,13 @@ export const ExpertResourceCard: React.FC<ExpertResourceCardProps> = ({
             {educator.avatarUrl && <AvatarImage src={educator.avatarUrl} alt="" />}
             <AvatarFallback>{initials(educator.name)}</AvatarFallback>
           </Avatar>
+<span style={{display:"inline-flex",flexDirection:"column",minWidth:0,alignItems:"flex-start"}}>
+<span style={{display:"inline-flex",alignItems:"center",gap:4,maxWidth:"100%"}}>
           <span className={styles.educatorName}>{educator.name}</span>
           <VerifiedBadge isVerified={educator.isVerified} size="sm" />
+</span>
+<TeacherBadge slug={educator.slug} />
+</span>
         </span>
       )}
 

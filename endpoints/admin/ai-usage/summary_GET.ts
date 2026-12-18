@@ -1,3 +1,4 @@
+import { istStart, istCalendarDate } from "../../../helpers/istReporting";
 import { db } from "../../../helpers/db";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { schema, OutputType } from "./summary_GET.schema";
@@ -18,11 +19,10 @@ export async function handle(request: Request): Promise<Response> {
 
     let baseQuery = db.selectFrom("aiGenerationLogs");
     if (parsedInput.dateFrom) {
-      baseQuery = baseQuery.where("createdAt", ">=", parsedInput.dateFrom);
+      baseQuery = baseQuery.where("createdAt", ">=", istStart(parsedInput.dateFrom));
     }
     if (parsedInput.dateTo) {
-      const toDate = new Date(parsedInput.dateTo);
-      toDate.setDate(toDate.getDate() + 1);
+      const toDate = istStart(parsedInput.dateTo,1);
       baseQuery = baseQuery.where("createdAt", "<", toDate);
     }
 
@@ -56,17 +56,16 @@ export async function handle(request: Request): Promise<Response> {
       .executeTakeFirstOrThrow();
 
     // Daily trend for the last 14 days (independent of the date filter above, always recent)
-    const trendStart = new Date();
-    trendStart.setDate(trendStart.getDate() - 13);
-    trendStart.setHours(0, 0, 0, 0);
+    const trendStart = istStart(new Date(),-13);
     const dailyTrendPromise = db
       .selectFrom("aiGenerationLogs")
       .where("createdAt", ">=", trendStart)
+      .where("createdAt","<",istStart(trendStart,14))
       .select([
-        sql<string>`to_char("ai_generation_logs"."created_at", 'YYYY-MM-DD')`.as("date"),
+        sql<string>`to_char("ai_generation_logs"."created_at" AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD')`.as("date"),
         db.fn.countAll<string>().as("count"),
       ])
-      .groupBy(sql`to_char("ai_generation_logs"."created_at", 'YYYY-MM-DD')`)
+      .groupBy(sql`to_char("ai_generation_logs"."created_at" AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD')`)
       .execute();
 
     const [overall, byFeature, totalTeachersResult, dailyTrendRows] = await Promise.all([
@@ -88,9 +87,7 @@ export async function handle(request: Request): Promise<Response> {
     const trendMap = new Map(dailyTrendRows.map(r => [r.date, Number(r.count)]));
     const dailyTrend: OutputType["dailyTrend"] = [];
     for (let i = 0; i < 14; i++) {
-      const d = new Date(trendStart);
-      d.setDate(d.getDate() + i);
-      const key = d.toISOString().slice(0, 10);
+      const key = istCalendarDate(istStart(trendStart,i));
       dailyTrend.push({ date: key, count: trendMap.get(key) ?? 0 });
     }
 

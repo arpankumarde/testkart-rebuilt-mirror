@@ -63,10 +63,27 @@ export function pickVariant(variants: VariantStats[], random: () => number = Mat
 }
 
 /**
+ * Tcoins a playbook may still give today: what is left of its own daily limit
+ * and of the limit all playbooks share, whichever is smaller. Nothing when its
+ * Tcoins are switched off.
+ */
+export function tcoinsLeftToday(params: {
+  rule: { enabled: boolean; dailyLimit: number | null };
+  sharedLimit: number;
+  givenByPlaybook: number;
+  givenByAll: number;
+}): number {
+  const { rule, sharedLimit, givenByPlaybook, givenByAll } = params;
+  if (!rule.enabled) return 0;
+  const own = rule.dailyLimit === null ? Infinity : rule.dailyLimit - givenByPlaybook;
+  return Math.max(0, Math.min(own, sharedLimit - givenByAll));
+}
+
+/**
  * Tcoins offered on a recovery offer: a share of what Testkart keeps on the
  * cart, never more than checkout lets the student redeem on it (Tcoins redeem
  * at most redeemPercent of the order, up to maxRedeem), never more than what
- * is left of today's offer budget.
+ * the playbook may still give today (tcoinsLeftToday).
  */
 export function offerCoins(params: {
   takeRupees: number;

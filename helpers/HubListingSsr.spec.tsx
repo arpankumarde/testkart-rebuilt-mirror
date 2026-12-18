@@ -50,12 +50,13 @@ describe("listing hubs render their items in server HTML", () => {
       "/mock-test",
       (qc) => {
         qc.setQueryData(["tests", "list", mockTestHubFilters(params("/mock-test"))], TESTS);
-        // Mirrors the existing prefetch, which now also loads current affairs quizzes.
-        qc.setQueryData(["current-affairs", "list", quizCatalogueFilters(1, false, "")], { rows: [], total: 0, totalPages: 0 });
+        // A cached quiz must never leak into the general catalogue or structured data.
+        qc.setQueryData(["current-affairs", "list", quizCatalogueFilters(1, true, "")], { rows: [{id: 9, title: "Hidden daily quiz", slug: "hidden-daily-quiz", quizQuestionCount: 10}], total: 1, totalPages: 1 });
       },
       MockTestPage
     );
     for (const t of TESTS.tests) expect(html).toContain(`href="/mock-test/${t.slug}"`);
+    expect(html).not.toContain("Hidden daily quiz");
   });
 
   it("/mock-test?sort=newest uses the sorted key", () => {
@@ -63,7 +64,7 @@ describe("listing hubs render their items in server HTML", () => {
       "/mock-test?sort=newest",
       (qc) => {
         qc.setQueryData(["tests", "list", mockTestHubFilters(params("/mock-test?sort=newest"))], TESTS);
-        qc.setQueryData(["current-affairs", "list", quizCatalogueFilters(1, false, "")], { rows: [], total: 0, totalPages: 0 });
+        // Normal sorting does not depend on a quiz query.
       },
       MockTestPage
     );

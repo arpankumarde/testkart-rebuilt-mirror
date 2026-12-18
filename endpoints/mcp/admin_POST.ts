@@ -4,8 +4,15 @@
  */
 
 import type { McpAccess } from "../../helpers/mcpOauth";
-import { describeMcpScope, isMcpDestructive, McpPolicyError } from "../../helpers/mcpPolicy";
+import {
+  contentReviewDecisionBody,
+  describeMcpScope,
+  isMcpDestructive,
+  McpPolicyError,
+  supportReplyBody,
+} from "../../helpers/mcpPolicy";
 import { handleMcpRequest } from "../../helpers/mcpServer";
+import { buildWriteBody } from "../../helpers/mcpContentDrafts";
 import {
   buildToolDefinitions,
   SERVER_INSTRUCTIONS,
@@ -113,7 +120,22 @@ async function callTool(
     );
   }
 
-  return callWrite(adminId, routeKey, body);
+  if (routeKey === "admin/content-reviews/review") {
+    const decision = contentReviewDecisionBody(body);
+    const result = await callWrite(adminId, routeKey, decision);
+    console.log(`Admin ${adminId} chose ${decision.action} for content review ${decision.reviewId} via MCP`);
+    return result;
+  }
+
+  if (routeKey === "admin/support/thread/reply") {
+    const reply = supportReplyBody(body);
+    const result = await callWrite(adminId, routeKey, reply);
+    console.log(`Admin ${adminId} replied to support thread ${reply.threadId} via MCP`);
+    return result;
+  }
+
+  const payload = await buildWriteBody(routeKey, body, adminId, (path, query) => callRead(adminId, path, query));
+  return callWrite(adminId, routeKey, payload);
 }
 
 export async function handle(request: Request) {

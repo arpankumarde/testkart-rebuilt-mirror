@@ -1,0 +1,47 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  min-width: 0;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-width: 0;
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.on {
+  border-color: var(--pastel-mint-ink);
+  background-color: var(--pastel-mint);
+  color: var(--pastel-mint-ink);
+  font-weight: 600;
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  max-width: 26rem;
+}
+
+.add > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}

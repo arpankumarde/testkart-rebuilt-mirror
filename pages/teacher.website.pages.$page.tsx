@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { Helmet } from "react-helmet";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ExternalLink } from "lucide-react";
@@ -17,6 +17,7 @@ import {
 } from "../helpers/storePages";
 import { STORE_PAGE_TEMPLATES } from "../helpers/storePageTemplates";
 import { trackerTextProblem, withTrackerText } from "../helpers/storeTracking";
+import { useUnsavedChangesGuard } from "../helpers/useUnsavedChangesGuard";
 import { Button } from "../components/Button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../components/Dialog";
 import { Input } from "../components/Input";
@@ -26,7 +27,7 @@ import { TeacherPageHeader } from "../components/TeacherPageHeader";
 import { TeacherStatusPill } from "../components/TeacherStatusPill";
 import styles from "./teacher.website.pages.$page.module.css";
 
-const LIST = "/teacher/website";
+const LIST = "/teacher/website/pages";
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong. Please try again.");
 
@@ -50,6 +51,7 @@ const EditPage = ({ info, page }: { info: StoreInfo; page: StorePageInfo | null 
   const [confirmRemove, setConfirmRemove] = useState(false);
   const latest = useRef({ title, content });
   latest.current = { title, content };
+  const guard = useUnsavedChangesGuard(dirty);
 
   const fixed = page !== null && isFixedStorePage(page.kind);
   const published = page?.published ?? false;
@@ -57,25 +59,15 @@ const EditPage = ({ info, page }: { info: StoreInfo; page: StorePageInfo | null 
   const missing = missingForPublishing(info.contact);
   const left = placeholdersLeft(content);
   const blocked = !info.contactSaved
-    ? "Save your contact details on My website before you publish."
+    ? "Save your Contact details before you publish."
     : missing.length > 0
-      ? `Add ${listInWords(missing)} to your contact details on My website before you publish.`
+      ? `Add ${listInWords(missing)} in Contact details before you publish.`
       : left.length > 0
         ? `Replace ${listInWords(left)} in the text before you publish.`
         : null;
   const trackerProblem = page?.kind === "privacy" ? trackerTextProblem(content, info.tracking) : null;
   const trackerText = trackerProblem ? withTrackerText(content, info.tracking) : content;
   const empty = !hasPageText(content) || (!fixed && !title.trim());
-
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
 
   const submit = (publish: boolean) => {
     if (busy) return;
@@ -86,7 +78,7 @@ const EditPage = ({ info, page }: { info: StoreInfo; page: StorePageInfo | null 
         onSuccess: ({ kind }) => {
           setDirty(latest.current.title !== sent.title || latest.current.content !== sent.content);
           toast.success(publish ? (published ? "Changes published." : "Page published.") : published ? "Page unpublished." : "Draft saved.");
-          if (!page) navigate(`${LIST}/pages/${kind}`, { replace: true });
+          if (!page) navigate(`${LIST}/${kind}`, { replace: true });
         },
         onError: (error) => toast.error(errorText(error)),
       }
@@ -121,16 +113,11 @@ const EditPage = ({ info, page }: { info: StoreInfo; page: StorePageInfo | null 
     });
   };
 
-  const goBack = () => {
-    if (dirty && !window.confirm("Leave without saving your changes?")) return;
-    navigate(LIST);
-  };
-
   return (
     <section className={styles.panel} aria-labelledby="store-page-title">
       <div className={styles.top}>
-        <Button size="sm" variant="ghost" onClick={goBack}>
-          <ArrowLeft size={16} aria-hidden="true" /> My website
+        <Button size="sm" variant="ghost" onClick={() => guard.leave(LIST)}>
+          <ArrowLeft size={16} aria-hidden="true" /> Legal pages
         </Button>
         {page && <TeacherStatusPill status={published ? "live" : "draft"} label={published ? "Published" : "Draft"} />}
       </div>
@@ -238,6 +225,7 @@ const EditPage = ({ info, page }: { info: StoreInfo; page: StorePageInfo | null 
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {guard.dialog}
     </section>
   );
 };
@@ -253,7 +241,7 @@ const TeacherWebsiteLegalPage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>{`${page?.title ?? heading} - My website - Testkart`}</title>
+        <title>{`${page?.title ?? heading} - TeachApp - Testkart`}</title>
       </Helmet>
       <div className={styles.page}>
         <TeacherPageHeader title={heading} />
@@ -268,7 +256,7 @@ const TeacherWebsiteLegalPage: React.FC = () => {
             <p className={styles.text}>{kind === "new" ? "Your plan does not include a website right now." : "This page does not exist."}</p>
             <div className={styles.actions}>
               <Button asChild size="sm" variant="outline">
-                <Link to={LIST}>Back to My website</Link>
+                <Link to={LIST}>Back to Legal pages</Link>
               </Button>
             </div>
           </section>
@@ -280,7 +268,7 @@ const TeacherWebsiteLegalPage: React.FC = () => {
                 Try again
               </Button>
               <Button asChild size="sm" variant="ghost">
-                <Link to={LIST}>Back to My website</Link>
+                <Link to={LIST}>Back to Legal pages</Link>
               </Button>
             </div>
           </section>

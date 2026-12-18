@@ -27,6 +27,8 @@ export async function handle(request: Request): Promise<Response> {
 
     const output: OutputType = {
       totalEarned: balance.totalEarned,
+      heldSales: balance.heldSales,
+      nextReleaseAt: balance.nextReleaseAt,
       totalCampaignBonuses: balance.totalCampaignBonuses,
       totalWithdrawn: balance.totalWithdrawn,
       totalSponsored: balance.totalSponsored,

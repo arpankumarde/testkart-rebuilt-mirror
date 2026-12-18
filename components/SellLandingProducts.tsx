@@ -16,7 +16,7 @@ const PRODUCTS = [
   {
     title: "Mock Tests & Test Series",
     description:
-      "Create and sell online examinations, practice tests and full test series.",
+      "Build chapter tests, full mocks and timed practice series.",
     to: "/sell/mock-test",
     icon: ClipboardCheck,
     tone: styles.lavender,
@@ -24,7 +24,7 @@ const PRODUCTS = [
   },
   {
     title: "Online Courses",
-    description: "Publish structured courses and educational video content.",
+    description: "Organise video lessons and PDFs into a course.",
     to: "/sell/courses",
     icon: MonitorPlay,
     tone: styles.blue,
@@ -33,7 +33,7 @@ const PRODUCTS = [
   {
     title: "Study Notes & PDFs",
     description:
-      "Sell notes, previous-year papers and digital study materials.",
+      "Sell revision notes, solved papers and practice sheets.",
     to: "/sell/study-notes-pdfs",
     icon: FileText,
     tone: styles.peach,
@@ -42,7 +42,7 @@ const PRODUCTS = [
   {
     title: "Course Bundles",
     description:
-      "Combine multiple educational products into one complete package.",
+      "Offer courses, tests and notes together at one price.",
     to: "/sell/bundles",
     icon: Package,
     tone: styles.mint,
@@ -55,9 +55,7 @@ export const SellLandingProducts = () => (
     <div className={styles.container}>
       <SellLandingHeading
         id="sell-products-title"
-        eyebrow="What you can sell"
-        title="Everything You Create, One Place to Sell."
-        lead="Tests, courses, notes and bundles all live under one teacher account and one public profile."
+        title="What can you sell on Testkart?"
       />
 
       <ul className={styles.grid}>
@@ -84,8 +82,7 @@ export const SellLandingProducts = () => (
           <Radio size={18} />
         </span>
         <span className={styles.liveText}>
-          Running a scholarship test or a timed live exam?{" "}
-          <strong>Host a live test on Testkart</strong>
+          <strong>Host a live exam or scholarship test</strong>
         </span>
         <ArrowUpRight size={18} aria-hidden="true" className={styles.liveArrow} />
       </Link>

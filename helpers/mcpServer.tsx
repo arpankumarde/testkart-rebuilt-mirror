@@ -85,12 +85,21 @@ export function unwrapEndpointPayload(text: string): unknown {
     : parsed;
 }
 
-/** Pull a readable message out of an endpoint's error payload: a string or an array of { message }. */
+/**
+ * Pull a readable message out of an endpoint's error payload: a string, with its field-level
+ * `issues` when it has them, or an array of { message }.
+ */
 export function extractEndpointError(payload: unknown): string | null {
   if (!payload || typeof payload !== "object") return null;
-  const { error, details } = payload as { error?: unknown; details?: unknown };
+  const { error, details, issues } = payload as { error?: unknown; details?: unknown; issues?: unknown };
   if (!error) return null;
-  if (typeof error === "string") return details ? `${error}: ${String(details)}` : error;
+  if (typeof error === "string") {
+    if (Array.isArray(issues) && issues.length > 0) {
+      const lines = (issues as { path?: unknown; message?: unknown }[]).map((issue) => `${issue.path}: ${issue.message}`);
+      return `${error}. ${lines.join("; ")}`;
+    }
+    return details ? `${error}: ${String(details)}` : error;
+  }
   if (Array.isArray(error)) {
     return error
       .map((entry) =>

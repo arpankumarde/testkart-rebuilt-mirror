@@ -654,6 +654,7 @@ const ProductDetailsPage: React.FC = () => {
                     facts={studyNoteFacts(relatedProduct)}
                     educator={{
                       name: relatedProduct.teacherName,
+          slug: relatedProduct.teacherSlug,
                       avatarUrl: relatedProduct.teacherAvatar,
                       isVerified: relatedProduct.teacherIsVerified,
                     }}

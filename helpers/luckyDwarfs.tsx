@@ -20,7 +20,7 @@ export const luckyDwarfPath = (dwarf?: DwarfId) => (dwarf ? `/lucky-dwarf?dwarf=
 export type DwarfProfile = { name: string; role: string; line: string };
 
 /** Buying, signing in and the teacher pages, where an invitation to play would get in the way. */
-const NO_PEEK_PATH = /^\/(cart|order|login|signup|verify-mobile|sell|teacher|admin)/;
+const NO_PEEK_PATH = /^\/(cart|order|login|signup|claim-account|verify-mobile|sell|teacher|admin)/;
 
 /** Pages where the peeking dwarf invites visitors to play: the winter site layer's, less NO_PEEK_PATH. */
 export const isPeekPath = (pathname: string) => isWinterSitePath(pathname) && !NO_PEEK_PATH.test(pathname);

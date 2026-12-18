@@ -11,6 +11,9 @@ export const MAX_POST_TITLE = 150;
 export const MAX_POST_EXCERPT = 200;
 export const MAX_POST_SLUG = 80;
 export const MAX_POST_LENGTH = 200_000;
+export const MAX_CATEGORIES = 50;
+/** Matches the check on store_post_categories.name. */
+export const MAX_CATEGORY_NAME = 50;
 
 /** The upload folder for images and PDFs in posts. The server adds the store's name (helpers/storeFileKey). */
 export const STORE_FILE_FOLDER = "store";

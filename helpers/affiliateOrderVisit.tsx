@@ -1,7 +1,8 @@
 import { db } from "./db";
-/** Validate opaque referral token before storing it; invalid or expired cookies never block checkout. */
+import { readAffiliateVisitToken } from "./affiliateVisitToken";
+/** Validate opaque referral token (web cookie or app header) before storing it; invalid or expired tokens never block checkout. */
 export async function affiliateOrderVisit(request: Request, buyerId: number, executor: typeof db) {
- const token = /(?:^|;\s*)tk_aff_visit=([A-Za-z0-9_-]{24,64})(?:;|$)/.exec(request.headers.get("cookie") || "")?.[1];
+ const token = readAffiliateVisitToken(request);
  if (!token) return {};
  try {
    const visit = await executor.selectFrom("affiliateVisits").innerJoin("affiliateLinks","affiliateLinks.code","affiliateVisits.linkCode").select("affiliateVisits.token")

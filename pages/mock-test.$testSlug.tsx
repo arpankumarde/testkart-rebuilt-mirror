@@ -1,3 +1,4 @@
+import { TeacherBadge } from "../components/TeacherBadge";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useTestDetailsQuery } from "../helpers/useTestDetailsQuery";
@@ -375,10 +376,13 @@ const TestDetailsPage: React.FC = () => {
                 <AvatarImage src={testPackage.teacherAvatarUrl || undefined} alt="" />
                 <AvatarFallback>{teacherInitials}</AvatarFallback>
               </Avatar>
+<span style={{minWidth:0,display:"grid"}}>
               <span className={styles.instructorNameRow}>
                 <span className={styles.instructorName}>{testPackage.teacherName}</span>
                 <VerifiedBadge isVerified={testPackage.teacherIsVerified} size="sm" className={styles.instructorVerified} />
               </span>
+<TeacherBadge slug={testPackage.teacherSlug} />
+</span>
             </Link>
           </section>
 

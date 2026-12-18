@@ -1,3 +1,4 @@
+import { TeacherBadge } from "./TeacherBadge";
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Star } from 'lucide-react';
@@ -52,10 +53,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, className }) 
                 {Array.from(product.teacherName.trim())[0] ?? ''}
               </AvatarFallback>
             </Avatar>
+<span style={{display:"inline-flex",flexDirection:"column",minWidth:0,alignItems:"flex-start"}}>
             <span className={styles.nameGroup}>
               <span className={styles.teacherName}>{product.teacherName}</span>
               <VerifiedBadge isVerified={product.teacherIsVerified} size="sm" />
             </span>
+<TeacherBadge slug={product.teacherSlug} />
+</span>
           </span>
 
           {hasRating && (

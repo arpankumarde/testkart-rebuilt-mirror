@@ -1,9 +1,9 @@
 import React,{useState} from "react";
-import {useMutation,useQueryClient} from "@tanstack/react-query";
+import {useQuery,useMutation,useQueryClient} from "@tanstack/react-query";
 import {RefreshCw} from "lucide-react";
 import {Button} from "./Button";
 import {Input} from "./Input";
-import {postReconcileInvoices,type InputType,type OutputType} from "../endpoints/admin/finance/reconcile-invoices_POST.schema";
+import {getInvoiceQueue,postReconcileInvoices,type InputType,type OutputType} from "../endpoints/admin/finance/reconcile-invoices_POST.schema";
 import styles from "./InvoiceReconciliationPanel.module.css";
 
 export function InvoiceReconciliationPanel(){
@@ -12,11 +12,18 @@ export function InvoiceReconciliationPanel(){
   const [id,setId]=useState("");
   const [result,setResult]=useState<OutputType|null>(null);
   const [recentResult,setRecentResult]=useState<OutputType|null>(null);
+  const queue=useQuery({queryKey:["commissionInvoices","queue"],queryFn:getInvoiceQueue,staleTime:60000,refetchOnWindowFocus:false,retry:1});
+  const q=queue.data;
+  const total=q?q.commission+q.customer+q.subscription:0;
+  const available=q?q.orders+q.subscriptions:0;
+  const next=recentResult?.next;
+  const fmt=(n:number)=>n.toLocaleString("en-IN");
   const mutation=useMutation({
     mutationFn:postReconcileInvoices,
     onSuccess:(data,input)=>{
       setResult(data);
-      if(input.mode==="recent")setRecentResult(data);
+      setRecentResult(input.mode==="recent"?data:null);
+      if(!data.commissionIssued&&!data.creatorIssued&&!data.subscriptionsIssued)void queue.refetch();
       if(data.commissionIssued+data.creatorIssued+data.subscriptionsIssued>0){
         void qc.invalidateQueries({queryKey:["commissionInvoices"]});
       }
@@ -27,12 +34,24 @@ export function InvoiceReconciliationPanel(){
   const run=(input:InputType)=>{mutation.reset();setResult(null);mutation.mutate(input);};
   return <section className={styles.panel} aria-label="Manual invoice reconciliation">
     <div className={styles.heading}><RefreshCw size={19}/><h2>Manual invoice reconciliation</h2></div>
-    <p>New eligible payments issue invoices automatically. Use this tool to recover missing invoices after billing verification or a processing error, without running a continuous recovery job.</p>
-    <div className={styles.controls}>
-      <Button disabled={mutation.isPending} onClick={()=>{setRecentResult(null);run({mode:"recent"});}}>{mutation.isPending?"Reconciling…":"Reconcile recent invoices"}</Button>
-      {recentResult?.next&&<Button variant="outline" disabled={mutation.isPending} onClick={()=>run({mode:"recent",cursor:recentResult.next!})}>Next batch</Button>}
-    </div>
-    <p className={styles.muted}>Checks the last 30 days, at most 15 orders and 15 subscription payments per click. Older missing invoices require separate finance review.</p>
+    <p>Check missing documents from past payments. Only eligible transactions from the last 30 days can be reconciled here.</p>
+    {queue.isPending?<p role="status">Counting missing documents…</p>:queue.isError?<p role="alert">Could not load counts. <Button variant="outline" onClick={()=>queue.refetch()}>Retry</Button></p>:q&&<>
+      <div className={styles.stats} aria-live="polite">
+        <div><b>{fmt(total)}</b><span>Missing documents</span></div>
+        <div><b>{fmt(total-q.historical-q.blocked)}</b><span>Ready to reconcile</span></div>
+        <div><b>{fmt(q.blocked)}</b><span>Billing or tax details needed</span></div>
+        <div><b>{fmt(q.historical)}</b><span>Over 30 days · finance review</span></div>
+      </div>
+      <p className={styles.muted}>Missing by type · {fmt(q.commission)} commission · {fmt(q.customer)} customer · {fmt(q.subscription)} subscription</p>
+      <p role="status">{!available?"No transactions are ready to reconcile.":next?
+        `${fmt(recentResult?.remaining??0)} transactions left in this scan · ${recentResult?.batchesLeft} batch${recentResult?.batchesLeft===1?"":"es"} remaining`:
+        `${fmt(available)} transactions to check · ${Math.ceil(Math.max(q.orders,q.subscriptions)/15)} batch${Math.max(q.orders,q.subscriptions)>15?"es":""}`}</p>
+      <div className={styles.controls}>
+        {available>0&&<Button disabled={mutation.isPending||queue.isFetching} onClick={()=>run(next?{mode:"recent",cursor:next}:{mode:"recent"})}>{mutation.isPending?"Reconciling…":next?"Next batch":"Reconcile recent invoices"}</Button>}
+        <Button variant="outline" disabled={mutation.isPending||queue.isFetching} onClick={()=>{setRecentResult(null);setResult(null);void queue.refetch();}}>Refresh counts</Button>
+      </div>
+      {available>0&&<p className={styles.muted}>Each batch checks up to 15 orders and 15 subscription payments. One order can have multiple documents.</p>}
+    </>}
     <form className={styles.target} onSubmit={e=>{e.preventDefault();if(validId&&!mutation.isPending)run({mode:kind,id:num});}}>
       <label>Transaction type<select value={kind} disabled={mutation.isPending} onChange={e=>setKind(e.target.value as "order"|"subscription")}><option value="order">Student order</option><option value="subscription">Teacher subscription</option></select></label>
       <label>{kind==="order"?"Order ID":"Subscription transaction ID"}<Input value={id} inputMode="numeric" placeholder="Enter numeric ID" disabled={mutation.isPending} onChange={e=>setId(e.target.value.replace(/\D/g,""))}/></label>

@@ -1,12 +1,13 @@
 import type { OutputType } from "./list_GET.schema";
 import { db } from "../../../helpers/db";
 import { storeErrorResponse, storeJson } from "../../../helpers/teacherStore";
-import { loadBlogSite, requireStoreWriter } from "../../../helpers/teacherStorePosts";
+import { loadStoreCategories } from "../../../helpers/teacherStoreCategories";
+import { loadBlogSite, postCategoryIds, requireStoreWriter } from "../../../helpers/teacherStorePosts";
 
 export async function handle(request: Request): Promise<Response> {
   try {
     const teacherId = await requireStoreWriter(request);
-    const [site, posts] = await Promise.all([
+    const [site, posts, categories] = await Promise.all([
       loadBlogSite(teacherId),
       db
         .selectFrom("storePosts")
@@ -19,13 +20,15 @@ export async function handle(request: Request): Promise<Response> {
           "storePosts.published",
           "storePosts.publishedAt",
           "storePosts.updatedAt",
+          postCategoryIds.as("categoryIds"),
         ])
         .where("stores.teacherId", "=", teacherId)
         .orderBy("storePosts.published", "asc")
         .orderBy((eb) => eb.fn.coalesce("storePosts.publishedAt", "storePosts.updatedAt"), "desc")
         .execute(),
+      loadStoreCategories(teacherId),
     ]);
-    return storeJson({ site, posts } satisfies OutputType);
+    return storeJson({ site, posts, categories } satisfies OutputType);
   } catch (error) {
     return storeErrorResponse(error);
   }

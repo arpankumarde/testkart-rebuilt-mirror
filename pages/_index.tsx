@@ -187,6 +187,7 @@ const HomePage: React.FC = () => {
                 facts={studyNoteFacts({ examName: item.examName, pageCount: item.pageCount, fileCount: 0 })}
                 educator={{
                   name: item.teacherName,
+          slug: item.teacherSlug,
                   avatarUrl: item.teacherAvatarUrl,
                   isVerified: item.teacherIsVerified,
                 }}

@@ -111,8 +111,8 @@
   flex-shrink: 0;
 }
 
-/* The theme switch sits in the header beside the brand; in the rail the header
-   only has room for the brand mark, so the footer copy takes over. */
+/* The theme switch sits in the header beside the brand; in the rail and in the
+   mobile drawer the header has no room for it, so the footer copy takes over. */
 .sidebarHeader .headerThemeSwitch {
   flex-shrink: 0;
   margin-left: auto;
@@ -192,6 +192,55 @@
 
 .rail .createLabel {
   display: none;
+}
+
+/* Takes the Create button's place while the TeachApp sidebar is showing. */
+.backLink {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  height: 2.75rem;
+  box-sizing: border-box;
+  padding: 0 var(--spacing-3);
+  border: 1px solid var(--tc-line-strong);
+  border-radius: var(--radius);
+  background-color: var(--tc-card);
+  color: var(--tc-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--animation-duration-fast) ease;
+}
+
+.backLink:hover {
+  background-color: var(--tc-bg);
+}
+
+.backLink:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.backLink svg {
+  flex-shrink: 0;
+}
+
+/* The label stays readable to screen readers while the rail shows the arrow only. */
+.rail .backLink {
+  position: relative;
+  justify-content: center;
+  width: 2.75rem;
+  margin-inline: auto;
+  padding: 0;
+}
+
+.rail .backLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .nav {
@@ -368,6 +417,11 @@
   line-height: 1;
 }
 
+.navArrow {
+  flex-shrink: 0;
+  color: var(--tc-muted);
+}
+
 .visuallyHidden {
   position: absolute;
   width: 1px;
@@ -391,7 +445,8 @@
 
 .rail .navLabel,
 .rail .navBadge,
-.rail .navCount {
+.rail .navCount,
+.rail .navArrow {
   display: none;
 }
 
@@ -598,6 +653,24 @@ a.sidebarUser:hover {
     display: inline-flex;
   }
 
+  .rail .navArrow {
+    display: block;
+  }
+
+  .rail .backLink {
+    justify-content: flex-start;
+    width: auto;
+    margin-inline: 0;
+    padding: 0 var(--spacing-3);
+  }
+
+  .rail .backLabel {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+
   .rail .createRow {
     padding: var(--spacing-3) var(--spacing-3) var(--spacing-1);
   }
@@ -639,18 +712,19 @@ a.sidebarUser:hover {
     padding: var(--spacing-2) var(--spacing-3);
   }
 
-  .rail .sidebarHeader .headerThemeSwitch {
-    display: inline-flex;
+  .sidebarHeader .headerThemeSwitch {
+    display: none;
   }
 
-  .rail .sidebarFooter .footerThemeSwitch {
-    display: none;
+  .sidebarFooter .footerThemeSwitch {
+    display: inline-flex;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sidebar,
   .navLink,
+  .backLink,
   .groupHeader,
   .groupChevron,
   .sidebarUser,

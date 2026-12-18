@@ -6,7 +6,7 @@ import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { getTeacherPlatformFee } from "../../../helpers/getTeacherPlatformFee";
 import { sql } from "kysely";
 import type { OrderSite } from "../../../helpers/orderAttribution";
-import { teacherItemDiscountSql, buildTeacherLiveSessionRowsSql } from "../../../helpers/teacherEarningsSql";
+import { saleReleaseAt, teacherItemDiscountSql, buildTeacherLiveSessionRowsSql } from "../../../helpers/teacherEarningsSql";
 
 const teacherDiscount = () => teacherItemDiscountSql("order_items", "orders");
 
@@ -61,6 +61,7 @@ export async function handle(request: Request): Promise<Response> {
         "orders.createdAt as transactionDate",
         "mockTests.title as testTitle",
         "students.displayName as studentName",
+        sql<boolean>`orders.total_amount > 0 AND order_items.price_at_purchase > COALESCE(order_items.discount_amount, 0)`.as("isPaidSale"),
         sql<string>`(order_items.price_at_purchase - ${teacherDiscount()})`.as("grossAmount"),
         "orderItems.platformFeePercentage",
         sql<string>`(order_items.price_at_purchase - ${teacherDiscount()}) * (1 - order_items.platform_fee_percentage / 100)`.as(
@@ -69,6 +70,7 @@ export async function handle(request: Request): Promise<Response> {
         "promoCodes.code as couponCode",
         sql<string>`${teacherDiscount()}`.as("couponDiscount"),
         "orders.storeId",
+        saleReleaseAt(sql`orders.paid_at`).as("releaseAt"),
         "orders.status as orderStatus",
         "orders.refundedAt",
         "orders.refundReason",
@@ -101,10 +103,12 @@ export async function handle(request: Request): Promise<Response> {
       testTitle: row.testTitle,
       studentName: row.studentName,
       grossAmount: Number(row.grossAmount),
+      isPaidSale: row.isPaidSale,
       platformFeePercentage: Number(row.platformFeePercentage),
       amountEarned: Number(row.amountEarned),
       transactionType: "sale" as const,
       soldOn: soldOn(row.storeId),
+      releaseAt: row.releaseAt,
       isLiveTest: liveTestOrderMap.has(row.orderId),
       liveTestEnded: liveTestOrderMap.get(row.orderId) ?? false,
       ...couponFields(row.couponCode, row.couponDiscount),
@@ -131,6 +135,7 @@ export async function handle(request: Request): Promise<Response> {
         "orders.createdAt as transactionDate",
         "courses.title as testTitle",
         "students.displayName as studentName",
+        sql<boolean>`orders.total_amount > 0 AND order_items.price_at_purchase > COALESCE(order_items.discount_amount, 0)`.as("isPaidSale"),
         sql<string>`(order_items.price_at_purchase - ${teacherDiscount()})`.as("grossAmount"),
         "orderItems.platformFeePercentage",
         sql<string>`(order_items.price_at_purchase - ${teacherDiscount()}) * (1 - order_items.platform_fee_percentage / 100)`.as(
@@ -139,6 +144,7 @@ export async function handle(request: Request): Promise<Response> {
         "promoCodes.code as couponCode",
         sql<string>`${teacherDiscount()}`.as("couponDiscount"),
         "orders.storeId",
+        saleReleaseAt(sql`orders.paid_at`).as("releaseAt"),
         "orders.status as orderStatus",
         "orders.refundedAt",
         "orders.refundReason",
@@ -176,6 +182,7 @@ export async function handle(request: Request): Promise<Response> {
         "orders.createdAt as transactionDate",
         "digitalProducts.title as testTitle",
         "students.displayName as studentName",
+        sql<boolean>`orders.total_amount > 0 AND order_items.price_at_purchase > COALESCE(order_items.discount_amount, 0)`.as("isPaidSale"),
         sql<string>`(order_items.price_at_purchase - ${teacherDiscount()})`.as("grossAmount"),
         "orderItems.platformFeePercentage",
         sql<string>`(order_items.price_at_purchase - ${teacherDiscount()}) * (1 - order_items.platform_fee_percentage / 100)`.as(
@@ -184,6 +191,7 @@ export async function handle(request: Request): Promise<Response> {
         "promoCodes.code as couponCode",
         sql<string>`${teacherDiscount()}`.as("couponDiscount"),
         "orders.storeId",
+        saleReleaseAt(sql`orders.paid_at`).as("releaseAt"),
         "orders.status as orderStatus",
         "orders.refundedAt",
         "orders.refundReason",
@@ -226,6 +234,7 @@ export async function handle(request: Request): Promise<Response> {
         "promoCodes.code as couponCode",
         "orders.discountAmount as couponDiscount",
         "orders.storeId",
+        saleReleaseAt(sql`orders.paid_at`).as("releaseAt"),
         "orders.status as orderStatus",
         "orders.refundedAt",
         "orders.refundReason",
@@ -249,6 +258,7 @@ export async function handle(request: Request): Promise<Response> {
         amountEarned: gross * (1 - feePercentage / 100),
         transactionType: "sale" as const,
         soldOn: soldOn(row.storeId),
+        releaseAt: row.releaseAt,
         ...couponFields(row.couponCode, row.couponDiscount),
         ...refundFields(row.orderStatus, row.refundedAt, row.refundReason),
       };
@@ -423,10 +433,15 @@ export async function handle(request: Request): Promise<Response> {
       gross: string;
       feePercentage: string;
       earnings: string;
+      isPaidSale: boolean;
+      releaseAt: Date | null;
     }>`
       SELECT live.sold_at, live.title, buyer.display_name AS student_name,
+             (live.gross > 0 AND (live.order_id IS NULL OR paid_order.total_amount > 0)) AS is_paid_sale,
+             ${saleReleaseAt(sql`(CASE WHEN live.order_id IS NULL THEN live.sold_at ELSE paid_order.paid_at END)`)} AS release_at,
              live.gross, live.fee_percentage, live.earnings
       FROM ${buildTeacherLiveSessionRowsSql(effectiveTeacherId)} live
+      LEFT JOIN orders paid_order ON paid_order.id = live.order_id
       LEFT JOIN students buyer ON buyer.id = live.buyer_id
     `.execute(db);
 
@@ -435,13 +450,32 @@ export async function handle(request: Request): Promise<Response> {
       testTitle: row.title,
       studentName: row.studentName ?? "Deleted account",
       grossAmount: Number(row.gross),
+      isPaidSale: row.isPaidSale,
+      releaseAt: row.releaseAt,
       platformFeePercentage: Number(row.feePercentage),
       amountEarned: Number(row.earnings),
       transactionType: "sale" as const,
     }));
 
+    const formPayments=await sql<{paidAt:Date;title:string;student:string;amount:string;rate:string;net:string;releaseAt:Date|null;status:string;refundedAt:Date|null}>`
+      SELECT coalesce(o.paid_at,o.created_at) AS paid_at,r.form_title AS title,
+             coalesce(s.display_name,'Deleted account') AS student,o.total_amount AS amount,
+             o.platform_fee_percentage AS rate,o.status,o.refunded_at,
+             round(o.total_amount*(1-o.platform_fee_percentage/100),2) AS net,
+             ${saleReleaseAt(sql`o.paid_at`)} AS release_at
+      FROM teach_form_responses r JOIN teach_forms f ON f.id=r.form_id
+      JOIN orders o ON o.id=r.order_id LEFT JOIN students s ON s.id=o.user_id
+      WHERE f.teacher_id=${effectiveTeacherId} AND o.status IN ('completed','refunded')
+      AND o.total_amount=r.amount AND r.amount>0 AND o.gateway_env IS DISTINCT FROM 'sandbox'
+    `.execute(db);
+    const formTransactions:OutputType=formPayments.rows.map(r=>({
+      transactionDate:r.paidAt,testTitle:r.title,studentName:r.student,grossAmount:Number(r.amount),
+      platformFeePercentage:Number(r.rate),amountEarned:Number(r.net),transactionType:"sale",
+      isPaidSale:true,soldOn:"teachapp",releaseAt:r.releaseAt,...refundFields(r.status,r.refundedAt,null)
+    }));
     // Combine all transaction arrays
    const allTransactions: OutputType = [
+      ...formTransactions,
       ...mockTestSalesTransactions,
       ...courseSalesTransactions,
        ...digitalProductSalesTransactions,

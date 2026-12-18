@@ -1,6 +1,10 @@
 import React, { useRef, useState } from "react";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import Image from "@tiptap/extension-image";
+import { Table } from "@tiptap/extension-table";
+import { TableCell } from "@tiptap/extension-table-cell";
+import { TableHeader } from "@tiptap/extension-table-header";
+import { TableRow } from "@tiptap/extension-table-row";
 import StarterKit from "@tiptap/starter-kit";
 import {
   Bold,
@@ -14,6 +18,7 @@ import {
   ListOrdered,
   Quote,
   Redo2,
+  Table as TableIcon,
   Underline,
   Undo2,
   type LucideIcon,
@@ -44,8 +49,24 @@ const TOOLS: Tool[] = [
   { label: "Bullet list", icon: List, run: (e) => e.chain().focus().toggleBulletList().run(), active: (e) => e.isActive("bulletList") },
   { label: "Numbered list", icon: ListOrdered, run: (e) => e.chain().focus().toggleOrderedList().run(), active: (e) => e.isActive("orderedList") },
   { label: "Quote", icon: Quote, run: (e) => e.chain().focus().toggleBlockquote().run(), active: (e) => e.isActive("blockquote"), articleOnly: true },
+  {
+    label: "Table",
+    icon: TableIcon,
+    // A table cannot go inside a table, so the button does nothing while the cursor is in one.
+    run: (e) => !e.isActive("table") && e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+    active: (e) => e.isActive("table"),
+    articleOnly: true,
+  },
   { label: "Undo", icon: Undo2, run: (e) => e.chain().focus().undo().run() },
   { label: "Redo", icon: Redo2, run: (e) => e.chain().focus().redo().run() },
+];
+
+const TABLE_ACTIONS: { label: string; run: (editor: Editor) => void }[] = [
+  { label: "Add row", run: (e) => e.chain().focus().addRowAfter().run() },
+  { label: "Add column", run: (e) => e.chain().focus().addColumnAfter().run() },
+  { label: "Delete row", run: (e) => e.chain().focus().deleteRow().run() },
+  { label: "Delete column", run: (e) => e.chain().focus().deleteColumn().run() },
+  { label: "Delete table", run: (e) => e.chain().focus().deleteTable().run() },
 ];
 
 // The website shows only images uploaded here, so ones pasted from other sites are dropped at once.
@@ -70,8 +91,9 @@ function linkAddress(text: string): string | null {
 
 /**
  * Editor for the text teachers write on their website. It offers only what TeachApp keeps when it shows
- * the text (lib/rich-text.ts there): headings, lists, bold, italic and underline, and for blog posts
- * (`article`) also quotes, links, uploaded images and links to uploaded PDFs. A legal page would lose those.
+ * the text (lib/rich-text.ts there): headings, lists, bold, italic and underline, and for blog posts and
+ * events (`article`) also quotes, tables, links, uploaded images and links to uploaded PDFs. A legal page
+ * would lose those.
  * `initialContent` is read once; give the editor a new key to load other text.
  */
 export const StorePageEditor = ({
@@ -106,7 +128,7 @@ export const StorePageEditor = ({
         codeBlock: false,
         horizontalRule: false,
       }),
-      ...(article ? [UploadedImage] : []),
+      ...(article ? [UploadedImage, Table, TableRow, TableHeader, TableCell] : []),
     ],
     content: initialContent,
     editorProps: { attributes: { class: styles.content, role: "textbox", "aria-multiline": "true", "aria-labelledby": labelledBy } },
@@ -120,6 +142,7 @@ export const StorePageEditor = ({
         ? {
             active: tools.map((tool) => tool.active?.(current) ?? false),
             link: article && current.isActive("link"),
+            table: article && current.isActive("table"),
             imageAlt: article && current.isActive("image") ? String(current.getAttributes("image").alt ?? "") : null,
           }
         : null,
@@ -284,6 +307,15 @@ export const StorePageEditor = ({
               </Button>
             )}
           </form>
+        )}
+        {state?.table && !disabled && (
+          <div className={styles.detail} role="group" aria-label="Table">
+            {TABLE_ACTIONS.map((action) => (
+              <Button key={action.label} type="button" size="sm" variant="outline" onClick={() => editor && action.run(editor)}>
+                {action.label}
+              </Button>
+            ))}
+          </div>
         )}
         {state?.imageAlt != null && !disabled && (
           <div className={styles.detail}>

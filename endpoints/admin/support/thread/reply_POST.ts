@@ -29,6 +29,30 @@ const TEACHER_SUPPORT_TICKETS_EMAIL = "teacher-support-tickets@testkart.in";
     const attachments = await verifySupportAttachments(input.attachments);
 
     const message = await db.transaction().execute(async (trx) => {
+      if (input.lastMessageId !== undefined) {
+        await trx.selectFrom("supportThreads")
+          .where("id", "=", thread.id)
+          .select("id")
+          .forUpdate()
+          .executeTakeFirst();
+        const latest = await trx.selectFrom("supportMessages")
+          .where("threadId", "=", thread.id)
+          .select("id")
+          .orderBy("id", "desc")
+          .limit(1)
+          .executeTakeFirst();
+        if (latest?.id !== input.lastMessageId) {
+          throw new Error("This thread has a newer message. Read it again before replying.");
+        }
+        await trx.updateTable("supportMessages")
+          .set({ isRead: true })
+          .where("threadId", "=", thread.id)
+          .where("senderType", "=", "teacher")
+          .where("isRead", "=", false)
+          .where("id", "<=", input.lastMessageId)
+          .execute();
+      }
+
       const newMessage = await trx.insertInto("supportMessages")
         .values({
           threadId: thread.id,

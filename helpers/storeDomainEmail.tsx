@@ -14,16 +14,16 @@ type DomainDownEmail = {
 
 export function renderStoreDomainDownEmail({ teacherName, domain, handle, subdomainEnabled, problem }: DomainDownEmail) {
   const host = storeHost(handle);
-  const url = `${SITE_ORIGIN}/teacher/website`;
+  const url = `${SITE_ORIGIN}/teacher/website/domain`;
   const subject = `${domain} has stopped working`;
   const paragraphs = [
     `Hi ${teacherName || "there"},`,
     `Your website has not opened at www.${domain} since at least yesterday.`,
     subdomainEnabled
       ? `Students can still reach it at ${host}, so share that link for now.`
-      : `Your ${host} address is switched off, so visitors there go to your Testkart profile. Switch it on in My website to open your website again.`,
+      : `Your ${host} address is switched off, so visitors there go to your Testkart profile. Switch it on in TeachApp, under Overview, to open your website again.`,
     ...(problem ? [`What our last check found: ${problem}`] : []),
-    "First check that the domain has not expired where you bought it. Then compare its Cloudflare records with the ones in My website and press Check now. Your domain takes over again once the check passes.",
+    "First check that the domain has not expired where you bought it. Then compare its Cloudflare records with the ones in TeachApp, under Domain, and press Check now. Your domain takes over again once the check passes.",
   ];
   return {
     subject,
@@ -36,10 +36,10 @@ export function renderStoreDomainDownEmail({ teacherName, domain, handle, subdom
       bodyHtml: paragraphs
         .map((text, index) => `<p style="margin:${index ? "12px" : "0"} 0 0">${escapeEmailHtml(text)}</p>`)
         .join(""),
-      ctaLabel: "Open My website",
+      ctaLabel: "Open TeachApp",
       ctaUrl: url,
     }),
-    text: `${paragraphs.join("\n\n")}\n\nOpen My website: ${url}`,
+    text: `${paragraphs.join("\n\n")}\n\nOpen TeachApp: ${url}`,
   };
 }
 

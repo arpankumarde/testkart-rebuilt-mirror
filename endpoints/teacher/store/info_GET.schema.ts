@@ -1,6 +1,7 @@
 import { z } from "zod";
 import superjson from "superjson";
 import type { StoreContact } from "../../../helpers/storePages";
+import type { StoreTheme } from "../../../helpers/storeTheme";
 import type { StoreTracking } from "../../../helpers/storeTracking";
 
 export const schema = z.object({});
@@ -23,6 +24,8 @@ export type StoreInfo = {
   url: string | null;
   /** The plan includes a website and it is not suspended. */
   canChange: boolean;
+  /** The design the website is drawn with. */
+  theme: StoreTheme;
   /** False while the contact details are only suggestions from the teacher's profile. */
   contactSaved: boolean;
   contact: StoreContact;

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import superjson from "superjson";
 import type { AccountStatus } from "../../../helpers/accountStatus";
+import { SIGNUP_CHANNELS, type SignupOrigin } from "../../../helpers/signupOrigin";
 
 export const schema = z.object({
   search: z.string().optional(),
@@ -8,6 +9,7 @@ export const schema = z.object({
   limit: z.number().int().positive().optional(),
   sortBy: z.enum(["name", "email", "createdAt", "enrolledTestsCount", "totalSpent"]).optional(),
   sortOrder: z.enum(["asc", "desc"]).optional(),
+  signupChannel: z.enum(SIGNUP_CHANNELS).optional(),
 });
 
 export type InputType = z.infer<typeof schema>;
@@ -26,6 +28,7 @@ export type StudentAdminView = {
   suspendedBy: string | null;
   enrolledTestsCount: number;
   totalSpent: number;
+  signup: SignupOrigin | null;
 };
 
 export type OutputType = {
@@ -46,6 +49,7 @@ export const getAdminStudentsList = async (
 
   if (params.sortBy) queryParams.set("sortBy", params.sortBy);
   if (params.sortOrder) queryParams.set("sortOrder", params.sortOrder);
+  if (params.signupChannel) queryParams.set("signupChannel", params.signupChannel);
 
   const result = await fetch(`/_api/admin/students/list?${queryParams.toString()}`, {
     method: "GET",

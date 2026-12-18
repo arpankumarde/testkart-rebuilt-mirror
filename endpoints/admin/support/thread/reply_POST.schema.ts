@@ -14,6 +14,11 @@ export const schema = z
     threadId: z.number().int().positive(),
     message: z.string(),
     attachments: supportAttachmentsInputSchema,
+    /*
+     * The newest message the sender had read. When given, the reply is refused if the thread has moved
+     * on since, and the teacher's messages up to it are marked read. The MCP connector always sends it.
+     */
+    lastMessageId: z.number().int().positive().optional(),
   })
   .refine((input) => hasSupportMessageContent(input.message, input.attachments), {
     message: SUPPORT_EMPTY_MESSAGE,

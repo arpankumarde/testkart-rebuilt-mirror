@@ -17,6 +17,7 @@ import {
 } from "./Form";
 import { Input } from "./Input";
 import { minPriceHint } from "../helpers/minimumPrice";
+import { seriesDiscountError } from "../helpers/testSeriesPricing";
 import { Textarea } from "./Textarea";
 import { Button } from "./Button";
 import { Skeleton } from "./Skeleton";
@@ -78,9 +79,9 @@ const formSchema = z
     message: "A free series has no price or discount.",
     path: ["isFree"],
   })
-  .refine((v) => v.isFree || v.discountPrice === null || v.discountPrice <= v.price, {
-    message: "Must not be more than the price.",
-    path: ["discountPrice"],
+  .superRefine((v, ctx) => {
+    const message = v.isFree ? null : seriesDiscountError(v.price, v.discountPrice);
+    if (message) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ["discountPrice"] });
   });
 
 type FormValues = z.infer<typeof formSchema>;

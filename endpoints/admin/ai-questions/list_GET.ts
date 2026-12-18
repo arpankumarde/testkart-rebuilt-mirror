@@ -1,3 +1,4 @@
+import { istStart } from "../../../helpers/istReporting";
 import { db } from "../../../helpers/db";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { schema, OutputType } from "./list_GET.schema";
@@ -49,11 +50,10 @@ export async function handle(request: Request): Promise<Response> {
       query = query.where(sql`"testQuestions"."ai_generation_metadata"->>'customPrompt'`, 'is', null);
     }
     if (filters.dateFrom) {
-      query = query.where("testQuestions.createdAt", ">=", filters.dateFrom);
+      query = query.where("testQuestions.createdAt", ">=", istStart(filters.dateFrom));
     }
     if (filters.dateTo) {
-      const toDate = new Date(filters.dateTo);
-      toDate.setDate(toDate.getDate() + 1); // Include the whole day
+      const toDate = istStart(filters.dateTo,1);
       query = query.where("testQuestions.createdAt", "<", toDate);
     }
     if (filters.markedForReview !== undefined) {

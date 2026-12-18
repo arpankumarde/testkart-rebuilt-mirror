@@ -1,6 +1,7 @@
 import { z } from "zod";
 import superjson from "superjson";
 import type { AccountStatus } from "../../../helpers/accountStatus";
+import { SIGNUP_CHANNELS, type SignupOrigin } from "../../../helpers/signupOrigin";
 
 export const schema = z.object({
   search: z.string().optional(),
@@ -10,6 +11,7 @@ export const schema = z.object({
   sortOrder: z.enum(["asc", "desc"]).optional(),
   /** An admin id, or "unassigned". */
   relationshipManager: z.string().optional(),
+  signupChannel: z.enum(SIGNUP_CHANNELS).optional(),
 });
 
 export type InputType = z.infer<typeof schema>;
@@ -56,6 +58,8 @@ export type TeacherAdminView = {
   signupSource: string | null;
   productInterest: unknown;
   websiteUrl: string | null;
+  /** Left out where the row is not a teacher account, as on the sales pages. */
+  signup?: SignupOrigin | null;
 };
 
 export type OutputType = {
@@ -76,6 +80,7 @@ export const getAdminTeachersList = async (
   if (params.sortBy) queryParams.set("sortBy", params.sortBy);
   if (params.sortOrder) queryParams.set("sortOrder", params.sortOrder);
   if (params.relationshipManager) queryParams.set("relationshipManager", params.relationshipManager);
+  if (params.signupChannel) queryParams.set("signupChannel", params.signupChannel);
 
   const result = await fetch(`/_api/admin/teachers/list?${queryParams.toString()}`, {
     method: "GET",

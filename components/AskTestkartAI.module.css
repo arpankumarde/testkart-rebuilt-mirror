@@ -1,0 +1,36 @@
+.bar {
+ container-type:inline-size;
+ width:min(70rem,calc(100% - 2rem));
+ box-sizing:border-box;
+ margin:clamp(1.5rem,4vw,3rem) auto;
+ display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
+ padding:1.25rem; gap:1rem 2rem;
+ border:1px solid var(--border); border-radius:1.25rem;
+ background:var(--card); color:var(--foreground);
+ font-family:var(--font-family-base);
+}
+.bar strong {font:750 1.125rem/1.3 var(--font-family-heading);letter-spacing:-.025em;text-align:center}
+.actions {display:flex;gap:.625rem;max-width:100%;min-width:0}
+.actions a {
+ box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
+ min-height:46px;padding:.5rem .875rem;
+ font:600 .9rem/1.3 var(--font-family-base);
+ color:var(--foreground);background:var(--background);
+ border:1px solid var(--border);border-radius:999px;text-decoration:none;
+ text-align:center;
+}
+.actions svg {flex-shrink:0}
+.actions a[data-provider="Claude"] svg:first-child {color:#d97757}
+.actions a[data-provider="Perplexity"] svg:first-child {color:#168b91}
+.actions svg:last-child {color:var(--muted-foreground)}
+.actions a:hover {border-color:#f58c52;background:color-mix(in srgb,#ff9561 10%,var(--card))}
+.actions a:focus-visible {outline:3px solid var(--foreground);outline-offset:3px}
+@container (max-width: 42rem) {
+ .actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:.5rem}
+ .actions a {padding:.5rem .25rem;font-size:.8125rem;gap:.35rem;border-radius:.875rem}
+ .actions svg:last-child {display:none}
+}
+@container (max-width: 17rem) {
+ .actions {grid-template-columns:1fr}
+}
+@media(max-width:480px){.bar {padding:1rem .75rem;width:calc(100% - 1.5rem)}}

@@ -1,3 +1,4 @@
+import { AskTestkartAI } from "../components/AskTestkartAI";
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ChevronDown } from "lucide-react";
@@ -243,6 +244,7 @@ export default function AppLandingPage() {
           </ol>
         </section>
 
+        <AskTestkartAI page="/app" />
         <section className={`${styles.inner} ${styles.block}`} aria-labelledby="app-faq-title">
           <div className={styles.blockHead}>
             <p className={styles.scribble} data-tone="lavender">

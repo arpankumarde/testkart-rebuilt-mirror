@@ -5,7 +5,9 @@ import { SupportMessages } from "../../../../helpers/schema";
 import type { SupportAttachment } from "../../../../helpers/supportAttachmentRules";
 
 export const schema = z.object({
-  threadId: z.coerce.number().int().positive()
+  threadId: z.coerce.number().int().positive(),
+  /* Reads the thread without clearing its unread mark. The MCP connector always sets it. */
+  keepUnread: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
 });
 
 export type InputType = z.infer<typeof schema>;

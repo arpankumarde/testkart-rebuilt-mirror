@@ -1,5 +1,5 @@
 import { db } from "../helpers/db";
-import { sql } from "kysely";
+import { sql, type RawBuilder } from "kysely";
 import { slugify } from "../helpers/slugify";
 import {
   EXAM_CONTENT_PAGE_META,
@@ -20,11 +20,19 @@ import { glossaryPublicServer } from "../helpers/glossaryPublicServer";
 
 const BASE_URL = "https://testkart.in";
 
-// Inside a subquery on exams: the item is listed under that exam, as its primary exam or any other.
-const listedUnderExam = (table: "mockTests" | "digitalProducts" | "courses", joinTable: string, fk: string) =>
-  sql<boolean>`(${sql.ref(`${table}.examId`)} = exams.id OR EXISTS (
-    SELECT 1 FROM ${sql.table(joinTable)} ce WHERE ce.${sql.ref(fk)} = ${sql.ref(`${table}.id`)} AND ce.exam_id = exams.id
-  ))`;
+// Ids of the exams the items are listed under, as their primary exam or any other. `items` selects id and
+// exam_id. It is read once: checking every exam against every item took over a second.
+const examIdsOf = (items: RawBuilder<unknown>, joinTable: string, fk: string) =>
+  sql<number>`(WITH items AS MATERIALIZED (${items})
+    SELECT exam_id FROM items
+    UNION
+    SELECT ce.exam_id FROM ${sql.table(joinTable)} ce JOIN items ON items.id = ce.${sql.ref(fk)})`;
+
+const itemsInPublicBundles = (table: string, fk: string) =>
+  sql`SELECT t.id, t.exam_id FROM course_bundles b
+    JOIN course_bundle_items i ON i.bundle_id = b.id
+    JOIN ${sql.table(table)} t ON t.id = i.${sql.ref(fk)}
+    WHERE b.is_published = true AND b.visibility = 'public'`;
 
 type UrlEntry = {
   loc: string;
@@ -155,19 +163,19 @@ export async function handle(request: Request) {
         .execute(),
       db
         .selectFrom("exams")
-        .where((eb) =>
-          eb.exists(
-            eb
-              .selectFrom("mockTests")
-              .where(listedUnderExam("mockTests", "mock_test_exams", "mock_test_id"))
-              .where("mockTests.isPublished", "=", true)
-              .where("mockTests.deletedAt", "is", null)
-              .where("mockTests.visibility", "=", "public")
-              .select("mockTests.id")
+        .where(
+          "exams.id",
+          "in",
+          examIdsOf(
+            sql`SELECT id, exam_id FROM mock_tests
+              WHERE is_published = true AND deleted_at IS NULL AND visibility = 'public'`,
+            "mock_test_exams",
+            "mock_test_id"
           )
         )
         .select(["exams.examSlug", "exams.updatedAt"])
         .distinct()
+        .orderBy("exams.examSlug")
         .execute(),
       db
         .selectFrom("blogPosts")
@@ -191,57 +199,47 @@ export async function handle(request: Request) {
       // hide-if-empty rule the pages themselves enforce via redirect.
       db
         .selectFrom("exams")
-        .where((eb) =>
-          eb.exists(
-            eb
-              .selectFrom("courses")
-              .where(listedUnderExam("courses", "course_exams", "course_id"))
-              .where("courses.status", "=", "published")
-              .where("courses.visibility", "=", "public")
-              .select("courses.id")
+        .where(
+          "exams.id",
+          "in",
+          examIdsOf(
+            sql`SELECT id, exam_id FROM courses WHERE status = 'published' AND visibility = 'public'`,
+            "course_exams",
+            "course_id"
           )
         )
         .select(["exams.examSlug", "exams.updatedAt"])
         .distinct()
+        .orderBy("exams.examSlug")
+        .execute(),
+      db
+        .selectFrom("exams")
+        .where(
+          "exams.id",
+          "in",
+          examIdsOf(
+            sql`SELECT id, exam_id FROM digital_products
+              WHERE status = 'published' AND is_published = true AND visibility = 'public'`,
+            "digital_product_exams",
+            "digital_product_id"
+          )
+        )
+        .select(["exams.examSlug", "exams.updatedAt"])
+        .distinct()
+        .orderBy("exams.examSlug")
         .execute(),
       db
         .selectFrom("exams")
         .where((eb) =>
-          eb.exists(
-            eb
-              .selectFrom("digitalProducts")
-              .where(listedUnderExam("digitalProducts", "digital_product_exams", "digital_product_id"))
-              .where("digitalProducts.status", "=", "published")
-              .where("digitalProducts.isPublished", "=", true)
-              .where("digitalProducts.visibility", "=", "public")
-              .select("digitalProducts.id")
-          )
+          eb.or([
+            eb("exams.id", "in", examIdsOf(itemsInPublicBundles("mock_tests", "mock_test_id"), "mock_test_exams", "mock_test_id")),
+            eb("exams.id", "in", examIdsOf(itemsInPublicBundles("digital_products", "digital_product_id"), "digital_product_exams", "digital_product_id")),
+            eb("exams.id", "in", examIdsOf(itemsInPublicBundles("courses", "course_id"), "course_exams", "course_id")),
+          ])
         )
         .select(["exams.examSlug", "exams.updatedAt"])
         .distinct()
-        .execute(),
-      db
-        .selectFrom("exams")
-        .where((eb) =>
-          eb.exists(
-            eb
-              .selectFrom("courseBundles")
-              .innerJoin("courseBundleItems", "courseBundleItems.bundleId", "courseBundles.id")
-              .leftJoin("mockTests", "mockTests.id", "courseBundleItems.mockTestId")
-              .leftJoin("digitalProducts", "digitalProducts.id", "courseBundleItems.digitalProductId")
-              .leftJoin("courses", "courses.id", "courseBundleItems.courseId")
-              .where("courseBundles.isPublished", "=", true)
-              .where("courseBundles.visibility", "=", "public")
-              .where(
-                sql<boolean>`(${listedUnderExam("mockTests", "mock_test_exams", "mock_test_id")}
-                  OR ${listedUnderExam("digitalProducts", "digital_product_exams", "digital_product_id")}
-                  OR ${listedUnderExam("courses", "course_exams", "course_id")})`
-              )
-              .select("courseBundles.id")
-          )
-        )
-        .select(["exams.examSlug", "exams.updatedAt"])
-        .distinct()
+        .orderBy("exams.examSlug")
         .execute(),
       db
         .selectFrom("careerPostings")

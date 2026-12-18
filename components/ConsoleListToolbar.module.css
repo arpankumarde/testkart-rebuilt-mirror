@@ -89,6 +89,7 @@
 .filters {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--spacing-2);
   flex: 1;
   min-width: 0;

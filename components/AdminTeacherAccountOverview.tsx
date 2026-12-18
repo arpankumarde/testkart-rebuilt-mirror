@@ -8,6 +8,7 @@ import { STORAGE_GB_BYTES } from "../helpers/assetStorageUsage";
 import { formatIstDateTime } from "../helpers/accountStatus";
 import { istCalendarDate } from "../helpers/educationAgreementExpiry";
 import { AdminEducationFeeAgreementDialog } from "./AdminEducationFeeAgreementDialog";
+import { AdminSignupDetails } from "./AdminSignupDetails";
 import type { TeacherAdminView } from "../endpoints/admin/teachers/list_GET.schema";
 import styles from "./TeacherProfileDialog.module.css";
 
@@ -22,7 +23,7 @@ export function AdminTeacherAccountOverview({ teacher }: { teacher: TeacherAdmin
     queryFn: ({ signal }) => getTeacherAccountOverview({ teacherId: teacher.id }, { signal }), staleTime: 60_000 });
   if (query.isPending) return <Skeleton style={{ height: "15rem", width: "100%" }} />;
   if (query.isError) return <section className={styles.section}><p>Account overview could not be loaded.</p><Button variant="outline" onClick={() => query.refetch()}>Try again</Button></section>;
-  const { plan, rates, educationAgreement, lastRecordedSignIn, lastRecordedActivity, storage, billingVisible, billingVerification } = query.data;
+  const { plan, rates, educationAgreement, lastRecordedSignIn, lastRecordedActivity, storage, billingVisible, billingVerification, signup } = query.data;
   return <div className={styles.profile}>
     <section className={styles.section}>
       <h3 className={styles.sectionTitle}>Subscription and recorded rates</h3>
@@ -66,6 +67,7 @@ export function AdminTeacherAccountOverview({ teacher }: { teacher: TeacherAdmin
       </div>
       <p className={styles.emptyNote}>Activity is based on retained teacher sessions, not impersonation or AI connections. Older sign-ins may not be available.</p>
     </section>
+    <AdminSignupDetails signup={signup} heardFrom={teacher.discoverySource} />
     <section className={styles.section}>
       <h3 className={styles.sectionTitle}>Published content and storage</h3>
       <div className={styles.fieldGrid}>

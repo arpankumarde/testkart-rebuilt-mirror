@@ -308,6 +308,7 @@ const StudyNotesBody: React.FC<{ examId: number; examName: string }> = ({ examId
             facts={studyNoteFacts(product)}
             educator={{
               name: product.teacherName,
+          slug: product.teacherSlug,
               avatarUrl: product.teacherAvatar,
               isVerified: product.teacherIsVerified,
             }}

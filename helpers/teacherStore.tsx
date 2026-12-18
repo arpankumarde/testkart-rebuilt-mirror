@@ -94,7 +94,7 @@ export async function storeForChange(teacherId: number, options: { needsPlan: bo
   return store;
 }
 
-/** Everything the My website page and the sidebar need. */
+/** Everything TeachApp's Overview and Domain pages need. */
 export async function loadStoreOverview(teacherId: number): Promise<TeacherStoreOverview> {
   const [eligible, store, teacher] = await Promise.all([
     hasStorePlan(teacherId),

@@ -1072,6 +1072,19 @@ export interface DocumentPageViews {
   userId: number | null;
 }
 
+export interface EducatorBadgeOrders {
+  orderId: number;
+  studentId: number;
+  teacherId: number;
+}
+
+export interface EducatorBadgeStats {
+  highestBadge: Generated<string | null>;
+  peakCount: Generated<number>;
+  studentCount: Generated<number>;
+  teacherId: number;
+}
+
 export interface EmailOtps {
   attempts: Generated<number>;
   createdAt: Generated<Timestamp>;
@@ -1503,6 +1516,16 @@ export interface ImageRecoveryJobs {
   startedAt: Generated<Timestamp>;
   status: Generated<ImageRecoveryStatus>;
   totalKeys: Generated<number>;
+}
+
+export interface ImportedAccountClaims {
+  claimedAt: Timestamp | null;
+  claimedVia: string | null;
+  emailError: string | null;
+  emailSentAt: Timestamp | null;
+  lastActiveOn: Timestamp | null;
+  source: string;
+  userId: number;
 }
 
 export interface InvoiceCounters {
@@ -2375,6 +2398,19 @@ export interface PayRequests {
   userId: number;
 }
 
+export interface PayuReportDays {
+  day: Timestamp;
+  syncedAt: Generated<Timestamp>;
+}
+
+export interface PayuSavedTransfers {
+  report: Json;
+  savedAt: Generated<Timestamp>;
+  settledDay: Timestamp;
+  settlementId: string;
+  utr: string;
+}
+
 export interface PdfPreviewPages {
   createdAt: Generated<Timestamp>;
   height: number;
@@ -2878,6 +2914,59 @@ export interface StoreDomains {
   verifiedAt: Timestamp | null;
 }
 
+export interface StoreEventRegistrations {
+  clientAppVersion: string | null;
+  clientBrowser: string | null;
+  clientBrowserName: string | null;
+  clientBrowserVersion: string | null;
+  clientDeviceBrand: string | null;
+  clientDeviceModel: string | null;
+  clientDeviceType: string | null;
+  clientIp: string | null;
+  clientOs: string | null;
+  clientOsName: string | null;
+  clientOsVersion: string | null;
+  clientReferrer: string | null;
+  clientScreen: string | null;
+  clientSource: string | null;
+  clientUserAgent: string | null;
+  createdAt: Generated<Timestamp>;
+  email: string;
+  eventId: number;
+  id: Generated<number>;
+  landingPath: string | null;
+  name: string;
+  orderId: number | null;
+  phone: string;
+  referrerHost: string | null;
+  studentId: number;
+  trafficSource: string | null;
+  utmCampaign: string | null;
+  utmMedium: string | null;
+  utmSource: string | null;
+}
+
+export interface StoreEvents {
+  capacity: number | null;
+  content: Generated<string>;
+  coverKey: string | null;
+  coverUrl: string | null;
+  createdAt: Generated<Timestamp>;
+  endsAt: Timestamp | null;
+  id: Generated<number>;
+  isOnline: Generated<boolean>;
+  joinUrl: string | null;
+  published: Generated<boolean>;
+  publishedAt: Timestamp | null;
+  registrationClosesAt: Timestamp | null;
+  slug: string;
+  startsAt: Timestamp;
+  storeId: number;
+  title: string;
+  updatedAt: Generated<Timestamp>;
+  venue: string | null;
+}
+
 export interface StorefrontEvents {
   bucketHour: Timestamp;
   createdAt: Generated<Timestamp>;
@@ -2906,15 +2995,35 @@ export interface StoreHandleHistory {
 }
 
 export interface StoreMessages {
+  clientAppVersion: string | null;
+  clientBrowser: string | null;
+  clientBrowserName: string | null;
+  clientBrowserVersion: string | null;
+  clientDeviceBrand: string | null;
+  clientDeviceModel: string | null;
+  clientDeviceType: string | null;
   clientIp: string;
+  clientOs: string | null;
+  clientOsName: string | null;
+  clientOsVersion: string | null;
+  clientReferrer: string | null;
+  clientScreen: string | null;
+  clientSource: string | null;
+  clientUserAgent: string | null;
   createdAt: Generated<Timestamp>;
   email: string;
   emailedAt: Timestamp | null;
   id: Generated<number>;
+  landingPath: string | null;
   message: string;
   name: string;
   phone: string | null;
+  referrerHost: string | null;
   storeId: number;
+  trafficSource: string | null;
+  utmCampaign: string | null;
+  utmMedium: string | null;
+  utmSource: string | null;
 }
 
 export interface StorePolicies {
@@ -2925,6 +3034,19 @@ export interface StorePolicies {
   storeId: number;
   title: string | null;
   updatedAt: Generated<Timestamp>;
+}
+
+export interface StorePostCategories {
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  name: string;
+  slug: string;
+  storeId: number;
+}
+
+export interface StorePostCategoryLinks {
+  categoryId: number;
+  postId: number;
 }
 
 export interface StorePosts {
@@ -3572,6 +3694,60 @@ export interface TeacherWorkExperiences {
   updatedAt: Generated<Timestamp | null>;
 }
 
+export interface TeachFormResponses {
+  amount: Numeric;
+  answers: Json;
+  clientAppVersion: string | null;
+  clientBrowser: string | null;
+  clientBrowserName: string | null;
+  clientBrowserVersion: string | null;
+  clientDeviceBrand: string | null;
+  clientDeviceModel: string | null;
+  clientDeviceType: string | null;
+  clientIp: string | null;
+  clientOs: string | null;
+  clientOsName: string | null;
+  clientOsVersion: string | null;
+  clientReferrer: string | null;
+  clientScreen: string | null;
+  clientSource: string | null;
+  clientUserAgent: string | null;
+  confirmedAt: Timestamp | null;
+  createdAt: Generated<Timestamp>;
+  fields: Json;
+  formId: string;
+  formTitle: string | null;
+  id: Generated<string>;
+  landingPath: string | null;
+  orderId: number | null;
+  paymentReference: string | null;
+  referrerHost: string | null;
+  requestKey: string;
+  sourceKey: string | null;
+  studentId: number | null;
+  trafficSource: string | null;
+  utmCampaign: string | null;
+  utmMedium: string | null;
+  utmSource: string | null;
+  version: number;
+}
+
+export interface TeachForms {
+  amount: Generated<Numeric>;
+  coverKey: string | null;
+  coverUrl: string | null;
+  description: Generated<string>;
+  eventId: number | null;
+  fields: Json;
+  id: Generated<string>;
+  paymentConfig: Generated<Json>;
+  published: Generated<boolean>;
+  teacherId: number;
+  title: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
 export interface TestAttemptAnswers {
   createdAt: Generated<Timestamp | null>;
   id: Generated<number>;
@@ -3795,6 +3971,8 @@ export interface DB {
   digitalProductSections: DigitalProductSections;
   digitalProductTexts: DigitalProductTexts;
   documentPageViews: DocumentPageViews;
+  educatorBadgeOrders: EducatorBadgeOrders;
+  educatorBadgeStats: EducatorBadgeStats;
   emailOtps: EmailOtps;
   emailTemplates: EmailTemplates;
   emailTemplatesBackup20261115Student: EmailTemplatesBackup20261115Student;
@@ -3824,6 +4002,7 @@ export interface DB {
   homepageExamSpotlights: HomepageExamSpotlights;
   identityLinks: IdentityLinks;
   imageRecoveryJobs: ImageRecoveryJobs;
+  importedAccountClaims: ImportedAccountClaims;
   invoiceCounters: InvoiceCounters;
   liveClassCredits: LiveClassCredits;
   liveCourseAttendance: LiveCourseAttendance;
@@ -3880,6 +4059,8 @@ export interface DB {
   paymentDisputes: PaymentDisputes;
   paymentRefunds: PaymentRefunds;
   payRequests: PayRequests;
+  payuReportDays: PayuReportDays;
+  payuSavedTransfers: PayuSavedTransfers;
   pdfPreviewPages: PdfPreviewPages;
   pdfRecoveryJobs: PdfRecoveryJobs;
   platformCommissionInvoices: PlatformCommissionInvoices;
@@ -3913,10 +4094,14 @@ export interface DB {
   spinRecords: SpinRecords;
   staticPages: StaticPages;
   storeDomains: StoreDomains;
+  storeEventRegistrations: StoreEventRegistrations;
+  storeEvents: StoreEvents;
   storefrontEvents: StorefrontEvents;
   storeHandleHistory: StoreHandleHistory;
   storeMessages: StoreMessages;
   storePolicies: StorePolicies;
+  storePostCategories: StorePostCategories;
+  storePostCategoryLinks: StorePostCategoryLinks;
   storePosts: StorePosts;
   storeRedirects: StoreRedirects;
   stores: Stores;
@@ -3958,6 +4143,8 @@ export interface DB {
   teacherUnfollows: TeacherUnfollows;
   teacherWithdrawals: TeacherWithdrawals;
   teacherWorkExperiences: TeacherWorkExperiences;
+  teachFormResponses: TeachFormResponses;
+  teachForms: TeachForms;
   testAttemptAnswers: TestAttemptAnswers;
   testAttemptProgress: TestAttemptProgress;
   testAttempts: TestAttempts;

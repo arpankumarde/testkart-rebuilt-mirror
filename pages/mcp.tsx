@@ -1,3 +1,4 @@
+import { AskTestkartAI } from "../components/AskTestkartAI";
 import React from "react";
 import { ArrowRight, BookOpenCheck, CircleDollarSign, LockKeyhole, ShieldCheck, UsersRound } from "lucide-react";
 import { SEOHead } from "../components/SEOHead";
@@ -113,6 +114,7 @@ const MCPPage: React.FC = () => (
           </div>
         </section>
 
+        <AskTestkartAI page="/mcp" />
         <section className={styles.links} aria-label="Testkart policies and support">
           <div>
             <p className={styles.kicker}>Need help?</p>

@@ -1,3 +1,4 @@
+import { istPeriod } from "../../../helpers/istReporting";
 import { db } from "../../../helpers/db";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { OutputType } from "./stats_GET.schema";
@@ -48,18 +49,18 @@ export async function handle(request: Request): Promise<Response> {
 
     // Monthly stats
     const now = new Date();
-    const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+    const current = istPeriod("this_month",undefined,undefined,now);
+    const previous = istPeriod("last_month",undefined,undefined,now);
 
     const thisMonthPromise = baseQuery
-      .where("createdAt", ">=", startOfThisMonth)
+      .where("createdAt", ">=", current.startDate!)
+      .where("createdAt", "<", current.endDate!)
       .select(db.fn.countAll().as("count"))
       .executeTakeFirstOrThrow();
 
     const lastMonthPromise = baseQuery
-      .where("createdAt", ">=", startOfLastMonth)
-      .where("createdAt", "<=", endOfLastMonth)
+      .where("createdAt", ">=", previous.startDate!)
+      .where("createdAt", "<", previous.endDate!)
       .select(db.fn.countAll().as("count"))
       .executeTakeFirstOrThrow();
 

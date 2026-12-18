@@ -1,3 +1,4 @@
+import {pickedDay} from "../../../helpers/istReporting";
 import { z } from "zod";
 import superjson from "superjson";
 import { type Selectable } from "kysely";
@@ -47,7 +48,7 @@ export const getAdminAIQuestionsList = async (
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null) {
       if (value instanceof Date) {
-        searchParams.set(key, value.toISOString());
+        searchParams.set(key, pickedDay(value));
       } else {
         searchParams.set(key, String(value));
       }

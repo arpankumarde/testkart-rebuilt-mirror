@@ -1,9 +1,10 @@
-import React, { useEffect, useId, useState } from "react";
+import React, { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import type { StoreInfo } from "../endpoints/teacher/store/info_GET.schema";
 import { readTracking, trackerTextProblem, type TrackingKey } from "../helpers/storeTracking";
 import { useSaveStoreTracking } from "../helpers/useTeacherStore";
+import { useUnsavedChangesGuard } from "../helpers/useUnsavedChangesGuard";
 import { Button } from "./Button";
 import { Input } from "./Input";
 import form from "./StoreContactSection.module.css";
@@ -45,16 +46,7 @@ export const StoreTrackingSection = ({ info }: { info: StoreInfo }) => {
   const save = useSaveStoreTracking();
   const privacy = info.pages.find((page) => page.kind === "privacy");
   const problem = privacy?.published && privacy.content ? trackerTextProblem(privacy.content, info.tracking) : null;
-
-  useEffect(() => {
-    if (!touched) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [touched]);
+  const guard = useUnsavedChangesGuard(touched);
 
   const set = (key: TrackingKey, value: string) => {
     setValues((current) => ({ ...current, [key]: value }));
@@ -84,10 +76,7 @@ export const StoreTrackingSection = ({ info }: { info: StoreInfo }) => {
   };
 
   return (
-    <section className={panel.panel} aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className={panel.title}>
-        Tracking and ads
-      </h2>
+    <section className={panel.panel} aria-label="Tracking and ads">
       <p className={panel.text}>
         Connect your own analytics and ad accounts. Paste the ID, or the whole code and we will find the ID in it. They run only on
         your website, at its teachapp.in address and your own domain. Page visits and paid orders are reported without the
@@ -137,6 +126,7 @@ export const StoreTrackingSection = ({ info }: { info: StoreInfo }) => {
           </Button>
         </div>
       </form>
+      {guard.dialog}
     </section>
   );
 };

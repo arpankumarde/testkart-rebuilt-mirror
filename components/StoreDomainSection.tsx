@@ -155,7 +155,7 @@ const RepairSteps = ({ handle, domain, subdomainEnabled }: { handle: string; dom
       Your website does not open at www.{domain.domain}.{" "}
       {subdomainEnabled
         ? `Until it does, students can use ${storeHost(handle)}.`
-        : `${storeHost(handle)} is switched off, so switch it on above to keep your website open.`}
+        : `${storeHost(handle)} is switched off, so switch it on in Overview to keep your website open.`}
     </p>
     <ul className={styles.list}>
       <li>Check that the domain has not expired where you bought it.</li>

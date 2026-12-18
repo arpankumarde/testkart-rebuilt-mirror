@@ -7,6 +7,7 @@ import { validateRedirectPath } from "../../helpers/validateRedirectPath";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
 import { setServerSession } from "../../helpers/getSetServerSession";
 import { isAppDeepLink } from "../../helpers/isAppDeepLink";
+import { addAppSignInContext } from "../../helpers/appSignInContext";
 
 export async function handle(request: Request) {
   try {
@@ -57,7 +58,7 @@ export async function handle(request: Request) {
     let isMobileFlow = false;
     if (validatedRedirectTo) {
       if (isAppDeepLink(validatedRedirectTo)) {
-        safeRedirectPath = validatedRedirectTo;
+        safeRedirectPath = addAppSignInContext(validatedRedirectTo, request);
         isMobileFlow = true;
       } else {
         safeRedirectPath = validateRedirectPath(validatedRedirectTo);

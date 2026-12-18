@@ -1,3 +1,4 @@
+import { istStart } from "../../../helpers/istReporting";
 import { db } from "../../../helpers/db";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { schema } from "./bulk-export_POST.schema";
@@ -31,10 +32,9 @@ export async function handle(request: Request): Promise<Response> {
       if (filters.teacherId) query = query.where("mockTests.teacherId", "=", filters.teacherId);
       if (filters.hasCustomPrompt === true) query = query.where(sql`"testQuestions"."ai_generation_metadata"->>'customPrompt'`, 'is not', null);
       if (filters.hasCustomPrompt === false) query = query.where(sql`"testQuestions"."ai_generation_metadata"->>'customPrompt'`, 'is', null);
-      if (filters.dateFrom) query = query.where("testQuestions.createdAt", ">=", new Date(filters.dateFrom));
+      if (filters.dateFrom) query = query.where("testQuestions.createdAt", ">=", istStart(new Date(filters.dateFrom)));
       if (filters.dateTo) {
-        const toDate = new Date(filters.dateTo);
-        toDate.setDate(toDate.getDate() + 1);
+      const toDate = istStart(filters.dateTo,1);
         query = query.where("testQuestions.createdAt", "<", toDate);
       }
       if (filters.markedForReview !== undefined) query = query.where("testQuestions.markedForReview", "=", filters.markedForReview);

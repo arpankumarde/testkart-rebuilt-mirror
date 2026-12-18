@@ -5,7 +5,11 @@ import superjson from "superjson";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { ZodError } from "zod";
 import { User } from "../../../helpers/User";
-import { isPlaceholderDisplayName, PLACEHOLDER_NAME_SQL_REGEX } from "../../../helpers/isPlaceholderDisplayName";
+import {
+  isPlaceholderDisplayName,
+  PLACEHOLDER_NAME_MESSAGE,
+  PLACEHOLDER_NAME_SQL_REGEX,
+} from "../../../helpers/isPlaceholderDisplayName";
 import { queueWaplifyContactSync } from "../../../helpers/syncWaplifyContact";
 
 export async function handle(request: Request): Promise<Response> {
@@ -39,7 +43,7 @@ export async function handle(request: Request): Promise<Response> {
       validatedInput.displayName !== undefined && validatedInput.displayName.trim() !== (user.displayName ?? "").trim();
     if (nameChanged && isPlaceholderDisplayName(validatedInput.displayName)) {
       return new Response(
-        superjson.stringify({ error: "Please enter your real name, not User_ or User followed by a number." }),
+        superjson.stringify({ error: `${PLACEHOLDER_NAME_MESSAGE}.` }),
         { status: 400 }
       );
     }

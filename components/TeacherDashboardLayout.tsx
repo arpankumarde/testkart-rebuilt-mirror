@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Menu, HelpCircle, Headset, BookOpen, LogOut, UserCircle, Plus } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { TeacherSidebar } from './TeacherSidebar';
+import { TeacherSidebar, isTeachAppPath } from './TeacherSidebar';
 import { TeacherMasterclassBanner } from './TeacherMasterclassBanner';
 import { Button } from './Button';
 import { MissingContactInfoDialog } from './MissingContactInfoDialog';
@@ -104,6 +104,7 @@ export const TeacherDashboardLayout: React.FC<TeacherDashboardLayoutProps> = ({ 
   const effectiveSidebarDefaultCollapsed = sidebarDefaultCollapsed;
   // The Overview carries guides and support in its own side panel.
   const isOverview = location.pathname === '/teacher/dashboard';
+  const inTeachApp = isTeachAppPath(location.pathname);
 
   useEffect(() => {
     setIsMobileSidebarOpen(false);
@@ -161,10 +162,10 @@ export const TeacherDashboardLayout: React.FC<TeacherDashboardLayoutProps> = ({ 
         </Button>
         <Link to="/" className={styles.mobileBrand} aria-label="Testkart home">
           <img src={getBrandLogo(isDarkMode)} alt="Testkart" className={styles.mobileLogo} />
-          <span className={styles.mobileChip}>Teacher</span>
+          <span className={styles.mobileChip}>{inTeachApp ? 'TeachApp' : 'Teacher'}</span>
         </Link>
         <div className={styles.mobileHeaderActions}>
-        {!consoleLocked && <MobileCreateButton />}
+        {!consoleLocked && !inTeachApp && <MobileCreateButton />}
         {user ? (
           // modal={false}: the menu hands off to a Dialog, and a modal menu
           // would leave the body's pointer lock behind when it closes.

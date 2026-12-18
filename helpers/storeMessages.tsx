@@ -1,5 +1,6 @@
 import { sql } from "kysely";
 import { db } from "./db";
+import type { SubmissionClientInfo } from "./submissionClientInfo";
 import { StoreRefusal } from "./teacherStore";
 
 /*
@@ -13,7 +14,7 @@ const PER_STORE_DAY = 100;
 type Message = { name: string; email: string; phone: string; message: string };
 
 /** Keeps the message and returns its id, or refuses when too many came from this address or to this store. */
-export async function saveStoreMessage(storeId: number, clientIp: string, input: Message): Promise<number> {
+export async function saveStoreMessage(storeId: number, clientIp: string, input: Message, client: SubmissionClientInfo): Promise<number> {
   return db.transaction().execute(async (trx) => {
     // Held to the end of the transaction, so parallel sends cannot all pass the count.
     await sql`select pg_advisory_xact_lock(hashtext('store_messages'))`.execute(trx);
@@ -30,7 +31,7 @@ export async function saveStoreMessage(storeId: number, clientIp: string, input:
     }
     const row = await trx
       .insertInto("storeMessages")
-      .values({ storeId, clientIp, name: input.name, email: input.email, phone: input.phone || null, message: input.message })
+      .values({ ...client, storeId, clientIp, name: input.name, email: input.email, phone: input.phone || null, message: input.message })
       .returning("id")
       .executeTakeFirstOrThrow();
     return row.id;

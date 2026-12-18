@@ -13,23 +13,7 @@ import {
   buildTeacherSubscriptionWalletPaymentsSql,
   buildTeacherCampaignCreditsSql,
 } from "../../../helpers/teacherEarningsSql";
-import {
-  startOfDay,
-  endOfDay,
-  startOfWeek,
-  endOfWeek,
-  startOfMonth,
-  endOfMonth,
-  startOfQuarter,
-  endOfQuarter,
-  startOfYear,
-  endOfYear,
-  subDays,
-  subWeeks,
-  subMonths,
-  subQuarters,
-  subYears,
-} from "date-fns";
+import { istPeriod } from "../../../helpers/istReporting";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -41,61 +25,7 @@ export async function handle(request: Request): Promise<Response> {
     // Parse and validate input
     const input = schema.parse(queryParams);
 
-    // Determine date range
-    let startDate: Date | undefined;
-    let endDate: Date | undefined;
-    const now = new Date();
-
-    switch (input.period) {
-      case "today":
-        startDate = startOfDay(now);
-        endDate = endOfDay(now);
-        break;
-      case "yesterday":
-        startDate = startOfDay(subDays(now, 1));
-        endDate = endOfDay(subDays(now, 1));
-        break;
-      case "this_week":
-        startDate = startOfWeek(now, { weekStartsOn: 1 });
-        endDate = endOfWeek(now, { weekStartsOn: 1 });
-        break;
-      case "last_week":
-        startDate = startOfWeek(subWeeks(now, 1), { weekStartsOn: 1 });
-        endDate = endOfWeek(subWeeks(now, 1), { weekStartsOn: 1 });
-        break;
-      case "this_month":
-        startDate = startOfMonth(now);
-        endDate = endOfMonth(now);
-        break;
-      case "last_month":
-        startDate = startOfMonth(subMonths(now, 1));
-        endDate = endOfMonth(subMonths(now, 1));
-        break;
-      case "this_quarter":
-        startDate = startOfQuarter(now);
-        endDate = endOfQuarter(now);
-        break;
-      case "last_quarter":
-        startDate = startOfQuarter(subQuarters(now, 1));
-        endDate = endOfQuarter(subQuarters(now, 1));
-        break;
-      case "this_year":
-        startDate = startOfYear(now);
-        endDate = endOfYear(now);
-        break;
-      case "last_year":
-        startDate = startOfYear(subYears(now, 1));
-        endDate = endOfYear(subYears(now, 1));
-        break;
-      case "custom":
-        if (input.startDate) startDate = startOfDay(new Date(input.startDate));
-        if (input.endDate) endDate = endOfDay(new Date(input.endDate));
-        break;
-      case "all":
-      default:
-        // No date filtering
-        break;
-    }
+    const {startDate,endDate} = istPeriod(input.period,input.startDate,input.endDate);
 
     // --- Queries ---
 
@@ -111,13 +41,14 @@ WITH lines AS (
       WHEN oi.digital_product_id IS NOT NULL THEN 'notes' ELSE 'other' END AS product,
  greatest(0,coalesce(oi.price_at_purchase*oi.quantity,0)-coalesce(oi.discount_amount,0)) AS weight,
  CASE WHEN o.bundle_id IS NOT NULL THEN (o.total_amount+coalesce(o.tcoins_redeemed,0))*o.platform_fee_percentage/100
+ WHEN oi.id IS NULL AND EXISTS (SELECT 1 FROM teach_form_responses fr WHERE fr.order_id=o.id) THEN round(o.total_amount*o.platform_fee_percentage/100,2)
  ELSE (oi.price_at_purchase*oi.quantity-${teacherItemDiscountSql("oi","o")})*oi.platform_fee_percentage/100 END AS fee
  FROM orders o LEFT JOIN order_items oi ON oi.order_id=o.id AND o.bundle_id IS NULL
  WHERE o.status='completed' AND o.gateway_env IS DISTINCT FROM 'sandbox'
  AND o.payment_method <> 'teacher_sponsored'
  AND NOT EXISTS (SELECT 1 FROM teacher_sponsored_enrollments t WHERE t.order_id=o.id)
  ${startDate?sql`AND o.created_at >= ${startDate}`:sql``}
- ${endDate?sql`AND o.created_at <= ${endDate}`:sql``}
+ ${endDate?sql`AND o.created_at < ${endDate}`:sql``}
 ), shares AS (
  SELECT *,sum(weight) over(partition by id) AS basis,
  sum(weight) over(partition by id order by line_id) AS cumulative,
@@ -141,7 +72,7 @@ SELECT coalesce(sum(paid) filter(where rn=1),0) AS total,
     // ended live tests; nothing for live courses yet). The platform fee is the rest of revenue.
     const earningsWindow =
       startDate || endDate
-        ? { start: startDate ?? new Date(0), end: endDate ? new Date(endDate.getTime() + 1) : undefined }
+        ? { start: startDate ?? new Date(0), end: endDate }
         : undefined;
     const windowEarningsQuery = buildTeacherNetEarningsSql(undefined, earningsWindow);
 
@@ -152,7 +83,7 @@ SELECT coalesce(sum(paid) filter(where rn=1),0) AS total,
       .where("status", "=", "completed");
 
     if (startDate) disbursedQuery = disbursedQuery.where("processedDate", ">=", startDate);
-    if (endDate) disbursedQuery = disbursedQuery.where("processedDate", "<=", endDate);
+    if (endDate) disbursedQuery = disbursedQuery.where("processedDate", "<", endDate);
 
     // 4. Teacher Wallet Balance (Stock metric: ALWAYS All-Time)
     // Built from the single shared formula in helpers/teacherEarningsSql.tsx, called here
@@ -182,7 +113,7 @@ SELECT coalesce(sum(paid) filter(where rn=1),0) AS total,
       .where("status", "=", "completed");
 
     if (startDate) subscriptionRevenueQuery = subscriptionRevenueQuery.where("transactionDate", ">=", startDate);
-    if (endDate) subscriptionRevenueQuery = subscriptionRevenueQuery.where("transactionDate", "<=", endDate);
+    if (endDate) subscriptionRevenueQuery = subscriptionRevenueQuery.where("transactionDate", "<", endDate);
 
     // 7. Active Paid Subscriptions Count (Stock metric: ALWAYS All-Time)
     const activePaidSubscriptionsQuery = db
@@ -205,7 +136,7 @@ SELECT coalesce(sum(paid) filter(where rn=1),0) AS total,
       .where("status", "=", "completed");
 
     if (startDate) subscriptionTransactionsCountQuery = subscriptionTransactionsCountQuery.where("transactionDate", ">=", startDate);
-    if (endDate) subscriptionTransactionsCountQuery = subscriptionTransactionsCountQuery.where("transactionDate", "<=", endDate);
+    if (endDate) subscriptionTransactionsCountQuery = subscriptionTransactionsCountQuery.where("transactionDate", "<", endDate);
 
     // 10. Failed Subscription Transactions Count (Flow metric: filtered by date)
     let failedSubscriptionTransactionsCountQuery = db
@@ -214,7 +145,7 @@ SELECT coalesce(sum(paid) filter(where rn=1),0) AS total,
       .where("status", "=", "failed");
 
     if (startDate) failedSubscriptionTransactionsCountQuery = failedSubscriptionTransactionsCountQuery.where("transactionDate", ">=", startDate);
-    if (endDate) failedSubscriptionTransactionsCountQuery = failedSubscriptionTransactionsCountQuery.where("transactionDate", "<=", endDate);
+    if (endDate) failedSubscriptionTransactionsCountQuery = failedSubscriptionTransactionsCountQuery.where("transactionDate", "<", endDate);
 
 
     // 12. Sponsored Revenue (Flow metric: filtered by date)
@@ -225,7 +156,7 @@ SELECT coalesce(sum(paid) filter(where rn=1),0) AS total,
       .where("paymentMethod", "in", ["balance_deduction", "online_payment"]);
 
     if (startDate) sponsoredRevenueQuery = sponsoredRevenueQuery.where("enrolledAt", ">=", startDate);
-    if (endDate) sponsoredRevenueQuery = sponsoredRevenueQuery.where("enrolledAt", "<=", endDate);
+    if (endDate) sponsoredRevenueQuery = sponsoredRevenueQuery.where("enrolledAt", "<", endDate);
 
     // Independent, non-revenue sponsorship product value, using the same scope as the dashboard.
     const sponsoredValueQuery = sql<{ value: string; count: string }>`
@@ -233,7 +164,7 @@ SELECT coalesce(sum(paid) filter(where rn=1),0) AS total,
       FROM (${sponsoredProductValueRows}) src
       WHERE true
       ${startDate ? sql`AND enrolled_at >= ${startDate}` : sql``}
-      ${endDate ? sql`AND enrolled_at <= ${endDate}` : sql``}
+      ${endDate ? sql`AND enrolled_at < ${endDate}` : sql``}
     `;
 
     // 13. Student wallet balance (Stock metric: ALWAYS All-Time)

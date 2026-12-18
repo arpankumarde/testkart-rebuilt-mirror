@@ -1,7 +1,7 @@
 import { db } from "./db";
 import PdfPrinter from "pdfmake";
 import type { TDocumentDefinitions, TableCell } from "pdfmake/interfaces";
-import { getRobotoFonts } from "./robotoPdfFonts";
+import { invoiceDay, invoiceFonts } from "./invoiceFonts";
 import { buildBilledToStack, buildInvoiceMetaBox, getInvoiceLogoDataUri, getInvoiceSupplier } from "./invoicePdfShared";
 import type { BillingDetails } from "../endpoints/account/billing-details_GET.schema";
 import { GST_STATE_CODES,isIndianState } from "./indianLocationsData";
@@ -9,14 +9,6 @@ import { splitInclusiveCommission } from "./commissionInvoiceMath";
 
 export class InvoiceNotEligibleError extends Error {}
 
-const formatDate = (date: Date | null): string => {
-  if (!date) return "";
-  const d = new Date(date);
-  const day = String(d.getDate()).padStart(2, "0");
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const year = d.getFullYear();
-  return `${day}/${month}/${year}`;
-};
 
 const formatCurrency = (amount: number): string => `Rs. ${amount.toFixed(2)}`;
 
@@ -46,6 +38,7 @@ export async function generateSubscriptionInvoicePdf(
     .select([
       "subscriptionTransactions.id",
       "subscriptionTransactions.createdAt",
+      "subscriptionTransactions.transactionDate",
       "subscriptionTransactions.amount",
       "subscriptionTransactions.status",
       "subscriptionTransactions.paymentMethod",
@@ -155,7 +148,8 @@ export async function generateSubscriptionInvoicePdf(
     },
     buildInvoiceMetaBox({
       invoiceNumber,
-      invoiceDate: formatDate(invoiceDate),
+      invoiceDate: invoiceDay(invoiceDate),
+      transactionDate: invoiceDay(txn.transactionDate),
       paymentReference: txn.paymentTransactionId,
     }),
     {
@@ -260,8 +254,7 @@ export async function generateSubscriptionInvoicePdf(
     },
   };
 
-  const robotoFonts = await getRobotoFonts();
-  const printer = new PdfPrinter({ Roboto: robotoFonts });
+  const printer = new PdfPrinter(await invoiceFonts(docDefinition));
   const pdfDoc = printer.createPdfKitDocument(docDefinition);
 
   const chunks: Buffer[] = [];

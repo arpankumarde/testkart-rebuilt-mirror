@@ -1,3 +1,4 @@
+import { AskTestkartAI } from "../components/AskTestkartAI";
 import React from "react";
 import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
@@ -28,6 +29,7 @@ export default function PricingPage() {
       <div className={styles.compareBelow}><a className={styles.compareLink} href="#compare-plans">Compare plans</a></div>
       <p className={styles.notice}>Existing paid teachers keep their current subscription terms and receive unlimited product publishing.</p>
       <h2 id="compare-plans">Compare plans</h2><div className={styles.scroll}><table className={styles.matrix}><thead><tr><th scope="col">Feature</th>{YEARLY_CATALOGUE.map(p=><th key={p.tier} scope="col">{p.tier}</th>)}</tr></thead><tbody>{priceComparisonRows.map(r=><tr key={r.label}><th scope="row">{r.label}</th>{YEARLY_CATALOGUE.map(p=><td key={p.tier}>{r.value(p)}</td>)}</tr>)}</tbody></table></div>
+    <AskTestkartAI page="/pricing" />
     </main>
   </>;
 }

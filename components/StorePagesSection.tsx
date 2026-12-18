@@ -15,19 +15,15 @@ export const StorePagesSection = ({ info }: { info: StoreInfo }) => {
   const ready = info.contactSaved && missing.length === 0;
 
   return (
-    <section className={panel.panel} aria-labelledby="store-pages-title">
-      <h2 id="store-pages-title" className={panel.title}>
-        Legal pages
-      </h2>
+    <section className={panel.panel} aria-label="Legal pages">
       <p className={panel.text}>
         Terms, privacy and refunds start from our template with your contact details filled in. Read them before you publish: they
         are your promises to students, and our template is not legal advice. Published pages are linked at the bottom of your website.
       </p>
       {!ready && (
         <p className={styles.notice}>
-          {missing.length > 0
-            ? `To publish, first add ${listInWords(missing)} in Contact details.`
-            : "To publish, first save your contact details."}
+          {missing.length > 0 ? `To publish, first add ${listInWords(missing)} in ` : "To publish, first save your "}
+          <Link to="/teacher/website/contact">Contact details</Link>.
         </p>
       )}
       <ul className={styles.list}>

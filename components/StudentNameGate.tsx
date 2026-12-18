@@ -11,7 +11,7 @@ import { useStudentNameRequired } from "../helpers/useStudentNameRequired";
 const isExemptPath = (pathname: string) =>
   /^\/portal\/[^/]+\/?$/.test(pathname) ||
   pathname.startsWith("/live-portal/") ||
-  /^\/(login|signup|login-link)(\/|$)/.test(pathname);
+  /^\/(login|signup|login-link|claim-account)(\/|$)/.test(pathname);
 
 /**
  * Site-wide: a signed-in student still on a generated `User_<id>` name gets the

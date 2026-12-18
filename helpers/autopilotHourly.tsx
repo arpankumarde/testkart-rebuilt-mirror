@@ -376,7 +376,7 @@ async function sendDigest(): Promise<void> {
 async function applyRetention(): Promise<void> {
   await sql`
     INSERT INTO funnel_daily (day, event, platform, source, events, visitors, users)
-    SELECT occurred_at::date, event, coalesce(platform, ''), coalesce(source, ''),
+    SELECT (occurred_at AT TIME ZONE 'Asia/Kolkata')::date, event, coalesce(platform, ''), coalesce(source, ''),
            count(*)::int, count(DISTINCT visitor_id)::int, count(DISTINCT user_id)::int
     FROM funnel_events WHERE occurred_at < now() - interval '13 months'
     GROUP BY 1, 2, 3, 4

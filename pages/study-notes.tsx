@@ -42,6 +42,7 @@ const renderNoteCard = (product: ShopListProduct) => (
     facts={studyNoteFacts(product)}
     educator={{
       name: product.teacherName,
+          slug: product.teacherSlug,
       avatarUrl: product.teacherAvatar,
       isVerified: product.teacherIsVerified,
     }}

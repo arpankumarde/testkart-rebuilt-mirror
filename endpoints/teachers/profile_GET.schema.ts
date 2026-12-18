@@ -18,6 +18,8 @@ export type InputType = z.infer<typeof schema>;
 export type { TeacherPublicProfile, WorkExperience, TestListItem, LiveTestListItem, CourseListItem, ShopProductListItem, TeacherProfileBundle, TeacherOrganization };
 
 export type OutputType = {
+  badgeLevel?: string | null;
+  reviewHighlights?:import("../experts/reviews_GET.schema").OutputType;
   teacher: TeacherPublicProfile;
   courses: CourseListItem[];
   tests: TestListItem[];

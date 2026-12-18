@@ -1,6 +1,6 @@
 import { yearlyPlan } from "./yearlyTeacherCatalogue";
 
-/** Presentation only. Recorded commercial terms do not provision stores or change checkout fees. */
+/** Presentation only. The fee charged on website sales comes from ownWebsiteFee. */
 export function currentPlanBrandedFee(input: {
   businessActive: boolean;
   websiteState?: string | null;

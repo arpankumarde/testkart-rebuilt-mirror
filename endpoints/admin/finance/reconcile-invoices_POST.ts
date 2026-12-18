@@ -6,6 +6,7 @@ import { hasAdminModule } from "../../../helpers/adminPermissions";
 import { json } from "../../../helpers/commissionInvoiceApi";
 import { reconcileOneSubscriptionInvoice } from "../../../helpers/invoiceNumbering";
 import { schema, type OutputType } from "./reconcile-invoices_POST.schema";
+import {invoiceQueue} from "../../../helpers/commissionInvoiceServer";
 
 // The request is deliberately bounded. No background task or recursive page walk.
 const BATCH=15;
@@ -22,23 +23,11 @@ export async function handle(request:Request){
     if(v.mode==="order")orders=[v.id];
     else if(v.mode==="subscription")subscriptions=[v.id];
     else {
-      if(!v.cursor||v.cursor.ordersBefore!==null){
-        const rows=await sql<{id:number}>`SELECT id FROM orders
-          WHERE status='completed' AND total_amount>0 AND refunded_at IS NULL
-          AND gateway_env IS DISTINCT FROM 'sandbox'
-          AND coalesce(paid_at,created_at)>=now()-interval '30 days'
-          ${v.cursor?sql`AND id<${v.cursor.ordersBefore}`:sql``}
-          ORDER BY id DESC LIMIT ${BATCH+1}`.execute(db);
-        orders=rows.rows.map(r=>r.id);
-      }
-      if(!v.cursor||v.cursor.subscriptionsBefore!==null){
-        const rows=await sql<{id:number}>`SELECT id FROM subscription_transactions
-          WHERE status='completed' AND amount>0 AND refunded_at IS NULL
-          AND invoice_number IS NULL AND created_at>=now()-interval '30 days'
-          ${v.cursor?sql`AND id<${v.cursor.subscriptionsBefore}`:sql``}
-          ORDER BY id DESC LIMIT ${BATCH+1}`.execute(db);
-        subscriptions=rows.rows.map(r=>r.id);
-      }
+      const queue=await invoiceQueue(v.cursor);
+      orders=queue.orders;
+      subscriptions=queue.subscriptions;
+      out.remaining=Math.max(0,queue.summary.orders-BATCH)+Math.max(0,queue.summary.subscriptions-BATCH);
+      out.batchesLeft=Math.max(0,Math.ceil(Math.max(queue.summary.orders,queue.summary.subscriptions)/BATCH)-1);
       const ordersBefore=orders.length>BATCH?orders[BATCH-1]:null;
       const subscriptionsBefore=subscriptions.length>BATCH?subscriptions[BATCH-1]:null;
       if(ordersBefore!==null||subscriptionsBefore!==null)out.next={ordersBefore,subscriptionsBefore};

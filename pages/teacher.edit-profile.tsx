@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { EducatorMilestones } from "../components/EducatorMilestones";
 import { Helmet } from 'react-helmet';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -44,7 +45,7 @@ import { EditProfileFeaturedSection } from '../components/EditProfileFeaturedSec
 import { ExpertProfileView } from '../components/ExpertProfileView';
 import styles from './teacher.edit-profile.module.css';
 
-type PanelId = 'photo' | 'about' | 'links' | 'awards' | 'experience' | 'featured' | 'exams';
+type PanelId = 'badges' | 'photo' | 'about' | 'links' | 'awards' | 'experience' | 'featured' | 'exams';
 
 // The panel holding each form field, for jumping to a failed or missing field.
 const FIELD_PANEL: Record<string, PanelId> = {
@@ -381,6 +382,12 @@ const EditProfilePage: React.FC = () => {
                     />
                   </Panel>
 
+            {isOwner && !isOnboarding && (
+              <Panel id="badges" title="Educator badges" description="Your highest badge appears under your name. Only you can see your progress.">
+                <EducatorMilestones owner={user.id} />
+              </Panel>
+            )}
+
                   <Panel id="about" title="About you" description="Why a student should learn from you.">
                     <EditProfileAboutSection
                       formValues={form.values}
@@ -512,6 +519,7 @@ const EditProfilePage: React.FC = () => {
 // Each section gets its own pastel tile, as the /app cards do.
 const PANEL_ICON: Record<PanelId, { Icon: LucideIcon; tone: string }> = {
   photo: { Icon: UserRound, tone: styles.tonePeach },
+  badges: { Icon: Award, tone: styles.toneBlue },
   about: { Icon: NotebookPen, tone: styles.toneLavender },
   links: { Icon: Link2, tone: styles.toneBlue },
   awards: { Icon: Award, tone: styles.toneButter },

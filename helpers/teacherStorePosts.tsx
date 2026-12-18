@@ -1,3 +1,4 @@
+import { sql } from "kysely";
 import { db } from "./db";
 import { getServerUserSession } from "./getServerUserSession";
 import { getObjectUrl } from "./r2Client";
@@ -8,7 +9,12 @@ import type { BlogSite } from "../endpoints/teacher/blog/list_GET.schema";
 import type { BlogPost } from "../endpoints/teacher/blog/post_GET.schema";
 import type { InputType as PostInput } from "../endpoints/teacher/blog/save_POST.schema";
 
-/** The academy's teacher id for blog work. Team managers write posts too, unlike the rest of My website. */
+/** The ids of a post's categories, for queries on store_posts. */
+export const postCategoryIds = sql<number[]>`coalesce(
+  (select json_agg(l.category_id order by l.category_id) from store_post_category_links l where l.post_id = store_posts.id),
+  '[]'::json)`;
+
+/** The academy's teacher id for blog work. Team managers write posts too, unlike the rest of TeachApp. */
 export async function requireStoreWriter(request: Request): Promise<number> {
   const { user, effectiveTeacherId } = await getServerUserSession(request);
   if (user.role !== "teacher") throw new StoreRefusal("Only teachers can manage a website.", 403);
@@ -41,6 +47,7 @@ export async function loadStorePost(teacherId: number, id: number): Promise<Blog
       "storePosts.published",
       "storePosts.publishedAt",
       "storePosts.updatedAt",
+      postCategoryIds.as("categoryIds"),
     ])
     .where("storePosts.id", "=", id)
     .where("stores.teacherId", "=", teacherId)
@@ -96,11 +103,32 @@ export async function saveStorePost(storeId: number, teacherId: number, input: P
       updatedAt: now,
     };
 
+    const saveCategories = async (postId: number) => {
+      // An editor opened before categories existed does not send them.
+      if (!input.categoryIds) return;
+      await trx.deleteFrom("storePostCategoryLinks").where("postId", "=", postId).execute();
+      if (input.categoryIds.length === 0) return;
+      // Only this store's own, and without any deleted since the editor was opened.
+      const categories = await trx
+        .selectFrom("storePostCategories")
+        .select("id")
+        .where("storeId", "=", storeId)
+        .where("id", "in", input.categoryIds)
+        .execute();
+      if (categories.length === 0) return;
+      await trx
+        .insertInto("storePostCategoryLinks")
+        .values(categories.map((category) => ({ postId, categoryId: category.id })))
+        .execute();
+    };
+
     if (existing) {
       await trx.updateTable("storePosts").set(values).where("id", "=", existing.id).execute();
+      await saveCategories(existing.id);
       return { id: existing.id, replacedCover: keepCover ? null : existing.coverKey };
     }
     const created = await trx.insertInto("storePosts").values({ storeId, ...values }).returning("id").executeTakeFirstOrThrow();
+    await saveCategories(created.id);
     return { id: created.id, replacedCover: null };
   });
 

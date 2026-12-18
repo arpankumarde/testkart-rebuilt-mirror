@@ -63,8 +63,9 @@ export const initials = (name: string): string => {
   return (first + last).toUpperCase();
 };
 
-export const downloadCsv = (fileStem: string, rows: Record<string, string | number>[]): void => {
-  const csv = Papa.unparse(rows);
+/** Pass `escapeFormulae` for text strangers typed, so a spreadsheet does not run it as a formula. */
+export const downloadCsv = (fileStem: string, rows: Record<string, string | number>[], escapeFormulae = false): void => {
+  const csv = Papa.unparse(rows, { escapeFormulae });
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

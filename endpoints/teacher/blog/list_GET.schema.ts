@@ -24,10 +24,13 @@ export type BlogPostSummary = {
   /** When it first went live. Stays when the post is taken down. */
   publishedAt: Date | null;
   updatedAt: Date;
+  categoryIds: number[];
 };
 
-/** Drafts first, then published posts, newest first. */
-export type OutputType = { site: BlogSite; posts: BlogPostSummary[] };
+export type BlogCategory = { id: number; name: string };
+
+/** Drafts first, then published posts, newest first. Categories by name. */
+export type OutputType = { site: BlogSite; posts: BlogPostSummary[]; categories: BlogCategory[] };
 
 export const getTeacherBlogList = async (init?: RequestInit): Promise<OutputType> => {
   const result = await fetch(`/_api/teacher/blog/list`, {

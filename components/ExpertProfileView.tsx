@@ -1,3 +1,4 @@
+import { TeacherBadge } from "./TeacherBadge";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
@@ -46,6 +47,7 @@ import { TeacherLiveTeachingCard } from "./TeacherLiveTeachingCard";
 import { useMentorshipTeacherOfferingsQuery } from "../helpers/useMentorship";
 import { liveBookingPath } from "../helpers/liveBookingRoutes";
 import styles from "./ExpertProfileView.module.css";
+import { ExpertStudentReviews } from "./ExpertStudentReviews";
 
 type CatalogueFilter = "courses" | "tests" | "live" | "products" | "bundles";
 type ActiveFilter = "all" | CatalogueFilter;
@@ -233,6 +235,8 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
 
   const tabsRef = useRef<HTMLDivElement | null>(null);
   const aboutRef = useRef<HTMLElement | null>(null);
+  const reviewRef=useRef<HTMLElement|null>(null);
+  const showReviews=!!data.reviewHighlights?.items.length;
   const [gridRef, columns] = useGridColumns(4);
   const [shareOpen, setShareOpen] = useState(false);
   const liveOfferingsQuery = useMentorshipTeacherOfferingsQuery(variant === "page" ? teacher.id : null);
@@ -623,7 +627,11 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
             </div>
 
             <div className={styles.bannerText}>
-              {primaryExam && <span className={styles.examChip}>{primaryExam}</span>}
+              {data.badgeLevel && (
+                <div className={styles.profileLabels}>
+                  <TeacherBadge profile level={data.badgeLevel} />
+                </div>
+              )}
               {/* Inline, not flex: the tick follows the last word wherever it wraps. */}
               <h1 className={styles.name} data-length={nameLength(displayName)}>
                 {displayName}
@@ -711,7 +719,7 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
         </div>
       </section>
 
-      {(groups.length > 1 || hasAbout) && (
+      {(groups.length > 1 || hasAbout || showReviews) && (
         <div className={styles.tabsWrap} ref={tabsRef}>
           <div className={styles.tabs} role="group" aria-label="Profile sections">
             <button
@@ -734,6 +742,7 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
                   {GROUP_LABELS[key]}
                 </button>
               ))}
+            {showReviews && <button type="button" className={styles.tab} onClick={()=>smoothScroll(reviewRef.current)}>Reviews</button>}
             {hasAbout && (
               <button type="button" className={styles.tab} onClick={() => smoothScroll(aboutRef.current)}>
                 About
@@ -835,6 +844,13 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
           emptyCatalogue
         )}
       </div>
+
+      {showReviews && data.reviewHighlights && (
+        <section ref={reviewRef} id="reviews" className={styles.section} aria-labelledby="expert-review-heading">
+          <h2 id="expert-review-heading" className={styles.sectionTitle}>Student reviews</h2>
+          <ExpertStudentReviews key={teacher.id} teacherId={teacher.id} initial={data.reviewHighlights}/>
+        </section>
+      )}
 
       {/* Renders only for teachers who switched on 1:1 sessions or have an open group class. */}
       {variant === "page" && hasResources && (

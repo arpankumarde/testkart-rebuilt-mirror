@@ -5,6 +5,7 @@ import { MockTests } from "../../../helpers/schema";
 import { MAX_ITEM_LANGUAGES, MAX_LANGUAGE_LENGTH } from "../../../helpers/itemLanguages";
 import { visibilityInputSchema } from "../../../helpers/contentVisibility";
 import { noEmoji } from "../../../helpers/emojiText";
+import { seriesDiscountError } from "../../../helpers/testSeriesPricing";
 
 export const schema = z
   .object({
@@ -51,18 +52,10 @@ export const schema = z
       path: ["isFree"],
     }
   )
-  .refine(
-    (data) => {
-      if (data.discountPrice !== null && data.discountPrice !== undefined) {
-        return data.discountPrice <= (data.price ?? 0);
-      }
-      return true;
-    },
-    {
-      message: "Discount price must be less than or equal to price",
-      path: ["discountPrice"],
-    }
-  );
+  .superRefine((data, ctx) => {
+    const message = seriesDiscountError(data.price ?? 0, data.discountPrice);
+    if (message) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ["discountPrice"] });
+  });
 
 export type InputType = z.infer<typeof schema>;
 

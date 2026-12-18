@@ -1,3 +1,4 @@
+import { AskTestkartAI } from "../components/AskTestkartAI";
 import React from "react";
 import { Helmet } from "react-helmet";
 import { Link } from "react-router-dom";
@@ -505,6 +506,7 @@ const SellBundlesPage: React.FC = () => {
           </p>
         </section>
 
+        <AskTestkartAI page="/sell/bundles" />
         <section className={styles.section} aria-labelledby="faq-title">
           <header className={styles.sectionHead}>
             <h2 id="faq-title">Frequently Asked Questions</h2>

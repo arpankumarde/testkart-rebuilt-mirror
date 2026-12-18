@@ -1,3 +1,4 @@
+import { AskTestkartAI } from "./AskTestkartAI";
 import React from "react";
 import { Helmet } from "react-helmet";
 import { Link } from "react-router-dom";
@@ -129,6 +130,7 @@ export function TeacherComparisonPage({ config }: { config: ComparisonConfig }) 
         <div><h2>Build your own academy when you're ready.</h2><p>Testkart Business gives you a branded website and app, with courses, tests and study resources under your own identity. Confirm your domain and app setup with our team.</p><Button asChild variant="primary" size="lg"><Link to="/white-label">Explore branded website &amp; app <ArrowRight size={17} aria-hidden="true"/></Link></Button></div>
         <div className={styles.brandStats}><MonitorSmartphone size={36} aria-hidden="true"/><strong>{BUSINESS.brandedFee}%</strong><span>Fee on branded-channel sales</span><small>Business · {formatYearlyPrice(BUSINESS.price)}/year · {BUSINESS.fee}% fee on marketplace sales</small></div>
       </section>
+      <AskTestkartAI page={path} />
       <section id="faqs" className={styles.wrap + " " + styles.section + " " + styles.faqSection}>
         <header className={styles.sectionHeading}><h2>Frequently asked questions</h2><p>Helpful things to check before choosing {name} or Testkart.</p></header>
         <div className={styles.faqList}>{faqs.map(([q,a])=><details key={q}><summary>{q}<ChevronDown size={18} aria-hidden="true"/></summary><p>{a}</p></details>)}</div>

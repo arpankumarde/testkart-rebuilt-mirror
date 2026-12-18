@@ -87,6 +87,67 @@ import { handle as subscriptionsTrialHistory } from "../endpoints/admin/subscrip
 import { handle as supportThreadMessages } from "../endpoints/admin/support/thread/messages_GET";
 import { handle as wellKnownList } from "../endpoints/admin/well-known/list_GET";
 import { handle as examProductCounts } from "../endpoints/exam-products/counts_GET";
+import { handle as currentAffairsList } from "../endpoints/admin/current-affairs/list_GET";
+import { handle as currentAffairsGet } from "../endpoints/admin/current-affairs/get_GET";
+import { handle as currentAffairsTags } from "../endpoints/admin/current-affairs/tags_GET";
+import { handle as currentAffairsSlugCheck } from "../endpoints/admin/current-affairs/slug-check_GET";
+import { handle as examNewsList } from "../endpoints/admin/exam-news/list_GET";
+import { handle as examNewsGet } from "../endpoints/admin/exam-news/get_GET";
+import { handle as examNewsExams } from "../endpoints/admin/exam-news/exams_GET";
+import { handle as examNewsSlugCheck } from "../endpoints/admin/exam-news/slug-check_GET";
+import { handle as glossaryList } from "../endpoints/admin/glossary/list_GET";
+import { handle as glossaryGet } from "../endpoints/admin/glossary/get_GET";
+import { handle as glossarySlugCheck } from "../endpoints/admin/glossary/slug-check_GET";
+import { handle as calendarList } from "../endpoints/admin/govt-exams-calendar/list_GET";
+import { handle as calendarExam } from "../endpoints/admin/govt-exams-calendar/exam_GET";
+import { handle as calendarContent } from "../endpoints/admin/govt-exams-calendar/content_GET";
+import { handle as calendarDraft } from "../endpoints/admin/govt-exams-calendar/draft_GET";
+import { handle as calendarMeta } from "../endpoints/admin/govt-exams-calendar/meta_GET";
+import { handle as calendarLog } from "../endpoints/admin/govt-exams-calendar/log_GET";
+import { handle as calendarNewsPosts } from "../endpoints/admin/govt-exams-calendar/news-posts_GET";
+import { handle as calendarTestkartExams } from "../endpoints/admin/govt-exams-calendar/testkart-exams_GET";
+import { handle as calendarTestkartPages } from "../endpoints/admin/govt-exams-calendar/testkart-pages_GET";
+import { handle as contentReportsList } from "../endpoints/admin/content-reports/list_GET";
+import { handle as featuredEducatorsList } from "../endpoints/admin/exams/featured-educators/list_GET";
+import { handle as examSpotlightsConfig } from "../endpoints/admin/exam-spotlights/config_GET";
+import { handle as featuredListingsPicks } from "../endpoints/admin/featured-listings/picks_GET";
+import { handle as bonusClaims } from "../endpoints/admin/content-reviews/bonus-claims_GET";
+import { handle as examCampaigns } from "../endpoints/admin/content-reviews/exam-campaigns_GET";
+import { handle as priceHistoryList } from "../endpoints/admin/price-history/list_GET";
+import { handle as priceHistoryProduct } from "../endpoints/admin/price-history/product_GET";
+import { handle as liveCoursesList } from "../endpoints/admin/live-courses/list_GET";
+import { handle as liveCoursesGet } from "../endpoints/admin/live-courses/get_GET";
+import { handle as liveCoursesClasses } from "../endpoints/admin/live-courses/classes_GET";
+import { handle as liveCoursesEnrollments } from "../endpoints/admin/live-courses/enrollments_GET";
+import { handle as liveLessonsBookings } from "../endpoints/admin/live-lessons/bookings_GET";
+import { handle as liveLessonsCalendar } from "../endpoints/admin/live-lessons/calendar_GET";
+import { handle as liveLessonsIssues } from "../endpoints/admin/live-lessons/issues_GET";
+import { handle as liveLessonsSession } from "../endpoints/admin/live-lessons/session_GET";
+import { handle as liveLessonsTeachers } from "../endpoints/admin/live-lessons/teachers_GET";
+import { handle as masterclassesList } from "../endpoints/admin/masterclasses/list_GET";
+import { handle as masterclassRegistrations } from "../endpoints/admin/masterclasses/registrations_GET";
+import { handle as organizationsList } from "../endpoints/admin/organizations/list_GET";
+import { handle as organizationsGet } from "../endpoints/admin/organizations/get_GET";
+import { handle as teacherAccountOverview } from "../endpoints/admin/teachers/account-overview_GET";
+import { handle as teacherInsights } from "../endpoints/admin/teachers/insights_GET";
+import { handle as teacherPlanLimits } from "../endpoints/admin/teachers/plan-limits_GET";
+import { handle as liveTeachingList } from "../endpoints/admin/teachers/live-teaching/list_GET";
+import { handle as businessApplicationsList } from "../endpoints/admin/business-applications/list_GET";
+import { handle as promoCodesList } from "../endpoints/admin/promo-codes/list_GET";
+import { handle as subscriptionsBilling } from "../endpoints/admin/subscriptions/billing_GET";
+import { handle as subscriptionsIntroOffers } from "../endpoints/admin/subscriptions/intro-offers_GET";
+import { handle as subscriptionsRateOverview } from "../endpoints/admin/subscriptions/rate-overview_GET";
+import { handle as financeTrends } from "../endpoints/admin/finance/trends_GET";
+import { handle as affiliatesDashboard } from "../endpoints/admin/affiliates/dashboard_GET";
+import { handle as searchAnalytics } from "../endpoints/admin/analytics/search_GET";
+import { handle as autopilotOverview } from "../endpoints/admin/autopilot/overview_GET";
+import { handle as autopilotOperations } from "../endpoints/admin/autopilot/operations_GET";
+import { handle as autopilotChannelStats } from "../endpoints/admin/autopilot/channel-stats_GET";
+import { handle as autopilotCopyVariants } from "../endpoints/admin/autopilot/copy-variants_GET";
+import { handle as spinWinCampaigns } from "../endpoints/admin/spin-win/campaigns_GET";
+import { handle as spinWinCampaign } from "../endpoints/admin/spin-win/campaign_GET";
+import { handle as spinWinAnalytics } from "../endpoints/admin/spin-win/analytics_GET";
+import { handle as tcoinsSetting } from "../endpoints/admin/settings/tcoins_GET";
 
 import { handle as blogPostsUpsert } from "../endpoints/admin/blog/posts/upsert_POST";
 import { handle as blogPostsDelete } from "../endpoints/admin/blog/posts/delete_POST";
@@ -104,12 +165,37 @@ import { handle as examContentPublish } from "../endpoints/admin/exam-content/pu
 import { handle as examContentReadyForReview } from "../endpoints/admin/exam-content/ready-for-review_POST";
 import { handle as examContentUnpublish } from "../endpoints/admin/exam-content/unpublish_POST";
 import { handle as examContentDelete } from "../endpoints/admin/exam-content/delete_POST";
+import { handle as contentReviewDecide } from "../endpoints/admin/content-reviews/review_POST";
+import { handle as supportThreadReply } from "../endpoints/admin/support/thread/reply_POST";
+import { handle as currentAffairsSave } from "../endpoints/admin/current-affairs/save_POST";
+import { handle as currentAffairsStatus } from "../endpoints/admin/current-affairs/status_POST";
+import { handle as currentAffairsDuplicate } from "../endpoints/admin/current-affairs/duplicate_POST";
+import { handle as currentAffairsDelete } from "../endpoints/admin/current-affairs/delete_POST";
+import { handle as examNewsSave } from "../endpoints/admin/exam-news/save_POST";
+import { handle as examNewsStatus } from "../endpoints/admin/exam-news/status_POST";
+import { handle as examNewsDelete } from "../endpoints/admin/exam-news/delete_POST";
+import { handle as glossarySave } from "../endpoints/admin/glossary/save_POST";
+import { handle as glossaryUnpublish } from "../endpoints/admin/glossary/unpublish_POST";
+import { handle as glossaryDelete } from "../endpoints/admin/glossary/delete_POST";
+import { handle as calendarExamSave } from "../endpoints/admin/govt-exams-calendar/exam-save_POST";
+import { handle as calendarExamDelete } from "../endpoints/admin/govt-exams-calendar/exam-delete_POST";
+import { handle as calendarExamVerify } from "../endpoints/admin/govt-exams-calendar/exam-verify_POST";
+import { handle as calendarDeadlineExtend } from "../endpoints/admin/govt-exams-calendar/deadline-extend_POST";
+import { handle as calendarContentSave } from "../endpoints/admin/govt-exams-calendar/content-save_POST";
+import { handle as calendarLogAdd } from "../endpoints/admin/govt-exams-calendar/log-add_POST";
+import { handle as calendarLogDelete } from "../endpoints/admin/govt-exams-calendar/log-delete_POST";
+import { handle as calendarPublish } from "../endpoints/admin/govt-exams-calendar/publish_POST";
+import { handle as customPageCreate } from "../endpoints/admin/exam-content/custom-page/create_POST";
+import { handle as customPageUpdate } from "../endpoints/admin/exam-content/custom-page/update_POST";
+import { handle as customPageDelete } from "../endpoints/admin/exam-content/custom-page/delete_POST";
+import { handle as contentReportUpdate } from "../endpoints/admin/content-reports/update_POST";
 
 type EndpointHandler = (request: Request) => Promise<Response>;
 
-// Every admin GET endpoint except the two invoice downloads (PDF bytes, not JSON),
-// admin/session (testkart_whoami covers it) and the teacher and student bank details / KYC lists,
-// plus the public reads in PUBLIC_READ_ACCESS.
+// The admin GET endpoints, plus the public reads in PUBLIC_READ_ACCESS. Left out on purpose: file
+// downloads and exports, admin/session (testkart_whoami covers it), bank details / KYC and tax
+// profiles, payment gateway records and settings, mandates, spin coupon codes, sign-in links,
+// sessions, a reporter's IP address, and orders/promo-analytics (hundreds of KB per call).
 const READ_ROUTES: Record<string, EndpointHandler> = {
   "admin/blog/posts/list": blogPostsList,
   "admin/blog/posts/get": blogPostsGet,
@@ -175,6 +261,67 @@ const READ_ROUTES: Record<string, EndpointHandler> = {
   "admin/subscriptions/trial-history": subscriptionsTrialHistory,
   "admin/support/thread/messages": supportThreadMessages,
   "admin/well-known/list": wellKnownList,
+  "admin/current-affairs/list": currentAffairsList,
+  "admin/current-affairs/get": currentAffairsGet,
+  "admin/current-affairs/tags": currentAffairsTags,
+  "admin/current-affairs/slug-check": currentAffairsSlugCheck,
+  "admin/exam-news/list": examNewsList,
+  "admin/exam-news/get": examNewsGet,
+  "admin/exam-news/exams": examNewsExams,
+  "admin/exam-news/slug-check": examNewsSlugCheck,
+  "admin/glossary/list": glossaryList,
+  "admin/glossary/get": glossaryGet,
+  "admin/glossary/slug-check": glossarySlugCheck,
+  "admin/govt-exams-calendar/list": calendarList,
+  "admin/govt-exams-calendar/exam": calendarExam,
+  "admin/govt-exams-calendar/content": calendarContent,
+  "admin/govt-exams-calendar/draft": calendarDraft,
+  "admin/govt-exams-calendar/meta": calendarMeta,
+  "admin/govt-exams-calendar/log": calendarLog,
+  "admin/govt-exams-calendar/news-posts": calendarNewsPosts,
+  "admin/govt-exams-calendar/testkart-exams": calendarTestkartExams,
+  "admin/govt-exams-calendar/testkart-pages": calendarTestkartPages,
+  "admin/content-reports/list": contentReportsList,
+  "admin/exams/featured-educators/list": featuredEducatorsList,
+  "admin/exam-spotlights/config": examSpotlightsConfig,
+  "admin/featured-listings/picks": featuredListingsPicks,
+  "admin/content-reviews/bonus-claims": bonusClaims,
+  "admin/content-reviews/exam-campaigns": examCampaigns,
+  "admin/price-history/list": priceHistoryList,
+  "admin/price-history/product": priceHistoryProduct,
+  "admin/live-courses/list": liveCoursesList,
+  "admin/live-courses/get": liveCoursesGet,
+  "admin/live-courses/classes": liveCoursesClasses,
+  "admin/live-courses/enrollments": liveCoursesEnrollments,
+  "admin/live-lessons/bookings": liveLessonsBookings,
+  "admin/live-lessons/calendar": liveLessonsCalendar,
+  "admin/live-lessons/issues": liveLessonsIssues,
+  "admin/live-lessons/session": liveLessonsSession,
+  "admin/live-lessons/teachers": liveLessonsTeachers,
+  "admin/masterclasses/list": masterclassesList,
+  "admin/masterclasses/registrations": masterclassRegistrations,
+  "admin/organizations/list": organizationsList,
+  "admin/organizations/get": organizationsGet,
+  "admin/teachers/account-overview": teacherAccountOverview,
+  "admin/teachers/insights": teacherInsights,
+  "admin/teachers/plan-limits": teacherPlanLimits,
+  "admin/teachers/live-teaching/list": liveTeachingList,
+  "admin/business-applications/list": businessApplicationsList,
+  "admin/promo-codes/list": promoCodesList,
+  "admin/subscriptions/billing": subscriptionsBilling,
+  "admin/subscriptions/intro-offers": subscriptionsIntroOffers,
+  "admin/subscriptions/rate-overview": subscriptionsRateOverview,
+  "admin/finance/trends": financeTrends,
+  "admin/affiliates/dashboard": affiliatesDashboard,
+  "admin/analytics/search": searchAnalytics,
+  "admin/autopilot/overview": autopilotOverview,
+  "admin/autopilot/operations": autopilotOperations,
+  "admin/autopilot/channel-stats": autopilotChannelStats,
+  "admin/autopilot/copy-variants": autopilotCopyVariants,
+  "admin/spin-win/campaigns": spinWinCampaigns,
+  "admin/spin-win/campaign": spinWinCampaign,
+  "admin/spin-win/analytics": spinWinAnalytics,
+  "admin/settings/tcoins": tcoinsSetting,
   "exam-products/counts": examProductCounts,
 };
 
@@ -207,6 +354,30 @@ const WRITE_ROUTES: Record<string, EndpointHandler> = {
   "admin/exam-content/ready-for-review": examContentReadyForReview,
   "admin/exam-content/unpublish": examContentUnpublish,
   "admin/exam-content/delete": examContentDelete,
+  "admin/content-reviews/review": contentReviewDecide,
+  "admin/support/thread/reply": supportThreadReply,
+  "admin/current-affairs/save": currentAffairsSave,
+  "admin/current-affairs/status": currentAffairsStatus,
+  "admin/current-affairs/duplicate": currentAffairsDuplicate,
+  "admin/current-affairs/delete": currentAffairsDelete,
+  "admin/exam-news/save": examNewsSave,
+  "admin/exam-news/status": examNewsStatus,
+  "admin/exam-news/delete": examNewsDelete,
+  "admin/glossary/save": glossarySave,
+  "admin/glossary/unpublish": glossaryUnpublish,
+  "admin/glossary/delete": glossaryDelete,
+  "admin/govt-exams-calendar/exam-save": calendarExamSave,
+  "admin/govt-exams-calendar/exam-delete": calendarExamDelete,
+  "admin/govt-exams-calendar/exam-verify": calendarExamVerify,
+  "admin/govt-exams-calendar/deadline-extend": calendarDeadlineExtend,
+  "admin/govt-exams-calendar/content-save": calendarContentSave,
+  "admin/govt-exams-calendar/log-add": calendarLogAdd,
+  "admin/govt-exams-calendar/log-delete": calendarLogDelete,
+  "admin/govt-exams-calendar/publish": calendarPublish,
+  "admin/exam-content/custom-page/create": customPageCreate,
+  "admin/exam-content/custom-page/update": customPageUpdate,
+  "admin/exam-content/custom-page/delete": customPageDelete,
+  "admin/content-reports/update": contentReportUpdate,
 };
 
 export class McpToolError extends Error {}
@@ -329,6 +500,8 @@ export async function callRead(
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null) search.append(key, String(value));
   }
+  // Reading a thread through the connector never clears the unread mark the support team works from.
+  if (path === "admin/support/thread/messages") search.set("keepUnread", "true");
   const suffix = search.toString() ? `?${search.toString()}` : "";
   const admin = await loadAdmin(adminId);
   assertPermitted(admin, path);

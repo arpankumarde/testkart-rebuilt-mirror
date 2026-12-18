@@ -257,10 +257,6 @@ export const AdminTransactionsFilters: React.FC<AdminTransactionsFiltersProps> =
           </div>
         </Field>
 
-        <Field label="Transaction type" htmlFor="tx-filter-kind">
-          {listSelect("kind", [{ value: "sponsored", label: "Sponsorship" }, { value: "regular", label: "Regular order" }], { allLabel: "All transactions", searchable: false })}
-        </Field>
-
         <Field label="Status" htmlFor="tx-filter-status">
           {listSelect(
             "status",
@@ -301,8 +297,12 @@ export const AdminTransactionsFilters: React.FC<AdminTransactionsFiltersProps> =
           )}
         </Field>
 
-        <Field label="Platform" htmlFor="tx-filter-platform">
-          {listSelect("platform", platformOptions, { allLabel: "All platforms", searchable: false })}
+        <Field label="Gateway" htmlFor="tx-filter-gateway">
+          {listSelect(
+            "gateway",
+            ORDER_GATEWAYS.map((g) => ({ value: g, label: ORDER_GATEWAY_LABELS[g] })),
+            { allLabel: "All gateways", searchable: false }
+          )}
         </Field>
 
         <div className={styles.advancedToggleWrap}>
@@ -377,12 +377,8 @@ export const AdminTransactionsFilters: React.FC<AdminTransactionsFiltersProps> =
                   { searchable: false }
                 )}
               </Field>
-              <Field label="Gateway" htmlFor="tx-filter-gateway">
-                {listSelect(
-                  "gateway",
-                  ORDER_GATEWAYS.map((g) => ({ value: g, label: ORDER_GATEWAY_LABELS[g] })),
-                  { searchable: false }
-                )}
+              <Field label="Transaction type" htmlFor="tx-filter-kind">
+                {listSelect("kind", [{ value: "sponsored", label: "Sponsorship" }, { value: "regular", label: "Regular order" }], { allLabel: "All transactions", searchable: false })}
               </Field>
               <Field label="Amount" htmlFor="tx-amount-min">
                 <AmountInputs api={api} />
@@ -438,6 +434,9 @@ export const AdminTransactionsFilters: React.FC<AdminTransactionsFiltersProps> =
           <fieldset className={styles.group}>
             <legend className={styles.groupTitle}>Source and device</legend>
             <div className={styles.groupGrid}>
+              <Field label="Platform" htmlFor="tx-filter-platform">
+                {listSelect("platform", platformOptions, { allLabel: "All platforms", searchable: false })}
+              </Field>
               <Field label="Operating system" htmlFor="tx-filter-os">
                 {listSelect("os", facetOptions(facets?.osNames, PRIMARY_OS, "Not captured"))}
               </Field>
