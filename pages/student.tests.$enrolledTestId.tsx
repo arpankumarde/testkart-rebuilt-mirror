@@ -1,3 +1,4 @@
+import { SeriesTree } from '../components/SeriesTree';
 import React, { useState, useMemo } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useParams } from 'react-router-dom';
@@ -212,8 +213,8 @@ export default function StudentTestPackageDetailPage() {
           </header>
 
           {enrolledTest.testItems.length > 0 ? (
-            <EnrolledTestItemList>
-              {enrolledTest.testItems.map((item, index) => (
+            <SeriesTree id={enrolledTest.id} items={enrolledTest.testItems} student>{(item,index)=>(
+              <EnrolledTestItemList>
                 <EnrolledTestItemRow
                   key={item.id}
                   item={item}
@@ -221,8 +222,8 @@ export default function StudentTestPackageDetailPage() {
                   seriesId={enrolledTest.id}
                   isTeacher={isTeacher}
                 />
-              ))}
-            </EnrolledTestItemList>
+              </EnrolledTestItemList>
+            )}</SeriesTree>
           ) : (
             <p className={styles.noTests}>No tests here yet. The teacher will add them soon.</p>
           )}

@@ -3,6 +3,7 @@ import { getAdminServerSessionOrThrow } from "../../../../helpers/getAdminSessio
 import { OutputType, schema } from "./sync_POST.schema";
 import superjson from "superjson";
 import { sql } from "kysely";
+import { linkEnquiry,syncEnquiries } from "../../../../helpers/linkSalesEnquiry";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -11,7 +12,11 @@ export async function handle(request: Request): Promise<Response> {
 
     const text = await request.text();
     const json = text ? superjson.parse(text) : {};
-    schema.parse(json);
+    const {submissionId} = schema.parse(json);
+    if(submissionId){
+      const syncedCount = await linkEnquiry("contact",submissionId);
+      return new Response(superjson.stringify({success:true,syncedCount}),{headers:{"Content-Type":"application/json"}});
+    }
 
     // 2 & 3. Insert teachers who don't have a matching row into sales_contacts
     const result = await db
@@ -24,10 +29,11 @@ export async function handle(request: Request): Promise<Response> {
           .select(["teachers.id as userId", sql<"new">`'new'`.as("stage")])
           .where("salesContacts.id", "is", null)
       )
+      .onConflict(oc=>oc.column("userId").doNothing())
       .executeTakeFirst();
 
     // 4. Return success and synced count
-    const syncedCount = Number(result.numInsertedOrUpdatedRows ?? 0);
+    const syncedCount = Number(result.numInsertedOrUpdatedRows ?? 0) + await syncEnquiries();
 
     return new Response(
       superjson.stringify({

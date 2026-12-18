@@ -3,16 +3,9 @@
 
 import type { User } from "./User";
 
-// Same labels the original onboarding quiz saved to teachers.current_occupation,
-// so old and new answers group together in admin and sales views.
 export const OCCUPATION_OPTIONS = [
-  "Coaching Teacher",
-  "School Teacher",
-  "College Faculty",
-  "Full-time Educator",
-  "Freelancer",
-  "Student",
-  "Other",
+  "Independent teacher", "School or college teacher", "Coaching institute owner",
+  "Coaching institute faculty", "YouTube educator / Content creator", "Aspiring educator", "Student", "Other",
 ] as const;
 
 export const OTHER_OCCUPATION = "Other";
@@ -38,7 +31,7 @@ export function isValidOccupation(value: string): boolean {
     const text = value.slice(OTHER_PREFIX.length).trim();
     return text.length >= 2 && text.length <= OTHER_OCCUPATION_MAX;
   }
-  return value !== OTHER_OCCUPATION && (OCCUPATION_OPTIONS as readonly string[]).includes(value);
+  return value !== OTHER_OCCUPATION && [...OCCUPATION_OPTIONS,"Coaching Teacher","School Teacher","College Faculty","Full-time Educator","Freelancer"].includes(value);
 }
 
 /**

@@ -20,29 +20,6 @@
   border-collapse: collapse;
 }
 
-.colSelect {
-  width: 2.25rem;
-}
-
-.colPhone {
-  width: 9rem;
-}
-
-.colStage {
-  width: 7rem;
-}
-
-.colFollowUp {
-  width: 11.25rem;
-}
-
-.colLastCalled {
-  width: 11rem;
-}
-
-.colActions {
-  width: 7.5rem;
-}
 
 .table th,
 .table td {
@@ -156,6 +133,57 @@
   font-size: 0.75rem;
   color: var(--muted-foreground);
 }
+.colSelect{width:2.25rem}
+.selectPage{grid-column:1/-1;display:flex;gap:.5rem;align-items:center;font-size:.8rem;color:var(--muted-foreground)}
+.colPhone{width:19%}
+.colStage{width:14%}
+.colFollowUp{width:15%}
+.colLastCalled{width:19%}
+.colActions{width:7.1rem}
+.table td{padding-block:.65rem}
+.table td,.table th{padding-inline:.48rem}
+.table tbody tr[data-picked=true],.card[data-picked=true]{background:color-mix(in srgb,var(--tk-brand) 8%,var(--surface))}
+.stack{gap:.18rem}
+.openLead,.interests,.history,.owner,.stageOption{
+  border:0;background:transparent;cursor:pointer;color:inherit;padding:0;text-align:left;font:inherit;min-width:0;max-width:100%;
+}
+.openLead,.signalRow{display:flex;align-items:center;gap:.38rem}
+.openLead{font-size:.9rem;font-weight:650;line-height:1.4;width:100%}
+.openLead:hover .truncate,.history:hover .valueLine,.owner:hover,.interests:hover .signal{text-decoration:underline}
+.statusDot,.signal,.more{border-radius:6px;padding:.16rem .36rem;font-weight:600;font-size:.7rem;line-height:1.3;background:var(--muted);color:var(--muted-foreground);white-space:nowrap}
+.statusDot{flex:none;font-size:.65rem}
+.statusDot[data-status=done]{color:#196143;background:#dcf6e8}
+.statusDot[data-status=pending]{color:#84450a;background:#fff0cf}
+.signal{background:color-mix(in srgb,var(--tk-brand) 12%,var(--surface));color:var(--foreground);overflow:hidden;text-overflow:ellipsis}
+.signal[data-hot=true]{background:#ffe5dd;color:#992d12}
+.more{flex:none}
+.interests,.history{display:grid;width:100%;grid-template-columns:minmax(0,1fr);gap:.22rem;line-height:1.3}
+.history .valueLine{font-size:.81rem;font-weight:500}
+.owner{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted-foreground);font-size:.75rem;margin-top:.18rem}
+.phoneLine{gap:.2rem;flex-wrap:nowrap}
+.table .iconLink{width:1.55rem;height:1.42rem}
+.table .iconButton{width:1.8rem;height:1.9rem;padding:0}
+.table .phoneLink{font-size:.8rem}
+.table .rowActions{gap:1px}
+.stageOption{padding:.35rem}
+.card .interests{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.card .phoneLine{flex-wrap:wrap}
+.card .history{background:var(--muted);padding:.55rem .7rem;border-radius:8px}
+.card .openLead{flex-wrap:wrap}
+.card .rowActions{gap:0}
+.card .iconButton{width:2rem}
+.card .cardStat:first-child{grid-column:1/-1}
+@container results (max-width:69rem){
+ .table .openLead{flex-wrap:wrap}
+ .table .colPhone{width:17%}
+ .table .colLastCalled{width:17%}
+ .table .colActions{width:6.5rem}
+ .table .iconButton{width:1.65rem}
+}
+@container results (max-width:24rem){
+ .cardHeader{flex-wrap:wrap}
+ .cardHeader .rowActions{margin-left:auto}
+}
 
 .mutedItalic {
   color: var(--muted-foreground);
@@ -176,6 +204,7 @@
 }
 
 .phoneLine {
+  flex-wrap: nowrap;
   display: flex;
   align-items: center;
   gap: var(--spacing-1);

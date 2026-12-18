@@ -1,3 +1,5 @@
+import { SeriesTree, useFolders, folderPath } from "./SeriesTree";
+import { useQueryClient as useFolderClient } from "@tanstack/react-query";
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { z } from "zod";
@@ -379,6 +381,9 @@ const BulkCreateTestItemsForm = ({
   packageId: number;
   onSuccess: () => void;
 }) => {
+  const [folderId,setFolderId]=useState<number|null>(null);
+  const folders=useFolders(packageId,true).data?.folders??[];
+  const folderClient=useFolderClient();
   const { useBulkCreateTestItemsMutation } = useTeacherBulkMutations();
   const createBulkMutation = useBulkCreateTestItemsMutation();
 
@@ -397,9 +402,10 @@ const BulkCreateTestItemsForm = ({
   // so adding a single item twice never collides. The hook reports errors.
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     createBulkMutation.mutate(
-      { packageId, count: values.count },
+      { packageId, count: values.count, folderId },
       {
         onSuccess: (items) => {
+          void folderClient.invalidateQueries({queryKey:['seriesFolders',packageId]});
           const names = items.map((item) => item.title);
           toast.success(names.length <= 3 ? `Added ${names.join(", ")}.` : `Added ${names.length} test items.`);
           onSuccess();
@@ -413,6 +419,12 @@ const BulkCreateTestItemsForm = ({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className={styles.dialogForm}>
+        {!!folders.length && <label>Destination folder
+          <select style={{display:"block",width:"100%",padding:10,borderRadius:8,background:"var(--card)",color:"inherit"}} value={folderId??0} onChange={e=>setFolderId(Number(e.target.value)||null)}>
+            <option value={0}>Series root</option>
+            {folders.map(f=><option key={f.id} value={f.id}>{folderPath(folders,f.id)}</option>)}
+          </select>
+        </label>}
         <FormItem name="count">
           <FormLabel>How many test items would you like to add?</FormLabel>
           <FormControl>
@@ -630,6 +642,7 @@ export const TestSeriesItemsList = ({
   const { data: testItems, isLoading, error } = useTeacherTestItemsQuery(packageId);
   const { useDeleteTestItemMutation, useReorderTestItemsMutation } = useTeacherTestMutations();
   const deleteMutation = useDeleteTestItemMutation();
+  const locations=useFolders(packageId,true).data?.items??[];
   const reorderMutation = useReorderTestItemsMutation();
 
   const sensors = useSensors(
@@ -661,6 +674,10 @@ export const TestSeriesItemsList = ({
       return;
     }
 
+    if(locations.find(i=>i.id===active.id)?.folderId!==locations.find(i=>i.id===over.id)?.folderId){
+      toast.info("Select tests and use Move to change folders.");
+      return;
+    }
     const oldIndex = visibleItems.findIndex((item) => item.id === active.id);
     const newIndex = visibleItems.findIndex((item) => item.id === over.id);
     const newOrderedItems = arrayMove(visibleItems, oldIndex, newIndex);
@@ -725,6 +742,7 @@ export const TestSeriesItemsList = ({
     if (visibleItems.length === 0) {
       return (
         <div className={styles.emptyState}>
+          <SeriesTree id={packageId} items={visibleItems} edit>{()=>null}</SeriesTree>
           <h3>No tests in this series yet</h3>
           <p>Add the first test. Each one is a separate paper that students take on its own.</p>
           <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
@@ -761,7 +779,7 @@ export const TestSeriesItemsList = ({
           strategy={verticalListSortingStrategy}
         >
           <div className={styles.list}>
-            {visibleItems.map((item) => (
+            <SeriesTree id={packageId} items={visibleItems} edit>{(item) => (
               <SortableItemCard
                 key={item.id}
                 item={item}
@@ -771,7 +789,7 @@ export const TestSeriesItemsList = ({
                 guided={guided}
                 seriesIsFree={seriesIsFree}
               />
-            ))}
+            )}</SeriesTree>
           </div>
         </SortableContext>
         <DragOverlay>

@@ -1,7 +1,7 @@
 import type { Kysely, Transaction } from "kysely";
 import { db } from "./db";
 import type { DB } from "./schema";
-import { alreadyOwnedMessage, loadAccessStates } from "./accessPlansServer";
+import { alreadyOwnedMessage, loadAccessStates, loadExtraPlans } from "./accessPlansServer";
 import type { AccessPlanKind } from "./accessPlans";
 import type { StackedCoupons, StackPromo } from "./cartCouponStack";
 import { autoOfferLines, toStackPromo } from "./cartCouponStackServer";
@@ -14,6 +14,7 @@ import { liveTestRegistrationDeadline } from "./liveTestRegistration";
 import { promoCodeAppliesToItem } from "./promoCodeEligibility";
 import { HELD_ORDER_STATUSES, promoCodeUsesSql } from "./promoCodeUsage";
 import {
+  onStorePlan,
   priceStoreLines,
   STORE_CODE_INVALID,
   STORE_PROMO_ITEM,
@@ -42,6 +43,8 @@ export async function requireStoreStudent(request: Request) {
 
 export type StoreItem = StoreLine & {
   title: string;
+  /** The access plan the student picked; null for the main plan. */
+  planId: number | null;
   accessMonths: number | null;
   /** The test an order item records: the item itself for a test, the paper behind a live test. */
   mockTestId: number | null;
@@ -131,29 +134,34 @@ async function findItems(executor: Executor, teacherId: number, userId: number, 
   return rows.map((r) => ({ id: r.id, title: r.title, price: priceOf(r.price, r.discountPrice), accessMonths: r.accessMonths, mockTestId: null }));
 }
 
-/** The asked items in order, on their main access plan. Anything not sold by this store's teacher reads as gone. */
+/** The asked items in order, each on the access plan asked for. Anything not sold by this store's teacher reads as gone. */
 export async function loadStoreItems(
   executor: Executor,
-  input: { store: StoreRef; userId: number; items: { kind: StoreItemKind; id: number }[] }
+  input: { store: StoreRef; userId: number; items: { kind: StoreItemKind; id: number; planId?: number | null }[] }
 ): Promise<StoreItem[]> {
   const { store, userId, items } = input;
   const found = new Map<string, StoreItem>();
   for (const kind of new Set(items.map((i) => i.kind))) {
-    const ids = items.filter((i) => i.kind === kind).map((i) => i.id);
+    const asked = items.filter((i) => i.kind === kind);
+    const ids = asked.map((i) => i.id);
+    const planIds = new Map(asked.map((i) => [i.id, i.planId ?? null]));
     const rows = await findItems(executor, store.teacherId, userId, kind, ids);
     const access = kind === "live" ? null : ACCESS[kind];
     const states = access ? await loadAccessStates(executor, access.kind, userId, ids) : null;
+    const plans = access ? await loadExtraPlans(executor, access.kind, asked.filter((i) => i.planId).map((i) => i.id)) : null;
     for (const row of rows) {
       const state = states?.get(row.id);
       const owned = access && state ? alreadyOwnedMessage(state, access.noun) : null;
       const problem = row.problem ?? owned ?? (row.price > 0 ? null : FREE);
-      found.set(`${kind}:${row.id}`, { ...row, kind, teacherId: store.teacherId, problem });
+      const item = { ...row, kind, teacherId: store.teacherId, problem };
+      found.set(`${kind}:${row.id}`, onStorePlan(item, planIds.get(row.id) ?? null, plans?.get(row.id) ?? []));
     }
   }
   return items.map(
     (item) =>
       found.get(`${item.kind}:${item.id}`) ?? {
         ...item,
+        planId: item.planId ?? null,
         teacherId: store.teacherId,
         title: "",
         price: 0,

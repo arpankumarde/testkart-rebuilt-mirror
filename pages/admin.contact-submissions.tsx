@@ -8,6 +8,19 @@ import { SortOrder } from '../helpers/useTableSort';
 import { SortableTh } from '../components/SortableTh';
 import { Skeleton } from '../components/Skeleton';
 import { Button } from '../components/Button';
+import { postSyncSalesContacts } from "../endpoints/admin/sales/contacts/sync_POST.schema";
+import { toast } from "sonner";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ADMIN_SALES_CONTACTS_QUERY_KEY } from "../helpers/useAdminSalesContacts";
+function AddToPipeline({id}:{id:number}) {
+  const client=useQueryClient();
+  const action=useMutation({mutationFn:()=>postSyncSalesContacts({submissionId:id}),onSuccess:()=>{
+    client.invalidateQueries({queryKey:[ADMIN_SALES_CONTACTS_QUERY_KEY]});
+    client.invalidateQueries({queryKey:[ADMIN_CONTACT_SUBMISSIONS_QUERY_KEY_PREFIX]});
+    toast.success("Linked to Sales Pipeline");
+  },onError:()=>toast.error("Could not link enquiry. Please retry.")});
+  return <Button variant="outline" disabled={action.isPending||action.isSuccess} onClick={()=>action.mutate()}>{action.isSuccess?"In Sales Pipeline":"Add to Sales Pipeline"}</Button>;
+}
 import { Badge } from '../components/Badge';
 import { Dialog } from '../components/Dialog';
 import { ConsoleDialogBody, ConsoleDialogContent, ConsoleDialogHeader } from '../components/ConsoleDialog';
@@ -36,6 +49,7 @@ const STATUS_TABS = [
   ...STATUS_OPTIONS.map((s) => ({ value: s, label: STATUS_MAP[s].label }))
 ];
 
+import { ADMIN_CONTACT_SUBMISSIONS_QUERY_KEY_PREFIX } from "../helpers/useAdminContactSubmissions";
 type Submission = Selectable<ContactSubmissions>;
 
 const formatDate = (date: Date | string | null): string => {
@@ -135,6 +149,7 @@ const SubmissionDetailsDialog: React.FC<{
               <dd className={styles.message}>{submission.message}</dd>
             </div>
           </dl>
+          {submission.salesContactId ? <Badge variant="lavender">In Sales Pipeline</Badge> : <AddToPipeline key={submission.id} id={submission.id}/>}
         </ConsoleDialogBody>
       </ConsoleDialogContent>
     </Dialog>);

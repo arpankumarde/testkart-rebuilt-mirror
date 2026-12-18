@@ -24,6 +24,7 @@ export async function handle(request: Request) {
       items: items.map((item) => ({
         kind: item.kind,
         id: item.id,
+        planId: item.planId,
         price: item.price,
         discount: item.problem
           ? 0

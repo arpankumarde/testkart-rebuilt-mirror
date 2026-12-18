@@ -279,14 +279,7 @@ export async function handleOAuthUserAccount({
         role: newUsers[0].role,
       };
 
-      // Insert sales contact for new teacher (non-blocking)
-      if (requestedRole === "teacher") {
-        db.insertInto("salesContacts")
-          .values({ userId: user.id, stage: "new" as const })
-          .execute()
-          .then(() => console.log(`Sales contact created for OAuth teacher ${user.id}`))
-          .catch((err) => console.error(`Failed to create sales contact for OAuth teacher ${user.id}:`, err));
-      }
+      // The OAuth callback links verified enquiries through addTeacherToSalesContacts.
 
       // Assign free plan to new teachers
       if (requestedRole === "teacher") {

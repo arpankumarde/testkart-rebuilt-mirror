@@ -9,16 +9,33 @@
   border-color: var(--primary);
 }
 
-.toolbar {
+.bar {
   position: sticky;
   top: 0;
   z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-1);
-  padding: var(--spacing-2) var(--spacing-3);
   border-bottom: 1px solid var(--border);
   background-color: var(--surface);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: var(--spacing-2) var(--spacing-3);
+}
+
+.detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: 0 var(--spacing-3) var(--spacing-2);
+}
+
+.detailInput {
+  flex: 1 1 16rem;
+  min-width: 0;
 }
 
 .content {
@@ -68,6 +85,36 @@
 
 .content li p {
   margin: 0 0 var(--spacing-1);
+}
+
+.content a {
+  color: var(--tk-brand-text);
+  text-decoration: underline;
+}
+
+.content blockquote {
+  margin: 0 0 var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-style: italic;
+}
+
+.content blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 0 var(--spacing-3);
+  border-radius: var(--radius-md);
+}
+
+.content img:global(.ProseMirror-selectednode) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 @media (max-width: 640px) {

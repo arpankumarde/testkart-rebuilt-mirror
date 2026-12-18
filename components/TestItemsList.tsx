@@ -1,3 +1,4 @@
+import { SeriesTree } from './SeriesTree';
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { FileText, Clock, BookOpen, ChevronDown, ChevronUp, Info, Calendar, CheckCircle } from 'lucide-react';
@@ -53,7 +54,7 @@ export const TestItemsList: React.FC<TestItemsListProps> = ({ className, items, 
 
   return (
     <div className={`${styles.container} ${className || ''}`}>
-      {items.map((item) => {
+      <SeriesTree items={items} id={packageId}>{(item) => {
         const isExpanded = expandedId === item.id;
         const isFuture = item.scheduledDate ? new Date(item.scheduledDate) > now : false;
         const formattedDate = item.scheduledDate 
@@ -184,7 +185,7 @@ export const TestItemsList: React.FC<TestItemsListProps> = ({ className, items, 
             )}
           </div>
         );
-      })}
+      }}</SeriesTree>
     </div>
   );
 };

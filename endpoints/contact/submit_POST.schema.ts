@@ -9,6 +9,7 @@ export const schema = z.object({
     .optional(),
   subject: z.string().max(255).optional(),
   source: z.literal("white-label").optional(),
+  salesRequested:z.boolean().optional(),
   message: z.string().min(1, "Message is required").max(5000),
   turnstileToken: z.string().max(4096).optional(),
 });

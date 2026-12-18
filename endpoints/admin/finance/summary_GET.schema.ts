@@ -40,6 +40,9 @@ export type OutputType = {
   sponsoredEnrollments: number;
 
   // Revenue breakdown by product type (flow metrics, filtered by date)
+  bundleRevenue:number;
+  recordedCommission:number;
+  unknownFees:number;
   regularMockTestRevenue: number;
   liveTestRevenue: number;
   courseRevenue: number;

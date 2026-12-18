@@ -1,3 +1,5 @@
+import { useTestTab } from '../helpers/useTestTab';
+import { usePracticeWindow, isExamWindow, closeExamWindow, enterExamScreen } from '../helpers/examWindow';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -38,6 +40,7 @@ import {
   findFirstUnsubmittedSubject,
   areAllSubjectsSubmitted,
 } from '../helpers/useSubjectTimers';
+import { Maximize2, Clock3, ClipboardList, MonitorUp, Info } from 'lucide-react';
 import styles from './TestAttemptInterface.module.css';
 
 type Stage = 'pre-test' | 'testing' | 'submitted';
@@ -148,6 +151,11 @@ export const TestAttemptInterface: React.FC<TestAttemptInterfaceProps> = ({
     retry: 1,
   });
   const savedAttempt = savedAttemptQuery.data?.attempt ?? null;
+  const popup=usePracticeWindow(testItemId,()=>{
+    void savedAttemptQuery.refetch();
+    void queryClient.invalidateQueries({queryKey:ENROLLED_TESTS_QUERY_KEY});
+    void queryClient.invalidateQueries({queryKey:[TEST_RESULTS_QUERY_KEY,testItemId]});
+  });
 
   // Derived data from questions query
   const subjectWiseTiming = questionsQuery.data?.subjectWiseTiming ?? false;
@@ -549,6 +557,14 @@ export const TestAttemptInterface: React.FC<TestAttemptInterfaceProps> = ({
   };
 
   // Leave the test: save, then go back past the history entry the Back guard added
+  const testTab = useTestTab(testItemId, attemptId, savedAttempt?.attemptId, () => handleResume(), saveProgress, () => {
+    leavingRef.current = true;
+    pausedRef.current = true;
+    queryClient.removeQueries({ queryKey: savedAttemptQueryKey(testItemId) });
+    queryClient.invalidateQueries({ queryKey: ENROLLED_TESTS_QUERY_KEY });
+    navigate('/student/dashboard', { replace: true });
+  }, submitAttemptMutation.isPending);
+
   const handlePauseAndLeave = async () => {
     setPauseError(null);
     setIsPausing(true);
@@ -564,6 +580,7 @@ export const TestAttemptInterface: React.FC<TestAttemptInterfaceProps> = ({
     queryClient.removeQueries({ queryKey: savedAttemptQueryKey(testItemId) });
     queryClient.invalidateQueries({ queryKey: ENROLLED_TESTS_QUERY_KEY });
     const here = window.location.href;
+    if(isExamWindow(testItemId)){void closeExamWindow();return;}
     window.history.go(-2);
     setTimeout(() => {
       if (window.location.href === here) navigate('/student/dashboard', { replace: true });
@@ -652,17 +669,53 @@ export const TestAttemptInterface: React.FC<TestAttemptInterfaceProps> = ({
   const renderContent = () => {
     switch (stage) {
       case 'pre-test':
+        if(popup.waiting)return <div className={styles.launch}>
+          <section className={styles.launchCard}>
+            <span className={styles.screenIcon}><MonitorUp size={28} aria-hidden="true"/></span>
+            <h1>Your test is open in another window</h1>
+            <p className={styles.paper}>{testItemTitle}</p>
+            <Button size="lg" onClick={popup.focus}>Return to exam window</Button>
+          </section>
+        </div>;
+        if(popup.mode && !savedAttemptQuery.isError){
+          const [action,expected]=popup.mode.split(":");
+          const ready=!savedAttemptQuery.isFetching && savedAttemptQuery.isSuccess;
+          const matches=action==="start"?!savedAttempt:savedAttempt?.attemptId===Number(expected);
+          if(!ready||matches)return <div className={styles.launch}>
+            <section className={styles.launchCard} aria-labelledby="exam-title">
+              <span className={styles.screenIcon}><Maximize2 size={26} aria-hidden="true"/></span>
+              <div className={styles.heading}>
+                <h1 id="exam-title">{testItemTitle}</h1>
+                <div className={styles.facts}>
+                  <span><ClipboardList size={17} aria-hidden="true"/>{totalQuestions} {totalQuestions===1?'question':'questions'}</span>
+                  <span><Clock3 size={17} aria-hidden="true"/>{action==='resume'&&pausedSummary?pausedSummary.timeLabel:isNoTimeLimit?'No time limit':durationMinutes+' min'}</span>
+                </div>
+              </div>
+              <div className={styles.notice}><Info size={18} aria-hidden="true"/>
+                <span>Stay in the exam window. Switching away triggers a warning{isNoTimeLimit?'.':', and the timer keeps running.'}</span>
+              </div>
+              <Button className={styles.launchButton} size="lg" disabled={!ready||isResuming||isDiscarding||startAttemptMutation.isPending} onClick={()=>{
+                void enterExamScreen();
+                popup.clear();
+                if(action==="resume")handleResume();
+                else if(action==="restart")void handleStartOver();
+                else handleStartTest();
+              }}>{!ready?"Preparing test…":action==="resume"?"Enter full screen and resume":"Enter full screen and start"}</Button>
+              <button type="button" className={styles.cancelLaunch} onClick={()=>void closeExamWindow()}>Back to instructions</button>
+            </section>
+          </div>;
+        }
         return (
           <TestPreTestScreen
             testItemTitle={testItemTitle}
             durationMinutes={durationMinutes}
             totalQuestions={totalQuestions}
-            onStartTest={handleStartTest}
+            onStartTest={()=>popup.launch("start",handleStartTest)}
             isStarting={startAttemptMutation.isPending || isDiscarding}
             isCheckingPaused={savedAttemptQuery.isLoading}
             pausedAttempt={pausedSummary}
-            onResume={handleResume}
-            onStartOver={() => void handleStartOver()}
+            onResume={()=>popup.launch("resume:"+savedAttempt?.attemptId,handleResume)}
+            onStartOver={()=>popup.launch("restart:"+savedAttempt?.attemptId,handleStartOver)}
             isResuming={isResuming}
           />
         );
@@ -676,6 +729,7 @@ export const TestAttemptInterface: React.FC<TestAttemptInterfaceProps> = ({
 
         return (
           <TestingInterface
+            testTab={testTab}
             testItemTitle={testItemTitle}
             teacherName={teacherName}
             questions={orderedQuestions as unknown as QuestionData[]}
@@ -712,6 +766,7 @@ export const TestAttemptInterface: React.FC<TestAttemptInterfaceProps> = ({
 
   return (
     <div className={`${styles.container} ${className || ''}`}>
+      {popup.blocked && stage==="pre-test" && <p role="alert" style={{padding:16,textAlign:"center"}}>Your browser blocked the exam window. Allow pop-ups for Testkart and try again. Your attempt hasn’t started.</p>}
       {renderContent()}
       <Dialog
         open={isLeaveDialogOpen && stage === 'testing'}

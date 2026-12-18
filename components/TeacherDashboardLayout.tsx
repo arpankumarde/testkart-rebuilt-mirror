@@ -6,7 +6,7 @@ import { TeacherMasterclassBanner } from './TeacherMasterclassBanner';
 import { Button } from './Button';
 import { MissingContactInfoDialog } from './MissingContactInfoDialog';
 import { AffiliateWelcomeDialog } from './AffiliateWelcomeDialog';
-import { RequiredBillingStateDialog } from './RequiredBillingStateDialog';
+import { TeacherInvoiceProfileDialog } from './TeacherInvoiceProfileDialog';
 import { RequiredOccupationDialog } from './RequiredOccupationDialog';
 import { LogoutConfirmDialog } from './LogoutConfirmDialog';
 import { TeacherCreateChooserProvider, useTeacherCreateChooser } from './TeacherCreateChooser';
@@ -136,7 +136,7 @@ export const TeacherDashboardLayout: React.FC<TeacherDashboardLayoutProps> = ({ 
       {/* The billing state gate comes first, then the occupation gate; the optional contact steps
           wait until both are done, and never open over an editor the teacher is working in. */}
       {billingStateRequired ? (
-        <RequiredBillingStateDialog />
+        <TeacherInvoiceProfileDialog />
       ) : occupationRequired ? (
         <RequiredOccupationDialog />
       ) : (

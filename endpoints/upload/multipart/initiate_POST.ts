@@ -8,6 +8,8 @@ import { recordUploadedFile } from "../../../helpers/r2FileOwnership";
 import { kycKindForFolder, newKycKey } from "../../../helpers/kycImage";
 import { getRelayPartUrl, resolveUploadRoute } from "../../../helpers/uploadRelay";
 import { checkUploadTarget, isAdminOnlyUploadFolder } from "../../../helpers/uploadFolderPolicy";
+import { claimStoreFileKey } from "../../../helpers/storeFileKey";
+import { STORE_FILE_FOLDER } from "../../../helpers/storePosts";
 
 const DEFAULT_PART_SIZE = 50 * 1024 * 1024; // 50 MB
 const MAX_PART_COUNT = 10000;
@@ -51,7 +53,9 @@ export async function handle(request: Request) {
     const key =
       kycKind && session.kind === "user"
         ? newKycKey(kycKind, session.ownerUserId, extension)
-        : `${folder}/${crypto.randomUUID()}.${extension}`;
+        : folder === STORE_FILE_FOLDER
+          ? await claimStoreFileKey(session, validatedInput.fileName, extension)
+          : `${folder}/${crypto.randomUUID()}.${extension}`;
 
     // The stored type is set here, so the part uploads cannot change it
     const uploadId = await createMultipartUpload(key, contentType);

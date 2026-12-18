@@ -38,6 +38,7 @@ const ContactPage: React.FC = () => {
   const contactMutation = useContactFormMutation();
   const captchaRef = useRef<TurnstileWidgetHandle>(null);
   const [captchaPending, setCaptchaPending] = useState(false);
+  const [salesRequested,setSalesRequested] = useState(false);
   const [sentTo, setSentTo] = useState<{ name: string; email: string } | null>(null);
   const isSending = contactMutation.isPending || captchaPending;
 
@@ -51,10 +52,11 @@ const ContactPage: React.FC = () => {
     setCaptchaPending(true);
     const turnstileToken = await captchaRef.current?.getToken();
     setCaptchaPending(false);
-    contactMutation.mutate({ ...values, turnstileToken: turnstileToken ?? undefined }, {
+    contactMutation.mutate({ ...values, source:isWhiteLabelInquiry ? "white-label" : undefined, salesRequested, turnstileToken: turnstileToken ?? undefined }, {
       onSuccess: () => {
         setSentTo({ name: values.name.trim(), email: values.email.trim() });
         form.setValues(EMPTY_VALUES);
+        setSalesRequested(false);
       },
     });
   };
@@ -212,6 +214,9 @@ const ContactPage: React.FC = () => {
                     </FormControl>
                     <FormMessage />
                   </FormItem>
+                  {!isWhiteLabelInquiry && <label className={styles.field}>
+                    <span><input type="checkbox" checked={salesRequested} disabled={isSending} onChange={e=>setSalesRequested(e.target.checked)}/> Contact me about selling on Testkart, pricing, a website or an app</span>
+                  </label>}
                   <FormItem name="subject" className={styles.field}>
                     <FormLabel>
                       Subject <span className={styles.optional}>(optional)</span>

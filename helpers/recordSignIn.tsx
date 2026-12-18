@@ -1,4 +1,5 @@
 import { sql } from "kysely";
+import { salesDevice } from "./salesDevice";
 import { db } from "./db";
 import { readVisitorContext } from "./readVisitorContext";
 import { recordFunnelEvent } from "./recordFunnelEvent";
@@ -36,4 +37,16 @@ export async function recordSignIn(
     }
   }
   await recordFunnelEvent({ event: kind, request, userId, props: { method } });
+  const summary = method === "login_link" ? null : salesDevice(request, "Sign-in");
+  if (summary) {
+    try {
+      await db.updateTable("salesContacts")
+        .set({ deviceSummary: summary })
+        .where("userId", "=", userId)
+        .where(sql<boolean>`device_summary is distinct from ${summary}`)
+        .execute();
+    } catch {
+      console.warn("Could not update sales contact device");
+    }
+  }
 }

@@ -4,10 +4,11 @@ import { getServerUserSession } from "../../helpers/getServerUserSession";
 import { OutputType, BillingDetails } from "./billing-details_GET.schema";
 import superjson from "superjson";
 import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
+import {sql} from "kysely";
 
 export async function handle(request: Request): Promise<Response> {
   try {
-    const { user, effectiveTeacherId } = await getServerUserSession(request);
+    const { user, effectiveTeacherId, teacherRole, impersonatorAdminId } = await getServerUserSession(request);
 
     // Billing details are private and live on the account that "owns" the
     // invoice: for teachers that's the owner account (effectiveTeacherId),
@@ -20,6 +21,23 @@ export async function handle(request: Request): Promise<Response> {
       .where("id", "=", targetUserId)
       .executeTakeFirst();
 
+    if(user.role==="teacher" && teacherRole!=="manager" && !impersonatorAdminId && user.id===targetUserId){
+      const info=await db.selectFrom("teachers as t")
+        .leftJoin("teacherInvoiceProfiles as p","p.teacherId","t.id")
+        .select(["p.lineOne","p.lineTwo","p.city","p.pinCode",
+          "t.invoiceProfileRequired",
+          sql<BillingDetails|null>`tk_verified_invoice_party(t.id)`.as("party"),
+          sql<boolean>`exists(select 1 from teacher_bank_details b where b.teacher_id=t.id and b.verification_status='verified' and b.invoice_identity_verified_at is not null)`.as("bankApproved")])
+        .where("t.id","=",targetUserId).executeTakeFirst();
+      if(info?.party){
+        const billingDetails:BillingDetails={...info.party,country:"India",...(!info.bankApproved?{lineOne:info.lineOne??"",lineTwo:info.lineTwo??"",city:info.city??"",pinCode:info.pinCode??""}:{})};
+        return new Response(superjson.stringify({billingDetails,invoiceReady:true,bankApproved:info.bankApproved} satisfies OutputType));
+      }
+      return new Response(superjson.stringify({
+        billingDetails:(row?.billingDetails as BillingDetails|null)??null,
+        invoiceReady:false,invoiceProfileRequired:!!info?.invoiceProfileRequired
+      } satisfies OutputType));
+    }
     const output: OutputType = {
       billingDetails: (row?.billingDetails as BillingDetails | null) ?? null,
     };

@@ -61,6 +61,7 @@ const RULES: FolderRule[] = [
   { folder: "live-courses", kinds: IMAGE },
   { folder: "teacher-intro-videos", kinds: VIDEO },
   { folder: "teacher-posts", kinds: IMAGE },
+  { folder: "store", kinds: ["image", "pdf"] },
   { folder: "organization-logos", kinds: IMAGE },
   { folder: "organization-covers", kinds: IMAGE },
   { folder: "organization-gallery", kinds: IMAGE },

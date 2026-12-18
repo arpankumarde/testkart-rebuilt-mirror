@@ -9,6 +9,7 @@ import { useTeacherBankDetailsQuery } from "../helpers/useTeacherBankDetails";
 import { useBillingDetailsQuery } from "../helpers/useBillingDetails";
 import { useAuth } from "../helpers/useAuth";
 import styles from "./teacher.invoices.module.css";
+import { TeacherInvoiceProfileDialog } from "../components/TeacherInvoiceProfileDialog";
 
 function BankAndBillingPanel(){
   const bank=useTeacherBankDetailsQuery();
@@ -16,8 +17,8 @@ function BankAndBillingPanel(){
   const {hash}=useLocation();
   const [open,setOpen]=useState(false);
   const details=bank.data;
-  const invoiceReady=details?.verificationStatus==="verified" && !!details.invoiceIdentityVerifiedAt;
-  const hasBilling=!!(details?.invoiceLegalName && details.invoiceAddress && details.invoiceState);
+  const [editing,setEditing]=useState(false);
+  const invoiceReady=!!legacy.data?.invoiceReady;
   const oldBilling=legacy.data?.billingDetails;
   useEffect(()=>{
     if(hash==="#bank-and-billing"){
@@ -29,20 +30,26 @@ function BankAndBillingPanel(){
     <div className={styles.heading}>
       <div className={styles.headingCopy}>
         <div className={styles.icon}><Landmark size={21} aria-hidden="true"/></div>
-        <div><h2 id="bank-billing-title">Bank &amp; billing details</h2><p>One verification request for your payout account and legal invoice details.</p></div>
+        <div><h2 id="bank-billing-title">Bank &amp; billing details</h2><p>Confirm billing details for invoices. Verify a bank account to withdraw earnings.</p></div>
       </div>
-      {!bank.isPending&&!bank.isError&&<Button variant={details?"outline":"primary"} disabled={legacy.isPending} onClick={()=>setOpen(true)}>{details?"Update details":"Add bank & billing details"}</Button>}
+      {!bank.isPending&&!bank.isError&&<Button variant={details?"outline":"primary"} disabled={legacy.isPending} onClick={()=>setOpen(true)}>{details?"Update bank details":"Add bank details"}</Button>}
     </div>
     {bank.isPending?<p role="status" className={styles.note}>Loading verification details…</p>:bank.isError?<div className={styles.notice}><p>Could not load your bank details.</p><Button variant="outline" size="sm" onClick={()=>bank.refetch()}>Retry</Button></div>:<>
       <div className={styles.statuses}>
-        <span>Bank &amp; billing verification <Badge variant={invoiceReady?"success":"warning"}>{invoiceReady?"Verified":details?.verificationStatus==="verified"?"Bank verified · billing review pending":details?.verificationStatus==="pending"?"Pending review":details?.verificationStatus==="rejected"?"Rejected":"Not submitted"}</Badge></span>
+        <span>Bank verification <Badge variant={details?.verificationStatus==="verified"?"success":"warning"}>{details?.verificationStatus==="verified"?"Verified":details?.verificationStatus==="pending"?"Pending review":details?.verificationStatus==="rejected"?"Rejected":"Not submitted"}</Badge></span>
+        <span>Invoice details <Badge variant={invoiceReady?"success":"warning"}>{legacy.isPending?"Loading…":invoiceReady?"Ready":"Incomplete"}</Badge></span>
       </div>
-      {details&&<div className={styles.summary}>
-        <div><h3><Landmark size={16} aria-hidden="true"/> Payout account</h3><dl><dt>Account holder</dt><dd>{details.bankAccountHolderName}</dd><dt>Bank account</dt><dd>{details.bankName} · •••• {details.bankAccountNumber.slice(-4)}</dd><dt>IFSC</dt><dd>{details.bankIfscCode}</dd></dl></div>
-        <div><h3><FileText size={16} aria-hidden="true"/> Invoice identity</h3><dl><dt>Legal name</dt><dd>{details.invoiceLegalName||"Not submitted"}</dd><dt>Billing address</dt><dd style={{whiteSpace:"pre-wrap"}}>{details.invoiceAddress||"Not submitted"}{!details.invoiceAddressLine1&&details.invoiceState?", "+details.invoiceState:""}</dd><dt>GSTIN</dt><dd>{details.invoiceGstin||"Not supplied"}</dd></dl></div>
-      </div>}
+      <div className={styles.summary}>
+        {details&&<div><h3><Landmark size={16} aria-hidden="true"/> Payout account</h3><dl><dt>Account holder</dt><dd>{details.bankAccountHolderName}</dd><dt>Bank account</dt><dd>{details.bankName} · •••• {details.bankAccountNumber.slice(-4)}</dd><dt>IFSC</dt><dd>{details.bankIfscCode}</dd></dl></div>}
+        <div><h3><FileText size={16} aria-hidden="true"/> Invoice details</h3>
+          {invoiceReady && oldBilling && <dl><dt>Legal name</dt><dd>{oldBilling.name}</dd><dt>Billing address</dt><dd style={{whiteSpace:"pre-wrap"}}>{oldBilling.address}</dd><dt>GSTIN</dt><dd>{oldBilling.gstin||"Not registered"}</dd></dl>}
+          {!legacy.data?.bankApproved && <Button variant="outline" size="sm" disabled={!legacy.isSuccess} onClick={()=>setEditing(true)}>{invoiceReady?"Edit invoice details":"Add invoice details"}</Button>}
+          {legacy.isError&&<Button variant="ghost" onClick={()=>legacy.refetch()}>Retry loading billing details</Button>}
+        </div>
+      </div>
+      {editing&&<TeacherInvoiceProfileDialog onClose={()=>setEditing(false)}/>} 
       {details?.verificationStatus==="rejected"&&details.rejectionReason&&<p className={styles.notice}>Rejection reason: {details.rejectionReason}</p>}
-      {!invoiceReady&&<p className={styles.note}>{details?.verificationStatus==="verified"?"Your bank verification remains approved. Our team needs to complete the existing billing review; you do not need to resubmit your details.":<>{oldBilling&&!hasBilling?"Your previously saved billing details will be pre-filled for review. ":""}Complete the legal name, PAN, building and street, city, state and PIN code to submit. GSTIN is required if registered. New invoice details are used after approval.</>}</p>}
+      <p className={styles.note}>Changes apply to future invoices. Previously issued invoices stay unchanged.</p>
       {details?.verificationStatus==="verified"&&<p className={styles.note}>Updated details are checked again. Payouts pause if they need a manual review.</p>}
     </>}
     <BankDetailsDialog open={open} onOpenChange={setOpen} existingDetails={details??null} legacyBillingDetails={oldBilling}/>

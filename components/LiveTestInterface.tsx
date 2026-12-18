@@ -1,3 +1,5 @@
+import { useTestTab } from '../helpers/useTestTab';
+import {CloseExam} from '../helpers/examWindow';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Clock, CheckCircle, XCircle, HelpCircle, AlertTriangle, History } from 'lucide-react';
@@ -604,6 +606,13 @@ export const LiveTestInterface: React.FC<LiveTestInterfaceProps> = ({
     );
   };
 
+  const testTab = useTestTab(testItemId, attemptId, savedAttempt?.attemptId, openAttempt, saveProgress, () => {
+    leavingRef.current = true;
+    leftRef.current = true;
+    queryClient.removeQueries({ queryKey: savedAttemptQueryKey(testItemId) });
+    navigate(liveTestPath(liveTestSlug), { replace: true });
+  }, submitAttemptMutation.isPending);
+
   const renderTesting = () => {
     if (questionsQuery.isFetching) return <TestingSkeleton />;
     if (questionsQuery.isError || !questionsQuery.data) {
@@ -612,6 +621,7 @@ export const LiveTestInterface: React.FC<LiveTestInterfaceProps> = ({
 
     return (
       <TestingInterface
+        testTab={testTab}
         testItemTitle={liveTestTitle}
         teacherName={teacherName}
         questions={questionsData as QuestionData[]}
@@ -643,6 +653,7 @@ export const LiveTestInterface: React.FC<LiveTestInterfaceProps> = ({
     return (
       <div className={`${styles.resultsContainer} tk-student tk-flow`}>
         <div className={styles.resultsCard}>
+          <CloseExam item={testItemId}/>
           <div className={styles.resultsHeader}>
             <h1>Test submitted</h1>
             <p>Here is how you did.</p>

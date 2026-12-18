@@ -51,7 +51,11 @@ export async function handle(request: Request): Promise<Response> {
     const liveTitles = existingItems.filter((item) => item.deletedAt === null).map((item) => item.title);
     const titles = nextFreeTestTitles(liveTitles, input.count, liveTitles.length + 1);
 
+    if(input.folderId && !await db.selectFrom("seriesFolders").select("id").where("id","=",input.folderId).where("packageId","=",input.packageId).executeTakeFirst()){
+      return new Response(superjson.stringify({error:"Choose a folder in this series."}),{status:400});
+    }
     const itemsToInsert = titles.map((title, index) => ({
+      folderId:input.folderId??null,
       packageId: input.packageId,
       title,
       durationMinutes: 60,

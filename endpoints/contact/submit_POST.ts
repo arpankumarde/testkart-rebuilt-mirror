@@ -1,4 +1,5 @@
  import { db } from "../../helpers/db";
+import { linkEnquiry } from "../../helpers/linkSalesEnquiry";
  import { schema, OutputType } from "./submit_POST.schema";
 import { sendTemplateEmail, ADMIN_EMAIL } from "../../helpers/sendTemplateEmail";
 import { verifyTurnstileToken } from "../../helpers/verifyTurnstileToken";
@@ -56,10 +57,14 @@ export async function handle(request: Request) {
         source,
         message: validatedInput.message,
         status: "new",
+        salesRequested: validatedInput.salesRequested === true,
         createdAt: new Date(),
       })
        .returning("id")
        .executeTakeFirstOrThrow();
+    if(source==="white-label" || validatedInput.salesRequested){
+      await linkEnquiry("contact", result.id, request).catch(()=>console.warn("Contact awaits pipeline sync",result.id));
+    }
  
         await Promise.all([
       sendTemplateEmail("contact_form_acknowledgment", validatedInput.email, {

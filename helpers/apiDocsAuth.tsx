@@ -126,6 +126,81 @@ export const apiDocsAuth: ApiEndpoint[] = [
     ],
   },
 
+  // Sign in with Apple (iPhone app)
+  {
+    method: "POST",
+    route: "/_api/auth/apple/native",
+    description: "Sign in with an Apple identity token, or ask for an account choice when nothing matches",
+    auth: "none",
+    category: "Authentication",
+    usedBy: ["mobile"],
+    bodyParams: [
+      { name: "identityToken", type: "string", required: true, description: "The JWT iOS returned. Checked against Apple's keys, the app's bundle ID and the nonce" },
+      { name: "nonce", type: "string", required: true, description: "The unhashed nonce. Apple must have been given its SHA-256 in hex" },
+      { name: "authorizationCode", type: "string", required: false, description: "Swapped for a refresh token, kept encrypted so closing the account can revoke Apple's access" },
+      { name: "fullName", type: "string", required: false, description: "Apple gives the name only on the first sign-in" },
+    ],
+    responseFields: [
+      { name: "user", type: "object", description: "{ id, email, displayName, avatarUrl, role, mobileNumber, mobileVerified }" },
+      { name: "token", type: "string", description: "Session JWT valid for 90 days, for Authorization: Bearer" },
+      { name: "accountNeeded", type: "boolean", description: "True, instead of user and token, when no account matched. No account was created" },
+      { name: "appleTicket", type: "string", description: "With accountNeeded: send it to auth/apple/register or auth/apple/link within 30 minutes" },
+      { name: "emailHidden", type: "boolean", description: "With accountNeeded: true when the student chose Hide My Email" },
+    ],
+    notes: [
+      "Matches on Apple's user id first, then on the verified email.",
+      "Returns 400 for a token that does not check out and 403 for a suspended account.",
+    ],
+  },
+  {
+    method: "POST",
+    route: "/_api/auth/apple/register",
+    description: "Create a student account from an Apple ticket",
+    auth: "none",
+    category: "Authentication",
+    usedBy: ["mobile"],
+    bodyParams: [
+      { name: "appleTicket", type: "string", required: true, description: "From auth/apple/native" },
+    ],
+    responseFields: [
+      { name: "user", type: "object", description: "{ id, email, displayName, avatarUrl, role, mobileNumber, mobileVerified }" },
+      { name: "token", type: "string", description: "Session JWT valid for 90 days, for Authorization: Bearer" },
+    ],
+    notes: [
+      "The email may be an Apple private relay address. Without a name from Apple the account is called 'User_<id>'.",
+      "Returns 400 for an expired ticket, and 409 when Apple shared no email or the email is on an account that has not verified it.",
+    ],
+  },
+  {
+    method: "POST",
+    route: "/_api/auth/apple/link",
+    description: "Connect an Apple ID to the signed-in student without changing the account's email",
+    auth: "any",
+    category: "Authentication",
+    usedBy: ["mobile"],
+    bodyParams: [
+      { name: "appleTicket", type: "string", required: false, description: "From auth/apple/native. Send this or the fields of auth/apple/native" },
+    ],
+    responseFields: [
+      { name: "connected", type: "boolean", description: "Always true on success" },
+    ],
+    notes: [
+      "An Apple ID that opens an empty account moves to this one. The empty account is left in place.",
+      "Returns 409 when the Apple ID opens an account with purchases or activity, or this account already has another Apple ID.",
+    ],
+  },
+  {
+    method: "GET",
+    route: "/_api/auth/apple/status",
+    description: "Whether the signed-in account has an Apple ID connected",
+    auth: "any",
+    category: "Authentication",
+    usedBy: ["mobile"],
+    responseFields: [
+      { name: "connected", type: "boolean", description: "True when an Apple ID opens this account" },
+    ],
+  },
+
   // Mobile number sign-in and sign-up
   {
     method: "POST",

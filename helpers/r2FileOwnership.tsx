@@ -1,5 +1,6 @@
-import { sql } from "kysely";
+import { sql, type Kysely } from "kysely";
 import { db } from "./db";
+import type { DB } from "./schema";
 import { deleteFromR2 } from "./r2Client";
 
 /**
@@ -20,9 +21,12 @@ export async function recordUploadedFile(key: string, ownerUserId: number | null
     .execute();
 }
 
-/** True when the key was issued to this uploader (null for admin panel uploads). */
-export async function isUploadIssuedTo(key: string, ownerUserId: number | null): Promise<boolean> {
-  const record = await db
+/**
+ * True when the key was issued to this uploader (null for admin panel uploads). Inside a transaction pass
+ * it as `executor`: the app has one database connection, so a query on `db` there waits for itself.
+ */
+export async function isUploadIssuedTo(key: string, ownerUserId: number | null, executor: Kysely<DB> = db): Promise<boolean> {
+  const record = await executor
     .selectFrom("uploadedFiles")
     .select("ownerUserId")
     .where("key", "=", key)
@@ -60,6 +64,7 @@ const REFERENCE_COLUMNS: Record<string, string[]> = {
   news_coverage: ["image_file_id", "image_url"],
   organization_gallery_items: ["file_id", "url"],
   organizations: ["cover_image_file_id", "cover_image_url", "logo_file_id", "logo_url"],
+  store_posts: ["cover_key", "cover_url"],
   students: ["avatar_file_id", "avatar_url"],
   support_message_attachments: ["file_key", "file_url"],
   teacher_assets: ["key", "url"],

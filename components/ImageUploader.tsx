@@ -3,6 +3,7 @@ import { UploadCloud, Image as ImageIcon, X, AlertCircle, RefreshCw, Trash2 } fr
 import { uploadFileToR2 } from '../helpers/useR2Upload';
 import { isBlogNewsImageFolder } from '../helpers/blogNewsImageRules';
 import { optimizeEditorialImage } from '../helpers/optimizeEditorialImage';
+import { STORE_FILE_FOLDER } from '../helpers/storePosts';
 import { Spinner } from './Spinner';
 import { Button } from './Button';
 import styles from './ImageUploader.module.css';
@@ -53,7 +54,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     if (inFlight.current) return;
     setError(null);
     const maxBytes = maxSizeInMB * 1024 * 1024;
-    const editorial = isBlogNewsImageFolder(folder) || folder === 'platform/current-affairs';
+    const editorial = isBlogNewsImageFolder(folder) || folder === 'platform/current-affairs' || folder === STORE_FILE_FOLDER;
     if (file.size > maxBytes && !editorial) {
       const errorMessage = `File size cannot exceed ${maxSizeInMB}MB.`;
       setError(errorMessage);

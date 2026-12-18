@@ -8,10 +8,9 @@ import { toast } from "sonner";
 import { Button } from "./Button";
 import { Input } from "./Input";
 import { Spinner } from "./Spinner";
-import { TeacherKindTile } from "./TeacherKindTile";
+import { channels, ranges, intents, timelines, choose } from "../helpers/teacherLeadProfile";
 import type { InputType } from "../endpoints/teacher/onboarding/complete_POST.schema";
 import type { ExamFocusItem } from "../helpers/examFocusShared";
-import { teacherContentKind, type TeacherContentKind } from "../helpers/teacherContentKinds";
 import { ExamFocusPicker } from "./ExamFocusPicker";
 import {
   OCCUPATION_HINT,
@@ -26,21 +25,8 @@ import styles from "./TeacherOnboardingQuiz.module.css";
 
 const TEACHING_CATEGORIES = ["School", "College", "Government Exams", "Competitive Exams", "Skills", "Language", "Other"];
 const COMMON_SUBJECTS = ["Mathematics", "Physics", "Chemistry", "Biology", "English", "Reasoning", "Aptitude", "History", "Geography", "Political Science", "Economics", "Computer Science", "General Knowledge", "Hindi", "Accountancy"];
-const TEACHING_LANGUAGES = ["English", "Hindi", "Hinglish", "Bengali", "Marathi", "Tamil", "Telugu", "Kannada", "Malayalam", "Gujarati", "Punjabi", "Other"];
 const MOBILE_PATTERN = /^[6-9]\d{9}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/*
- * The answer is saved to product_interest under the labels the earlier quiz
- * used, which the Overview reads (overview_GET firstContentTypeFrom) to pick
- * the first thing it asks the teacher to create.
- */
-const FIRST_LISTING_OPTIONS: { kind: TeacherContentKind; value: string }[] = [
-  { kind: "mock_test", value: "Mock Tests" },
-  { kind: "digital_product", value: "Study Notes" },
-  { kind: "course", value: "Courses" },
-  { kind: "live_test", value: "Live Tests" },
-];
 
 interface TagsInputProps {
   value: string[];
@@ -202,25 +188,10 @@ const Chips = ({
   </div>
 );
 
-type StepKey = "contact" | "occupation" | "teach" | "exams" | "first" | "language";
-
-const STEP_LABELS: Record<StepKey, string> = {
-  contact: "Contact",
-  occupation: "About you",
-  teach: "What you teach",
-  exams: "Exams",
-  first: "First listing",
-  language: "Language",
+type StepKey = "contact" | "occupation" | "intent" | "channels" | "size" | "teach" | "launch";
+const STEP_LABELS: Record<StepKey,string> = {
+  contact:"Contact", occupation:"About you", intent:"Goals", channels:"Where", size:"Students", teach:"Subjects", launch:"Launch"
 };
-
-/**
- * Five questions between signup and the dashboard: what you do now, what you
- * teach, which exams, what you will publish first and which language.
- * Experience, goals and social links are not asked here. An account missing a
- * mobile number or email (Google and OTP-login signups) answers a contact step
- * first, saved to the account on Continue so it is kept even if the teacher
- * leaves before the last question.
- */
 export function TeacherOnboardingQuiz() {
   const { authState } = useAuth();
   const authUser = authState.type === "authenticated" ? authState.user : null;
@@ -230,7 +201,18 @@ export function TeacherOnboardingQuiz() {
     email: !authUser?.email,
   }));
   const hasContactStep = contactNeeds.mobile || contactNeeds.email;
-  const steps: StepKey[] = [...(hasContactStep ? (["contact"] as const) : []), "occupation", "teach", "exams", "first", "language"];
+  const [places,setPlaces] = useState<string[]>([]);
+  const [size,setSize] = useState("");
+  const [goals,setGoals] = useState<string[]>([]);
+  const [launch,setLaunch] = useState("");
+  const buyer = goals.includes(intents[8]);
+  const starting = places.includes(channels[7]);
+  const steps: StepKey[] = [...(hasContactStep ? (["contact"] as const) : []), "occupation", "intent"];
+  if (!buyer) {
+    steps.push("channels");
+    if (!starting) steps.push("size");
+    steps.push("teach","launch");
+  }
 
   const [currentStep, setCurrentStep] = useState(0);
   const totalSteps = steps.length;
@@ -247,10 +229,7 @@ export function TeacherOnboardingQuiz() {
   const [teachingCategories, setTeachingCategories] = useState<string[]>([]);
   const [subjects, setSubjects] = useState<string[]>([]);
   const [examFocus, setExamFocus] = useState<ExamFocusItem[]>([]);
-  const [firstListing, setFirstListing] = useState<string>("");
-  const [languages, setLanguages] = useState<string[]>([]);
   const [otherCategory, setOtherCategory] = useState("");
-  const [otherLanguage, setOtherLanguage] = useState("");
 
   const toggle = (state: string[], setter: (v: string[]) => void) => (value: string) =>
     setter(state.includes(value) ? state.filter((v) => v !== value) : [...state, value]);
@@ -274,13 +253,11 @@ export function TeacherOnboardingQuiz() {
       case "teach":
         if (teachingCategories.filter((c) => c !== "Other").length === 0) return "Pick at least one thing you teach";
         if (subjects.length === 0) return "Pick or type at least one subject";
-        return null;
-      case "exams":
-        return examFocus.length === 0 ? "Pick at least one exam" : null;
-      case "first":
-        return firstListing ? null : "Pick what you will publish first";
-      case "language":
-        return languages.filter((l) => l !== "Other").length === 0 ? "Pick at least one language" : null;
+        return examFocus.length ? null : "Pick at least one exam";
+      case "intent": return goals.length ? null : "Pick a goal";
+      case "channels": return places.length ? null : "Select where you teach";
+      case "size": return size ? null : "Select a student range";
+      case "launch": return launch ? null : "Select a timeline";
     }
   };
 
@@ -288,11 +265,15 @@ export function TeacherOnboardingQuiz() {
     const signupSource = localStorage.getItem("testkart_signup_source") || undefined;
     const payload: InputType = {
       currentOccupation: occupationValue(occupation, otherOccupation),
-      teachingCategories: teachingCategories.filter((c) => c !== "Other"),
-      subjects,
-      examIds: examFocus.map((exam) => exam.id),
-      contentTypes: [firstListing],
-      languages: languages.filter((l) => l !== "Other"),
+      teachingCategories: buyer ? [] : teachingCategories.filter(c=>c!=="Other"),
+      subjects: buyer ? [] : subjects,
+      examIds: buyer ? undefined : examFocus.map(exam=>exam.id),
+      onboardingIntents: goals as InputType["onboardingIntents"],
+      teachingChannels: buyer ? undefined : places as InputType["teachingChannels"],
+      studentRange: buyer ? undefined : starting ? ranges[0] : size as InputType["studentRange"],
+      launchTimeline: buyer ? undefined : launch as InputType["launchTimeline"],
+      contentTypes: goals.flatMap(g=>g===intents[3]?["Mock Tests"]:g===intents[4]?["Courses","Study Notes"]:g===intents[5]?["Live Classes"]:[]),
+      languages: [],
       signupSource,
       mobileNumber: contactNeeds.mobile ? mobileNumber : undefined,
       email: contactNeeds.email ? email.trim().toLowerCase() : undefined,
@@ -300,9 +281,9 @@ export function TeacherOnboardingQuiz() {
 
     try {
       await completeMutation.mutateAsync(payload);
-      toast.success("Welcome to Testkart. Your dashboard is ready.");
+      toast.success(buyer ? "Browse student resources. Your account remains a teacher account." : "Welcome to Testkart. Your dashboard is ready.");
       localStorage.removeItem("testkart_signup_source");
-      navigate("/teacher/dashboard");
+      navigate(buyer ? "/study-notes" : "/teacher/dashboard", {replace:true});
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Your answers were not saved. Try again.");
     }
@@ -434,12 +415,27 @@ export function TeacherOnboardingQuiz() {
           </div>
         )}
 
+        {step === "intent" && <div className={styles.question} key="intent">
+          <h2 className={styles.questionTitle}>What brings you to Testkart?</h2>
+          <p className={styles.questionHint}>Choose all that apply. The free marketplace has no subscription cost. Fees apply to sales.</p>
+          <Chips label="Your goals" options={[...intents]} selected={goals} onToggle={v=>setGoals(choose(goals,v,[intents[7],intents[8]]))}/>
+          {buyer && <p className={styles.questionHint}>We'll take you to the student catalogue. Use a student account to purchase. Your teacher account stays unchanged.</p>}
+        </div>}
+        {step === "channels" && <div className={styles.question} key="channels">
+          <h2 className={styles.questionTitle}>Where do you currently teach?</h2>
+          <p className={styles.questionHint}>Choose all that apply.</p>
+          <Chips label="Teaching channels" options={[...channels]} selected={places} onToggle={v=>setPlaces(choose(places,v,[channels[7]]))}/>
+        </div>}
+        {step === "size" && <div className={styles.question} key="size">
+          <h2 className={styles.questionTitle}>How many students do you currently teach?</h2>
+          <Chips single label="Student count" options={[...ranges]} selected={[size]} onToggle={setSize}/>
+        </div>}
         {step === "teach" && (
           <div className={styles.question} key="teach">
             <h2 className={styles.questionTitle}>What do you teach?</h2>
             <p className={styles.questionHint}>Pick all that fit. Students use these to find you.</p>
             <Chips
-              label="Where you teach"
+              label="Teaching categories"
               options={TEACHING_CATEGORIES}
               selected={teachingCategories}
               onToggle={toggle(teachingCategories, setTeachingCategories)}
@@ -460,71 +456,15 @@ export function TeacherOnboardingQuiz() {
               onToggle={toggle(subjects, setSubjects)}
             />
             <TagsInput value={subjects} onChange={setSubjects} placeholder="Another subject? Type it and press Enter" />
-          </div>
-        )}
-
-        {step === "exams" && (
-          <div className={styles.question} key="exams">
-            <h2 className={styles.questionTitle}>Which exams do you prepare students for?</h2>
-            <p className={styles.questionHint}>Your listings show up on these exams' pages.</p>
+            <h3 className={styles.subTitle}>Which exams do you prepare students for?</h3>
             <ExamFocusPicker value={examFocus} onChange={setExamFocus} />
           </div>
         )}
 
-        {step === "first" && (
-          <div className={styles.question} key="first">
-            <h2 className={styles.questionTitle}>What will you publish first?</h2>
-            <p className={styles.questionHint}>Your dashboard starts you on this. You can make any of them later.</p>
-            <div className={styles.kindGrid} role="radiogroup" aria-label="First listing">
-              {FIRST_LISTING_OPTIONS.map((option) => {
-                const meta = teacherContentKind(option.kind);
-                const on = firstListing === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    className={`${styles.kindCard} ${on ? styles.kindCardOn : ""}`}
-                    onClick={() => setFirstListing(option.value)}
-                  >
-                    <TeacherKindTile kind={option.kind} />
-                    <span className={styles.kindText}>
-                      <span className={styles.kindLabel}>{meta.label}</span>
-                      <span className={styles.kindPitch}>{meta.pitch}</span>
-                    </span>
-                    {on && (
-                      <span className={styles.kindCheck} aria-hidden="true">
-                        <Check size={14} strokeWidth={3} />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {step === "language" && (
-          <div className={styles.question} key="language">
-            <h2 className={styles.questionTitle}>Which language do you teach in?</h2>
-            <p className={styles.questionHint}>Pick all you use.</p>
-            <Chips
-              label="Teaching languages"
-              options={TEACHING_LANGUAGES}
-              selected={languages}
-              onToggle={toggle(languages, setLanguages)}
-            />
-            {languages.includes("Other") && (
-              <OtherInput
-                label="Another language"
-                value={otherLanguage}
-                onChange={setOtherLanguage}
-                onCommit={() => commitOther(otherLanguage, languages, setLanguages, () => setOtherLanguage(""))}
-              />
-            )}
-          </div>
-        )}
+        {step === "launch" && <div className={styles.question} key="launch">
+          <h2 className={styles.questionTitle}>When are you planning to launch?</h2>
+          <Chips single label="Launch timeline" options={[...timelines]} selected={[launch]} onToggle={setLaunch}/>
+        </div>}
 
         <div className={styles.actions}>
           {currentStep > 0 ? (
@@ -545,7 +485,7 @@ export function TeacherOnboardingQuiz() {
                 <Spinner size="sm" /> Saving
               </>
             ) : isLastStep ? (
-              "Go to my dashboard"
+              buyer ? "Browse study materials" : "Go to my dashboard"
             ) : (
               "Continue"
             )}

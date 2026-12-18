@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet";
+import {CloseExam} from "../helpers/examWindow";
 import { useTestResultsQuery } from "../helpers/useTestResultsQuery";
 import { Button } from "../components/Button";
 import { TestResultsDisplay } from "../components/TestResultsDisplay";
@@ -104,6 +105,7 @@ export default function TestResultsPage() {
 
   return (
     <div className={styles.container}>
+      <CloseExam item={testItemId}/>
       {data && (
         <ReviewDialog
           isOpen={isReviewDialogOpen}

@@ -20,9 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../components/Select";
-import { RefreshCw, X } from "lucide-react";
+import { RefreshCw, X, Search, SlidersHorizontal, RotateCw } from "lucide-react";
 import { ConsolePageHeader } from "../components/ConsolePageHeader";
-import { ConsoleListToolbar } from "../components/ConsoleListToolbar";
 import { ConsoleListPagination } from "../components/ConsoleListPagination";
 import { ConsoleFilterNotice } from "../components/ConsoleFilterNotice";
 import {
@@ -37,6 +36,9 @@ import { AdminSalesList } from "../components/AdminSalesList";
 import { STAGE_OPTIONS } from "../helpers/adminSalesUtils";
 import type { SortOrder } from "../helpers/useTableSort";
 import styles from "./admin.sales.module.css";
+import { tags, channels, ranges, timelines } from "../helpers/teacherLeadProfile";
+import { OCCUPATION_OPTIONS } from "../helpers/teacherOccupation";
+const profileFilters = [...new Set(["White-label","Contact","Teacher enquiry",...tags,...OCCUPATION_OPTIONS,...channels,...ranges,...timelines])];
 
 const LIST_FILTERS = ["overdue"] as const;
 type ListFilter = (typeof LIST_FILTERS)[number];
@@ -103,6 +105,11 @@ const StatCardSkeleton = () => (
 const AdminSalesPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
+  const [query,setQuery]=useState("");
+  const [filtersOpen,setFiltersOpen]=useState(false);
+  const [onboarding,setOnboarding]=useState<"complete"|"pending"|"guest"|"__empty">("__empty");
+  useEffect(()=>{const id=setTimeout(()=>setQuery(searchTerm.trim()),300);return ()=>clearTimeout(id)},[searchTerm]);
+  const [leadTag,setLeadTag] = useState("__empty");
   const { read, write } = useListUrlParams();
   const stageFilter = read<SalesStage | "__empty">("stage", SalesStageArrayValues, "__empty");
   const sourceFilter = read<SalesContactSource | "__empty">("source", SalesContactSourceArrayValues, "__empty");
@@ -128,13 +135,16 @@ const AdminSalesPage: React.FC = () => {
   const { data: teamData } = useAdminSalesTeamQuery();
   const syncMutation = useSyncSalesContactsMutation();
 
-  const assignedToNum = assignedToFilter === "__empty" ? undefined : assignedToFilter === "__unassigned" ? undefined : parseInt(assignedToFilter, 10);
+  const assignedToNum = myLeads || assignedToFilter === "__empty" ? undefined : assignedToFilter === "__unassigned" ? undefined : parseInt(assignedToFilter, 10);
   
   const { data, isFetching, isError, error, refetch } = useAdminSalesContactsQuery({
     page,
-    search: searchTerm,
+    search:query,
+    unassigned:!myLeads&&assignedToFilter==="__unassigned"||undefined,
+    onboarding:onboarding==="__empty"?undefined:onboarding,
     stage: stageFilter === "__empty" ? undefined : stageFilter,
     source: sourceFilter === "__empty" ? undefined : sourceFilter,
+    leadTag:leadTag==="__empty"?undefined:leadTag,
     followUpFilter: followUpFilter === "__empty" ? undefined : followUpFilter,
     sort: sortFilter,
     sortOrder,
@@ -151,7 +161,26 @@ const AdminSalesPage: React.FC = () => {
   useEffect(() => {
     setPage(1);
     setSelectedContactIds(new Set());
-  }, [searchTerm, stageFilter, sourceFilter, followUpFilter, sortFilter, sortOrder, myLeads, assignedToFilter, signupDateFrom, signupDateTo, openOverdueOnly]);
+  }, [onboarding,leadTag,query, stageFilter, sourceFilter, followUpFilter, sortFilter, sortOrder, myLeads, assignedToFilter, signupDateFrom, signupDateTo, openOverdueOnly]);
+  useEffect(()=>{setSelectedContactIds(new Set())},[page]);
+  useEffect(()=>{
+    if(!data)return;
+    if(page>Math.max(1,data.totalPages))setPage(Math.max(1,data.totalPages));
+    setSelectedContactIds(prev=>{
+      const valid=new Set(data.contacts.map(c=>c.id));
+      return [...prev].every(id=>valid.has(id))?prev:new Set([...prev].filter(id=>valid.has(id)));
+    });
+  },[data,page]);
+  const filterCount=[sourceFilter!=="__empty",leadTag!=="__empty",onboarding!=="__empty",followUpFilter!=="__empty",!myLeads&&assignedToFilter!=="__empty",!!signupDateFrom,!!signupDateTo,openOverdueOnly].filter(Boolean).length;
+  const reset=()=>{
+    setPage(1);setSearchTerm("");setQuery("");setLeadTag("__empty");setOnboarding("__empty");setAssignedToFilter("__empty");setFollowUpFilter("__empty");
+    setSignupDateFrom("");setSignupDateTo("");setSortFilter("newest");setSortOrder("desc");
+    write({stage:null,source:null,filter:null});
+  };
+  const quickDate=(value:"today"|"overdue")=>{
+    setFollowUpFilter(followUpFilter===value?"__empty":value);
+    write({filter:null});
+  };
 
   const chooseSort = (sort: SalesContactSort) => {
     setSortFilter(sort);
@@ -178,7 +207,7 @@ const AdminSalesPage: React.FC = () => {
 
   const toggleAllSelection = () => {
     if (!data) return;
-    if (selectedContactIds.size === data.contacts.length) {
+    if (data.contacts.every(c=>selectedContactIds.has(c.id))) {
       setSelectedContactIds(new Set());
     } else {
       setSelectedContactIds(new Set(data.contacts.map(c => c.id)));
@@ -228,13 +257,15 @@ const AdminSalesPage: React.FC = () => {
       <div className={styles.statsArea}>
         <div className={styles.statsContainer}>
           {stats.map((stat, i) => (
-            <div key={i} className={styles.statCard}>
+            <button key={stat.label} type="button" className={styles.statCard}
+              aria-pressed={i===7?sourceFilter==="demo_request":i===0?stageFilter==="__empty"&&sourceFilter==="__empty":stageFilter===STAGE_OPTIONS[i-1].value}
+              onClick={()=>i===0?reset():i===7?write({source:sourceFilter==="demo_request"?null:"demo_request"}):write({stage:stageFilter===STAGE_OPTIONS[i-1].value?null:STAGE_OPTIONS[i-1].value})}>
               <div className={styles.statHeader}>
                 <div className={`${styles.statDot} ${stat.colorClass}`} />
                 <span className={styles.statLabel}>{stat.label}</span>
               </div>
               <span className={styles.statValue}>{stat.value.toLocaleString('en-IN')}</span>
-            </div>
+            </button>
           ))}
         </div>
       </div>
@@ -275,26 +306,29 @@ const AdminSalesPage: React.FC = () => {
               disabled={syncMutation.isPending}
             >
               <RefreshCw size={16} className={syncMutation.isPending ? styles.spinIcon : ""} />
-              Sync teachers
+              Sync leads
             </Button>
           </div>
         </ConsolePageHeader>
 
-        <ConsoleListToolbar
-          tabs={[
-            { value: "__empty", label: "All stages" },
-            ...STAGE_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label })),
-          ]}
-          value={stageFilter}
-          onValueChange={(val) => write({ stage: val === "__empty" ? null : val })}
-          tabsLabel="Lead stage"
-          search={{
-            value: searchTerm,
-            onChange: setSearchTerm,
-            placeholder: "Search by name",
-            label: "Search leads",
-          }}
-          aside={
+        <section className={styles.board} aria-label="Pipeline totals">
+          <div className={styles.kicker}>Team totals</div>
+          {renderStats()}
+        </section>
+        <div className={styles.tools}>
+          <div className={styles.searchBox}>
+            <Search size={16} aria-hidden="true"/>
+            <Input type="search" aria-label="Search leads" value={searchTerm} onChange={e=>setSearchTerm(e.target.value)} placeholder="Search name, academy, phone, email or ID"/>
+          </div>
+          <div className={styles.quick}>
+            <button aria-pressed={followUpFilter==="today"} onClick={()=>quickDate("today")}>Due today</button>
+            <button aria-pressed={followUpFilter==="overdue"||openOverdueOnly} onClick={()=>openOverdueOnly?write({filter:null}):quickDate("overdue")}>Overdue</button>
+            <button aria-pressed={leadTag==="Hot lead"} onClick={()=>setLeadTag(leadTag==="Hot lead"?"__empty":"Hot lead")}>Hot leads</button>
+          </div>
+          <Button variant="outline" onClick={()=>setFiltersOpen(v=>!v)} aria-expanded={filtersOpen}><SlidersHorizontal size={15}/>Filters &amp; sort{filterCount?" ("+filterCount+")":""}</Button>
+          <Button variant="outline" size="icon" aria-label="Refresh leads" title="Refresh leads" disabled={isFetching} onClick={()=>refetch()}><RotateCw size={16} className={isFetching?styles.spinIcon:""}/></Button>
+        </div>
+        {filtersOpen&&(
             <div className={styles.filterPanel}>
               <div className={styles.filterGrid}>
                 <Select value={sourceFilter} onValueChange={(val) => write({ source: val === "__empty" ? null : val })}>
@@ -305,9 +339,25 @@ const AdminSalesPage: React.FC = () => {
                     <SelectItem value="__empty">All sources</SelectItem>
                     <SelectItem value="demo_request">Demo requests</SelectItem>
                     <SelectItem value="signup">Signups</SelectItem>
+                    <SelectItem value="contact">Contact &amp; teacher enquiries</SelectItem>
                   </SelectContent>
                 </Select>
-
+                <Select value={leadTag} onValueChange={setLeadTag}>
+                  <SelectTrigger aria-label="Enquiry type or onboarding answer" className={styles.filterTrigger}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__empty">All interests &amp; profiles</SelectItem>
+                    {profileFilters.map(t=><SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Select value={onboarding} onValueChange={v=>setOnboarding(v as typeof onboarding)}>
+                  <SelectTrigger aria-label="Onboarding status" className={styles.filterTrigger}><SelectValue/></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__empty">Any onboarding status</SelectItem>
+                    <SelectItem value="complete">Onboarded</SelectItem>
+                    <SelectItem value="pending">Onboarding pending</SelectItem>
+                    <SelectItem value="guest">Not signed up</SelectItem>
+                  </SelectContent>
+                </Select>
                 {!myLeads && (
                   <Select value={assignedToFilter} onValueChange={setAssignedToFilter}>
                     <SelectTrigger className={styles.filterTrigger}>
@@ -353,6 +403,7 @@ const AdminSalesPage: React.FC = () => {
               </div>
 
               <div className={styles.dateFilterGroup}>
+                <span>Lead date</span>
                 <Input
                   type="date"
                   value={signupDateFrom}
@@ -370,10 +421,19 @@ const AdminSalesPage: React.FC = () => {
                 />
               </div>
             </div>
-          }
-        />
-
-        {renderStats()}
+        )}
+        <div className={styles.resultInfo}>
+          <strong aria-live="polite">{data?data.totalCount.toLocaleString("en-IN")+" matching leads":isFetching?"Loading leads…":"Leads"}</strong>
+          {myLeads&&<span>My leads</span>}
+          {stageFilter!=="__empty"&&<span>{STAGE_OPTIONS.find(s=>s.value===stageFilter)?.label}</span>}
+          {sourceFilter!=="__empty"&&<span>{sourceFilter==="contact"?"Enquiries":sourceFilter==="signup"?"Signups":"Demos"}</span>}
+          {leadTag!=="__empty"&&<span>{leadTag}</span>}
+          {followUpFilter!=="__empty"&&<span>{followUpFilter}</span>}
+          {onboarding!=="__empty"&&<span>Onboarding · {onboarding}</span>}
+          {!myLeads&&assignedToFilter!=="__empty"&&<span>{teamData?.team.find(m=>String(m.id)===assignedToFilter)?.fullName||"Unassigned"}</span>}
+          {(signupDateFrom||signupDateTo)&&<span>{signupDateFrom||"Start"} – {signupDateTo||"Today"}</span>}
+          {(filterCount>0||stageFilter!=="__empty"||searchTerm||sortFilter!=="newest")&&<button onClick={reset}>Clear filters</button>}
+        </div>
 
         {openOverdueOnly && (
           <ConsoleFilterNotice

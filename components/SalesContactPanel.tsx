@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAdminSalesContactDetail } from "../helpers/useAdminSalesContactDetail";
 import { ContactDetailNote, ContactDetailActivity } from "../endpoints/admin/sales/contacts/detail_GET.schema";
@@ -7,7 +6,8 @@ import { formatDemoCallSlot } from "../endpoints/demo-request/submit_POST.schema
 import { OutputType as SalesTeamOutput } from "../endpoints/admin/sales/team_GET.schema";
 import { useUpdateSalesContactMutation } from "../helpers/useAdminSalesContacts";
 import { SalesStage, CallDisposition } from "../helpers/schema";
-import { buildWaplifyChatUrl } from "../helpers/waplifyChatUrl";
+import { buildWaplifyChatUrl, buildWhatsAppWebUrl } from "../helpers/waplifyChatUrl";
+import { FaWhatsapp } from "react-icons/fa6";
 import { Button } from "./Button";
 import { Badge } from "./Badge";
 import { Skeleton } from "./Skeleton";
@@ -43,12 +43,15 @@ import {
   formatRelativeTime
 } from "../helpers/adminSalesUtils";
 import styles from "./SalesContactPanel.module.css";
+import {followUpDay} from "../helpers/adminSalesUtils";
+import {leadTitle,leadSignals} from "../helpers/salesLeadSummary";
 
 type SalesContactPanelProps = {
   contactId: number | null;
   onClose: () => void;
   teamData: SalesTeamOutput | undefined;
-  initialAction?: 'log_call';
+  initialAction?: 'log_call'|'info'|'timeline'|'note';
+  deviceLabel?: string|null;
 };
 
 type TimelineEntry =
@@ -82,37 +85,35 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
   onClose,
   teamData,
   initialAction,
+  deviceLabel,
 }) => {
-  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<'overview' | 'timeline' | 'info'>('overview');
   const [newNote, setNewNote] = useState<string>("");
   const [newDisposition, setNewDisposition] = useState<CallDisposition | "__empty">("__empty");
 
-  const { data: detailData, isFetching: detailLoading } = useAdminSalesContactDetail(contactId ?? undefined);
+  const [calling,setCalling]=useState(false);
+  const {data:detailData,isError,refetch}=useAdminSalesContactDetail(contactId??undefined);
   const updateMutation = useUpdateSalesContactMutation();
 
   useEffect(() => {
     if (contactId) {
-      setActiveTab('overview');
+      setActiveTab(initialAction==="info"||initialAction==="timeline"?initialAction:"overview");
+      setCalling(initialAction==="log_call");
       setNewNote("");
-      if (initialAction === 'log_call') {
-        setNewDisposition("connected_interested");
-      } else {
-        setNewDisposition("__empty");
-      }
+      setNewDisposition("__empty");
     }
   }, [contactId, initialAction]);
 
-  const invalidateDetail = () => {
-    queryClient.invalidateQueries({ queryKey: ["admin", "sales", "contacts", "detail"] });
-    queryClient.invalidateQueries({ queryKey: ["admin", "sales", "contacts"] });
+  const closeLead=()=>{
+    if(updateMutation.isPending)return;
+    if((newNote.trim()||newDisposition!=="__empty")&&!window.confirm("Discard your unsaved note or call?"))return;
+    onClose();
   };
 
   const handleStageChange = (id: number, newStage: SalesStage) => {
     updateMutation.mutate({ contactId: id, stage: newStage }, {
       onSuccess: () => {
         toast.success("Stage updated successfully");
-        invalidateDetail();
       },
       onError: (err) => {
         toast.error(err instanceof Error ? err.message : "Failed to update stage");
@@ -125,7 +126,6 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
     updateMutation.mutate({ contactId: id, assignedToAdminId }, {
       onSuccess: () => {
         toast.success("Assignment updated successfully");
-        invalidateDetail();
       },
       onError: (err) => {
         toast.error(err instanceof Error ? err.message : "Failed to update assignment");
@@ -134,10 +134,9 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
   };
 
   const handleFollowUpChange = (id: number, date?: Date) => {
-    updateMutation.mutate({ contactId: id, followUpDate: date ? date.toISOString() : null }, {
+    updateMutation.mutate({ contactId: id, followUpDate: date ? followUpDay(date) : null }, {
       onSuccess: () => {
         toast.success("Follow-up date updated successfully");
-        invalidateDetail();
       },
       onError: (err) => {
         toast.error(err instanceof Error ? err.message : "Failed to update follow-up date");
@@ -146,18 +145,17 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
   };
 
   const handleAddNote = (id: number) => {
-    const note = newNote.trim();
-    if (!note) return;
-    
-    const disp = newDisposition;
-    const disposition = disp && disp !== "__empty" ? disp : undefined;
+    if(updateMutation.isPending || (calling&&newDisposition==="__empty"))return;
+    const disposition=calling&&newDisposition!=="__empty"?newDisposition:undefined;
+    const note=newNote.trim() || (disposition?getDispositionLabel(disposition):"");
+    if(!note)return;
 
     updateMutation.mutate({ contactId: id, note, disposition }, {
       onSuccess: () => {
-        toast.success("Note added successfully");
+        toast.success(disposition?"Call logged":"Note saved");
         setNewNote("");
         setNewDisposition("__empty");
-        invalidateDetail();
+        setCalling(false);
       },
       onError: (err) => {
         toast.error(err instanceof Error ? err.message : "Failed to add note");
@@ -173,6 +171,11 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
 
     return (
       <div className={styles.overviewTab}>
+        <div className={styles.brief}>
+          <strong>{[contactInfo.academyName,contactInfo.currentOccupation,contactInfo.studentRange&&contactInfo.studentRange+" students"].filter(Boolean).join(" · ")||"Lead summary"}</strong>
+          <span>{[!contactInfo.userId?"Not signed up":contactInfo.onboardingCompleted?"Onboarding complete":"Onboarding pending",contactInfo.launchTimeline&&"Launch · "+contactInfo.launchTimeline].filter(Boolean).join(" · ")}</span>
+          <div className={styles.badgeGroup}>{leadSignals(contactInfo).map(v=><Badge variant="outline" key={v}>{v}</Badge>)}</div>
+        </div>
         <div className={styles.panelQuickActions}>
           <div className={styles.panelFormGroup}>
             <label className={styles.panelLabel}>Stage</label>
@@ -225,7 +228,7 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
           <DatePicker 
             value={contactInfo.followUpDate ? new Date(contactInfo.followUpDate) : undefined}
             onChange={(d) => handleFollowUpChange(contactInfo.id, d)}
-            showTime={true}
+            showTime={false}
           />
           {/* The slot the lead picked on the website. Sits under the follow-up
               field because the demo request seeds it, and a rep who moves the
@@ -238,7 +241,11 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
           )}
         </div>
 
-        {/* Website demo leads have no account yet, so there is no authored content to show. */}
+        {detailData.notes[0]&&<div className={styles.recent}>
+          <button type="button" onClick={()=>setActiveTab("timeline")}>Latest note · View history →</button>
+          <p>{detailData.notes[0].note}</p>
+          <small>{detailData.notes[0].createdBy} · {formatRelativeTime(detailData.notes[0].createdAt)}</small>
+        </div>}
         {contactInfo.userId !== null && (
           <div className={styles.statsGrid}>
             <div className={styles.statItem}><FileText size={16}/><span>{detailData.contentStats.testsCount}</span><small>Tests</small></div>
@@ -250,26 +257,32 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
         )}
 
         <div className={styles.addNoteForm}>
-          <Select
+          <div className={styles.switcher}>
+            <button type="button" aria-pressed={!calling} onClick={()=>setCalling(false)}>Add note</button>
+            <button type="button" aria-pressed={calling} onClick={()=>setCalling(true)}>Log call</button>
+          </div>
+          {calling&&<Select
             value={newDisposition}
             onValueChange={(val) => setNewDisposition(val as CallDisposition | "__empty")}
           >
             <SelectTrigger className={styles.dispositionTrigger}>
-              <SelectValue placeholder="Call Disposition (Optional)" />
+              <SelectValue placeholder="Choose call outcome" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__empty">
-                <span className={styles.unassignedItem}>No Disposition</span>
-              </SelectItem>
+              <SelectItem value="__empty">Choose call outcome</SelectItem>
               {DISPOSITION_OPTIONS.map(opt => (
                 <SelectItem key={opt.value} value={opt.value}>
                   {opt.label}
                 </SelectItem>
               ))}
             </SelectContent>
-          </Select>
-          <Textarea 
-            placeholder="Add a new note..."
+          </Select>}
+          <Textarea
+            aria-label={calling?"Call notes":"Lead note"}
+            autoFocus={initialAction==="note"}
+            onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();handleAddNote(contactInfo.id)}}}
+            placeholder={calling?"Optional details from the call…":"What did you learn? Add a detail or next step…"}
+            disabled={updateMutation.isPending}
             value={newNote}
             onChange={(e) => setNewNote(e.target.value)}
             className={styles.noteTextarea}
@@ -277,11 +290,11 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
           />
           <Button 
             onClick={() => handleAddNote(contactInfo.id)}
-            disabled={!newNote.trim() || updateMutation.isPending}
+            disabled={(calling?newDisposition==="__empty":!newNote.trim()) || updateMutation.isPending}
             className={styles.fullWidthButton}
           >
             <Send size={16} />
-            Add Note
+            {calling?"Save call":"Save note"}
           </Button>
         </div>
       </div>
@@ -402,6 +415,7 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
 
     return (
       <div className={styles.infoContainer}>
+        <div className={styles.badgeGroup}>{leadSignals(contactInfo).map(t=><Badge key={t} variant="outline">{t}</Badge>)}</div>
         <div className={styles.infoSection}>
           <h4 className={styles.infoSectionTitle}>Contact Information</h4>
           <div className={styles.infoGrid}>
@@ -409,7 +423,11 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
             <div className={styles.infoItem}><span className={styles.infoLabel}>Phone</span><span className={styles.infoValue}>{contactInfo.mobileNumber || '-'}</span></div>
             <div className={styles.infoItem}><span className={styles.infoLabel}>Academy</span><span className={styles.infoValue}>{contactInfo.academyName || '-'}</span></div>
             <div className={styles.infoItem}><span className={styles.infoLabel}>Location</span><span className={styles.infoValue}>{contactInfo.location || '-'}</span></div>
-            <div className={styles.infoItem}><span className={styles.infoLabel}>Lead Source</span><span className={styles.infoValue}>{contactInfo.source === 'demo_request' ? 'Website demo request' : 'Signup'}</span></div>
+            <div className={styles.infoItemFull}><span className={styles.infoLabel}>Device</span><span className={styles.infoValue}>{contactInfo.deviceSummary||deviceLabel||"Not recorded"}</span></div>
+            <div className={styles.infoItem}><span className={styles.infoLabel}>{contactInfo.userId?"Signed up":"Added"}</span><span className={styles.infoValue}>{formatDate(contactInfo.signedUpAt)}</span></div>
+            <div className={styles.infoItem}><span className={styles.infoLabel}>Last call</span><span className={styles.infoValue}>{formatRelativeTime(contactInfo.lastContactedAt)}</span></div>
+            {contactInfo.lastEnquiryAt&&<div className={styles.infoItem}><span className={styles.infoLabel}>Latest enquiry</span><span className={styles.infoValue}>{formatRelativeTime(contactInfo.lastEnquiryAt)}</span></div>}
+            <div className={styles.infoItem}><span className={styles.infoLabel}>Lead Source</span><span className={styles.infoValue}>{[contactInfo.userId && "Signup", (contactInfo.source==="demo_request" || contactInfo.preferredCallDate) && "Website demo",...(contactInfo.enquirySources??[])].filter(Boolean).join(" · ")}</span></div>
             {contactInfo.leadExpertise && (
               <div className={styles.infoItem}><span className={styles.infoLabel}>Expertise (stated)</span><span className={styles.infoValue}>{contactInfo.leadExpertise}</span></div>
             )}
@@ -425,7 +443,7 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
             <div className={styles.infoItem}>
               <span className={styles.infoLabel}>Status</span>
               <span className={styles.infoValue}>
-                {contactInfo.onboardingCompleted ? <Badge variant="success">Completed</Badge> : <Badge variant="warning">Incomplete</Badge>}
+                {!contactInfo.userId?"Not signed up":contactInfo.onboardingCompleted ? <Badge variant="success">Completed</Badge> : <Badge variant="warning">Incomplete</Badge>}
               </span>
             </div>
             <div className={styles.infoItem}><span className={styles.infoLabel}>Signup Source</span><span className={styles.infoValue}>{contactInfo.signupSource || '-'}</span></div>
@@ -441,6 +459,9 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
             <div className={styles.infoItemFull}><span className={styles.infoLabel}>Target Exams</span><div className={styles.infoValue}>{renderArrayBadges(contactInfo.targetExams)}</div></div>
             <div className={styles.infoItem}><span className={styles.infoLabel}>Experience Level</span><span className={styles.infoValue}>{contactInfo.teachingExperienceLevel || '-'}</span></div>
             <div className={styles.infoItem}><span className={styles.infoLabel}>Current Occupation</span><span className={styles.infoValue}>{contactInfo.currentOccupation || '-'}</span></div>
+            {contactInfo.teachingChannels?.length ? <div className={styles.infoItemFull}><span className={styles.infoLabel}>Where they teach</span>{renderArrayBadges(contactInfo.teachingChannels)}</div>:null}
+            {contactInfo.studentRange && <div className={styles.infoItem}><span className={styles.infoLabel}>Students</span>{contactInfo.studentRange}</div>}
+            {contactInfo.launchTimeline && <div className={styles.infoItem}><span className={styles.infoLabel}>Launch timeline</span>{contactInfo.launchTimeline}</div>}
             <div className={styles.infoItemFull}><span className={styles.infoLabel}>Expertise Areas</span><div className={styles.infoValue}>{renderArrayBadges(contactInfo.expertiseAreas)}</div></div>
             <div className={styles.infoItemFull}><span className={styles.infoLabel}>Languages</span><div className={styles.infoValue}>{renderArrayBadges(contactInfo.languages)}</div></div>
           </div>
@@ -449,7 +470,7 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
         <div className={styles.infoSection}>
           <h4 className={styles.infoSectionTitle}>Goals & Interests</h4>
           <div className={styles.infoGrid}>
-            <div className={styles.infoItemFull}><span className={styles.infoLabel}>Goals</span><span className={styles.infoValue}>{contactInfo.goals || '-'}</span></div>
+            <div className={styles.infoItemFull}><span className={styles.infoLabel}>Goals</span><span className={styles.infoValue}>{contactInfo.onboardingIntents?.join(' · ') || contactInfo.goals || '-'}</span></div>
             <div className={styles.infoItemFull}><span className={styles.infoLabel}>Product Interest</span><div className={styles.infoValue}>{renderArrayBadges(contactInfo.productInterest)}</div></div>
           </div>
         </div>
@@ -468,9 +489,9 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
 
   return (
     <>
-      <div className={styles.backdrop} onClick={onClose} />
-      <div className={styles.slideOutPanel}>
-        {detailLoading || !detailData ? (
+      <div className={styles.backdrop} onClick={closeLead} />
+      <div className={styles.slideOutPanel} onKeyDown={e=>{if(e.key==="Escape"&&!e.defaultPrevented)closeLead()}} role="dialog" aria-label="Lead details">
+        {isError&&!detailData?<div className={styles.panelLoading}>Could not load the lead.<Button onClick={()=>refetch()}>Retry</Button><Button onClick={closeLead}>Close</Button></div>:!detailData ? (
           <div className={styles.panelLoading}>
             <Skeleton style={{ width: '100%', height: '80px' }} />
             <div style={{ display: 'flex', gap: 'var(--spacing-4)', marginTop: 'var(--spacing-4)' }}>
@@ -492,8 +513,8 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
                   {detailData.contact.avatarUrl ? <img src={detailData.contact.avatarUrl} className={styles.avatarImage} alt="" /> : detailData.contact.displayName.charAt(0).toUpperCase()}
                 </div>
                 <div className={styles.panelHeaderInfo}>
-                  <h3 className={styles.panelTitle}>{detailData.contact.displayName}</h3>
-                  {detailData.contact.source === 'demo_request' && (
+                  <h3 className={styles.panelTitle}>{leadTitle(detailData.contact)}</h3>
+                  {(detailData.contact.source === 'demo_request' || detailData.contact.preferredCallDate) && (
                     <p className={styles.tagline}>
                       <Badge variant="warning">Demo request</Badge>
                       {detailData.contact.leadExpertise ? ` ${detailData.contact.leadExpertise}` : ''}
@@ -513,7 +534,14 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
                             aria-label="Open in Waplify"
                             title="Open in Waplify"
                           >
-                            <MessageCircle size={14} />
+                            <MessageCircle size={14} /> Waplify
+                          </a>
+                        )}
+                        {buildWhatsAppWebUrl(detailData.contact.mobileNumber) && (
+                          <a href={buildWhatsAppWebUrl(detailData.contact.mobileNumber)!}
+                            target="_blank" rel="noopener noreferrer" className={styles.waLink}
+                            title="Open with the number signed in to WhatsApp Web">
+                            <FaWhatsapp size={16} aria-hidden="true" /> WhatsApp Web
                           </a>
                         )}
                       </>
@@ -524,18 +552,18 @@ export const SalesContactPanel: React.FC<SalesContactPanelProps> = ({
                   </div>
                 </div>
               </div>
-              <Button size="icon-sm" variant="ghost" onClick={onClose} className={styles.closePanelBtn}>
+              <Button aria-label="Close lead" size="icon-sm" variant="ghost" onClick={closeLead} className={styles.closePanelBtn}>
                 <X size={20} />
               </Button>
             </div>
             
             <div className={styles.panelTabs}>
-              <button className={`${styles.tabButton} ${activeTab === 'overview' ? styles.tabButtonActive : ''}`} onClick={() => setActiveTab('overview')}>Overview</button>
-              <button className={`${styles.tabButton} ${activeTab === 'timeline' ? styles.tabButtonActive : ''}`} onClick={() => setActiveTab('timeline')}>Timeline</button>
-              <button className={`${styles.tabButton} ${activeTab === 'info' ? styles.tabButtonActive : ''}`} onClick={() => setActiveTab('info')}>Info</button>
+              <button className={`${styles.tabButton} ${activeTab === 'overview' ? styles.tabButtonActive : ''}`} onClick={() => setActiveTab('overview')}>Workspace</button>
+              <button className={`${styles.tabButton} ${activeTab === 'timeline' ? styles.tabButtonActive : ''}`} onClick={() => setActiveTab('timeline')}>History</button>
+              <button className={`${styles.tabButton} ${activeTab === 'info' ? styles.tabButtonActive : ''}`} onClick={() => setActiveTab('info')}>Profile</button>
             </div>
 
-            <div className={styles.panelBody}>
+            <div key={activeTab} className={styles.panelBody}>
               {activeTab === 'overview' && renderOverview()}
               {activeTab === 'timeline' && renderTimeline()}
               {activeTab === 'info' && renderInfo()}

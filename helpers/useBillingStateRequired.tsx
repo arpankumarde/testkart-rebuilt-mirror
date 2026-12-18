@@ -1,16 +1,9 @@
 import { useAuth } from "./useAuth";
 import { useBillingDetailsQuery } from "./useBillingDetails";
 import { isIndianState } from "./indianLocationsData";
+import {needsTeacherInvoiceProfile} from "./teacherInvoiceGate";
 
-/**
- * True while a signed-in student or teacher has no billing state saved. The
- * web dashboards stay locked behind RequiredBillingStateDialog until one is
- * picked. Admins impersonating or editing as a user are never blocked. A
- * teacher team manager is asked for the owner's state, which is where the
- * owner's invoices read it from.
- *
- * Web only: the API does not require a state, so other clients are unaffected.
- */
+// The teacher owner confirms invoice details. Student accounts retain the state prompt.
 export const useBillingStateRequired = (): boolean => {
   const { authState } = useAuth();
   const applies =
@@ -19,5 +12,13 @@ export const useBillingStateRequired = (): boolean => {
     !authState.impersonatorAdminId;
   const { data, isSuccess } = useBillingDetailsQuery({ enabled: applies });
   if (!applies || !isSuccess) return false;
+  if(authState.type==="authenticated" && authState.user.role==="teacher"){
+    return needsTeacherInvoiceProfile({
+      owner:authState.user.teacherRole!=="manager",
+      ready:!!data?.invoiceReady,
+      required:!!data?.invoiceProfileRequired,
+      hasState:isIndianState(data?.billingDetails?.state)
+    });
+  }
   return !isIndianState(data?.billingDetails?.state);
 };

@@ -19,6 +19,10 @@ describe("checkUploadTarget", () => {
     expect(user("course-intros", "video/quicktime", "intro.mov").ok).toBe(true);
     expect(user("library/30411", "video/webm", "a.webm").ok).toBe(true);
     expect(user("products/files", "application/pdf", "set.pdf").ok).toBe(true);
+    expect(user("store", "application/pdf", "paper.pdf").ok).toBe(true);
+    expect(user("store", "image/webp", "cover.webp").ok).toBe(true);
+    expect(user("store", "video/mp4", "a.mp4").ok).toBe(false);
+    expect(user("store/mockverse", "application/pdf", "paper.pdf").ok).toBe(false);
     expect(user("kyc/teachers", "image/webp", "pan.webp").ok).toBe(true);
     expect(admin("platform/current-affairs", "image/png", "x.png").ok).toBe(true);
     expect(admin("platform/blog-images/some-post", "image/jpeg", "x.jpeg").ok).toBe(true);

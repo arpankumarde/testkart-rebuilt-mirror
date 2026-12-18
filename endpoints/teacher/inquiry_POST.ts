@@ -1,4 +1,5 @@
 import { db } from "../../helpers/db";
+import { linkEnquiry } from "../../helpers/linkSalesEnquiry";
 import { schema, OutputType } from "./inquiry_POST.schema";
 import superjson from "superjson";
 
@@ -14,7 +15,7 @@ export async function handle(request: Request): Promise<Response> {
     const json = superjson.parse(await request.text());
     const validatedInput = schema.parse(json);
 
-    await db
+    const entry = await db
       .insertInto("teacherInquiries")
       .values({
         name: validatedInput.name,
@@ -24,7 +25,8 @@ export async function handle(request: Request): Promise<Response> {
         message: validatedInput.message,
         status: "pending",
       })
-      .execute();
+      .returning("id").executeTakeFirstOrThrow();
+    await linkEnquiry("teacher",entry.id,request).catch(()=>console.warn("Teacher enquiry awaits pipeline sync",entry.id));
 
     const output: OutputType = {
       success: true,

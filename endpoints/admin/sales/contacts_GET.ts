@@ -1,4 +1,5 @@
 import { db } from "../../../helpers/db";
+import { describeDevice } from "../../../helpers/salesDevice";
 import { getAdminServerSessionOrThrow } from "../../../helpers/getAdminSession";
 import { OutputType, ContactNote, SalesContactSort } from "./contacts_GET.schema";
 import superjson from "superjson";
@@ -8,7 +9,7 @@ import { sql } from "kysely";
 // A pipeline row is either a signed-up teacher (joined from `teachers`) or a website
 // lead captured before signup (source = 'demo_request', details on the row
 // itself). Everything below reads through these so both kinds render the same.
-const displayNameExpr = sql<string>`coalesce(teachers.display_name, sales_contacts.lead_name)`;
+const displayNameExpr = sql<string>`coalesce(case when teachers.display_name ~* '^user[_ #.-]*[0-9]+$' then nullif(trim(sales_contacts.lead_name),'') end,nullif(trim(teachers.display_name),''),sales_contacts.lead_name,'Website enquiry')`;
 const emailExpr = sql<string | null>`coalesce(teachers.email, sales_contacts.lead_email)`;
 const phoneExpr = sql<string | null>`coalesce(teachers.mobile_number, sales_contacts.lead_phone)`;
 const createdAtExpr = sql<Date>`coalesce(teachers.created_at, sales_contacts.created_at)`;
@@ -26,7 +27,9 @@ export async function handle(request: Request): Promise<Response> {
     const search = url.searchParams.get("search") || "";
     const stage = url.searchParams.get("stage") as SalesStage | null;
     const source = url.searchParams.get("source") as SalesContactSource | null;
+    const tag = url.searchParams.get("leadTag");
     const assignedTo = url.searchParams.get("assignedTo");
+    const onboarding=url.searchParams.get("onboarding");
     const followUpFilter = url.searchParams.get("followUpFilter") as "today" | "overdue" | "upcoming" | "unscheduled" | null;
     const signupDateFrom = url.searchParams.get("signupDateFrom");
     const signupDateTo = url.searchParams.get("signupDateTo");
@@ -49,7 +52,7 @@ export async function handle(request: Request): Promise<Response> {
       db
         .selectFrom("salesContacts")
         .select((eb) => eb.fn.count<string>("id").as("count"))
-        .where("source", "=", "demo_request")
+        .where(sql<boolean>`source = 'demo_request' or preferred_call_date is not null`)
         .executeTakeFirst(),
     ]);
 
@@ -88,6 +91,9 @@ export async function handle(request: Request): Promise<Response> {
           eb(displayNameExpr, "ilike", searchQuery),
           eb(emailExpr, "ilike", searchQuery),
           eb(phoneExpr, "ilike", searchQuery),
+          eb("teachers.academyName","ilike",searchQuery),
+          eb("salesContacts.leadName","ilike",searchQuery),
+          sql<boolean>`sales_contacts.user_id::text = ${search.replace(/^#/,"")}`,
         ])
       );
     }
@@ -96,10 +102,21 @@ export async function handle(request: Request): Promise<Response> {
       baseQuery = baseQuery.where("salesContacts.stage", "=", stage);
     }
 
-    if (source) {
-      baseQuery = baseQuery.where("salesContacts.source", "=", source);
+    if (source === "demo_request") {
+      baseQuery = baseQuery.where(sql<boolean>`(sales_contacts.source = 'demo_request' or sales_contacts.preferred_call_date is not null)`);
+    } else if(source==="contact") {
+      baseQuery = baseQuery.where(sql<boolean>`(cardinality(sales_contacts.enquiry_sources)>0 or sales_contacts.source='contact')`);
+    } else if(source==="signup") {
+      baseQuery=baseQuery.where("salesContacts.userId","is not",null);
+    }
+    if(tag){
+      baseQuery=baseQuery.where(sql<boolean>`(${tag} = any(teachers.onboarding_tags) OR ${tag} = any(sales_contacts.enquiry_sources) OR ${tag} = any(teachers.teaching_channels) OR teachers.current_occupation=${tag} OR teachers.student_range=${tag} OR teachers.launch_timeline=${tag})`);
     }
 
+    if(onboarding==="guest") baseQuery=baseQuery.where("salesContacts.userId","is",null);
+    if(onboarding==="complete") baseQuery=baseQuery.where("teachers.onboardingCompleted","=",true);
+    if(onboarding==="pending") baseQuery=baseQuery.where("salesContacts.userId","is not",null).where(sql<boolean>`teachers.onboarding_completed is not true`);
+    if(url.searchParams.get("unassigned")==="true") baseQuery=baseQuery.where("salesContacts.assignedToAdminId","is",null);
     if (assignedTo) {
       const assignedToId = parseInt(assignedTo, 10);
       if (!isNaN(assignedToId)) {
@@ -111,48 +128,18 @@ export async function handle(request: Request): Promise<Response> {
       baseQuery = baseQuery.where("salesContacts.assignedToAdminId", "=", admin.id);
     }
 
-    if (followUpFilter) {
-      if (followUpFilter === "unscheduled") {
-        baseQuery = baseQuery.where("salesContacts.followUpDate", "is", null);
-      } else {
-        const todayStartIST = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-        todayStartIST.setHours(0, 0, 0, 0);
-
-        const todayEndIST = new Date(todayStartIST);
-        todayEndIST.setHours(23, 59, 59, 999);
-
-        if (followUpFilter === "today") {
-          baseQuery = baseQuery.where((eb) =>
-            eb.and([
-              eb("salesContacts.followUpDate", "is not", null),
-              eb("salesContacts.followUpDate", ">=", todayStartIST),
-              eb("salesContacts.followUpDate", "<=", todayEndIST),
-            ])
-          );
-        } else if (followUpFilter === "overdue") {
-          baseQuery = baseQuery.where((eb) =>
-            eb.and([
-              eb("salesContacts.followUpDate", "is not", null),
-              eb("salesContacts.followUpDate", "<", todayStartIST),
-            ])
-          );
-        } else if (followUpFilter === "upcoming") {
-          baseQuery = baseQuery.where((eb) =>
-            eb.and([
-              eb("salesContacts.followUpDate", "is not", null),
-              eb("salesContacts.followUpDate", ">", todayEndIST),
-            ])
-          );
-        }
-      }
-    }
+    const today=sql<Date>`(now() AT TIME ZONE 'Asia/Kolkata')::date`;
+    if(followUpFilter==="unscheduled")baseQuery=baseQuery.where("salesContacts.followUpDate","is",null);
+    if(followUpFilter==="today")baseQuery=baseQuery.where("salesContacts.followUpDate","=",today);
+    if(followUpFilter==="overdue")baseQuery=baseQuery.where("salesContacts.followUpDate","<",today);
+    if(followUpFilter==="upcoming")baseQuery=baseQuery.where("salesContacts.followUpDate",">",today);
 
     if (signupDateFrom) {
-      baseQuery = baseQuery.where(createdAtExpr, ">=", new Date(signupDateFrom));
+      baseQuery = baseQuery.where(sql<Date>`greatest(${createdAtExpr},sales_contacts.last_enquiry_at)`, ">=", new Date(signupDateFrom+"T00:00:00+05:30"));
     }
 
     if (signupDateTo) {
-      baseQuery = baseQuery.where(createdAtExpr, "<=", new Date(signupDateTo + "T23:59:59.999Z"));
+      baseQuery = baseQuery.where(sql<Date>`greatest(${createdAtExpr},sales_contacts.last_enquiry_at)`, "<=", new Date(signupDateTo + "T23:59:59.999+05:30"));
     }
 
     // The Overview's overdue follow-ups tile uses this exact condition, so its link lands on the same rows.
@@ -178,18 +165,19 @@ export async function handle(request: Request): Promise<Response> {
       sort === "follow_up_date"
         ? sql`sales_contacts.follow_up_date ${dir} NULLS LAST`
         : sort === "last_contacted"
-          ? sql`sales_contacts.last_contacted_at ${dir} ${asc ? sql`NULLS FIRST` : sql`NULLS LAST`}`
+          ? sql`(select max(sn.created_at) from sales_contact_notes sn where sn.sales_contact_id=sales_contacts.id and sn.disposition is not null) ${dir} ${asc ? sql`NULLS FIRST` : sql`NULLS LAST`}`
           : sort === "name"
             ? sql`lower(${displayNameExpr}) ${dir} NULLS LAST`
             : sort === "stage"
               ? sql`sales_contacts.stage ${dir}`
-              : sql`${createdAtExpr} ${dir}`;
+              : sql`greatest(${createdAtExpr},sales_contacts.last_enquiry_at) ${dir}`;
 
     // Fetch paginated contacts
     const contactsRows = await baseQuery
       .select([
         "salesContacts.id",
         "salesContacts.userId",
+        "salesContacts.deviceSummary",
         "salesContacts.source",
         "salesContacts.leadExpertise",
         preferredCallDateExpr.as("preferredCallDate"),
@@ -205,14 +193,21 @@ export async function handle(request: Request): Promise<Response> {
         "salesContacts.updatedAt",
         "salesContacts.assignedToAdminId",
         "admins.fullName as assignedToAdminName",
+        "salesContacts.lastEnquiryAt",
         "salesContacts.followUpDate",
-        "salesContacts.lastContactedAt",
+        sql<Date|null>`(select max(sn.created_at) from sales_contact_notes sn where sn.sales_contact_id=sales_contacts.id and sn.disposition is not null)`.as("lastContactedAt"),
         sql<boolean>`coalesce(teachers.onboarding_completed, false)`.as("onboardingCompleted"),
         "teachers.teachingCategories",
         "teachers.targetExams",
         "teachers.teachingExperienceLevel",
         "teachers.currentOccupation",
         "teachers.goals",
+        "salesContacts.enquirySources",
+        "teachers.onboardingTags",
+        "teachers.teachingChannels",
+        "teachers.onboardingIntents",
+        "teachers.studentRange",
+        "teachers.launchTimeline",
         "teachers.discoverySource",
         "teachers.schoolCollegeName",
         "teachers.signupSource",
@@ -235,16 +230,17 @@ export async function handle(request: Request): Promise<Response> {
     if (contactIds.length > 0) {
       const rawNotes = await db
         .selectFrom("salesContactNotes")
-        .selectAll()
+        .distinctOn("salesContactId")
+        .select(["salesContactId","id","createdAt","note","createdBy","disposition"])
         .where("salesContactId", "in", contactIds)
-        .orderBy("createdAt", "desc")
+        .orderBy("salesContactId").orderBy("createdAt","desc").orderBy("id","desc")
         .execute();
 
       for (const note of rawNotes) {
         if (!notesMap[note.salesContactId]) {
           notesMap[note.salesContactId] = [];
         }
-        if (notesMap[note.salesContactId].length < 5) {
+        if (!notesMap[note.salesContactId].length) {
           notesMap[note.salesContactId].push({
             id: note.id,
             note: note.note,
@@ -256,8 +252,24 @@ export async function handle(request: Request): Promise<Response> {
       }
     }
 
+    const missing = contactsRows.flatMap(c => c.userId && !c.deviceSummary ? [c.userId] : []);
+    const devices = new Map<number, string>();
+    if (missing.length) {
+      const rows = await db.selectFrom("subscriptionTransactions")
+        .distinctOn("teacherId")
+        .select(["teacherId", "clientDeviceType", "clientDeviceBrand", "clientDeviceModel",
+          "clientOs", "clientBrowser", "clientAppVersion"])
+        .where("teacherId", "in", missing)
+        .where(sql<boolean>`coalesce(nullif(client_device_type::text, 'unknown'), client_os, client_browser, client_device_model, client_device_brand, client_app_version) is not null`)
+        .orderBy("teacherId").orderBy("createdAt", "desc").orderBy("id", "desc").execute();
+      for (const row of rows) {
+        const label = describeDevice(row, "Subscription");
+        if (row.teacherId && label) devices.set(row.teacherId, label);
+      }
+    }
     const contacts = contactsRows.map((c) => ({
       ...c,
+      deviceSummary: c.deviceSummary ?? (c.userId ? devices.get(c.userId) : null) ?? null,
       notes: notesMap[c.id] || [],
     }));
 

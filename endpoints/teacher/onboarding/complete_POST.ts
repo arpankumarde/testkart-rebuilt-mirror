@@ -7,6 +7,7 @@ import { ZodError } from "zod";
 import { User } from "../../../helpers/User";
 import { checkTeacherSecondContact } from "../../../helpers/teacherSignupContact";
 import { ExamFocusError, saveExamFocus } from "../../../helpers/examFocus";
+import { leadTags, intents } from "../../../helpers/teacherLeadProfile";
 import { queueWaplifyContactSync } from "../../../helpers/syncWaplifyContact";
 
 export async function handle(request: Request): Promise<Response> {
@@ -31,8 +32,9 @@ export async function handle(request: Request): Promise<Response> {
     const json = superjson.parse(await request.text());
     const validatedInput = schema.parse(json);
 
+    const buyer = validatedInput.onboardingIntents?.includes(intents[8]);
     let examIds = validatedInput.examIds;
-    if (!examIds?.length) {
+    if (!buyer && !examIds?.length) {
       const names = [...new Set((validatedInput.targetExams ?? []).map((name) => name.trim().toLowerCase()))];
       const matches = await db
         .selectFrom("exams")
@@ -92,16 +94,26 @@ export async function handle(request: Request): Promise<Response> {
       }
     }
 
-    const focusIds = examIds;
+    const focusIds = examIds ?? [];
     const { updatedUser, examFocus } = await db.transaction().execute(async (trx) => {
       const [row] = await trx
         .updateTable("teachers")
         .set({
-          teachingCategories: validatedInput.teachingCategories,
-          expertiseAreas: validatedInput.subjects,
-          teachingExperienceLevel: validatedInput.teachingExperienceLevel || null,
+          ...(validatedInput.onboardingIntents ? {
+            onboardingIntents: validatedInput.onboardingIntents,
+            teachingChannels: validatedInput.teachingChannels,
+            studentRange: validatedInput.studentRange,
+            launchTimeline: validatedInput.launchTimeline,
+            onboardingTags: leadTags(validatedInput.onboardingIntents,validatedInput.studentRange,validatedInput.launchTimeline),
+          } : {}),
           currentOccupation: validatedInput.currentOccupation || null,
-          productInterest: validatedInput.contentTypes,
+          ...(buyer ? {} : {
+            teachingCategories: validatedInput.teachingCategories,
+            expertiseAreas: validatedInput.subjects,
+            productInterest: validatedInput.contentTypes.length ? validatedInput.contentTypes : undefined,
+          }),
+          ...(validatedInput.onboardingIntents ? {} : {
+          teachingExperienceLevel: validatedInput.teachingExperienceLevel || null,
           languages: validatedInput.languages,
           goals: validatedInput.goals || null,
           discoverySource: validatedInput.discoverySource || null,
@@ -110,16 +122,18 @@ export async function handle(request: Request): Promise<Response> {
           location: validatedInput.location ?? null,
           websiteUrl: validatedInput.websiteUrl ?? null,
           socialLinks: validatedInput.socialLinks ?? null,
+          }),
           ...(signupSourceValue !== undefined && { signupSource: signupSourceValue }),
           ...contactUpdates,
           onboardingCompleted: true,
+          invoiceProfileRequired: true,
           updatedAt: new Date(),
         })
         .where("id", "=", effectiveTeacherId)
         .returningAll()
         .execute();
       if (!row) return { updatedUser: undefined, examFocus: [] };
-      return { updatedUser: row, examFocus: await saveExamFocus(trx, effectiveTeacherId, "teacher", focusIds) };
+      return { updatedUser: row, examFocus: buyer ? [] : await saveExamFocus(trx, effectiveTeacherId, "teacher", focusIds) };
     });
 
     if (!updatedUser) {

@@ -133,7 +133,7 @@ export const TestPreTestScreen: React.FC<TestPreTestScreenProps> = ({
               <ul>
                 <li>
                   {isTimed
-                    ? 'The timer starts as soon as you press Start test.'
+                    ? 'The timer starts when you confirm in the exam window.'
                     : 'There is no time limit. A timer shows how long you take.'}
                 </li>
                 <li>Jump to any question from the question panel, and mark the ones you want to check again.</li>
@@ -157,7 +157,7 @@ export const TestPreTestScreen: React.FC<TestPreTestScreenProps> = ({
                 ? 'Locked'
                 : isStarting
                   ? 'Starting...'
-                  : 'Start test'}
+                  : 'Start Practice Test'}
             </Button>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { accessPlanPrice, type AccessPlan } from "./accessPlans";
 import { priceCouponStack, type StackedCoupons, type StackLine, type StackLineKind, type StackPromo } from "./cartCouponStack";
 import type { CourseCouponCandidate } from "./courseCouponOffer";
 import { promoDiscountFor } from "./promoCodeDiscount";
@@ -21,6 +22,7 @@ export type StoreLine = { kind: StoreItemKind; id: number; teacherId: number; pr
 
 export const MAX_STORE_ITEMS = 30;
 export const STORE_CODE_INVALID = "This code does not work on this store. Check the spelling and try again.";
+export const STORE_PLAN_GONE = "This access plan is no longer offered. Pick another one on its page.";
 
 const STACK_KIND: Record<Exclude<StoreItemKind, SoloKind>, StackLineKind> = {
   test: "test",
@@ -52,6 +54,22 @@ export function storeBasketProblem(items: { kind: StoreItemKind; id: number }[])
 
 export const toStackLines = (lines: StoreLine[]): StackLine[] =>
   lines.flatMap((l) => (isSoloKind(l.kind) ? [] : [{ kind: STACK_KIND[l.kind], id: l.id, teacherId: l.teacherId, price: l.price }]));
+
+/**
+ * The item on the plan the student picked: that plan's price and length, or the item's own for the main
+ * plan (no planId). planId is always the one asked for, so the caller can tell which plan a price is for.
+ */
+export function onStorePlan<T extends { price: number; accessMonths: number | null; problem: string | null }>(
+  item: T,
+  planId: number | null,
+  extraPlans: AccessPlan[]
+): T & { planId: number | null } {
+  if (planId === null || item.problem !== null) return { ...item, planId };
+  const plan = extraPlans.find((p) => p.id === planId);
+  const price = plan ? accessPlanPrice(plan) : 0;
+  if (!plan || !(price > 0)) return { ...item, planId, problem: STORE_PLAN_GONE };
+  return { ...item, planId, price, accessMonths: plan.months };
+}
 
 const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
 

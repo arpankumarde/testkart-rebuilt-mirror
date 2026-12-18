@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import { db } from "../../helpers/db";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
 import { clearServerSession, NotAuthenticatedError } from "../../helpers/getSetServerSession";
+import { revokeAppleAccess } from "../../helpers/appleAuth";
 import { sendTemplateEmail } from "../../helpers/sendTemplateEmail";
 import {
   collectStudentCounterTargets,
@@ -34,7 +35,7 @@ export async function handle(request: Request) {
 
     // Every step runs on trx: the db pool has a single connection and the
     // transaction holds it until commit, so a query on db here would hang.
-    const { closedUser, counterTargets } = await db.transaction().execute(async (trx) => {
+    const { closedUser, counterTargets, appleTokens } = await db.transaction().execute(async (trx) => {
       const columns = ["id", "email", "displayName", "mobileNumber", "createdAt"] as const;
       const accountRow =
         user.role === "teacher"
@@ -82,6 +83,14 @@ export async function handle(request: Request) {
       // have to be resolved before the delete. See helpers/enrollmentCounters.tsx.
       const targets = await collectStudentCounterTargets(user.id, trx);
 
+      // Read before the delete, which cascades to oauth_accounts.
+      const appleRows = await trx
+        .selectFrom("oauthAccounts")
+        .select("refreshTokenEncrypted")
+        .where("userId", "=", user.id)
+        .where("provider", "=", "apple")
+        .execute();
+
       // Owned content, orders and enrollments cascade; support threads and
       // sponsorship rows are detached (ON DELETE SET NULL). A remaining blocker,
       // such as a test students have bought or an authored blog post, raises
@@ -91,10 +100,16 @@ export async function handle(request: Request) {
         .where("id", "=", user.id)
         .execute();
 
-      return { closedUser: fullUser, counterTargets: targets };
+      return {
+        closedUser: fullUser,
+        counterTargets: targets,
+        appleTokens: appleRows.flatMap((row) => (row.refreshTokenEncrypted ? [row.refreshTokenEncrypted] : [])),
+      };
     });
 
     console.log(`Deleted user ${user.id} from users table`);
+
+    for (const token of appleTokens) await revokeAppleAccess(token);
 
     // Best-effort: the account is closed, so a counter refresh failing must
     // not turn a successful deletion into an error response.

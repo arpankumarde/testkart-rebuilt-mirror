@@ -10,6 +10,7 @@ export type BillingDetails = {
   email: string;
   phone: string;
   address: string;
+  lineOne?:string; lineTwo?:string; city?:string; pinCode?:string;
   /** One of INDIAN_STATES. Missing or null on details saved before the state was collected. */
   state?: string | null;
   /** Always "India" when a state is stored. */
@@ -19,6 +20,9 @@ export type BillingDetails = {
 
 export type OutputType = {
   billingDetails: BillingDetails | null;
+  invoiceReady?:boolean;
+  invoiceProfileRequired?:boolean;
+  bankApproved?:boolean;
 };
 
 export const getBillingDetails = async (

@@ -8,6 +8,8 @@ import { recordUploadedFile } from "../../helpers/r2FileOwnership";
 import { kycKindForFolder, newKycKey } from "../../helpers/kycImage";
 import { getRelayUploadUrl, resolveUploadRoute } from "../../helpers/uploadRelay";
 import { checkUploadTarget, isAdminOnlyUploadFolder } from "../../helpers/uploadFolderPolicy";
+import { claimStoreFileKey } from "../../helpers/storeFileKey";
+import { STORE_FILE_FOLDER } from "../../helpers/storePosts";
 
 export async function handle(request: Request) {
   try {
@@ -43,7 +45,9 @@ export async function handle(request: Request) {
     const key =
       kycKind && session.kind === "user"
         ? newKycKey(kycKind, session.ownerUserId, extension)
-        : `${folder}/${crypto.randomUUID()}.${extension}`;
+        : folder === STORE_FILE_FOLDER
+          ? await claimStoreFileKey(session, validatedInput.fileName, extension)
+          : `${folder}/${crypto.randomUUID()}.${extension}`;
 
     // The PUT URL (straight to R2, or through Testkart's upload relay), signed for contentType, and the link to
     // show the file (a short-lived one for private keys)

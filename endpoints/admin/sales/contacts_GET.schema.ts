@@ -15,7 +15,10 @@ export const schema = z.object({
   search: z.string().optional(),
   stage: z.enum(SalesStageArrayValues).optional(),
   source: z.enum(SalesContactSourceArrayValues).optional(),
+  leadTag: z.string().optional(),
   assignedTo: z.number().int().positive().optional(),
+  unassigned:z.boolean().optional(),
+  onboarding:z.enum(["complete","pending","guest"]).optional(),
   followUpFilter: z.enum(["today", "overdue", "upcoming", "unscheduled"]).optional(),
   myLeads: z.enum(["true", "false"]).optional(),
   sort: z.enum(SalesContactSortValues).optional(),
@@ -58,13 +61,21 @@ export type SalesContactView = {
   signedUpAt: Date | null;
   importedAt: Date | null;
   updatedAt: Date | null;
+  lastEnquiryAt:Date|null;
   notes: ContactNote[];
   onboardingCompleted: boolean;
+  deviceSummary?: string | null;
   teachingCategories: unknown;
   targetExams: unknown;
   teachingExperienceLevel: string | null;
   currentOccupation: string | null;
   goals: string | null;
+  enquirySources: string[] | null;
+  onboardingTags: string[] | null;
+  teachingChannels: string[] | null;
+  onboardingIntents: string[] | null;
+  studentRange: string | null;
+  launchTimeline: string | null;
   discoverySource: string | null;
   schoolCollegeName: string | null;
   signupSource: string | null;
@@ -104,7 +115,10 @@ export const getAdminSalesContacts = async (
   if (params.search) queryParams.set("search", params.search);
   if (params.stage) queryParams.set("stage", params.stage);
   if (params.source) queryParams.set("source", params.source);
+  if(params.leadTag) queryParams.set("leadTag",params.leadTag);
   if (params.assignedTo) queryParams.set("assignedTo", params.assignedTo.toString());
+  if(params.unassigned)queryParams.set("unassigned","true");
+  if(params.onboarding)queryParams.set("onboarding",params.onboarding);
   if (params.followUpFilter) queryParams.set("followUpFilter", params.followUpFilter);
   if (params.myLeads) queryParams.set("myLeads", params.myLeads);
   if (params.sort) queryParams.set("sort", params.sort);

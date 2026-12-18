@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { sql, type Transaction } from "kysely";
 import type { DB } from "./schema";
-import { verifiedInvoiceIdentity,invoiceBillingDetails } from "./verifiedInvoiceIdentity";
+import type { BillingDetails } from "../endpoints/account/billing-details_GET.schema";
 
 /**
  * Gapless, chronologically-ordered invoice numbering.
@@ -94,9 +94,7 @@ async function assignOneSubscriptionInvoiceNumberInTrx(trx: Transaction<DB>, tra
   const amount = parseFloat(txn.amount as unknown as string);
   if (amount <= 0) return null;
 
-  const bank=await trx.selectFrom("teacherBankDetails").select(["invoiceLegalName","invoiceAddress","invoiceState","invoiceGstin","invoiceEmail","invoicePhone","panNumber","verificationStatus","invoiceIdentityVerifiedAt"]).where("teacherId","=",txn.teacherId).where(sql<boolean>`tk_verified_invoice_party(teacher_id) IS NOT NULL`).executeTakeFirst();
-  const identity=verifiedInvoiceIdentity(bank);
-  // Existing numbered documents stay untouched; newly numbered ones use the verified legal identity.
+  const identity=(await sql<{party:BillingDetails|null}>`SELECT tk_verified_invoice_party(${txn.teacherId}) AS party`.execute(trx)).rows[0]?.party;
   if(!identity)return null;
   const seq = await incrementCounter(trx, "subscription");
   const issuedAt=new Date();
@@ -104,7 +102,7 @@ async function assignOneSubscriptionInvoiceNumberInTrx(trx: Transaction<DB>, tra
 
   await trx
     .updateTable("subscriptionTransactions")
-    .set({ invoiceNumber,invoiceRecipientSnapshot:JSON.stringify({...invoiceBillingDetails(identity),issuedAt:issuedAt.toISOString()}) })
+    .set({ invoiceNumber,invoiceRecipientSnapshot:JSON.stringify({name:identity.name,address:identity.address,state:identity.state,gstin:identity.gstin,email:identity.email,phone:identity.phone,country:"India",issuedAt:issuedAt.toISOString()}) })
     .where("id", "=", transactionId)
     .execute();
 
@@ -194,7 +192,7 @@ export async function processSubscriptionInvoiceQueue(limit = 2000, teacherId?:n
       .select(["id"])
       .$if(teacherId!==undefined,q=>q.where("teacherId","=",teacherId!))
       .where("refundedAt","is",null)
-      .where(({exists,selectFrom})=>exists(selectFrom("teacherBankDetails").select("teacherBankDetails.id").whereRef("teacherBankDetails.teacherId","=","subscriptionTransactions.teacherId").where("teacherBankDetails.verificationStatus","=","verified").where("teacherBankDetails.invoiceIdentityVerifiedAt","is not",null)))
+      .where(sql<boolean>`tk_verified_invoice_party(teacher_id) IS NOT NULL`)
       .where("status", "=", "completed")
       .where("invoiceNumber", "is", null)
       .where("amount", ">", "0")

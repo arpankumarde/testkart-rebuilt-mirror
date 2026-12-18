@@ -90,30 +90,21 @@ export const formatRelativeTime = (date: Date | null | string): string => {
 };
 
 export const getContactUrgency = (contact: { stage: SalesStage; followUpDate: Date | null | string; lastContactedAt: Date | null | string }): "overdue" | "today" | "new" | "normal" => {
-  if (contact.followUpDate) {
-    const d = new Date(contact.followUpDate);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    if (d < today) return "overdue";
-    if (d >= today && d < tomorrow) return "today";
-  }
+  const {status}=getFollowUpStatus(contact.followUpDate);
+  if(status==="today" || status==="overdue")return status;
   if (contact.stage === "new" && !contact.lastContactedAt) return "new";
   return "normal";
 };
 
 export const getFollowUpStatus = (date: Date | null | string) => {
   if (!date) return { label: "—", status: "none" };
-  
   const d = new Date(date);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-
-  if (d < today) return { label: formatDateTime(d), status: "overdue" };
-  if (d >= today && d < tomorrow) return { label: formatDateTime(d), status: "today" };
-  return { label: formatDateTime(d), status: "future" };
+  const key = (day:Date)=>day.toLocaleDateString("sv-SE",{timeZone:"Asia/Kolkata"});
+  const day=key(d), today=key(new Date());
+  const label=d.toLocaleDateString("en-IN",{day:"numeric",month:"short",timeZone:"Asia/Kolkata",...(day.slice(0,4)!==today.slice(0,4)?{year:"numeric"}:{})});
+  if(day===today)return {label:"Today",status:"today"};
+  return {label,status:day<today?"overdue":"future"};
 };
+export function followUpDay(d:Date){
+  return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12)).toISOString();
+}

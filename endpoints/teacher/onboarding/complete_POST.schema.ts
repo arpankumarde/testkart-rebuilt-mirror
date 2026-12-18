@@ -2,11 +2,17 @@ import { z } from "zod";
 import superjson from "superjson";
 import { User } from "../../../helpers/User";
 import { MAX_EXAM_FOCUS } from "../../../helpers/examFocusShared";
+import { channels, ranges, intents, timelines } from "../../../helpers/teacherLeadProfile";
+import { isValidOccupation } from "../../../helpers/teacherOccupation";
 
 export const schema = z
   .object({
-  teachingCategories: z.array(z.string()).min(1),
-  subjects: z.array(z.string()).min(1),
+  onboardingIntents:z.array(z.enum(intents)).min(1).max(intents.length).optional(),
+  teachingChannels:z.array(z.enum(channels)).min(1).max(channels.length).optional(),
+  studentRange:z.enum(ranges).optional(),
+  launchTimeline:z.enum(timelines).optional(),
+  teachingCategories:z.array(z.string().trim().min(1)),
+  subjects:z.array(z.string().trim().min(1)),
   // Official exam ids, saved as the teacher's exam focus. MCP callers may send official
   // exam names in targetExams instead.
   examIds: z.array(z.number().int().positive()).min(1).max(MAX_EXAM_FOCUS).optional(),
@@ -16,8 +22,8 @@ export const schema = z
   // Asked by the original 10-step quiz; the current quiz leaves these out and
   // older MCP callers may still send them.
   teachingExperienceLevel: z.string().optional(),
-  contentTypes: z.array(z.string()).min(1),
-  languages: z.array(z.string()).min(1),
+  contentTypes:z.array(z.string()),
+  languages:z.array(z.string()),
   goals: z.string().optional(),
   discoverySource: z.string().optional(),
   
@@ -41,9 +47,21 @@ export const schema = z
     .optional(),
   email: z.string().trim().toLowerCase().email("Please enter a valid email address").optional(),
   })
-  .refine((input) => (input.examIds?.length ?? 0) > 0 || (input.targetExams?.length ?? 0) > 0, {
-    message: "Please pick at least one exam",
-    path: ["examIds"],
+  .superRefine((v,ctx)=>{
+    const fail=(field:string,message:string)=>ctx.addIssue({code:"custom",path:[field],message});
+    const goals=v.onboardingIntents;
+    if(goals){
+      if(!v.currentOccupation || !isValidOccupation(v.currentOccupation)) fail("currentOccupation","Select your occupation");
+      if(new Set(goals).size!==goals.length || (goals.length>1 && (goals.includes(intents[8]) || goals.includes(intents[7])))) fail("onboardingIntents","Select compatible goals");
+      if(goals.includes(intents[8])){
+        if(v.teachingChannels || v.studentRange || v.launchTimeline) fail("onboardingIntents","Student browsing excludes teaching details");
+        return;
+      }
+      if(!v.teachingChannels?.length || (v.teachingChannels.includes(channels[7]) && (v.teachingChannels.length!==1 || v.studentRange!==ranges[0]))) fail("teachingChannels","Select teaching channels");
+      if(!v.studentRange || !v.launchTimeline) fail("studentRange","Select student count and launch timeline");
+    } else if(!v.languages.length || !v.contentTypes.length) fail("contentTypes","Select language and content type");
+    if(!v.teachingCategories.length || !v.subjects.length) fail("subjects","Select categories and subjects");
+    if(!v.examIds?.length && !v.targetExams?.length) fail("examIds","Please pick at least one exam");
   });
 
 export type InputType = z.infer<typeof schema>;

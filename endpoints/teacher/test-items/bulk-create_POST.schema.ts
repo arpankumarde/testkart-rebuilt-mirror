@@ -5,6 +5,7 @@ import { MockTestItems } from "../../../helpers/schema";
 
 export const schema = z.object({
   packageId: z.number(),
+  folderId: z.number().int().positive().nullable().optional(),
   count: z.number().int().min(1).max(50),
 });
 

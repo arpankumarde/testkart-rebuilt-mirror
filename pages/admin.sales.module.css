@@ -6,6 +6,7 @@
   flex-direction: column;
   gap: var(--spacing-4);
   width: 100%;
+  container-type:inline-size;min-width:0;
   max-width: 1440px;
   margin: 0 auto;
   padding: var(--spacing-6) var(--spacing-6) 5rem; /* room for the bulk bar */
@@ -36,60 +37,26 @@
   border-left: none;
 }
 
-/* The toolbar's aside panel: a 2 x 2 grid of selects with the signup date
-   range as a full-width row under it. The container queries below read the
-   toolbar band, so the panel re-flows when the band stacks. */
-.filterPanel {
-  display: grid;
-  gap: var(--spacing-2);
-}
-
-.filterGrid {
-  display: grid;
-  grid-template-columns: repeat(2, 11rem);
-  gap: var(--spacing-2);
-}
-
-.filterTrigger {
-  width: 100%;
-  min-width: 0;
-  background-color: var(--surface);
-}
-
-.dateFilterGroup {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--spacing-2);
-}
-
-.dateFilterInput {
-  height: 2.5rem;
-  min-width: 0;
-  font-size: 0.875rem;
-  background-color: var(--surface);
-}
-
-@container (max-width: 81rem) {
-  .filterGrid {
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  }
-
-  .dateFilterGroup {
-    max-width: 24rem;
-  }
-}
-
-@container (max-width: 40rem) {
-  .filterGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .dateFilterGroup {
-    max-width: none;
-  }
-}
-
+.filterPanel,.board{padding:1rem;background:var(--surface);border:1px solid var(--border);border-radius:14px;min-width:0}
+.filterPanel{display:grid;gap:.75rem}
+.filterGrid{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))}
+.filterTrigger{width:100%;min-width:0;overflow:hidden}
+.dateFilterGroup,.resultInfo,.tools,.quick{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.dateFilterGroup,.resultInfo{font-size:.8rem;color:var(--muted-foreground)}
+.dateFilterInput{width:10rem;min-width:0;max-width:100%}
+.resultInfo strong{color:var(--foreground);font-weight:600;margin-right:.4rem}
+.resultInfo span{background:var(--muted);padding:.18rem .55rem;border-radius:6px}
+.resultInfo button{background:none;border:none;font:inherit;color:var(--foreground);text-decoration:underline;cursor:pointer}
+.searchBox{position:relative;min-width:min(100%,17rem);flex:1}
+.searchBox svg{position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:var(--muted-foreground);pointer-events:none;z-index:1}
+.searchBox input{padding-left:2.35rem;width:100%}
+.quick{gap:.22rem;padding:.2rem;border-radius:12px;background:var(--muted)}
+.quick button,.statCard{font:inherit;border:none;background:none;cursor:pointer;color:inherit}
+.quick button{border-radius:9px;font-size:.81rem;padding:.5rem .7rem;font-weight:550}
+.quick button:hover,.quick button[aria-pressed=true]{background:var(--surface);box-shadow:var(--shadow)}
+.kicker{font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted-foreground);margin-bottom:.45rem}
+@container(max-width:54rem){.searchBox{flex:1 1 100%}.quick{margin-right:auto}}
+@container(max-width:32rem){.quick{width:100%}.quick button{flex:1;padding:.45rem .14rem;font-size:.75rem}.dateFilterGroup>span:first-child{width:100%}.dateFilterInput{flex:1;width:35%}}
 .dateFilterSeparator {
   font-size: 0.8125rem;
   color: var(--muted-foreground);
@@ -109,61 +76,13 @@
   }
 }
 
-/* One row of eight on a wide console, two rows of four on laptops and
-   tablets, and a sideways-scrolling strip on phones so no label gets
-   squeezed. Measured against .statsArea, not the viewport. */
-.statsArea {
-  container-type: inline-size;
-}
-
-.statsContainer {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: var(--spacing-3);
-}
-
-@container (max-width: 74rem) {
-  .statsContainer {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@container (max-width: 38rem) {
-  .statsContainer {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 9.5rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    padding-bottom: var(--spacing-1);
-    scrollbar-width: thin;
-  }
-
-  .statCard {
-    scroll-snap-align: start;
-  }
-}
-
-.statCard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-2);
-  min-width: 0;
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow);
-  padding: var(--spacing-3);
-}
-
-.statHeader {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-2);
-  min-width: 0;
-}
-
+.statsContainer{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.4rem}
+.statCard{display:grid;gap:.3rem;min-width:0;padding:.5rem .6rem;text-align:left;border-radius:10px;border:1px solid transparent}
+.statCard:hover{background:var(--muted)}
+.statCard[aria-pressed=true]{background:color-mix(in srgb,var(--tk-brand) 11%,var(--surface));border-color:color-mix(in srgb,var(--tk-brand) 42%,var(--border))}
+.statHeader{display:flex;align-items:center;gap:.4rem;min-width:0}
+@container(max-width:66rem){.statsContainer{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container(max-width:32rem){.statsContainer{display:flex;overflow-x:auto;scroll-snap-type:x proximity}.statCard{min-width:7rem;scroll-snap-align:start}.board{padding:.6rem}}
 /* The dot is a marker, not type - it is the one place a stage colour appears. */
 .statDot {
   width: 8px;

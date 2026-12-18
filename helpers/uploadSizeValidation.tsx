@@ -2,6 +2,7 @@ import { db } from "./db";
 import { STUDY_NOTES_PDF_MAX_MB } from "./digitalProductRules";
 import { assetKindForMime, isLibraryFolder, libraryMimeType } from "./teacherAssetFiles";
 import { LIVE_TEACHING_VIDEO_FOLDER, LIVE_TEACHING_VIDEO_MAX_MB } from "./liveTeachingRules";
+import { STORE_FILE_FOLDER, STORE_POST_IMAGE_MAX_MB, STORE_POST_PDF_MAX_MB } from "./storePosts";
 import {
   BLOG_NEWS_IMAGE_MAX_MB,
   BLOG_NEWS_IMAGE_TOO_LARGE_MESSAGE,
@@ -46,6 +47,9 @@ function getCategoryLimit(
 
   if (isBlogNewsImageFolder(normalizedFolder)) {
     return Math.min(limits.richTextImageMaxMb, BLOG_NEWS_IMAGE_MAX_MB);
+  }
+  if (normalizedFolder === STORE_FILE_FOLDER) {
+    return contentType === "application/pdf" ? STORE_POST_PDF_MAX_MB : STORE_POST_IMAGE_MAX_MB;
   }
   if (normalizedFolder.startsWith("editor-images")) {
     return limits.richTextImageMaxMb;

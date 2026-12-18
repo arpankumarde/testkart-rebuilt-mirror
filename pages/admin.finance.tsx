@@ -2,8 +2,7 @@ import React, { useState } from "react";
 import { Helmet } from "react-helmet";
 import { useAdminFinanceSummaryQuery } from "../helpers/useAdminFinance";
 import { PeriodType } from "../endpoints/admin/finance/summary_GET.schema";
-import { useQuery } from "@tanstack/react-query";
-import { getCashfreePayouts } from "../endpoints/admin/finance/cashfree-payouts_GET.schema";
+import { AdminFinanceTrends } from "../components/AdminFinanceTrends";
 import {
   Select,
   SelectContent,
@@ -95,31 +94,15 @@ const AdminFinancePage: React.FC = () => {
     endDate: endDate?.toISOString(),
   });
 
-  const { data: cashfree, isPending: cashfreePending } = useQuery({
-    queryKey: ["admin", "finance", "cashfree-payouts"],
-    queryFn: () => getCashfreePayouts(),
-    refetchOnMount: true,
-  });
 
-  /* Whole rupees. maximumFractionDigits alone gave one card ₹80,427.35 and the
-     next ₹18,254.7, so the column of figures never lined up. */
-  const formatCurrency = (amount: number) => {
-    return `₹${Math.round(amount).toLocaleString('en-IN')}`;
-  };
+  const formatCurrency = (amount:number) => '₹'+amount.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 
   const getPercentage = (value: number, total: number) => {
     if (total === 0) return 0;
     return ((value / total) * 100).toFixed(1);
   };
 
-  const productRevenueSum = data ? (
-    data.regularMockTestRevenue +
-    data.liveTestRevenue +
-    data.courseRevenue + 
-    data.digitalProductRevenue + 
-    data.otherRevenue +
-    data.sponsoredRevenue
-  ) : 0;
+  const productRevenueSum = data?.totalRevenue ?? 0;
 
   return (
     <>
@@ -188,19 +171,19 @@ const AdminFinancePage: React.FC = () => {
             />
 
             <StatCard
-              title="Testkart keeps"
+              title="After teacher earnings"
               value={data ? formatCurrency(data.totalPlatformFee + data.sponsoredRevenue + data.subscriptionRevenue) : "₹0"}
               icon={<TrendingUp size={18} />}
-              subLabel="After the teacher share"
+              subLabel="Money in less teacher earnings, before expenses"
               isLoading={isFetching}
               variant="highlight"
             />
             
             <StatCard
-              title="Platform fees"
-              value={data ? formatCurrency(data.totalPlatformFee) : "₹0"}
+              title="Recorded platform fees"
+              value={data ? formatCurrency(data.recordedCommission ?? 0) : "₹0"}
               icon={<TrendingUp size={18} />}
-              subLabel="Our cut of teacher sales"
+              subLabel={data?.unknownFees ? `Incomplete rates on ${data.unknownFees} sale lines` : "Before platform-funded discounts and credits"}
               isLoading={isFetching}
             />
 
@@ -209,7 +192,7 @@ const AdminFinancePage: React.FC = () => {
               value={data ? formatCurrency(data.subscriptionRevenue) : "₹0"}
               icon={<RefreshCw size={18} />}
               subValue={data ? data.activePaidSubscriptionsCount.toString() : "0"}
-              subLabel={`active paid, ${data?.totalSubscriptionsCount || 0} in total`}
+              subLabel={`on paid tiers, ${data?.totalSubscriptionsCount || 0} active plans in total`}
               isLoading={isFetching}
             />
           </div>
@@ -217,7 +200,7 @@ const AdminFinancePage: React.FC = () => {
 
         {/* Revenue Breakdown by Product Type */}
         <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Revenue by product</h2>
+          <h2 className={styles.sectionTitle}>Product sales {data && ' · '+formatCurrency(productRevenueSum)}</h2>
           <div className={styles.grid4}>
             <StatCard
               title="Mock tests"
@@ -252,6 +235,14 @@ const AdminFinancePage: React.FC = () => {
               isLoading={isFetching}
             />
             <StatCard
+              title="Bundles"
+              value={data && Number.isFinite(data.bundleRevenue) ? formatCurrency(data.bundleRevenue) : "—"}
+              icon={<Package size={18} />}
+              subValue={data && Number.isFinite(data.bundleRevenue) ? `${getPercentage(data.bundleRevenue, productRevenueSum)}%` : ""}
+              subLabel={data && Number.isFinite(data.bundleRevenue) ? "of order revenue" : "Bundle data unavailable"}
+              isLoading={isFetching}
+            />
+            <StatCard
               title="Other"
               value={data ? formatCurrency(data.otherRevenue) : "₹0"}
               icon={<Package size={18} />}
@@ -259,20 +250,14 @@ const AdminFinancePage: React.FC = () => {
               subLabel="of order revenue"
               isLoading={isFetching}
             />
-            <StatCard
-              title="Sponsorship fees"
-              value={data ? formatCurrency(data.sponsoredRevenue) : "₹0"}
-              icon={<Users size={18} />}
-              subValue={data ? `${getPercentage(data.sponsoredRevenue, productRevenueSum)}%` : "0%"}
-              subLabel="of order revenue"
-              isLoading={isFetching}
-            />
           </div>
         </section>
 
+        <AdminFinanceTrends />
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Sponsorship activity</h2>
           <div className={styles.grid}>
+            <StatCard title="Sponsorship fees" value={formatCurrency(data?.sponsoredRevenue??0)} icon={<Users size={18} />} subLabel="Included separately in Money in" isLoading={isFetching} />
             <StatCard
               title="Sponsored product value"
               value={data ? formatCurrency(data.sponsoredProductValue) : "₹0"}
@@ -284,45 +269,6 @@ const AdminFinancePage: React.FC = () => {
           </div>
         </section>
 
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Cashfree</h2>
-          <div className={styles.grid4}>
-            <StatCard
-              title="Collected"
-              value={cashfree ? formatCurrency(cashfree.collected) : "₹0"}
-              icon={<DollarSign size={18} />}
-              subValue={cashfree ? String(cashfree.payments) : "0"}
-              subLabel="payments"
-              badge="Last 30 days"
-              isLoading={cashfreePending}
-            />
-            <StatCard
-              title="Cashfree fees"
-              value={cashfree ? formatCurrency(cashfree.fees) : "₹0"}
-              icon={<Receipt size={18} />}
-              subLabel="Charges and taxes"
-              badge="Last 30 days"
-              isLoading={cashfreePending}
-            />
-            <StatCard
-              title="Paid to bank"
-              value={cashfree ? formatCurrency(cashfree.settled) : "₹0"}
-              icon={<Wallet size={18} />}
-              subValue={cashfree ? formatCurrency(cashfree.refunded) : "₹0"}
-              subLabel="refunded"
-              badge="Last 30 days"
-              isLoading={cashfreePending}
-            />
-            <StatCard
-              title="Waiting for payout"
-              value={cashfree ? formatCurrency(cashfree.awaitingSettlement) : "₹0"}
-              icon={<Clock size={18} />}
-              subLabel="Paid, not yet settled"
-              badge="Last 30 days"
-              isLoading={cashfreePending}
-            />
-          </div>
-        </section>
 
         {/* Teacher Payouts Section */}
         <section className={styles.section}>
@@ -377,10 +323,10 @@ const AdminFinancePage: React.FC = () => {
           <h2 className={styles.sectionTitle}>Subscriptions and earnings</h2>
           <div className={styles.grid}>
             <StatCard
-              title="Active paid plans"
+              title="Active paid-tier plans"
               value={data ? data.activePaidSubscriptionsCount.toString() : "0"}
               icon={<Crown size={18} />}
-              subLabel="Running right now"
+              subLabel="Includes plans without a linked payment"
               badge="All time"
               isLoading={isFetching}
             />

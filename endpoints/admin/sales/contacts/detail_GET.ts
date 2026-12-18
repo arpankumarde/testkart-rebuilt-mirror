@@ -49,7 +49,7 @@ export async function handle(request: Request): Promise<Response> {
           "preferredCallDate"
         ),
         "salesContacts.preferredCallSlot",
-        sql<string>`coalesce(teachers.display_name, sales_contacts.lead_name)`.as("displayName"),
+        sql<string>`coalesce(case when teachers.display_name ~* '^user[_ #.-]*[0-9]+$' then nullif(trim(sales_contacts.lead_name),'') end,nullif(trim(teachers.display_name),''),sales_contacts.lead_name,'Website enquiry')`.as("displayName"),
         sql<string | null>`coalesce(teachers.email, sales_contacts.lead_email)`.as("email"),
         sql<string | null>`coalesce(teachers.mobile_number, sales_contacts.lead_phone)`.as("mobileNumber"),
         "teachers.academyName",
@@ -61,13 +61,21 @@ export async function handle(request: Request): Promise<Response> {
         "salesContacts.assignedToAdminId",
         "admins.fullName as assignedToAdminName",
         "salesContacts.followUpDate",
-        "salesContacts.lastContactedAt",
+        "salesContacts.lastEnquiryAt",
+        "salesContacts.deviceSummary",
+        sql<Date|null>`(select max(sn.created_at) from sales_contact_notes sn where sn.sales_contact_id=sales_contacts.id and sn.disposition is not null)`.as("lastContactedAt"),
         sql<boolean>`coalesce(teachers.onboarding_completed, false)`.as("onboardingCompleted"),
         "teachers.teachingCategories",
         "teachers.targetExams",
         "teachers.teachingExperienceLevel",
         "teachers.currentOccupation",
         "teachers.goals",
+        "salesContacts.enquirySources",
+        "teachers.onboardingTags",
+        "teachers.teachingChannels",
+        "teachers.onboardingIntents",
+        "teachers.studentRange",
+        "teachers.launchTimeline",
         "teachers.discoverySource",
         "teachers.schoolCollegeName",
         "teachers.signupSource",
@@ -92,7 +100,7 @@ export async function handle(request: Request): Promise<Response> {
       .selectFrom("salesContactNotes")
       .where("salesContactId", "=", contactId)
       .select(["id", "note", "createdBy", "createdAt", "disposition"])
-      .orderBy("createdAt", "desc")
+      .orderBy("createdAt", "desc").orderBy("id","desc")
       .execute();
 
     // Fetch Activities

@@ -5,6 +5,7 @@ import { OutputType, schema } from "./summary_GET.schema";
 import superjson from "superjson";
 import { sql } from "kysely";
 import {
+  teacherItemDiscountSql,
   buildTeacherNetEarningsSql,
   buildTeacherWithdrawalsSql,
   buildTeacherSponsoredDeductionsSql,
@@ -98,24 +99,42 @@ export async function handle(request: Request): Promise<Response> {
 
     // --- Queries ---
 
-    // 1. Revenue (Flow metric: filtered by date)
-    // Excludes sponsored orders (teacher_sponsored payment method and orders linked to
-    // teacherSponsoredEnrollments) and Cashfree sandbox orders, which are test money.
-    let revenueQuery = db
-      .selectFrom("orders")
-      .select(db.fn.sum<string>("totalAmount").as("total"))
-      .where("status", "=", "completed")
-      .where(sql<boolean>`orders.gateway_env IS DISTINCT FROM 'sandbox'`)
-      .where("paymentMethod", "!=", "teacher_sponsored")
-      .where("id", "not in", (eb) =>
-        eb
-          .selectFrom("teacherSponsoredEnrollments")
-          .select("teacherSponsoredEnrollments.orderId")
-          .where("teacherSponsoredEnrollments.orderId", "is not", null)
-      );
-
-    if (startDate) revenueQuery = revenueQuery.where("createdAt", ">=", startDate);
-    if (endDate) revenueQuery = revenueQuery.where("createdAt", "<=", endDate);
+    // Use the same order snapshot for sales and categories. Cumulative rounding
+    // distributes checkout adjustments across net lines without losing paise.
+    const revenueQuery=sql<Record<'total'|'commission'|'unknownFees'|'bundles'|'mocks'|'live'|'courses'|'notes'|'other',string>>`
+WITH lines AS (
+ SELECT o.id, o.total_amount AS paid, oi.id AS line_id,
+ CASE WHEN o.bundle_id IS NOT NULL THEN 'bundle'
+      WHEN oi.mock_test_id IS NOT NULL AND EXISTS (SELECT 1 FROM live_test_enrollments l WHERE l.payment_order_id=o.id) THEN 'live'
+      WHEN oi.mock_test_id IS NOT NULL THEN 'mock'
+      WHEN oi.course_id IS NOT NULL OR oi.live_course_id IS NOT NULL THEN 'course'
+      WHEN oi.digital_product_id IS NOT NULL THEN 'notes' ELSE 'other' END AS product,
+ greatest(0,coalesce(oi.price_at_purchase*oi.quantity,0)-coalesce(oi.discount_amount,0)) AS weight,
+ CASE WHEN o.bundle_id IS NOT NULL THEN (o.total_amount+coalesce(o.tcoins_redeemed,0))*o.platform_fee_percentage/100
+ ELSE (oi.price_at_purchase*oi.quantity-${teacherItemDiscountSql("oi","o")})*oi.platform_fee_percentage/100 END AS fee
+ FROM orders o LEFT JOIN order_items oi ON oi.order_id=o.id AND o.bundle_id IS NULL
+ WHERE o.status='completed' AND o.gateway_env IS DISTINCT FROM 'sandbox'
+ AND o.payment_method <> 'teacher_sponsored'
+ AND NOT EXISTS (SELECT 1 FROM teacher_sponsored_enrollments t WHERE t.order_id=o.id)
+ ${startDate?sql`AND o.created_at >= ${startDate}`:sql``}
+ ${endDate?sql`AND o.created_at <= ${endDate}`:sql``}
+), shares AS (
+ SELECT *,sum(weight) over(partition by id) AS basis,
+ sum(weight) over(partition by id order by line_id) AS cumulative,
+ row_number() over(partition by id order by line_id) AS rn FROM lines
+), allocated AS (
+ SELECT *,CASE WHEN basis>0 THEN round(paid*cumulative/basis,2)-round(paid*(cumulative-weight)/basis,2)
+ WHEN rn=1 THEN paid ELSE 0 END AS amount FROM shares
+)
+SELECT coalesce(sum(paid) filter(where rn=1),0) AS total,
+ coalesce(sum(fee),0) AS commission,
+ count(*) filter(where fee is null and amount>0) AS unknown_fees,
+ coalesce(sum(amount) filter(where product='bundle'),0) AS bundles,
+ coalesce(sum(amount) filter(where product='mock'),0) AS mocks,
+ coalesce(sum(amount) filter(where product='live'),0) AS live,
+ coalesce(sum(amount) filter(where product='course'),0) AS courses,
+ coalesce(sum(amount) filter(where product='notes'),0) AS notes,
+ coalesce(sum(amount) filter(where product='other'),0) AS other FROM allocated`;
 
     // 2. Teacher Earnings (Flow metric: filtered by date) come from the same net earnings SQL the
     // teacher wallet uses, so only money a teacher has actually earned counts (held 1:1 classes,
@@ -197,42 +216,6 @@ export async function handle(request: Request): Promise<Response> {
     if (startDate) failedSubscriptionTransactionsCountQuery = failedSubscriptionTransactionsCountQuery.where("transactionDate", ">=", startDate);
     if (endDate) failedSubscriptionTransactionsCountQuery = failedSubscriptionTransactionsCountQuery.where("transactionDate", "<=", endDate);
 
-    // 11. Revenue breakdown by product type (Flow metric: filtered by date)
-    // Uses LEFT JOIN to live_test_enrollments to distinguish regular vs live test mock test revenue
-    // Excludes sponsored orders
-    let revenueByTypeQuery = db
-      .selectFrom("orderItems as oi")
-      .innerJoin("orders as o", "o.id", "oi.orderId")
-      .leftJoin("liveTestEnrollments as lte", "lte.paymentOrderId", "o.id")
-      .select([
-        sql<string>`SUM(CASE WHEN oi.mock_test_id IS NOT NULL AND lte.id IS NULL THEN oi.price_at_purchase * oi.quantity ELSE 0 END)`.as(
-          "regularMockTestRevenue"
-        ),
-        sql<string>`SUM(CASE WHEN oi.mock_test_id IS NOT NULL AND lte.id IS NOT NULL THEN oi.price_at_purchase * oi.quantity ELSE 0 END)`.as(
-          "liveTestRevenue"
-        ),
-        sql<string>`SUM(CASE WHEN oi.course_id IS NOT NULL THEN oi.price_at_purchase * oi.quantity ELSE 0 END)`.as(
-          "courseRevenue"
-        ),
-        sql<string>`SUM(CASE WHEN oi.digital_product_id IS NOT NULL THEN oi.price_at_purchase * oi.quantity ELSE 0 END)`.as(
-          "digitalProductRevenue"
-        ),
-        sql<string>`SUM(CASE WHEN oi.mock_test_id IS NULL AND oi.course_id IS NULL AND oi.digital_product_id IS NULL AND lte.id IS NULL THEN oi.price_at_purchase * oi.quantity ELSE 0 END)`.as(
-          "otherRevenue"
-        ),
-      ])
-      .where("o.status", "=", "completed")
-      .where(sql<boolean>`o.gateway_env IS DISTINCT FROM 'sandbox'`)
-      .where("o.paymentMethod", "!=", "teacher_sponsored")
-      .where("o.id", "not in", (eb) =>
-        eb
-          .selectFrom("teacherSponsoredEnrollments")
-          .select("teacherSponsoredEnrollments.orderId")
-          .where("teacherSponsoredEnrollments.orderId", "is not", null)
-      );
-
-    if (startDate) revenueByTypeQuery = revenueByTypeQuery.where("o.createdAt", ">=", startDate);
-    if (endDate) revenueByTypeQuery = revenueByTypeQuery.where("o.createdAt", "<=", endDate);
 
     // 12. Sponsored Revenue (Flow metric: filtered by date)
     // Sum of commission_amount from teacher_sponsored_enrollments for balance_deduction and online_payment
@@ -301,7 +284,6 @@ export async function handle(request: Request): Promise<Response> {
       totalActiveSubscriptionsResult,
       subscriptionTransactionsCountResult,
       failedSubscriptionTransactionsCountResult,
-      revenueByTypeResult,
       sponsoredRevenueResult,
       sponsoredValueResult,
       studentCreditsResult,
@@ -310,7 +292,7 @@ export async function handle(request: Request): Promise<Response> {
       studentPendingWithdrawalsResult,
       allTimeCampaignCreditsResult,
     ] = await Promise.all([
-      revenueQuery.executeTakeFirst(),
+      revenueQuery.execute(db),
       windowEarningsQuery.execute(db),
       disbursedQuery.executeTakeFirst(),
       allTimeEarningsQuery.execute(db),
@@ -324,7 +306,6 @@ export async function handle(request: Request): Promise<Response> {
       totalActiveSubscriptionsQuery.executeTakeFirst(),
       subscriptionTransactionsCountQuery.executeTakeFirst(),
       failedSubscriptionTransactionsCountQuery.executeTakeFirst(),
-      revenueByTypeQuery.executeTakeFirst(),
       sponsoredRevenueQuery.executeTakeFirst(),
       sponsoredValueQuery.execute(db),
       studentCreditsQuery,
@@ -335,7 +316,8 @@ export async function handle(request: Request): Promise<Response> {
     ]);
 
     // Parse results
-    const totalRevenue = parseFloat(revenueResult?.total || "0");
+    const sales=revenueResult.rows[0];
+    const totalRevenue = Number(sales.total);
     const totalTeacherEarnings = Math.round(parseFloat(windowEarningsResult.rows[0]?.total || "0") * 100) / 100;
     const totalPlatformFee = Math.round((totalRevenue - totalTeacherEarnings) * 100) / 100;
     const totalDisbursed = parseFloat(disbursedResult?.total || "0");
@@ -360,11 +342,11 @@ export async function handle(request: Request): Promise<Response> {
     const subscriptionTransactionsCount = parseInt(subscriptionTransactionsCountResult?.count || "0", 10);
     const failedSubscriptionTransactionsCount = parseInt(failedSubscriptionTransactionsCountResult?.count || "0", 10);
 
-    const regularMockTestRevenue = parseFloat(revenueByTypeResult?.regularMockTestRevenue || "0");
-    const liveTestRevenue = parseFloat(revenueByTypeResult?.liveTestRevenue || "0");
-    const courseRevenue = parseFloat(revenueByTypeResult?.courseRevenue || "0");
-    const digitalProductRevenue = parseFloat(revenueByTypeResult?.digitalProductRevenue || "0");
-    const otherRevenue = parseFloat(revenueByTypeResult?.otherRevenue || "0");
+    const regularMockTestRevenue=Number(sales.mocks);
+    const liveTestRevenue=Number(sales.live);
+    const courseRevenue=Number(sales.courses);
+    const digitalProductRevenue=Number(sales.notes);
+    const otherRevenue=Number(sales.other);
     const sponsoredRevenue = parseFloat(sponsoredRevenueResult?.total || "0");
 
     const studentCredits = parseFloat(studentCreditsResult?.total || "0");
@@ -388,6 +370,9 @@ export async function handle(request: Request): Promise<Response> {
       totalSubscriptionsCount,
       subscriptionTransactionsCount,
       failedSubscriptionTransactionsCount,
+      bundleRevenue:Number(sales.bundles),
+      recordedCommission:Number(sales.commission),
+      unknownFees:Number(sales.unknownFees),
       regularMockTestRevenue,
       liveTestRevenue,
       courseRevenue,

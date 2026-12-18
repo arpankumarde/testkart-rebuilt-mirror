@@ -1,4 +1,5 @@
 import { db } from "../../helpers/db";
+import { salesDevice } from "../../helpers/salesDevice";
 import {
   schema,
   OutputType,
@@ -38,6 +39,7 @@ export async function handle(request: Request): Promise<Response> {
     }
 
     const json = superjson.parse(await request.text());
+    const deviceSummary = salesDevice(request, "Demo request");
     const input = schema.parse(json);
 
     const phone = normalizeIndianMobile(input.phone);
@@ -111,6 +113,9 @@ export async function handle(request: Request): Promise<Response> {
     const { contactId, alreadyInPipeline, slotChanged } = await db
       .transaction()
       .execute(async (trx) => {
+        for (const key of [phone,email].filter(Boolean).sort()){
+          await sql`select pg_advisory_xact_lock(hashtext(${key}))`.execute(trx);
+        }
         // The date comes back as text so it compares directly with the date key
         // the visitor sent; as a Date it would be midnight in the server's zone.
         const existingColumns = [
@@ -134,8 +139,8 @@ export async function handle(request: Request): Promise<Response> {
           existing = await trx
             .selectFrom("salesContacts")
             .select(existingColumns)
-            .where("leadPhone", "=", phone)
-            .where("source", "=", "demo_request")
+            .where("userId","is",null)
+            .where(eb=>eb.or([eb("leadPhone","=",phone),...(email?[eb("leadEmail","=",email)]:[])]))
             .orderBy("id", "desc")
             .executeTakeFirst();
         }
@@ -145,6 +150,8 @@ export async function handle(request: Request): Promise<Response> {
             .updateTable("salesContacts")
             .set({
               leadName: name,
+              lastEnquiryAt:new Date(),
+              ...(existing.userId == null && deviceSummary ? { deviceSummary } : {}),
               leadPhone: phone,
               leadExpertise: expertise,
               preferredCallDate: preferredDate,
@@ -179,6 +186,8 @@ export async function handle(request: Request): Promise<Response> {
           .values({
             userId: matchedUserId,
             source: "demo_request",
+            lastEnquiryAt:new Date(),
+            deviceSummary,
             stage: "new",
             leadName: name,
             leadPhone: phone,

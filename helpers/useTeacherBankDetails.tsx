@@ -41,7 +41,7 @@ export const useAddOrUpdateBankDetailsMutation = () => {
   return useMutation<BankDetailsType, Error, AddBankDetailsInput>({
     mutationFn: (details) => postTeacherBankDetailsAdd(details),
     onSuccess: () => {
-      // Invalidate and refetch the bank details query to show the updated data
+      queryClient.invalidateQueries({queryKey:["account","billing-details"]});
       queryClient.invalidateQueries({
         queryKey: TEACHER_BANK_DETAILS_QUERY_KEY,
       });

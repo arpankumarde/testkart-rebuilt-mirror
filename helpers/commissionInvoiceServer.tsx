@@ -50,8 +50,8 @@ function candidates(teacherId?:number,orderId?:number) {
       FROM items i JOIN valid_orders v ON v.order_id=i.order_id
       GROUP BY i.order_id,i.teacher_id HAVING SUM(i.gross*i.fee/100)>0
     )
-    SELECT g.*, t.display_name teacher_name,CASE WHEN b.verification_status='verified' AND b.invoice_identity_verified_at IS NOT NULL THEN jsonb_build_object('name',b.invoice_legal_name,'address',b.invoice_address,'state',b.invoice_state,'gstin',b.invoice_gstin) ELSE NULL END billing_details,COALESCE(e.paid_at,e.created_at) sold_at,e.payment_transaction_id payment_reference
-    FROM grouped g JOIN eligible e ON e.id=g.order_id JOIN teachers t ON t.id=g.teacher_id LEFT JOIN teacher_bank_details b ON b.teacher_id=t.id
+    SELECT g.*, t.display_name teacher_name,tk_verified_invoice_party(t.id) billing_details,COALESCE(e.paid_at,e.created_at) sold_at,e.payment_transaction_id payment_reference
+    FROM grouped g JOIN eligible e ON e.id=g.order_id JOIN teachers t ON t.id=g.teacher_id
     WHERE g.commission_paise>0 ${teacherId===undefined?sql``:sql`AND g.teacher_id=${teacherId}`}`;
 }
 function pendingRow(r:Raw):CommissionRow {
@@ -95,7 +95,7 @@ export async function issueCommissionInvoice(orderId:number,teacherId:number,sac
     const row=pendingRow(raw);
     if(row.commissionPaise!==expectedCommissionPaise)throw new Error("Commission changed. Refresh and review it again.");
     const recipient=billingParty(raw.billing_details);
-    if(!recipient)throw new Error("Teacher legal identity must be approved in bank verification before issuing.");
+    if(!recipient)throw new Error("Complete the teacher’s invoice billing details before issuing.");
     if(JSON.stringify([recipient.name,recipient.address,recipient.state,recipient.gstin])!==expectedBilling)throw new Error("Billing details changed. Refresh and review again.");
     const now=new Date();
     if(now.getTime()-new Date(raw.sold_at).getTime()>30*86400000)throw new Error("This sale is outside the review window. Ask finance to handle the historical invoice separately.");

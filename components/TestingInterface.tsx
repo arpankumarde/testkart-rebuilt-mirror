@@ -1,3 +1,5 @@
+import { Maximize, Minimize } from 'lucide-react';
+import { useExamFocus } from '../helpers/usePracticeFocusGuard';
 import React, { useState, useRef, useEffect, useMemo, useId } from 'react';
 import { Clock, ArrowLeft, ArrowRight, Lock, Eraser, Info, Flag, PanelRightClose, PanelRightOpen, Pause } from 'lucide-react';
 import { Button } from './Button';
@@ -15,6 +17,7 @@ import {
   isQuestionLocked,
   isSubjectSubmitted,
 } from '../helpers/testingInterfaceTypes';
+import { SaveQuestion } from './SaveQuestion';
 import { QuestionRenderer } from './QuestionRenderer';
 import { TestingInterfacePalette } from './TestingInterfacePalette';
 import { TestingInterfaceSubmitDialog } from './TestingInterfaceSubmitDialog';
@@ -47,6 +50,7 @@ interface TestingInterfaceProps {
   expiredQuestionIds?: Set<number>;
   isNoTimeLimit?: boolean;
   // Saves the attempt and leaves; the student can resume it later
+  testTab?: { open: () => void; busy: boolean; dedicated: boolean; attempt?:number|null };
   onPause?: () => void;
   // Lets the caller open the submit dialog itself (a live test opens it once every limit is reached)
   submitDialogOpen?: boolean;
@@ -87,10 +91,29 @@ export const TestingInterface: React.FC<TestingInterfaceProps> = ({
   questionTimerSeconds,
   expiredQuestionIds = new Set(),
   isNoTimeLimit = false,
+  testTab,
   onPause,
   submitDialogOpen,
   onSubmitDialogOpenChange,
 }) => {
+  const [nativeFull, setNativeFull] = useState(false);
+  useEffect(() => {
+    const sync = () => setNativeFull(!!document.fullscreenElement);
+    sync();
+    document.addEventListener('fullscreenchange', sync);
+    return () => {
+      document.removeEventListener('fullscreenchange', sync);
+      if (document.fullscreenElement === document.documentElement) void document.exitFullscreen().catch(() => {});
+    };
+  }, []);
+  const fullLabel = nativeFull ? "Exit full screen" : testTab?.dedicated ? "Enter full screen" : "Open full-screen exam window";
+  const toggleFull = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (testTab?.dedicated) await document.documentElement.requestFullscreen();
+      else testTab?.open();
+    } catch { window.alert("Browser full screen is unavailable. You can continue in this tab."); }
+  };
   const [internalSubmitDialogOpen, setInternalSubmitDialogOpen] = useState(false);
   const isSubmitDialogOpen = submitDialogOpen ?? internalSubmitDialogOpen;
   const setIsSubmitDialogOpen = (open: boolean) => {
@@ -251,27 +274,7 @@ export const TestingInterface: React.FC<TestingInterfaceProps> = ({
     }
   }, [currentQuestionIndexInSubject, isMobile, selectedSubject]);
 
-  // Block right-click and keyboard shortcuts during testing
-  useEffect(() => {
-    const handleContextMenu = (e: MouseEvent) => e.preventDefault();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (
-        (e.ctrlKey && (e.key === 's' || e.key === 'p')) ||
-        e.key === 'PrintScreen' ||
-        e.key === 'F12'
-      ) {
-        e.preventDefault();
-      }
-    };
-
-    document.addEventListener('contextmenu', handleContextMenu);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('contextmenu', handleContextMenu);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
+  const focusMode=useExamFocus(testTab?.attempt,testTab?.dedicated);
 
   const handleSubmitConfirm = () => {
     setIsSubmitDialogOpen(false);
@@ -535,7 +538,17 @@ export const TestingInterface: React.FC<TestingInterfaceProps> = ({
   };
 
   return (
-    <div className={`${styles.testingContainer} ${styles.noSelect} tk-student tk-flow`}>
+    <div ref={focusMode.root} className={`${styles.testingContainer} ${styles.noSelect} tk-student tk-flow`}>
+      {testTab?.busy && <div style={{position:'fixed',inset:0,zIndex:99999,background:'var(--background)',display:'grid',placeItems:'center'}} role="status">Opening exam window…</div>}
+      {(focusMode.warning||focusMode.outside)&&<aside role="alert" style={{position:'fixed',top:'max(12px,env(safe-area-inset-top))',left:'50%',transform:'translateX(-50%)',width:'min(460px,94vw)',boxSizing:'border-box',zIndex:9999,padding:16,borderRadius:16,background:'#fff6e5',color:'#492811',border:'1px solid #efbb84',boxShadow:'0 6px 26px #0002'}}>
+        <strong>{focusMode.warning?'You left the test screen':'Full screen is off'}</strong>
+        <p style={{margin:'6px 0 12px'}}>{focusMode.warning?'Switches detected: '+focusMode.count+'. Your test is still running.':'Use Full screen below to enter exam mode.'}</p>
+        {focusMode.denied&&<p>Full screen is unavailable in this browser. You can continue here.</p>}
+        <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+          {!nativeFull&&!focusMode.denied&&<Button size="sm" onClick={focusMode.restore}>Full screen</Button>}
+          <Button size="sm" variant="outline" onClick={focusMode.dismiss}>Continue test</Button>
+        </div>
+      </aside>}
       {/* Anti-cheating watermark */}
       <div className={styles.watermark} aria-hidden="true">
         <div className={styles.watermarkText}>{teacherName} | Testkart</div>
@@ -574,6 +587,11 @@ export const TestingInterface: React.FC<TestingInterfaceProps> = ({
               )}
             </div>
             <div className={styles.headerActions}>
+              {testTab && <Button type="button" variant="outline" size="sm" className={styles.headerBtn}
+                title={fullLabel} aria-label={fullLabel} disabled={isSubmitting || testTab.busy} onClick={toggleFull}>
+                {nativeFull ? <Minimize size={16}/> : <Maximize size={16}/>}
+                {!isMobile && (nativeFull ? "Exit full screen" : "Full screen")}
+              </Button>}
               {subjectWiseTiming && !isCurrentSubjectSubmitted && onSubjectSubmit && (
                 <Button variant="outline" size="sm" onClick={() => setIsSubjectSubmitDialogOpen(true)} className={styles.headerBtn}>
                   Submit subject
@@ -623,6 +641,7 @@ export const TestingInterface: React.FC<TestingInterfaceProps> = ({
                     Question {currentQuestionIndexInSubject + 1}
                     <span className={styles.questionCounterOf}> of {currentSubjectQuestions.length}</span>
                   </span>
+                  <SaveQuestion id={currentQuestion.id}/>
                   {currentSectionName && <span className={styles.sectionChip}>{currentSectionName}</span>}
                   {(currentQuestion.positiveMarks != null || currentQuestion.negativeMarks != null) && (
                     <span className={styles.marks} aria-label="Marks for this question">

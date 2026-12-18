@@ -31,7 +31,7 @@ export async function handle(request: Request): Promise<Response> {
         updateData.followUpDate = result.followUpDate ? new Date(result.followUpDate) : null;
       }
 
-      if (result.note) {
+      if (result.note && result.disposition) {
         updateData.lastContactedAt = new Date();
       }
 

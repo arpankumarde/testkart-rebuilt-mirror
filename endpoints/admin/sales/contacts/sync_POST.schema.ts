@@ -1,7 +1,7 @@
 import { z } from "zod";
 import superjson from "superjson";
 
-export const schema = z.object({});
+export const schema = z.object({submissionId:z.number().int().positive().optional()});
 
 export type InputType = z.infer<typeof schema>;
 

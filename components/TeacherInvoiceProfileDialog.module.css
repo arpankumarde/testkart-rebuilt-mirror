@@ -1,0 +1,9 @@
+.dialog{width:min(94vw,36rem);max-width:36rem;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;}
+.form,.field,.form label{display:grid;gap:.4rem;min-width:0;font-size:.875rem;font-weight:500;}
+.form{gap:.9rem;margin-top:.75rem;}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem;}
+.form .confirm,.actions{display:flex;gap:.65rem;align-items:center;}
+.form .confirm{align-items:flex-start;font-weight:400;line-height:1.5;}
+.actions{justify-content:space-between;flex-wrap:wrap;}
+.error{color:var(--error-text);}
+@media(max-width:440px){.grid{grid-template-columns:1fr;}.dialog{padding:1rem;}}

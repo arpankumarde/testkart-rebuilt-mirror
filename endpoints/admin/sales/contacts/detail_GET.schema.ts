@@ -60,6 +60,12 @@ export type SalesContactFullDetail = {
   teachingExperienceLevel: string | null;
   currentOccupation: string | null;
   goals: string | null;
+  enquirySources: string[] | null;
+  onboardingTags: string[] | null;
+  teachingChannels: string[] | null;
+  onboardingIntents: string[] | null;
+  studentRange: string | null;
+  launchTimeline: string | null;
   discoverySource: string | null;
   schoolCollegeName: string | null;
   signupSource: string | null;
@@ -73,6 +79,8 @@ export type SalesContactFullDetail = {
   assignedToAdminName: string | null;
   followUpDate: Date | null;
   lastContactedAt: Date | null;
+  lastEnquiryAt:Date|null;
+  deviceSummary:string|null;
 };
 
 export type OutputType = {

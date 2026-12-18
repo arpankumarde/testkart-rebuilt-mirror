@@ -377,6 +377,9 @@ export async function handle(request: Request) {
       });
       user = accountResult.user;
       isNewUser = accountResult.isNewUser;
+      if (isNewUser && user.role === "teacher") {
+        await addTeacherToSalesContacts(user.id);
+      }
 
       if (accountResult.otherSideOnly) {
         await db.deleteFrom("oauthStates").where("id", "=", oauthState.id).execute();
@@ -451,9 +454,6 @@ export async function handle(request: Request) {
         role: oauthState.requestedRole as "student" | "teacher",
       });
 
-      if (user.role === "teacher") {
-        await addTeacherToSalesContacts(user.id);
-      }
     }
 
     // Determine if this is a mobile deep link redirect flow

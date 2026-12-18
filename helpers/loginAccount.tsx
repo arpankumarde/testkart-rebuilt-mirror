@@ -26,9 +26,9 @@ export type { AccountSide };
 
 export type LoginIdentifier = { email: string } | { mobileNumber: string };
 
-export type LoginMethod = "email_otp" | "mobile_otp" | "password" | "google";
+export type LoginMethod = "email_otp" | "mobile_otp" | "password" | "google" | "apple";
 
-const LOGIN_METHODS: readonly LoginMethod[] = ["email_otp", "mobile_otp", "password", "google"];
+const LOGIN_METHODS: readonly LoginMethod[] = ["email_otp", "mobile_otp", "password", "google", "apple"];
 
 export type LoginAccount = {
   id: number;
@@ -63,6 +63,15 @@ const LOGIN_ACCOUNT_COLUMNS = [
   "mobileNumber",
   "mobileVerified",
 ] as const;
+
+export async function findLoginAccountById(id: number): Promise<LoginAccount | null> {
+  const row: LoginAccount | undefined = await db
+    .selectFrom(allAccounts(db).as("account"))
+    .select([...LOGIN_ACCOUNT_COLUMNS])
+    .where("id", "=", id)
+    .executeTakeFirst();
+  return row ?? null;
+}
 
 /** The verified account on each side for an email or mobile number. */
 export async function findLoginAccounts(identifier: LoginIdentifier, side: AccountSide) {

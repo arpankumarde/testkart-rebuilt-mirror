@@ -9,7 +9,8 @@ import { formatDemoCallSlot } from "../endpoints/demo-request/submit_POST.schema
 import { useUpdateSalesContactMutation } from "../helpers/useAdminSalesContacts";
 import { SalesStage } from "../helpers/schema";
 import type { SortOrder } from "../helpers/useTableSort";
-import { buildWaplifyChatUrl } from "../helpers/waplifyChatUrl";
+import { buildWaplifyChatUrl, buildWhatsAppWebUrl } from "../helpers/waplifyChatUrl";
+import { FaWhatsapp } from "react-icons/fa6";
 import { SortableTh } from "./SortableTh";
 import { Button } from "./Button";
 import { Badge } from "./Badge";
@@ -37,6 +38,8 @@ import {
   getContactUrgency
 } from "../helpers/adminSalesUtils";
 import styles from "./AdminSalesList.module.css";
+import {leadTitle,leadSignals,shortDevice} from "../helpers/salesLeadSummary";
+import {followUpDay} from "../helpers/adminSalesUtils";
 
 /* Shared by the loading and loaded tables so the columns do not jump. */
 const TableColumns = () => (
@@ -117,7 +120,7 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
   sort,
 }) => {
   const [openPanelContactId, setOpenPanelContactId] = useState<number | null>(null);
-  const [panelAction, setPanelAction] = useState<'log_call' | undefined>(undefined);
+  const [panelAction, setPanelAction] = useState<'log_call' | 'info' | 'timeline' | 'note' | undefined>(undefined);
 
   const updateMutation = useUpdateSalesContactMutation();
 
@@ -133,7 +136,7 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
   };
 
   const handleFollowUpChange = (contactId: number, date?: Date) => {
-    updateMutation.mutate({ contactId, followUpDate: date ? date.toISOString() : null }, {
+    updateMutation.mutate({ contactId, followUpDate: date ? followUpDay(date) : null }, {
       onSuccess: () => {
         toast.success("Follow-up date updated successfully");
       },
@@ -143,7 +146,7 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
     });
   };
 
-  const openPanel = (contactId: number, action?: 'log_call') => {
+  const openPanel = (contactId: number, action?: 'log_call' | 'info' | 'timeline' | 'note') => {
     setOpenPanelContactId(contactId);
     setPanelAction(action);
   };
@@ -153,12 +156,11 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
     setPanelAction(undefined);
   };
 
-  const truncate = (str: string, max: number) => str.length > max ? str.substring(0, max) + '...' : str;
 
   /* The column header and the card label already say "Follow-up", so the button shows only the date. */
   const renderFollowUpBadge = (contact: SalesContactView) => {
     const { label, status } = getFollowUpStatus(contact.followUpDate);
-    const current = contact.followUpDate ? label : 'None';
+    const current = contact.followUpDate ? label : 'Schedule';
 
     return (
       <Popover>
@@ -178,7 +180,7 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
             <DatePicker 
               value={contact.followUpDate ? new Date(contact.followUpDate) : undefined}
               onChange={(d) => handleFollowUpChange(contact.id, d)}
-              showTime={true}
+              showTime={false}
             />
             {contact.followUpDate && (
                <Button 
@@ -211,13 +213,13 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
         </PopoverTrigger>
         <PopoverContent className={styles.stagePopoverContent} align="start">
           {STAGE_OPTIONS.map(opt => (
-            <div 
+            <button type="button" 
               key={opt.value} 
               className={styles.stageOption} 
               onClick={() => handleStageChange(contact.id, opt.value)}
             >
               <Badge variant={getStageColor(opt.value)} className={styles.fullWidthBadge}>{opt.label}</Badge>
-            </div>
+            </button>
           ))}
         </PopoverContent>
       </Popover>
@@ -244,38 +246,63 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
             <TooltipContent>Open in Waplify</TooltipContent>
           </Tooltip>
         )}
+        {buildWhatsAppWebUrl(contact.mobileNumber) && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <a href={buildWhatsAppWebUrl(contact.mobileNumber)!} target="_blank" rel="noopener noreferrer"
+                className={`${styles.iconLink} ${styles.waLink}`}
+                aria-label={`Open ${contact.displayName} in WhatsApp Web`}>
+                <FaWhatsapp aria-hidden="true" />
+              </a>
+            </TooltipTrigger>
+            <TooltipContent>WhatsApp Web · uses your signed-in number</TooltipContent>
+          </Tooltip>
+        )}
       </div>
     ) : (
-      <span className={styles.emptyLine}>N/A</span>
+      contact.email ? <a className={styles.secondaryLine} href={"mailto:"+contact.email}>{contact.email}</a> : <span className={styles.emptyLine}>No phone</span>
     );
 
-  const renderIdentity = (contact: SalesContactView) => (
-    <span className={styles.primaryLine}>
-      <span className={styles.truncate} title={contact.displayName}>{contact.displayName}</span>
-      {contact.source === "demo_request" && (
-        <Badge variant="warning" className={styles.flag}>Demo</Badge>
-      )}
-    </span>
+  const renderIdentity = (c:SalesContactView) => (
+    <button className={styles.openLead} onClick={()=>openPanel(c.id)} title={c.displayName+" · "+(c.email||"Open lead")}>
+      <span className={styles.truncate}>{leadTitle(c)}</span>
+      <span title={!c.userId?"Not signed up":c.onboardingCompleted?"Onboarding complete":"Onboarding pending"} className={styles.statusDot} data-status={!c.userId?"guest":c.onboardingCompleted?"done":"pending"}>
+        {!c.userId?"Guest":c.onboardingCompleted?"Onboarded":"Pending"}
+      </span>
+    </button>
   );
 
-  const renderMeta = (contact: SalesContactView) => {
-    const academy = contact.leadExpertise || contact.academyName || "No academy";
-    const assignment = contact.assignedToAdminName ? `Assigned to: ${contact.assignedToAdminName}` : "Unassigned";
-    return (
-      <span className={styles.secondaryLine} title={`${academy} • ${assignment}`}>
-        {academy} &bull;{" "}
-        {contact.assignedToAdminName ? assignment : <span className={styles.mutedItalic}>Unassigned</span>}
+  const renderMeta=(c:SalesContactView)=>{
+    const tags=leadSignals(c);
+    const summary=[c.currentOccupation,c.studentRange && (c.studentRange==="Just getting started"?c.studentRange:c.studentRange+" students"),c.launchTimeline].filter(Boolean).join(" · ");
+    return <button className={styles.interests} onClick={()=>openPanel(c.id,"info")} title={[tags.join(", "),summary,c.deviceSummary].filter(Boolean).join("\n")}>
+      <span className={styles.signalRow}>
+        <span className={styles.signal} data-hot={tags[0]==="Hot lead"}>{tags[0]||(c.userId?"Signup":"Enquiry")}</span>
+        {tags.length>1&&<span className={styles.more}>+{tags.length-1}</span>}
       </span>
-    );
+      <span className={styles.secondaryLine}>{summary||c.leadExpertise||c.academyName||c.signupSource||"View details"}</span>
+      {c.deviceSummary&&<span className={styles.secondaryLine}>{shortDevice(c.deviceSummary)}</span>}
+    </button>
   };
 
-  const renderLastCalled = (contact: SalesContactView) =>
-    contact.lastContactedAt ? (
-      <span className={styles.valueLine}>{formatRelativeTime(contact.lastContactedAt)}</span>
-    ) : (
-      <span className={styles.emptyLine}>Never</span>
-    );
-
+  const renderLastCalled=(c:SalesContactView)=>(
+    <button className={styles.history} onClick={()=>openPanel(c.id,"timeline")} title={c.notes[0]?.note||"Open history"}>
+      <span className={styles.secondaryLine}>{c.lastContactedAt?"Called "+formatRelativeTime(c.lastContactedAt):"No calls logged"}</span>
+      {c.notes[0]?<>
+        <span className={styles.valueLine}>{c.notes[0].note.replace(/\s+/g," ")}</span>
+        <span className={styles.secondaryLine}>{c.notes[0].createdBy} · {formatRelativeTime(c.notes[0].createdAt)}</span>
+      </>:<span className={styles.secondaryLine}>No notes yet</span>}
+    </button>
+  );
+  const renderOwner=(c:SalesContactView)=><button className={styles.owner} title="Change owner" onClick={()=>openPanel(c.id)}>{c.assignedToAdminName||"Assign owner"}</button>;
+  const renderArrival=(c:SalesContactView)=>{
+    const signed=c.signedUpAt||c.importedAt;
+    const enquiry=c.lastEnquiryAt&&(!signed||new Date(c.lastEnquiryAt)>new Date(signed));
+    const at=enquiry?c.lastEnquiryAt:signed;
+    return at?<span className={styles.secondaryLine} title={new Date(at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})}>
+      {enquiry?"Enquiry":c.userId?"Joined":"Added"} {formatRelativeTime(at)}
+    </span>:null;
+  };
   const renderActions = (contact: SalesContactView) => {
     const noteCount = contact.notes?.length || 0;
     return (
@@ -316,8 +343,8 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
               variant="ghost"
               size="icon-md"
               className={styles.iconButton}
-              aria-label={`Notes for ${contact.displayName} (${noteCount})`}
-              onClick={() => openPanel(contact.id)}
+              aria-label={`Add note for ${contact.displayName}`}
+              onClick={() => openPanel(contact.id,"note")}
             >
               <span className={styles.noteIcon}>
                 <MessageSquare />
@@ -325,7 +352,7 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
               </span>
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Notes ({noteCount})</TooltipContent>
+          <TooltipContent>Add note</TooltipContent>
         </Tooltip>
       </div>
     );
@@ -371,8 +398,8 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
       );
     }
 
-    const allSelected = selectedContactIds.size > 0 && selectedContactIds.size === data.contacts.length;
-    const isIndeterminate = selectedContactIds.size > 0 && selectedContactIds.size < data.contacts.length;
+    const allSelected=data.contacts.every(c=>selectedContactIds.has(c.id));
+    const isIndeterminate=!allSelected&&data.contacts.some(c=>selectedContactIds.has(c.id));
 
     return (
       <>
@@ -391,24 +418,23 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
                     }}
                   />
                 </th>
-                <SortableTh column="name" sort={sort}>Contact</SortableTh>
-                <th>Phone</th>
+                <SortableTh column="name" sort={sort}>Lead</SortableTh>
+                <th>Interests</th>
                 <SortableTh column="stage" sort={sort}>Stage</SortableTh>
                 <SortableTh column="follow_up_date" sort={sort}>Follow-up</SortableTh>
-                <SortableTh column="last_contacted" sort={sort}>Last called</SortableTh>
-                <th><span className={styles.srOnly}>Actions</span></th>
+                <SortableTh column="last_contacted" sort={sort}>Last call &amp; note</SortableTh>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {data.contacts.map((contact: SalesContactView) => {
                 const urgency = getContactUrgency(contact);
-                const lastNote = contact.notes?.[0];
                 const askedFor = contact.preferredCallDate && contact.preferredCallSlot
-                  ? `Lead asked for: ${formatDemoCallSlot(contact.preferredCallDate, contact.preferredCallSlot)}`
+                  ? `${formatDemoCallSlot(contact.preferredCallDate, contact.preferredCallSlot)}`
                   : null;
 
                 return (
-                  <tr key={contact.id}>
+                  <tr key={contact.id} data-picked={selectedContactIds.has(contact.id)}>
                     <td className={`${styles.checkboxCell} ${styles[`urgency_${urgency}`]}`}>
                       <Checkbox 
                         checked={selectedContactIds.has(contact.id)}
@@ -419,11 +445,12 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
                     <td>
                       <div className={styles.stack}>
                         {renderIdentity(contact)}
-                        {renderMeta(contact)}
+                        {renderPhone(contact)}
+                        {renderArrival(contact)}
                       </div>
                     </td>
-                    <td>{renderPhone(contact)}</td>
-                    <td>{renderStage(contact)}</td>
+                    <td>{renderMeta(contact)}</td>
+                    <td><div className={styles.stack}>{renderStage(contact)}{renderOwner(contact)}</div></td>
                     <td>
                       <div className={styles.stack}>
                         {renderFollowUpBadge(contact)}
@@ -432,16 +459,7 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
                         )}
                       </div>
                     </td>
-                    <td>
-                      <div className={styles.stack}>
-                        {renderLastCalled(contact)}
-                        {lastNote && (
-                          <span className={styles.secondaryLine} title={`${lastNote.createdBy}: ${lastNote.note}`}>
-                            <span className={styles.noteAuthor}>{lastNote.createdBy}:</span> {lastNote.note}
-                          </span>
-                        )}
-                      </div>
-                    </td>
+                    <td>{renderLastCalled(contact)}</td>
                     <td>{renderActions(contact)}</td>
                   </tr>
                 );
@@ -449,14 +467,13 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
             </tbody>
           </table>
         </div>
-
         <div className={styles.cardsContainer}>
+          <label className={styles.selectPage}><Checkbox checked={allSelected} onChange={toggleAllSelection} ref={el=>{if(el)el.indeterminate=isIndeterminate;}}/> Select page</label>
           {data.contacts.map((contact: SalesContactView) => {
             const urgency = getContactUrgency(contact);
-            const lastNote = contact.notes?.[0];
 
             return (
-              <article key={contact.id} className={`${styles.card} ${styles[`urgency_${urgency}`]}`}>
+              <article data-picked={selectedContactIds.has(contact.id)} key={contact.id} className={`${styles.card} ${styles[`urgency_${urgency}`]}`}>
                 <div className={styles.cardHeader}>
                   <div className={styles.cardIdentity}>
                     <Checkbox 
@@ -466,21 +483,16 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
                     />
                     <div className={styles.stack}>
                       {renderIdentity(contact)}
-                      {renderMeta(contact)}
+                      {renderArrival(contact)}
                     </div>
                   </div>
                   {renderActions(contact)}
                 </div>
-                {lastNote && (
-                  <p className={styles.cardNote}>
-                    <span className={styles.noteAuthor}>{lastNote.createdBy}:</span> {truncate(lastNote.note, 60)}
-                  </p>
-                )}
+                {renderMeta(contact)}
                 <dl className={styles.cardStats}>
                   <div className={styles.cardStat}><dt>Phone</dt><dd>{renderPhone(contact)}</dd></div>
-                  <div className={styles.cardStat}><dt>Stage</dt><dd>{renderStage(contact)}</dd></div>
+                  <div className={styles.cardStat}><dt>Stage &amp; owner</dt><dd className={styles.stack}>{renderStage(contact)}{renderOwner(contact)}</dd></div>
                   <div className={styles.cardStat}><dt>Follow-up</dt><dd>{renderFollowUpBadge(contact)}</dd></div>
-                  <div className={styles.cardStat}><dt>Last called</dt><dd>{renderLastCalled(contact)}</dd></div>
                   {contact.preferredCallDate && contact.preferredCallSlot && (
                     <div className={styles.cardStat}>
                       <dt>Lead asked for</dt>
@@ -488,6 +500,7 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
                     </div>
                   )}
                 </dl>
+                {renderLastCalled(contact)}
               </article>
             );
           })}
@@ -496,16 +509,16 @@ export const AdminSalesList: React.FC<AdminSalesListProps> = ({
     );
   };
 
-  const hasContacts = !isError && !!data && data.contacts.length > 0;
 
   return (
     <>
       <div className={styles.results}>{renderContent()}</div>
 
       {/* Outside .results: the panel is position: fixed and must not sit inside a container. */}
-      {hasContacts && (
+      {openPanelContactId!==null && (
         <SalesContactPanel 
           contactId={openPanelContactId}
+          deviceLabel={data?.contacts.find(c=>c.id===openPanelContactId)?.deviceSummary}
           onClose={closePanel}
           teamData={teamData}
           initialAction={panelAction}

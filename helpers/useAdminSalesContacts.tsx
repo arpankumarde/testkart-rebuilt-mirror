@@ -39,6 +39,7 @@ export const useUpdateSalesContactMutation = () => {
     mutationFn: (data: UpdateContactInput) => postUpdateSalesContact(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [ADMIN_SALES_CONTACTS_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ["admin","sales","contacts","detail"] });
     },
   });
 };

@@ -143,7 +143,7 @@ export type RevMessageStatus = "bounced" | "complained" | "delivered" | "failed"
 
 export type SalesActivityType = "assignment_changed" | "call_logged" | "follow_up_changed" | "note_added" | "stage_changed";
 
-export type SalesContactSource = "demo_request" | "signup";
+export type SalesContactSource = "contact" | "demo_request" | "signup";
 
 export type SalesStage = "converted" | "follow_up" | "informed" | "new" | "not_interested" | "qualified";
 
@@ -582,6 +582,8 @@ export interface ContactSubmissions {
   message: string;
   name: string;
   phone: string | null;
+  salesContactId: number | null;
+  salesRequested: Generated<boolean>;
   source: string | null;
   status: Generated<ContactSubmissionStatus | null>;
   subject: string | null;
@@ -2043,6 +2045,7 @@ export interface MockTestItems {
   deletedAt: Timestamp | null;
   description: string | null;
   durationMinutes: Generated<number>;
+  folderId: number | null;
   id: Generated<number>;
   isFree: Generated<boolean>;
   orderIndex: Generated<number>;
@@ -2121,6 +2124,7 @@ export interface OauthAccounts {
   provider: string;
   providerEmail: string;
   providerUserId: string;
+  refreshTokenEncrypted: string | null;
   updatedAt: Generated<Timestamp>;
   userId: number;
 }
@@ -2689,9 +2693,12 @@ export interface SalesContactNotes {
 export interface SalesContacts {
   assignedToAdminId: number | null;
   createdAt: Generated<Timestamp>;
+  deviceSummary: string | null;
+  enquirySources: Generated<string[] | null>;
   followUpDate: Timestamp | null;
   id: Generated<number>;
   lastContactedAt: Timestamp | null;
+  lastEnquiryAt: Timestamp | null;
   leadEmail: string | null;
   leadExpertise: string | null;
   leadName: string | null;
@@ -2708,6 +2715,14 @@ export interface SearchDemandDaily {
   day: Timestamp;
   searches: Generated<number>;
   topic: string;
+}
+
+export interface SeriesFolders {
+  id: Generated<number>;
+  packageId: number;
+  parentId: number | null;
+  position: Generated<number>;
+  title: string;
 }
 
 export interface Sessions {
@@ -2912,6 +2927,30 @@ export interface StorePolicies {
   updatedAt: Generated<Timestamp>;
 }
 
+export interface StorePosts {
+  content: Generated<string>;
+  coverKey: string | null;
+  coverUrl: string | null;
+  createdAt: Generated<Timestamp>;
+  excerpt: Generated<string>;
+  id: Generated<number>;
+  published: Generated<boolean>;
+  publishedAt: Timestamp | null;
+  slug: string;
+  storeId: number;
+  title: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface StoreRedirects {
+  createdAt: Generated<Timestamp>;
+  expiresAt: Generated<Timestamp | null>;
+  fromPath: string;
+  id: Generated<number>;
+  storeId: number;
+  toPath: string;
+}
+
 export interface Stores {
   branding: Generated<Json>;
   createdAt: Generated<Timestamp>;
@@ -2972,6 +3011,12 @@ export interface Students {
   timezone: Generated<string>;
   updatedAt: Generated<Timestamp | null>;
   whatsappNumber: string | null;
+}
+
+export interface StudentSavedQuestions {
+  questionId: number;
+  savedAt: Generated<Timestamp>;
+  studentId: number;
 }
 
 export interface StudentWalletTransactions {
@@ -3106,6 +3151,30 @@ export interface TcoinGrants {
   id: Generated<number>;
   reason: string | null;
   userId: number;
+}
+
+export interface TeachappNoteFiles {
+  fileSizeBytes: Int8 | null;
+  id: number | null;
+  orderIndex: number | null;
+  pageCount: number | null;
+  previewPages: number | null;
+  productId: number | null;
+  sectionId: number | null;
+  title: string | null;
+}
+
+export interface TeachappReviews {
+  courseId: number | null;
+  createdAt: Timestamp | null;
+  digitalProductId: number | null;
+  id: number | null;
+  mockTestId: number | null;
+  rating: number | null;
+  reviewerName: string | null;
+  reviewText: string | null;
+  teacherReply: string | null;
+  testItemTitle: string | null;
 }
 
 export interface TeacherAssets {
@@ -3244,6 +3313,7 @@ export interface TeacherInquiries {
   message: string | null;
   name: string;
   phone: string;
+  salesContactId: number | null;
   status: Generated<InquiryStatus>;
   updatedAt: Generated<Timestamp>;
 }
@@ -3261,6 +3331,19 @@ export interface TeacherIntroOffers {
   teacherId: number;
   usedAt: Timestamp | null;
   usedTransactionId: number | null;
+}
+
+export interface TeacherInvoiceProfiles {
+  city: string;
+  confirmedAt: Generated<Timestamp>;
+  gstin: string | null;
+  gstRegistered: boolean;
+  legalName: string;
+  lineOne: string;
+  lineTwo: Generated<string>;
+  pinCode: string;
+  state: string;
+  teacherId: number;
 }
 
 export interface TeacherKycChecks {
@@ -3343,9 +3426,11 @@ export interface Teachers {
   instituteType: InstituteType | null;
   introVideoFileId: string | null;
   introVideoUrl: string | null;
+  invoiceProfileRequired: Generated<boolean>;
   isActive: Generated<boolean>;
   isVerified: Generated<boolean>;
   languages: Generated<Json | null>;
+  launchTimeline: string | null;
   liveTeachingStatus: Generated<string>;
   location: string | null;
   mentorshipClassPrice50: Numeric | null;
@@ -3358,6 +3443,8 @@ export interface Teachers {
   mobileNumber: string | null;
   mobileVerified: Generated<boolean>;
   onboardingCompleted: Generated<boolean>;
+  onboardingIntents: string[] | null;
+  onboardingTags: string[] | null;
   platformFeeOverride: Numeric | null;
   productInterest: Json | null;
   publicEmail: string | null;
@@ -3368,6 +3455,7 @@ export interface Teachers {
   signupSource: string | null;
   slug: string | null;
   socialLinks: Generated<Json | null>;
+  studentRange: string | null;
   suspendedAt: Timestamp | null;
   suspendedBy: string | null;
   suspendedUntil: Timestamp | null;
@@ -3376,6 +3464,7 @@ export interface Teachers {
   tagline: string | null;
   targetExams: Json | null;
   teachingCategories: Json | null;
+  teachingChannels: string[] | null;
   teachingExperienceLevel: string | null;
   timezone: Generated<string>;
   updatedAt: Generated<Timestamp | null>;
@@ -3814,6 +3903,7 @@ export interface DB {
   salesContactNotes: SalesContactNotes;
   salesContacts: SalesContacts;
   searchDemandDaily: SearchDemandDaily;
+  seriesFolders: SeriesFolders;
   sessions: Sessions;
   spinCampaignAuditLogs: SpinCampaignAuditLogs;
   spinCampaignRewards: SpinCampaignRewards;
@@ -3827,9 +3917,12 @@ export interface DB {
   storeHandleHistory: StoreHandleHistory;
   storeMessages: StoreMessages;
   storePolicies: StorePolicies;
+  storePosts: StorePosts;
+  storeRedirects: StoreRedirects;
   stores: Stores;
   studentBankDetails: StudentBankDetails;
   students: Students;
+  studentSavedQuestions: StudentSavedQuestions;
   studentWalletTransactions: StudentWalletTransactions;
   studentWithdrawals: StudentWithdrawals;
   subjectSections: SubjectSections;
@@ -3839,6 +3932,8 @@ export interface DB {
   supportMessages: SupportMessages;
   supportThreads: SupportThreads;
   tcoinGrants: TcoinGrants;
+  teachappNoteFiles: TeachappNoteFiles;
+  teachappReviews: TeachappReviews;
   teacherAssets: TeacherAssets;
   teacherBankDetails: TeacherBankDetails;
   teacherCampaignClaims: TeacherCampaignClaims;
@@ -3849,6 +3944,7 @@ export interface DB {
   teacherFollows: TeacherFollows;
   teacherInquiries: TeacherInquiries;
   teacherIntroOffers: TeacherIntroOffers;
+  teacherInvoiceProfiles: TeacherInvoiceProfiles;
   teacherKycChecks: TeacherKycChecks;
   teacherLimitOverrides: TeacherLimitOverrides;
   teacherOnboarding: TeacherOnboarding;
@@ -3908,7 +4004,7 @@ export const PromoCodeAppliesToArrayValues: [PromoCodeAppliesTo, ...PromoCodeApp
 export const QuestionTypeArrayValues: [QuestionType, ...QuestionType[]] = ["assertion_reason","comprehension","match_the_following","multiple_correct_mcq","numerical","single_correct_mcq"];
 export const ReviewStatusArrayValues: [ReviewStatus, ...ReviewStatus[]] = ["approved","pending","rejected","senior_review"];
 export const SalesActivityTypeArrayValues: [SalesActivityType, ...SalesActivityType[]] = ["assignment_changed","call_logged","follow_up_changed","note_added","stage_changed"];
-export const SalesContactSourceArrayValues: [SalesContactSource, ...SalesContactSource[]] = ["demo_request","signup"];
+export const SalesContactSourceArrayValues: [SalesContactSource, ...SalesContactSource[]] = ["contact","demo_request","signup"];
 export const SalesStageArrayValues: [SalesStage, ...SalesStage[]] = ["converted","follow_up","informed","new","not_interested","qualified"];
 export const SubscriptionStatusArrayValues: [SubscriptionStatus, ...SubscriptionStatus[]] = ["active","cancelled","expired","pending"];
 export const SupportMessageSenderTypeArrayValues: [SupportMessageSenderType, ...SupportMessageSenderType[]] = ["admin","teacher"];

@@ -26,6 +26,7 @@ import {
   Gift,
   Globe,
   Megaphone,
+  Newspaper,
   Building2,
   Plus,
   Video,
@@ -182,6 +183,7 @@ const NAV_GROUPS: TeacherNavGroup[] = [
     items: [
       { href: '/teacher/creator-bonus', label: 'Creator Bonus', icon: Gift, badge: 'New', creatorBonus: true },
       { href: '/teacher/website', label: 'My website', icon: Globe, isActiveFor: (p) => p.startsWith('/teacher/website') },
+      { href: '/teacher/blog', label: 'Website blog', icon: Newspaper, isActiveFor: (p) => p.startsWith('/teacher/blog') },
       { href: '/teacher/promo-codes', label: 'Promo codes', icon: Tag },
       { href: '/teacher/analytics', label: 'Analytics', icon: TrendingUp, ownerOnly: true },
     ],

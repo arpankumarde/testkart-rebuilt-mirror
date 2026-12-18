@@ -12,6 +12,7 @@ export const useCompleteOnboardingMutation = () => {
   return useMutation({
     mutationFn: (data: InputType) => postTeacherOnboardingComplete(data),
     onSuccess: (updatedUser: User) => {
+      queryClient.invalidateQueries({queryKey:["account","billing-details"]});
       queryClient.setQueryData<{ user: User; impersonatorAdminId?: number } | null>(
         AUTH_QUERY_KEY,
         (oldData) => {

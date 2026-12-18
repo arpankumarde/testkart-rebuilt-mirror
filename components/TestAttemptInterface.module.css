@@ -1,3 +1,32 @@
+.launch {
+  flex:1; min-height:0; overflow:auto; display:flex; padding:clamp(16px,4vw,48px);
+  background:radial-gradient(ellipse at top,#fff0e5 0%,transparent 65%),#faf9f7;
+  color:#202632;
+}
+.launchCard {
+  box-sizing:border-box; width:min(100%,500px); margin:auto; text-align:center;
+  background:white; border:1px solid #e6e2dc; border-radius:26px;
+  padding:clamp(22px,4vw,40px); box-shadow:0 16px 50px -25px #50321e35;
+  display:flex; flex-direction:column; align-items:center; gap:22px;
+}
+.screenIcon {
+  display:grid;place-items:center;width:58px;height:58px;border-radius:18px;
+  color:#973f18;background:#ffe2cf;transform:rotate(-4deg);
+}
+.heading{width:100%}
+.launchCard h1{font-size:clamp(1.45rem,3vw,1.95rem);line-height:1.22;letter-spacing:-.025em;overflow-wrap:anywhere;margin:0;color:inherit}
+.facts,.facts span{display:flex;align-items:center;justify-content:center;gap:7px}
+.facts{flex-wrap:wrap;gap:10px 22px;margin-top:14px;font-size:.92rem;color:#505866}
+.paper{margin:0;overflow-wrap:anywhere;color:#505866}
+.notice{
+  display:flex;align-items:flex-start;gap:10px;padding:14px 16px;
+  text-align:left;border-radius:14px;background:#fff6ed;color:#674129;font-size:.91rem;line-height:1.55;
+}
+.notice svg{flex-shrink:0;margin-top:2px;color:#a44a20}
+.launchCard .launchButton{max-width:100%;height:auto;min-height:48px;white-space:normal;padding:12px 24px;border-radius:999px}
+.cancelLaunch{margin-top:-12px;padding:8px;color:#535968;font:inherit;font-size:.9rem;border:0;background:transparent;cursor:pointer}
+.cancelLaunch:hover{text-decoration:underline}
+@media(max-width:480px){.launchCard{gap:18px;border-radius:20px}.launchCard .launchButton{width:100%;padding:12px;font-size:.95rem}.facts{font-size:.84rem}}
 .pauseError {
   margin: 0;
   font-size: 0.875rem;

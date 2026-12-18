@@ -3,7 +3,14 @@ import superjson from "superjson";
 import { MAX_STORE_ITEMS, STORE_ITEM_KINDS, type StoreItemKind } from "../../helpers/storeCheckoutPricing";
 
 export const storeItemsSchema = z
-  .array(z.object({ kind: z.enum(STORE_ITEM_KINDS), id: z.number().int().positive() }))
+  .array(
+    z.object({
+      kind: z.enum(STORE_ITEM_KINDS),
+      id: z.number().int().positive(),
+      /** One of the item's extra access plans; without it the main plan is bought. */
+      planId: z.number().int().positive().nullish(),
+    })
+  )
   .min(1, "Your cart is empty.")
   .max(MAX_STORE_ITEMS, `You can pay for up to ${MAX_STORE_ITEMS} items at once.`);
 
@@ -17,6 +24,8 @@ export type InputType = z.infer<typeof schema>;
 export type StoreQuoteItem = {
   kind: StoreItemKind;
   id: number;
+  /** The plan this price is for; null for the main one. */
+  planId: number | null;
   price: number;
   discount: number;
   /** Set when the item cannot be bought; it is then left out of the totals. */

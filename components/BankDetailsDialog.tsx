@@ -103,10 +103,10 @@ export const BankDetailsDialog: React.FC<BankDetailsDialogProps> = ({
   React.useEffect(() => {
     if (open && existingDetails) {
       form.setValues({
-        invoiceAddressLine1: existingDetails.invoiceAddressLine1 ?? existingDetails.invoiceAddress ?? legacyBillingDetails?.address ?? '',
-        invoiceAddressLine2: existingDetails.invoiceAddressLine2 ?? '',
-        invoiceCity: existingDetails.invoiceCity ?? '',
-        invoicePinCode: existingDetails.invoicePinCode ?? '',
+        invoiceAddressLine1: existingDetails.invoiceAddressLine1 ?? existingDetails.invoiceAddress ?? legacyBillingDetails?.lineOne ?? legacyBillingDetails?.address ?? '',
+        invoiceAddressLine2: existingDetails.invoiceAddressLine2 ?? legacyBillingDetails?.lineTwo ?? '',
+        invoiceCity: existingDetails.invoiceCity ?? legacyBillingDetails?.city ?? '',
+        invoicePinCode: existingDetails.invoicePinCode ?? legacyBillingDetails?.pinCode ?? '',
         invoiceGstRegistration: (existingDetails.invoiceGstin ?? legacyBillingDetails?.gstin) ? 'registered' : '',
         invoiceState: existingDetails.invoiceState ?? legacyBillingDetails?.state ?? '',
         invoiceGstin: existingDetails.invoiceGstin ?? legacyBillingDetails?.gstin ?? '',
@@ -123,16 +123,16 @@ export const BankDetailsDialog: React.FC<BankDetailsDialogProps> = ({
       setPanFileId('');
     } else if (open) {
       form.setValues({
-        invoiceAddressLine1: legacyBillingDetails?.address || '',
-        invoiceAddressLine2: '',
-        invoiceCity: '',
-        invoicePinCode: '',
-        invoiceGstRegistration: legacyBillingDetails?.gstin ? 'registered' : '',
+        invoiceAddressLine1: legacyBillingDetails?.lineOne || legacyBillingDetails?.address || '',
+        invoiceAddressLine2: legacyBillingDetails?.lineTwo || '',
+        invoiceCity: legacyBillingDetails?.city || '',
+        invoicePinCode: legacyBillingDetails?.pinCode || '',
+        invoiceGstRegistration: legacyBillingDetails?.gstin ? 'registered' : legacyBillingDetails?.lineOne ? 'unregistered' : '',
         invoiceState: legacyBillingDetails?.state || '',
         invoiceGstin: legacyBillingDetails?.gstin || '',
         invoiceEmail: legacyBillingDetails?.email || '',
         invoicePhone: legacyBillingDetails?.phone || '',
-        bankAccountHolderName: '',
+        bankAccountHolderName: legacyBillingDetails?.name || '',
         bankAccountNumber: '',
         bankIfscCode: '',
         bankName: '',
@@ -305,7 +305,7 @@ export const BankDetailsDialog: React.FC<BankDetailsDialogProps> = ({
             </div>
 
             <h3>Billing and GST details</h3>
-            <p>Use the legal name on your PAN and the registered address of your teaching business. These details will appear on invoices after verification. PAN documents remain private.</p>
+            <p>Use the legal name on your PAN and the registered address of your teaching business. After approval these details replace your confirmed invoice details for future invoices. PAN documents remain private.</p>
             <div className={styles.legalNamePreview}><span>Legal / recipient name (from account holder)</span><strong>{form.values.bankAccountHolderName.trim() || "Automatically filled from account holder name"}</strong></div>
             <FormItem name="invoiceAddressLine1"><FormLabel>Address line 1 (building &amp; street) *</FormLabel><FormControl><Input aria-required="true" autoComplete="address-line1" placeholder="Flat / shop / plot, building, road" value={form.values.invoiceAddressLine1} onChange={e=>form.setValues(p=>({...p,invoiceAddressLine1:e.target.value}))}/></FormControl><FormMessage/></FormItem>
             <FormItem name="invoiceAddressLine2"><FormLabel>Address line 2 (locality &amp; landmark)</FormLabel><FormControl><Input autoComplete="address-line2" placeholder="Sector, colony, neighborhood or landmark" value={form.values.invoiceAddressLine2} onChange={e=>form.setValues(p=>({...p,invoiceAddressLine2:e.target.value}))}/></FormControl><FormMessage/></FormItem>

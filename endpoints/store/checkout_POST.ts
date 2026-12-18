@@ -68,7 +68,7 @@ export async function handle(request: Request) {
       const bundleColumns = bundle
         ? {
             bundleId: bundle.id,
-            bundleAccessPlanId: null,
+            bundleAccessPlanId: bundle.planId,
             bundleAccessMonths: bundle.accessMonths,
             platformFeePercentage: (await getOrdinaryEducationBundleMarketplaceFee(bundle.id, store.teacherId, trx)).toFixed(2),
           }
@@ -107,7 +107,7 @@ export async function handle(request: Request) {
             courseId: item.kind === "course" ? item.id : null,
             digitalProductId: item.kind === "notes" ? item.id : null,
             priceAtPurchase: item.price.toFixed(2),
-            accessPlanId: null,
+            accessPlanId: item.planId,
             accessMonths: item.accessMonths,
             ...(live
               ? { discountAmount: priced.discountAmount.toFixed(2), autoDiscountAmount: "0.00" }
