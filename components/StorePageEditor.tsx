@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { R2_PUBLIC_URL } from "../helpers/_publicConfigs";
 import { optimizeEditorialImage } from "../helpers/optimizeEditorialImage";
 import { STORE_FILE_FOLDER, STORE_POST_IMAGE_MAX_MB, STORE_POST_PDF_MAX_MB } from "../helpers/storePosts";
+import { restorePastedText } from "../helpers/restorePastedText";
 import { uploadFileToR2 } from "../helpers/useR2Upload";
 import { Button } from "./Button";
 import { Input } from "./Input";
@@ -64,6 +65,8 @@ const TOOLS: Tool[] = [
 const TABLE_ACTIONS: { label: string; run: (editor: Editor) => void }[] = [
   { label: "Add row", run: (e) => e.chain().focus().addRowAfter().run() },
   { label: "Add column", run: (e) => e.chain().focus().addColumnAfter().run() },
+  // Tables pasted from Word and Excel come without one.
+  { label: "Header row", run: (e) => e.chain().focus().toggleHeaderRow().run() },
   { label: "Delete row", run: (e) => e.chain().focus().deleteRow().run() },
   { label: "Delete column", run: (e) => e.chain().focus().deleteColumn().run() },
   { label: "Delete table", run: (e) => e.chain().focus().deleteTable().run() },
@@ -111,6 +114,8 @@ export const StorePageEditor = ({
   onChange: (html: string) => void;
   onUploadingChange?: (uploading: boolean) => void;
 }) => {
+  // Older posts were saved with their tables as loose lines. They open as tables, and the next save keeps them.
+  const [startContent] = useState(() => (article ? restorePastedText(initialContent) : initialContent));
   const [linkDraft, setLinkDraft] = useState<string | null>(null);
   const [uploading, setUploading] = useState<"image" | "pdf" | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -130,8 +135,12 @@ export const StorePageEditor = ({
       }),
       ...(article ? [UploadedImage, Table, TableRow, TableHeader, TableCell] : []),
     ],
-    content: initialContent,
-    editorProps: { attributes: { class: styles.content, role: "textbox", "aria-multiline": "true", "aria-labelledby": labelledBy } },
+    content: startContent,
+    editorProps: {
+      attributes: { class: styles.content, role: "textbox", "aria-multiline": "true", "aria-labelledby": labelledBy },
+      // Text copied inside an editor is already in order.
+      transformPastedHTML: (html) => (article && !html.includes("data-pm-slice") ? restorePastedText(html) : html),
+    },
     onUpdate: ({ editor: current }) => onChange(current.getHTML()),
   });
   const tools = TOOLS.filter((tool) => article || !tool.articleOnly);

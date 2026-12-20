@@ -40,6 +40,9 @@ import {
   Contact,
   FileText,
   Palette,
+  LayoutTemplate,
+  PanelTop,
+  PanelBottom,
 } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
 import { useLiveTeachingStatusPeek } from '../helpers/useLiveTeaching';
@@ -228,7 +231,7 @@ const NAV_GROUPS: TeacherNavGroup[] = [
   },
 ];
 
-/** The teacher's own website has its own sidebar on these paths. */
+/** The teacher's own website has its own sidebar on these paths. Posts used to be at /teacher/blog. */
 export const isTeachAppPath = (pathname: string) => /^\/teacher\/(website|blog|events)(\/|$)/.test(pathname);
 
 const TEACHAPP_GROUPS: TeacherNavGroup[] = [
@@ -238,11 +241,40 @@ const TEACHAPP_GROUPS: TeacherNavGroup[] = [
     items: [
       { href: '/teacher/website', label: 'Overview', icon: LayoutDashboard },
       { href: '/teacher/website/transactions', label: 'Transactions', icon: CreditCard, ownerOnly: true },
-      { href: '/teacher/website/domain', label: 'Domain', icon: Globe, ownerOnly: true },
-      { href: '/teacher/website/theme', label: 'Theme', icon: Palette, ownerOnly: true },
-      { href: '/teacher/blog', label: 'Blog', icon: Newspaper, isActiveFor: (p) => p.startsWith('/teacher/blog') },
-      { href: '/teacher/website/forms', label: 'Forms', icon: ClipboardList, ownerOnly: true },
+    ],
+  },
+  {
+    key: 'teachapp_content',
+    label: 'Content',
+    alwaysOpen: true,
+    items: [
+      {
+        href: '/teacher/website/posts',
+        label: 'Posts',
+        icon: Newspaper,
+        isActiveFor: (p) => p.startsWith('/teacher/website/posts') || p.startsWith('/teacher/blog'),
+      },
       { href: '/teacher/events', label: 'Events', icon: CalendarDays, isActiveFor: (p) => p.startsWith('/teacher/events') },
+      { href: '/teacher/website/forms', label: 'Forms', icon: ClipboardList, ownerOnly: true },
+    ],
+  },
+  {
+    key: 'teachapp_appearance',
+    label: 'Appearance',
+    alwaysOpen: true,
+    items: [
+      { href: '/teacher/website/theme', label: 'Theme', icon: Palette, ownerOnly: true },
+      { href: '/teacher/website/layouts', label: 'Content layouts', icon: LayoutTemplate, ownerOnly: true },
+      { href: '/teacher/website/navigation', label: 'Header and navigation', icon: PanelTop, ownerOnly: true },
+      { href: '/teacher/website/footer', label: 'Footer', icon: PanelBottom, ownerOnly: true },
+    ],
+  },
+  {
+    key: 'teachapp_settings',
+    label: 'Settings',
+    alwaysOpen: true,
+    items: [
+      { href: '/teacher/website/domain', label: 'Domain', icon: Globe, ownerOnly: true },
       {
         href: '/teacher/website/pages',
         label: 'Legal pages',

@@ -32,11 +32,19 @@ async function callTeachApp(path: string, payload: unknown, timeoutMs: number): 
   return response;
 }
 
+export type StorePart = "posts" | "pages" | "events" | "redirects";
+
 /**
- * Tells TeachApp to forget what it remembers about these addresses, or about this store's legal pages,
- * so a change shows at once. Never fails the caller: without it the change shows within five minutes.
+ * Tells TeachApp to forget what it remembers about these addresses, or about this store's content, so a
+ * change shows at once. Name the parts that changed; without them all of the store's content is forgotten.
+ * Never fails the caller: without it the change shows within five minutes.
  */
-export async function refreshStoreAddresses(addresses: { handles?: string[]; domains?: string[]; storeId?: number }): Promise<void> {
+export async function refreshStoreAddresses(addresses: {
+  handles?: string[];
+  domains?: string[];
+  storeId?: number;
+  parts?: StorePart[];
+}): Promise<void> {
   try {
     await callTeachApp("/api/internal/revalidate", addresses, 5_000);
   } catch (error) {

@@ -6,7 +6,7 @@ import type { OutputType as EventOutput } from "./event_GET.schema";
 /** How the details fit together is checked by eventProblem in helpers/storeEvents. */
 export const schema = z.object({
   /** Null for a new event. */
-  id: z.number().int().positive().nullable(),
+  id: z.string().uuid().nullable(),
   title: z.string().trim().min(1, "Give the event a title.").max(MAX_EVENT_TITLE, `Use a title of up to ${MAX_EVENT_TITLE} characters.`),
   content: z.string().max(MAX_EVENT_LENGTH, "This description is too long. Shorten it and try again."),
   coverKey: z.string().min(1).max(300).nullable(),

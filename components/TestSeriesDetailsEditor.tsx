@@ -44,6 +44,7 @@ import {
 } from "../helpers/testSeriesEditing";
 import type { TeacherTest } from "../endpoints/teacher/tests/list_GET.schema";
 import { noEmoji } from "../helpers/emojiText";
+import { useUnsavedChangesGuard } from "../helpers/useUnsavedChangesGuard";
 import styles from "./TestSeriesDetailsEditor.module.css";
 
 const SHORT_BIO_MAX = 200;
@@ -190,23 +191,19 @@ export const TestSeriesDetailsEditor = ({ testId }: { testId: number }) => {
   // Saving mid-upload would store the series without the new thumbnail and leave the page.
   const [isThumbnailUploading, setIsThumbnailUploading] = useState(false);
 
-  useEffect(() => {
-    if (!isDirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [isDirty]);
+  // Covers the step track, the sidebar and Go back as well as closing the tab: an uploaded
+  // thumbnail is only kept once the form is saved.
+  const unsavedGuard = useUnsavedChangesGuard(
+    isDirty || isThumbnailUploading,
+    isThumbnailUploading
+      ? "The thumbnail is still uploading. If you leave now, it is lost."
+      : "Your changes to this series, including a new thumbnail, are not saved yet. If you leave now, they are lost."
+  );
 
   const exitPath = adminEdit ? adminEdit.exitTo : `/teacher/create-test/${testId}/review`;
   const listPath = adminEdit ? adminEdit.exitTo : "/teacher/test-series";
 
-  const leave = (to: string = exitPath) => {
-    if (isDirty && !window.confirm("Discard your unsaved changes to this series?")) return;
-    navigate(to);
-  };
+  const leave = (to: string = exitPath) => unsavedGuard.leave(to);
   // Details comes after the tests and questions, so Go back returns to them.
   const goBack = () => leave(adminEdit ? exitPath : `/teacher/create-test/${testId}/test-items`);
 
@@ -728,9 +725,10 @@ export const TestSeriesDetailsEditor = ({ testId }: { testId: number }) => {
                           <ThumbnailUploader
                             value={values.thumbnailUrl || undefined}
                             currentFileId={values.thumbnailFileId ?? undefined}
-                            onChange={(url, fileId) =>
-                              setValues((p) => ({ ...p, thumbnailUrl: url, thumbnailFileId: fileId || null }))
-                            }
+                            onChange={(url, fileId) => {
+                              setValues((p) => ({ ...p, thumbnailUrl: url, thumbnailFileId: fileId || null }));
+                              if (url) toast.info("Thumbnail uploaded. Press Save changes to keep it.");
+                            }}
                             onUploadingChange={setIsThumbnailUploading}
                             folder="test-thumbnails"
                           />
@@ -818,6 +816,7 @@ export const TestSeriesDetailsEditor = ({ testId }: { testId: number }) => {
             </div>
           </form>
         </Form>
+        {unsavedGuard.dialog}
       </div>
     </>
   );

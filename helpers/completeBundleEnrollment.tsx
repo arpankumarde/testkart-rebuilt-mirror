@@ -26,7 +26,8 @@ export async function completeBundleEnrollment(
   await applyOrderAccessPeriods(trx, orderId);
 }
 
-async function grantBundle(
+/** Gives a student a bundle and everything in it. Access end dates come separately, from applyOrderAccessPeriods. */
+export async function grantBundle(
   trx: Transaction<DB>,
   bundleId: number,
   studentId: number,

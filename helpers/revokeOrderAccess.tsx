@@ -5,6 +5,7 @@ import {
   syncLiveTestEnrolledCount,
   syncDigitalProductTotalPurchases,
 } from "./enrollmentCounters";
+import { taggedBundleIds } from "./cartBundleServer";
 
 /**
  * Takes back what a refunded order unlocked. Call inside the refund
@@ -145,11 +146,12 @@ export async function revokeOrderAccess(
     .where("orderId", "=", orderId)
     .where("courseId", "is not", null)
     .execute();
-  const bundleCourses = order.bundleId
+  const bundleIds = order.bundleId ? [order.bundleId] : await taggedBundleIds(trx, orderId);
+  const bundleCourses = bundleIds.length
     ? await trx
         .selectFrom("courseBundleItems")
         .select("courseId")
-        .where("bundleId", "=", order.bundleId)
+        .where("bundleId", "in", bundleIds)
         .where("courseId", "is not", null)
         .execute()
     : [];
@@ -305,8 +307,12 @@ async function findOtherGrantingOrder(
   return row?.id ?? null;
 }
 
+/** Order o holds a bundle, as its own or among the items of a mixed cart. */
+const holdsBundle = (bundleId: ReturnType<typeof sql>) =>
+  sql<boolean>`(o.bundle_id = ${bundleId} or exists (select 1 from order_items bi where bi.order_id = o.id and bi.bundle_id = ${bundleId}))`;
+
 function grantsItem(item: GrantedItem) {
-  if ("bundleId" in item) return sql<boolean>`o.bundle_id = ${item.bundleId}`;
+  if ("bundleId" in item) return holdsBundle(sql`${item.bundleId}`);
   const [column, id] =
     "mockTestId" in item
       ? ["mock_test_id", item.mockTestId]
@@ -315,6 +321,6 @@ function grantsItem(item: GrantedItem) {
         : ["digital_product_id", item.digitalProductId];
   return sql<boolean>`(
     exists (select 1 from order_items oi where oi.order_id = o.id and oi.${sql.raw(column)} = ${id})
-    or exists (select 1 from course_bundle_items cbi where cbi.bundle_id = o.bundle_id and cbi.${sql.raw(column)} = ${id})
+    or exists (select 1 from course_bundle_items cbi where cbi.${sql.raw(column)} = ${id} and ${holdsBundle(sql`cbi.bundle_id`)})
   )`;
 }

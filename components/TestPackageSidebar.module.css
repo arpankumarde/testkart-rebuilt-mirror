@@ -176,13 +176,12 @@
   margin-bottom: var(--spacing-4);
 }
 
-/* Shape shared by every CTA. Button's own styles sit in @layer base, so these
-   unlayered rules win without touching the component elsewhere. */
+/* The free and enrolled buttons; a paid series uses PurchaseButtons. Button's
+   own styles sit in @layer base, so these unlayered rules win. */
 .primaryCta,
-.secondaryCta,
 .enrolledCta {
   width: 100%;
-  min-height: 50px;
+  min-height: 52px;
   border-radius: var(--radius-full);
   font-size: 1rem;
   font-weight: 700;
@@ -220,8 +219,7 @@
   transform: translateY(0);
 }
 
-.primaryCta:focus-visible,
-.secondaryCta:focus-visible {
+.primaryCta:focus-visible {
   outline: none;
   box-shadow:
     0 0 0 2px var(--surface),
@@ -235,30 +233,6 @@
   --cta-ring: color-mix(in srgb, var(--ts-peach) 35%, transparent);
 
   box-shadow: none;
-}
-
-/* Quiet companion: surface fill with a peach rim that warms on hover. */
-.secondaryCta {
-  background-color: var(--surface);
-  color: var(--surface-foreground);
-  border: 1.5px solid color-mix(in srgb, var(--ts-peach) 75%, var(--exam-ivory-border));
-  transition:
-    background-color var(--animation-duration-fast) ease,
-    border-color var(--animation-duration-fast) ease;
-}
-
-.secondaryCta:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--ts-peach) var(--ts-wash), var(--surface));
-  border-color: color-mix(in srgb, var(--ts-peach), var(--ts-ink) 25%);
-  color: var(--surface-foreground);
-}
-
-:global(.dark) .secondaryCta {
-  border-color: color-mix(in srgb, var(--ts-peach) 45%, var(--border));
-}
-
-:global(.dark) .secondaryCta:hover:not(:disabled) {
-  border-color: var(--ts-peach);
 }
 
 .enrolledCta {
@@ -377,37 +351,6 @@
 
 .hostedBy > a:hover {
   background-color: color-mix(in srgb, var(--ts-sky) var(--ts-wash), var(--exam-ivory));
-}
-
-.shareBar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-2);
-  width: 100%;
-  min-height: 52px;
-  padding: var(--spacing-3) var(--spacing-4);
-  border: none;
-  border-top: 1.5px dashed var(--exam-ivory-border);
-  background-color: var(--surface);
-  color: var(--surface-foreground);
-  font-family: inherit;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color var(--animation-duration-fast) ease,
-    color var(--animation-duration-fast) ease;
-}
-
-.shareBar:hover {
-  background-color: color-mix(in srgb, var(--ts-mint) var(--ts-wash), var(--surface));
-  color: var(--surface-foreground);
-}
-
-.shareBar:focus-visible {
-  outline: 2px solid var(--tk-brand-text);
-  outline-offset: -3px;
 }
 
 @media (max-width: 768px) {

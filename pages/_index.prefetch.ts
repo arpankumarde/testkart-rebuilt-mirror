@@ -10,7 +10,7 @@ import { HUB_CACHE_SECONDS } from "../helpers/hubListingQueries";
 import { currentAffairsPublicServer } from "../helpers/currentAffairsPublicServer";
 import { quizCatalogueFilters } from "../helpers/currentAffairsMockTests";
 import { ugcNetTestsFilters,ugcNetNotesFilters } from "../helpers/ugcNetSpotlightQueries";
-import { spotlightQueryKey,spotlightCourseFilters,spotlightCourseKey } from "../helpers/homepageExamSpotlight";
+import { spotlightQueryKey,spotlightCourseFilters,spotlightCourseKey,showsSpotlightCourse } from "../helpers/homepageExamSpotlight";
 
 const prefetchExamSpotlights:PagePrefetchFn=async({qc})=>{
   const {exams}=await qc.fetchQuery({queryKey:spotlightQueryKey,queryFn:async()=>({exams:await fetchHomepageExamSpotlightsServer()})});
@@ -21,6 +21,7 @@ const prefetchExamSpotlights:PagePrefetchFn=async({qc})=>{
       qc.prefetchQuery({queryKey:["tests","list",testsFilters],queryFn:()=>fetchTestsListServer(testsFilters)}),
       qc.prefetchQuery({queryKey:["shop","products",notesFilters],queryFn:()=>fetchShopProductsListServer(notesFilters)}),
       (async()=>{
+        if(!showsSpotlightCourse(exam))return;
         const courses=await qc.fetchQuery({queryKey:spotlightCourseKey(exam.examId),queryFn:()=>fetchCoursesListServer(spotlightCourseFilters(exam.examId))});
         const featured=courses.courses[0];
         if(featured)await qc.prefetchQuery({queryKey:["public","courses","details",featured.slug],queryFn:()=>fetchCourseDetailsServer(featured.slug)});

@@ -12,6 +12,8 @@ export const schema = z.object({
    * one is gone or replaced; the server still prices them itself. promoCodeId is added on top.
    */
   autoPromoCodeIds: z.array(z.number().int().positive()).optional(),
+  /** Set by clients that show bundles in the cart. Without it bundles stay in the cart, unpaid. */
+  bundles: z.boolean().optional(),
 });
 
 export type InputType = z.infer<typeof schema>;
@@ -28,7 +30,7 @@ export const postStudentWalletPurchase = async (
   body: z.infer<typeof schema>,
   init?: RequestInit
 ): Promise<OutputType> => {
-  const validatedInput = schema.parse(body);
+  const validatedInput = schema.parse({ bundles: true, ...body });
   const result = await fetch(`/_api/student/wallet/purchase`, {
     method: "POST",
     body: superjson.stringify(validatedInput),

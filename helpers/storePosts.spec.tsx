@@ -1,4 +1,67 @@
-import { freePostSlug, hasPostContent, MAX_POST_SLUG, storeFileKey, toPostSlug } from "./storePosts";
+import {
+  allPostTypes,
+  firstPostType,
+  freePostSlug,
+  hasPostContent,
+  isReservedTypeSlug,
+  MAX_POST_SLUG,
+  postStatus,
+  savedPostTypes,
+  storeFileKey,
+  storePostPath,
+  tidyTags,
+  toPostSlug,
+} from "./storePosts";
+
+describe("post types", () => {
+  it("puts the type first in the address", () => {
+    expect(storePostPath("tips", "exam-news")).toBe("/exam-news/tips");
+  });
+
+  it("reads the teacher's types and skips broken entries", () => {
+    const own = savedPostTypes({ postTypes: [{ slug: "success-stories", name: "Success stories" }, { slug: 4 }, null] });
+    expect(own).toEqual([{ slug: "success-stories", name: "Success stories", label: "Success stories" }]);
+    expect(savedPostTypes(null)).toEqual([]);
+  });
+
+  it("starts with no types and offers an older one only while a post uses it", () => {
+    const own = savedPostTypes({ postTypes: [{ slug: "success-stories", name: "Success stories" }] });
+    expect(allPostTypes([], [])).toEqual([]);
+    expect(allPostTypes(own, ["success-stories", "blog", "blog"]).map((type) => type.name)).toEqual(["Blog", "Success stories"]);
+  });
+
+  it("shows a renamed older type once, under its new name", () => {
+    const own = savedPostTypes({ postTypes: [{ slug: "blog", name: "Journal" }] });
+    expect(allPostTypes(own, ["blog"]).map((type) => type.name)).toEqual(["Journal"]);
+  });
+
+  it("starts a teacher without posts on a blog, their own if they have one", () => {
+    const own = (slug: string, name: string) => savedPostTypes({ postTypes: [{ slug, name }] });
+    expect(firstPostType([])).toBe("blog");
+    expect(firstPostType(own("success-stories", "Success stories"))).toBe("blog");
+    expect(firstPostType(own("job-alerts", "Blog"))).toBe("job-alerts");
+  });
+
+  it("never clashes with pages the website already has", () => {
+    expect(isReservedTypeSlug("courses")).toBe(true);
+    expect(isReservedTypeSlug("exam-news")).toBe(false);
+  });
+});
+
+describe("tidyTags", () => {
+  it("drops hashes, blanks and repeats whatever their capitals", () => {
+    expect(tidyTags([" #SSC  CGL ", "ssc cgl", "", "#", "Maths"])).toEqual(["SSC CGL", "Maths"]);
+  });
+});
+
+describe("postStatus", () => {
+  it("tells published, scheduled and draft apart", () => {
+    const publishAt = new Date();
+    expect(postStatus({ published: true, publishAt: null })).toBe("published");
+    expect(postStatus({ published: false, publishAt })).toBe("scheduled");
+    expect(postStatus({ published: false, publishAt: null })).toBe("draft");
+  });
+});
 
 describe("storeFileKey", () => {
   it("keeps files in the store's folder under a readable name", () => {

@@ -10,6 +10,7 @@ import { completeBundleEnrollment } from "../../../helpers/completeBundleEnrollm
 import { extractPayUFailure } from "../../../helpers/extractPayUFailure";
 import { paymentFailureReason } from "../../../helpers/paymentFailureReason";
 import { payuLogFields } from "../../../helpers/payuLogFields";
+import { clearPaidCart } from "../../../helpers/cartBundleServer";
 
 // Type definition for the expected structure of PayU's verify payment API response
 type PayUVerifyResponse = {
@@ -243,12 +244,9 @@ export async function handle(request: Request): Promise<Response> {
           .map(item => item.digitalProductId!);
 
         await Promise.all([
-          // Clear the user's cart, unless the order was paid from a teacher's TeachApp store
+          // Take the paid items out of the cart, unless the order was paid from a teacher's TeachApp store
           updatedOrder.storeId === null
-            ? trx
-                .deleteFrom("cartItems")
-                .where("userId", "=", updatedOrder.userId)
-                .execute()
+            ? clearPaidCart(trx, updatedOrder.userId, updatedOrder.id)
             : Promise.resolve(),
           
           // For course items: create enrollments (idempotent)

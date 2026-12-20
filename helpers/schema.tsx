@@ -329,6 +329,13 @@ export interface AisheCollegeStaging {
   yearEstablished: string | null;
 }
 
+export interface AskAiDailyUsage {
+  aiAttempts: Generated<number>;
+  requestCount: Generated<number>;
+  usageDay: Timestamp;
+  userId: number;
+}
+
 export interface AutopilotChecks {
   checkKey: string;
   detail: Json | null;
@@ -478,6 +485,7 @@ export interface CareerPostings {
 export interface CartItems {
   accessPlanId: number | null;
   addedAt: Generated<Timestamp | null>;
+  bundleId: number | null;
   courseId: number | null;
   digitalProductId: number | null;
   id: Generated<number>;
@@ -2169,6 +2177,7 @@ export interface OrderItems {
   accessMonths: number | null;
   accessPlanId: number | null;
   autoDiscountAmount: Numeric | null;
+  bundleId: number | null;
   courseId: number | null;
   createdAt: Generated<Timestamp | null>;
   digitalProductId: number | null;
@@ -2932,7 +2941,7 @@ export interface StoreEventRegistrations {
   clientUserAgent: string | null;
   createdAt: Generated<Timestamp>;
   email: string;
-  eventId: number;
+  eventId: string;
   id: Generated<number>;
   landingPath: string | null;
   name: string;
@@ -2953,7 +2962,7 @@ export interface StoreEvents {
   coverUrl: string | null;
   createdAt: Generated<Timestamp>;
   endsAt: Timestamp | null;
-  id: Generated<number>;
+  id: Generated<string>;
   isOnline: Generated<boolean>;
   joinUrl: string | null;
   published: Generated<boolean>;
@@ -3051,16 +3060,22 @@ export interface StorePostCategoryLinks {
 
 export interface StorePosts {
   content: Generated<string>;
+  coverAlt: Generated<string>;
   coverKey: string | null;
   coverUrl: string | null;
   createdAt: Generated<Timestamp>;
   excerpt: Generated<string>;
   id: Generated<number>;
+  publishAt: Timestamp | null;
   published: Generated<boolean>;
   publishedAt: Timestamp | null;
+  seoDescription: Generated<string>;
+  seoTitle: Generated<string>;
   slug: string;
   storeId: number;
+  tags: Generated<string[]>;
   title: string;
+  type: Generated<string>;
   updatedAt: Generated<Timestamp>;
 }
 
@@ -3737,10 +3752,11 @@ export interface TeachForms {
   coverKey: string | null;
   coverUrl: string | null;
   description: Generated<string>;
-  eventId: number | null;
+  eventId: string | null;
   fields: Json;
   id: Generated<string>;
   paymentConfig: Generated<Json>;
+  promote: Generated<boolean>;
   published: Generated<boolean>;
   teacherId: number;
   title: string;
@@ -3917,6 +3933,7 @@ export interface DB {
   affiliateVisits: AffiliateVisits;
   aiGenerationLogs: AiGenerationLogs;
   aisheCollegeStaging: AisheCollegeStaging;
+  askAiDailyUsage: AskAiDailyUsage;
   autopilotChecks: AutopilotChecks;
   autopilotRuns: AutopilotRuns;
   blogCategories: BlogCategories;

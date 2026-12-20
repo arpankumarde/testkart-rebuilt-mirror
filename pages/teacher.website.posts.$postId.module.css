@@ -1,0 +1,202 @@
+/* No padding of its own: TeacherDashboardLayout's .pageBody owns the gutter. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  width: 100%;
+  max-width: 56rem;
+  min-width: 0;
+  padding: var(--spacing-6);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
+}
+
+.top,
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.top {
+  justify-content: space-between;
+}
+
+.type {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.tabs {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+  padding-top: var(--spacing-4);
+}
+
+.tab[data-state="inactive"] {
+  display: none;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.hint {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--sp-text);
+}
+
+.select {
+  max-width: 20rem;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  max-width: 38rem;
+  padding: var(--spacing-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.resultPath {
+  font-size: 0.8125rem;
+  color: var(--sp-text);
+}
+
+.resultTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--tk-brand-text);
+}
+
+.resultText {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--foreground);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.statusText {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--foreground);
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: 0.9375rem;
+  color: var(--foreground);
+}
+
+.check svg {
+  flex-shrink: 0;
+  color: var(--sp-text);
+}
+
+.check[data-done="true"] svg {
+  color: var(--success-text);
+}
+
+.checkNote {
+  font-size: 0.8125rem;
+  color: var(--sp-text);
+}
+
+.schedule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.schedule > :first-child {
+  flex: 0 1 16rem;
+  min-width: 0;
+}
+
+.notice {
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--fc-butter-line);
+  border-radius: var(--radius-md);
+  background-color: var(--fc-butter-tint);
+  color: var(--fc-butter-ink);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.tab + .actions,
+.panel > .actions {
+  padding-top: var(--spacing-4);
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+  .page {
+    gap: var(--spacing-4);
+  }
+
+  .panel {
+    padding: var(--spacing-4);
+  }
+}

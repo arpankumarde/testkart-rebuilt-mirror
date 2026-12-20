@@ -4,6 +4,7 @@ import { OutputType, LibrarySection } from "./details_GET.schema";
 import { paymentFailureReason } from "../../helpers/paymentFailureReason";
 import { directRetryKind } from "../../helpers/orderPaymentAttempts";
 import { teacherNamesForPlanOrders } from "../../helpers/livePackages";
+import { groupBundleRows } from "../../helpers/orderBundleRows";
 import superjson from "superjson";
 import { z } from "zod";
 
@@ -66,6 +67,7 @@ export async function handle(request: Request) {
       .leftJoin("digitalProducts", "orderItems.digitalProductId", "digitalProducts.id")
       .leftJoin("liveCourses", "orderItems.liveCourseId", "liveCourses.id")
       .leftJoin("teachers as mentor", "orderItems.mentorshipTeacherId", "mentor.id")
+      .leftJoin("courseBundles as itemBundle", "orderItems.bundleId", "itemBundle.id")
       .where("orderItems.orderId", "=", validatedOrderId)
       .select([
         "orderItems.id as orderItemId",
@@ -87,7 +89,12 @@ export async function handle(request: Request) {
         "liveCourses.slug as liveCourseSlug",
         "liveCourses.thumbnailUrl as liveCourseThumbnail",
         "mentor.displayName as mentorName",
+        "orderItems.bundleId as itemBundleId",
+        "itemBundle.title as itemBundleTitle",
+        "itemBundle.slug as itemBundleSlug",
+        "itemBundle.thumbnailUrl as itemBundleThumbnail",
       ])
+      .orderBy("orderItems.id")
       .execute();
 
     // Resolve the bundle (if any) as an additional top-level item
@@ -111,12 +118,26 @@ export async function handle(request: Request) {
           title: bundle.title,
           thumbnailUrl: bundle.thumbnailUrl,
           priceAtPurchase: parseFloat(order.totalAmount),
+          accessPlanId: order.bundleAccessPlanId,
         };
       }
     }
 
-    const items = rawItems.map(item => {
-      if (item.mockTestId != null) {
+    const items = groupBundleRows(rawItems).map(({ row: item, price }) => {
+      if (item.itemBundleId != null) {
+        return {
+          orderItemId: item.orderItemId,
+          mockTestId: null,
+          courseId: null,
+          digitalProductId: null,
+          bundleId: item.itemBundleId,
+          bundleSlug: item.itemBundleSlug,
+          itemType: "bundle" as const,
+          title: item.itemBundleTitle ?? "Bundle",
+          thumbnailUrl: item.itemBundleThumbnail,
+          priceAtPurchase: price,
+        };
+      } else if (item.mockTestId != null) {
         return {
           orderItemId: item.orderItemId,
           mockTestId: item.mockTestId,
@@ -276,6 +297,7 @@ export async function handle(request: Request) {
           ? { refundedAt: order.refundedAt, reason: order.refundReason }
           : null,
       retryInPlace:
+        !rawItems.some((item) => item.itemBundleId != null) &&
         directRetryKind({
           ...order,
           paymentFailure: {

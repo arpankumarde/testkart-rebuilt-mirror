@@ -1,6 +1,6 @@
 import { TeacherBadge } from "./TeacherBadge";
 import React from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, Users, IndianRupee, BarChart3, Plus, Globe } from 'lucide-react';
 import type { CourseListItem } from '../endpoints/courses/list_GET.schema';
 import { Button } from './Button';
@@ -12,7 +12,6 @@ import { Placeholder } from '../helpers/placeholderImages';
 import { coursePriceView, formatOfferInr } from '../helpers/courseCouponOffer';
 import { formatLanguages } from '../helpers/itemLanguages';
 import { trackFunnelEvent } from '../helpers/trackFunnelEvent';
-import { keepForCheckout } from '../helpers/guestCart';
 import styles from './CourseCard.module.css';
 
 interface CourseCardProps {
@@ -28,7 +27,6 @@ const levelDisplay: Record<CourseListItem['level'], { text: string; icon: React.
 
 export const CourseCard: React.FC<CourseCardProps> = ({ course, className }) => {
   const navigate = useNavigate();
-  const location = useLocation();
   const { authState } = useAuth();
   const addToCartMutation = useAddToCartMutation();
 
@@ -54,15 +52,6 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, className }) => 
 
     trackFunnelEvent("add_to_cart_click", { entity: "course", id: course.id }, { signedIn: authState.type === "authenticated", action: "add", from: "card" });
 
-    // Check if user is authenticated
-    if (authState.type !== "authenticated") {
-      if (course.price !== 0) keepForCheckout("course", course.id);
-      const currentPath = location.pathname + location.search;
-      navigate(`/login?redirectTo=${encodeURIComponent(currentPath)}`);
-      return;
-    }
-
-    // Call the mutation
     addToCartMutation.mutate({ courseId: course.id });
   };
 

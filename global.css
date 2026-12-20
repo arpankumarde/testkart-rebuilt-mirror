@@ -904,22 +904,23 @@
   border-top: 1.5px dashed var(--exam-ivory-border);
 }
 
-.tk-exam-prose .tk-content-table {
+/* .tk-soft-tables gives other rich text the same sage tables without the rest of the exam prose. */
+:is(.tk-exam-prose, .tk-soft-tables) .tk-content-table {
   border-color: var(--exam-sage-border);
   border-radius: 1rem;
 }
 
-.tk-exam-prose .tk-content-table > table > * > tr > :is(td, th) {
+:is(.tk-exam-prose, .tk-soft-tables) .tk-content-table > table > * > tr > :is(td, th) {
   border-color: var(--exam-sage-border);
 }
 
-.tk-exam-prose .tk-content-table > table > tbody > tr:nth-child(even) > td {
+:is(.tk-exam-prose, .tk-soft-tables) .tk-content-table > table > tbody > tr:nth-child(even) > td {
   background-color: color-mix(in srgb, var(--exam-sage-tint) 45%, var(--surface));
 }
 
-.tk-exam-prose .tk-content-table > table > thead > tr > th,
-.tk-exam-prose .tk-content-table > table > tbody > tr:first-child > th,
-.tk-exam-prose .tk-content-table > table:not(:has(th)) > tbody > tr:first-child:has(> td + td):has(> td:first-child strong):has(> td:last-child strong) > td {
+:is(.tk-exam-prose, .tk-soft-tables) .tk-content-table > table > thead > tr > th,
+:is(.tk-exam-prose, .tk-soft-tables) .tk-content-table > table > tbody > tr:first-child > th,
+:is(.tk-exam-prose, .tk-soft-tables) .tk-content-table > table:not(:has(th)) > tbody > tr:first-child:has(> td + td):has(> td:first-child strong):has(> td:last-child strong) > td {
   background-color: var(--exam-sage-tint);
   color: var(--exam-sage-ink);
   border-bottom: 1px solid var(--exam-sage-border);

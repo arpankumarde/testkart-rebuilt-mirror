@@ -390,9 +390,49 @@
 
 .ctaButton {
   width: 100%;
-  min-height: 48px;
+  min-height: 52px;
+  font-size: 1rem;
   font-weight: 700;
   border-radius: var(--radius-full);
+}
+
+/* A free bundle's button, matching PurchaseButtons' ink pill; soft peach in dark mode. */
+.inkCta {
+  --cta-fill: hsl(222 32% 16%);
+  --cta-fill-hover: hsl(222 28% 24%);
+  --cta-text: hsl(0 0% 100%);
+  --cta-ring: color-mix(in srgb, #f9b99a 65%, transparent);
+
+  border-color: var(--cta-fill);
+  background-color: var(--cta-fill);
+  color: var(--cta-text);
+  --spinner-color: var(--cta-text);
+}
+
+.inkCta:hover:not(:disabled) {
+  border-color: var(--cta-fill-hover);
+  background-color: var(--cta-fill-hover);
+  color: var(--cta-text);
+  box-shadow: 0 0 0 3px var(--cta-ring);
+}
+
+:global(.dark) .inkCta {
+  --cta-fill: #f9b99a;
+  --cta-fill-hover: #fbcab3;
+  --cta-text: hsl(220 30% 12%);
+}
+
+/* Apply, as a small version of the plain button. */
+.promo {
+  --btn-bg: var(--surface);
+  --btn-bg-hover: var(--sp-peach-tint);
+  --btn-fg: var(--surface-foreground);
+  --btn-edge: var(--sp-line-strong);
+  --btn-radius: var(--radius-full);
+}
+
+.promo button:hover:not(:focus-visible) {
+  box-shadow: none;
 }
 
 .enrolledBanner {
@@ -910,6 +950,13 @@
   max-width: 100%;
   height: auto;
   border-radius: var(--radius-md);
+}
+
+/* Pasted plain text is saved as <pre>. Unwrapped, it made the page wider than a
+   phone and pushed the checkout popups off screen. */
+.description pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .disclaimerSection {

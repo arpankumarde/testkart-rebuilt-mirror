@@ -1,5 +1,7 @@
 import { db } from "../../helpers/db";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
+import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
+import { SPIN_COUPON_NEEDS_SIGN_IN, VISITOR_ID } from "../../helpers/cartQuoteServer";
 import { schema, OutputType } from "./validate_POST.schema";
 import superjson from "superjson";
 import { ZodError } from "zod";
@@ -22,9 +24,23 @@ const SPIN_LINE_TYPE: Record<ItemWithType["type"], SpinLineType> = {
   digital_product: "digitalProduct",
 };
 
+/**
+ * Someone signed out on the website can preview a code; checkout checks it
+ * again for their account. A request that carries a bearer token (the mobile
+ * app) must still be signed in, so an expired app session is reported.
+ */
+async function buyerId(request: Request): Promise<number> {
+  try {
+    return (await getServerUserSession(request)).user.id;
+  } catch (error) {
+    if (error instanceof NotAuthenticatedError && !request.headers.get("authorization")) return VISITOR_ID;
+    throw error;
+  }
+}
+
 export async function handle(request: Request): Promise<Response> {
   try {
-        const { user } = await getServerUserSession(request);
+    const userId = await buyerId(request);
     const json = superjson.parse(await request.text());
     const input = schema.parse(json);
 
@@ -87,12 +103,17 @@ export async function handle(request: Request): Promise<Response> {
     // checkout as retryable, so the generic usage limits below are skipped for them.
     let spinRule;
     try {
-      spinRule = await getSpinCouponRuleOrThrow(db, promoCode.id, user.id, { ignorePending: true });
+      spinRule = await getSpinCouponRuleOrThrow(db, promoCode.id, userId, { ignorePending: true });
     } catch (error) {
       return new Response(
         superjson.stringify({
           valid: false,
-          message: error instanceof Error ? error.message : "This coupon cannot be used.",
+          message:
+            userId === VISITOR_ID
+              ? SPIN_COUPON_NEEDS_SIGN_IN
+              : error instanceof Error
+                ? error.message
+                : "This coupon cannot be used.",
         } satisfies OutputType),
         { status: 200 }
       );
@@ -109,7 +130,7 @@ export async function handle(request: Request): Promise<Response> {
     }
 
     if (!spinRule && promoCode.perUserLimit !== null) {
-      if ((await countPromoCodeUses(db, promoCode.id, user.id)) >= promoCode.perUserLimit) {
+      if ((await countPromoCodeUses(db, promoCode.id, userId)) >= promoCode.perUserLimit) {
         return new Response(
           superjson.stringify({
             valid: false,

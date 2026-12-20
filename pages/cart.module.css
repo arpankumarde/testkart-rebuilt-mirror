@@ -54,6 +54,25 @@
     gap: var(--spacing-3);
   }
 
+  .checkoutNotice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-2);
+    margin: 0 0 var(--spacing-6);
+    padding: var(--spacing-3) var(--spacing-4);
+    border: 1px solid var(--sp-lavender-edge);
+    border-radius: var(--radius-lg);
+    background-color: var(--sp-lavender-tint);
+    color: var(--sp-lavender-ink);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .checkoutNotice svg {
+    flex-shrink: 0;
+    margin-top: 0.2rem;
+  }
+
   .stickySummary {
     position: sticky;
     top: calc(var(--header-height, 0px) + var(--spacing-6) + var(--site-notice-offset));

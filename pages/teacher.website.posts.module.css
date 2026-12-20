@@ -20,6 +20,93 @@
   line-height: 1.55;
 }
 
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--spacing-1);
+  max-width: 100%;
+  padding: var(--spacing-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  overflow-x: auto;
+  box-sizing: border-box;
+}
+
+.tab {
+  flex-shrink: 0;
+  min-height: 2.25rem;
+  padding: 0 var(--spacing-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab:hover {
+  background-color: var(--muted);
+}
+
+.tab[aria-pressed="true"] {
+  background-color: var(--pastel-mint);
+  color: var(--pastel-mint-ink);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.count {
+  margin-left: var(--spacing-1);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.tools {
+  display: flex;
+  flex: 1 1 36rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+.search {
+  position: relative;
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.search svg {
+  position: absolute;
+  top: 50%;
+  left: var(--spacing-3);
+  transform: translateY(-50%);
+  color: var(--sp-text);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  padding-left: 2.25rem;
+}
+
+.select {
+  width: 11rem;
+}
+
 .list {
   display: flex;
   flex-direction: column;
@@ -49,7 +136,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 6rem;
+  width: 7.5rem;
   aspect-ratio: 16 / 9;
   border-radius: var(--radius-md);
   background-color: var(--pastel-mint);
@@ -77,6 +164,18 @@
   text-decoration: underline;
 }
 
+.summary {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--sp-text);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -86,8 +185,9 @@
   color: var(--sp-text);
 }
 
-.categories {
-  overflow-wrap: anywhere;
+.type {
+  font-weight: 600;
+  color: var(--foreground);
 }
 
 .actions {
@@ -100,6 +200,15 @@
 @media (max-width: 640px) {
   .page {
     gap: var(--spacing-4);
+  }
+
+  .search {
+    flex-basis: 100%;
+  }
+
+  .select {
+    flex: 1 1 8rem;
+    width: auto;
   }
 
   .row {

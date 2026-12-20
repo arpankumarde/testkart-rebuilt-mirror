@@ -5,6 +5,7 @@ import { verifyPayUPayment } from "../../../helpers/verifyPayUPayment";
 import { ensureOrderCompletionSideEffects } from "../../../helpers/ensureOrderCompletionSideEffects";
 import { neverReachedPayU, PAYU_NOT_FOUND_COLUMNS, PAYU_NOT_FOUND_STATUS, unpaidOrderStatus } from "../../../helpers/extractPayUFailure";
 import { fillMissingOrderReasons } from "../../../helpers/fillMissingOrderReasons";
+import { clearPaidCart } from "../../../helpers/cartBundleServer";
 import { schema, OutputType } from "./reconcile-all_POST.schema";
 import superjson from "superjson";
 import { sql } from "kysely";
@@ -99,12 +100,9 @@ export async function handle(request: Request) {
               .where("id", "=", order.id)
               .execute();
 
-            // Clear the user's cart, unless the order was paid from a teacher's TeachApp store
+            // Take the paid items out of the cart, unless the order was paid from a teacher's TeachApp store
             if (lockedOrder.storeId === null) {
-              await trx
-                .deleteFrom("cartItems")
-                .where("userId", "=", lockedOrder.userId)
-                .execute();
+              await clearPaidCart(trx, lockedOrder.userId, order.id);
             }
 
             // ensureOrderCompletionSideEffects creates the test enrollments and bumps

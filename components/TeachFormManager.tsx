@@ -1,6 +1,6 @@
 import { ImageUploader } from "./ImageUploader";
 import { STORE_FILE_FOLDER, STORE_POST_IMAGE_MAX_MB } from "../helpers/storePosts";
-import {ChevronDown,Download,ArrowUp,ArrowDown,Trash2} from "lucide-react";
+import {ChevronDown,Download,ArrowUp,ArrowDown,Trash2,Megaphone} from "lucide-react";
 import React,{useState} from "react";
 import {useQuery,useQueryClient} from "@tanstack/react-query";
 import {Button} from "./Button";
@@ -50,6 +50,12 @@ export function TeachFormManager({handle,host}:{handle:string;host:string}){
  const [draft,set]=useState<FormDefinition|null>(null), [inbox,view]=useState<Summary|null>(null);
  const [preview,show]=useState(false),[answers,answer]=useState<Answers>({}),[busy,wait]=useState(false),[message,say]=useState("");
  function open(form:FormDefinition|null){setEditing("");setPaid(!!form?.amount);set(form);view(null);say("");show(false);answer({})}
+ async function promote(form:Summary){
+  if(busy)return;
+  wait(true);say("");
+  try{await formApi(api,{action:"promote",id:form.id,promote:!form.promote});await client.invalidateQueries({queryKey:key});say(form.promote?"Promotion stopped.":"This form now pops up on your website’s home page.")}
+  catch(e){say((e as Error).message)}finally{wait(false)}
+ }
  async function save(form:FormDefinition,published:boolean){
   if(busy||uploading)return;
   if(draft&&paid&&!(form.amount>=1)){say("Enter a fee of at least ₹1.");return}
@@ -70,12 +76,13 @@ export function TeachFormManager({handle,host}:{handle:string;host:string}){
  {message&&<p role="status">{message}</p>}
  {list.isError?<p>Unable to load forms. <button onClick={()=>list.refetch()}>Retry</button></p>:!list.data?<p>Loading forms…</p>:!list.data.forms.length?<div className={s.box}>Start with a name and phone number, then add your own questions.</div>:
  list.data.forms.map(f=><article className={s.box} key={f.id}>
- <small>{f.published?"Open":"Closed"} · {rupees(f.amount)} · {f.responses} confirmed · {f.pending} pending</small>
+ <small>{f.published?"Open":"Closed"} · {rupees(f.amount)} · {f.responses} confirmed · {f.pending} pending{f.promote&&<span className={s.promoted}>Promoted</span>}</small>
  <div className={s.formHeading}>{f.coverUrl&&<img src={f.coverUrl} loading="lazy" alt=""/>}<h3>{f.title}</h3></div>
  <div className={s.row}>
  <Button size="sm" onClick={()=>view(f)}>Responses</Button>
  <Button variant="outline" size="sm" onClick={()=>open(f)}>Edit</Button>
  {f.published&&<Button size="sm" variant="outline" onClick={async()=>{try{await navigator.clipboard.writeText(link(f.id));say("Link copied")}catch{say(link(f.id))}}}>Copy link</Button>}
+ {f.published&&<Button size="sm" variant="outline" disabled={busy} aria-pressed={!!f.promote} onClick={()=>promote(f)}><Megaphone size={16}/>{f.promote?"Stop promoting":"Promote"}</Button>}
  <Button size="sm" variant="outline" disabled={busy} onClick={()=>save(f,!f.published)}>{f.published?"Close form":"Publish"}</Button>
  </div></article>)}
  </div>;

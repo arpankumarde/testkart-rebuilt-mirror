@@ -22,6 +22,9 @@ export function useItemAccessPlans(kind: Kind, id: number | null | undefined) {
     queryFn: () => getAccessPlansItem({ contentType: kind, contentId: id as number }),
     enabled: active && authState.type !== "loading",
     staleTime: 60 * 1000,
+    // Signing in on the page reloads this item's plans; keep them on screen meanwhile, so the pick and its price stay put.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === kind && previousQuery.queryKey[3] === id ? previous : undefined,
   });
 }
 

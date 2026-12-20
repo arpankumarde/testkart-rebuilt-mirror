@@ -7,6 +7,9 @@ export const spotlightCourseFilters = (examId:number) => ({
 });
 export const spotlightCourseKey = (examId:number) => ["homepage","spotlight-courses",examId] as const;
 export type SpotlightExam = { examId:number; examName:string; examSlug:string };
+/** Exams whose spotlight shows resources only, without the featured course card. */
+const EXAMS_WITHOUT_COURSE_CARD = new Set(["cbse-class-10", "cbse-class-12"]);
+export const showsSpotlightCourse = (exam:SpotlightExam) => !EXAMS_WITHOUT_COURSE_CARD.has(exam.examSlug);
 export type SpotlightConfig = SpotlightExam & { enabled:boolean; startsOn:string|null; endsOn:string|null };
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
   const d = new Date(value+"T00:00:00Z");

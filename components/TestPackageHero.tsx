@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Star, GraduationCap } from 'lucide-react';
 import { VerifiedBadge } from './VerifiedBadge';
+import { AssetTopRow } from './AssetTopRow';
 import type { PackageDetails } from '../endpoints/tests/details_GET.schema';
 import styles from './TestPackageHero.module.css';
 
@@ -18,6 +19,7 @@ export const TestPackageHero: React.FC<TestPackageHeroProps> = ({ className, tes
   const isBestseller = testPackage.studentsEnrolled > 500 || (testPackage.rating && testPackage.rating > 4.5);
   const examName = testPackage.examName && testPackage.examName !== 'Unspecified' ? testPackage.examName : null;
   const rating = testPackage.rating ? Number(testPackage.rating) : null;
+  const hasBadges = !!(examName || isBestseller);
 
   return (
     <div className={`${styles.hero} ${className || ''}`}>
@@ -32,26 +34,35 @@ export const TestPackageHero: React.FC<TestPackageHeroProps> = ({ className, tes
         </nav>
 
         <div className={styles.heroMain}>
-          {(examName || isBestseller) && (
-          <div className={styles.badgesRow}>
-            {examName && (
-              testPackage.examSlug ? (
-                <Link to={`/exams/${testPackage.examSlug}`} className={styles.examPill}>
-                  <GraduationCap size={14} aria-hidden="true" />
-                  {examName}
-                </Link>
-              ) : (
-                <span className={styles.examPill}>
-                  <GraduationCap size={14} aria-hidden="true" />
-                  {examName}
-                </span>
-              )
-            )}
-            {isBestseller && <span className={styles.bestsellerPill}>Bestseller</span>}
-          </div>
-          )}
-
-          <h1 className={styles.heroTitle}>{testPackage.title}</h1>
+          <AssetTopRow
+            leading={hasBadges ? 'breadcrumb' : 'title'}
+            kind="test-series"
+            handle={testPackage.slug}
+            title={testPackage.title}
+            className={styles.topRow}
+          >
+            <div className={styles.titleBlock}>
+              {hasBadges && (
+                <div className={styles.badgesRow}>
+                  {examName && (
+                    testPackage.examSlug ? (
+                      <Link to={`/exams/${testPackage.examSlug}`} className={styles.examPill}>
+                        <GraduationCap size={14} aria-hidden="true" />
+                        {examName}
+                      </Link>
+                    ) : (
+                      <span className={styles.examPill}>
+                        <GraduationCap size={14} aria-hidden="true" />
+                        {examName}
+                      </span>
+                    )
+                  )}
+                  {isBestseller && <span className={styles.bestsellerPill}>Bestseller</span>}
+                </div>
+              )}
+              <h1 className={styles.heroTitle}>{testPackage.title}</h1>
+            </div>
+          </AssetTopRow>
           <p className={styles.heroSubtitle}>
             {testPackage.description || `Complete test series for ${examName || 'exam'} preparation with detailed solutions and performance analytics.`}
           </p>

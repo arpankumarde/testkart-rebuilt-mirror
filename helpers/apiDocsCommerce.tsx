@@ -61,6 +61,31 @@ export const apiDocsCommerce: ApiEndpoint[] = [
     notes: ["Returns 404 when the cart row does not exist or belongs to someone else. A signed-out request returns 500."],
   },
   {
+    method: "POST",
+    route: "/_api/cart/guest",
+    description: "Price a signed-out visitor's cart, coupons included",
+    auth: "none",
+    category: "Cart and orders",
+    usedBy: ["web"],
+    bodyParams: [
+      { name: "items", type: "array", required: true, description: "1 to 20 of { kind: 'test' | 'course' | 'digitalProduct', id, accessPlanId }. accessPlanId null or left out is the main plan" },
+      { name: "promoCodeId", type: "number", required: false, description: "The chosen coupon, by id" },
+      { name: "code", type: "string", required: false, description: "The chosen coupon, typed" },
+    ],
+    responseFields: [
+      { name: "items", type: "array", description: "The items on sale, shaped like /_api/cart/items. Their cartItemId is negative because no cart row exists" },
+      { name: "autoCoupons", type: "array", description: "Teacher offers applied without a code, as in /_api/cart/items" },
+      { name: "autoCoupon", type: "object | null", description: "The largest of autoCoupons" },
+      { name: "quote", type: "object", description: "The same object /_api/cart/quote returns" },
+      { name: "unavailable", type: "array", description: "{ kind, id } of items that are missing, free or no longer on sale" },
+    ],
+    notes: [
+      "Read-only: the visitor's cart stays in the browser and moves to the account through /_api/cart/add after sign-in.",
+      "Per-student coupon limits cannot be checked yet, so the cart is priced again after sign-in. A Spin & Win code asks the visitor to sign in.",
+      "Validation errors return 400.",
+    ],
+  },
+  {
     method: "GET",
     route: "/_api/orders/list",
     description: "List every order the signed-in student has placed, newest first",
@@ -494,7 +519,8 @@ export const apiDocsCommerce: ApiEndpoint[] = [
       "A code that does not apply is a 200 with valid false, not an error. Reasons: unknown, inactive, outside its dates, usage or per-user limit reached, no eligible items, or minimum purchase not met.",
       "An item is eligible when the code was made by that item's teacher or by an admin, covers the item's type, and lists the item if it targets specific items.",
       "This is only a preview. The checkout recalculates the discount from database prices.",
-      "Validation errors return 400. A signed-out request returns 500.",
+      "Signed-out web visitors get a price too, without per-student limits. A Spin & Win code asks them to sign in.",
+      "Validation errors return 400. A request with an Authorization header that is not valid returns 500.",
     ],
   },
   {

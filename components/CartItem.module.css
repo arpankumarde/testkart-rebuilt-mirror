@@ -47,6 +47,11 @@
     color: var(--sp-sage-ink);
   }
 
+  .type_bundle {
+    background-color: var(--sp-rose-tint);
+    color: var(--sp-rose-ink);
+  }
+
   .body {
     display: flex;
     justify-content: space-between;

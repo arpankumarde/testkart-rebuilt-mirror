@@ -1,5 +1,6 @@
 import { z } from "zod";
 import superjson from "superjson";
+import type { StorePostType } from "../../../helpers/storePosts";
 
 export const schema = z.object({});
 
@@ -17,20 +18,32 @@ export type BlogSite = {
 
 export type BlogPostSummary = {
   id: number;
+  type: string;
   title: string;
   slug: string;
   coverUrl: string | null;
+  coverAlt: string;
   published: boolean;
   /** When it first went live. Stays when the post is taken down. */
   publishedAt: Date | null;
+  /** When a scheduled post goes live. Null for drafts and published posts. */
+  publishAt: Date | null;
   updatedAt: Date;
-  categoryIds: number[];
+  tags: string[];
 };
 
-export type BlogCategory = { id: number; name: string };
+/** A post in the list, with its summary or else the start of its text. */
+export type BlogPostRow = BlogPostSummary & { summary: string };
 
-/** Drafts first, then published posts, newest first. Categories by name. */
-export type OutputType = { site: BlogSite; posts: BlogPostSummary[]; categories: BlogCategory[] };
+/** Drafts and scheduled posts first, then published ones, newest first. */
+export type OutputType = {
+  site: BlogSite;
+  posts: BlogPostRow[];
+  /** Always empty. An editor opened before categories were removed stops working without it. */
+  categories: never[];
+  /** The types the teacher added. Posts can also have an older one: see allPostTypes in helpers/storePosts. */
+  ownTypes: StorePostType[];
+};
 
 export const getTeacherBlogList = async (init?: RequestInit): Promise<OutputType> => {
   const result = await fetch(`/_api/teacher/blog/list`, {

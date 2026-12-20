@@ -11,6 +11,7 @@ import {
 } from "./cashfree";
 import type { CashfreeCheckoutSession } from "./cashfreeCheckout";
 import { refundUnfulfilledLiveOrder } from "./liveCourseServer";
+import { clearPaidCart } from "./cartBundleServer";
 
 export type CashfreeSettleResult = {
   orderId: number;
@@ -36,16 +37,18 @@ const UNFULFILLED_PAYMENT_REFUNDED =
 async function applyFirstCompletion(orderId: number): Promise<void> {
   try {
     await db.transaction().execute(async (trx) => {
-      const order = await trx.selectFrom("orders").select(["userId", "storeId"]).where("id", "=", orderId).executeTakeFirst();
+      const order = await trx.selectFrom("orders").select(["userId", "storeId", "bundleId"]).where("id", "=", orderId).executeTakeFirst();
+      if (order?.bundleId && order.storeId === null) await clearPaidCart(trx, order.userId, orderId);
       const items = await trx
         .selectFrom("orderItems")
-        .select(["mockTestId", "courseId", "digitalProductId"])
+        .select(["mockTestId", "courseId", "digitalProductId", "bundleId"])
         .where("orderId", "=", orderId)
         .execute();
       if (!order || items.length === 0) return;
       const mockTestIds = items.map((i) => i.mockTestId).filter((v): v is number => v !== null);
       const courseIds = items.map((i) => i.courseId).filter((v): v is number => v !== null);
       const productIds = items.map((i) => i.digitalProductId).filter((v): v is number => v !== null);
+      const bundleIds = [...new Set(items.map((i) => i.bundleId).filter((v): v is number => v !== null))];
       if (mockTestIds.length + courseIds.length + productIds.length === 0) return;
 
       if (order.storeId === null) {
@@ -57,6 +60,7 @@ async function applyFirstCompletion(orderId: number): Promise<void> {
               ...(mockTestIds.length ? [eb("mockTestId", "in", mockTestIds)] : []),
               ...(courseIds.length ? [eb("courseId", "in", courseIds)] : []),
               ...(productIds.length ? [eb("digitalProductId", "in", productIds)] : []),
+              ...(bundleIds.length ? [eb("bundleId", "in", bundleIds)] : []),
             ])
           )
           .execute();

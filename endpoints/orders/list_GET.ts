@@ -31,7 +31,8 @@ export async function handle(request: Request) {
         sql<boolean>`(orders.invoice_number IS NOT NULL OR EXISTS(SELECT 1 FROM creator_sales_invoices i WHERE i.order_id=orders.id))`.as("invoiceAvailable"),
         sql<boolean>`(orders.invoice_number IS NULL AND coalesce((SELECT sum(i.gross_paise) FROM creator_sales_invoices i WHERE i.order_id=orders.id),0)<round(orders.total_amount*100))`.as("invoicePartial"),
         // Use sql.raw to cast the count to an integer, as it comes back as a bigint string by default
-        sql<number>`CAST(COUNT(oi.id) AS INTEGER)`.as("itemCount"),
+        // A bundle bought next to other items has a row per thing inside it and counts once.
+        sql<number>`CAST(COUNT(oi.id) FILTER (WHERE oi.bundle_id IS NULL) + COUNT(DISTINCT oi.bundle_id) AS INTEGER)`.as("itemCount"),
       ])
       .where("orders.userId", "=", user.id)
       .groupBy(["orders.id", "courseBundles.title"])
@@ -48,6 +49,7 @@ export async function handle(request: Request) {
           .leftJoin("digitalProducts", "orderItems.digitalProductId", "digitalProducts.id")
           .leftJoin("liveCourses", "orderItems.liveCourseId", "liveCourses.id")
           .leftJoin("teachers as mentor", "orderItems.mentorshipTeacherId", "mentor.id")
+          .leftJoin("courseBundles as itemBundle", "orderItems.bundleId", "itemBundle.id")
           .where("orderItems.orderId", "in", cartOrderIds)
           .select([
             "orderItems.orderId",
@@ -56,6 +58,7 @@ export async function handle(request: Request) {
             "digitalProducts.title as productTitle",
             "liveCourses.title as liveCourseTitle",
             "mentor.displayName as mentorName",
+            "itemBundle.title as itemBundleTitle",
           ])
           .orderBy("orderItems.id", "asc")
           .execute()
@@ -64,6 +67,7 @@ export async function handle(request: Request) {
     const titlesByOrder = new Map<number, string[]>();
     for (const row of itemRows) {
       const title =
+        row.itemBundleTitle ??
         row.testTitle ??
         row.courseTitle ??
         row.productTitle ??
@@ -71,6 +75,7 @@ export async function handle(request: Request) {
         (row.mentorName ? `1:1 class - ${row.mentorName}` : null);
       if (!title) continue;
       const list = titlesByOrder.get(row.orderId) ?? [];
+      if (row.itemBundleTitle && list.includes(title)) continue;
       list.push(title);
       titlesByOrder.set(row.orderId, list);
     }

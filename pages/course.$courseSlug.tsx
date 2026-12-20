@@ -267,7 +267,7 @@ export default function CourseDetailsPage() {
       )}
 
       <div className={styles.layout}>
-      <CourseHero course={course} />
+      <CourseHero course={course} slug={courseSlug} />
 
       {/* Main Content */}
       <div className={styles.contentWrapper}>
@@ -436,7 +436,6 @@ export default function CourseDetailsPage() {
         <div ref={sidebarRef} className={styles.sidebarColumn}>
           <CourseSidebar
             course={course}
-            slug={courseSlug}
           />
         </div>
       </div>

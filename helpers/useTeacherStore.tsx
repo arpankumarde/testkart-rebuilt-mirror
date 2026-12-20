@@ -8,6 +8,8 @@ import { postTeacherStoreDomainConnect } from "../endpoints/teacher/store/domain
 import { postTeacherStoreDomainCheck } from "../endpoints/teacher/store/domain/check_POST.schema";
 import { postTeacherStoreDomainRemove } from "../endpoints/teacher/store/domain/remove_POST.schema";
 import { getTeacherStoreInfo, type StoreInfo } from "../endpoints/teacher/store/info_GET.schema";
+import { getTeacherStoreAppearance } from "../endpoints/teacher/store/appearance_GET.schema";
+import { postTeacherStoreAppearance } from "../endpoints/teacher/store/appearance_POST.schema";
 import { postTeacherStoreContact } from "../endpoints/teacher/store/contact_POST.schema";
 import { postTeacherStorePageRemove } from "../endpoints/teacher/store/page/remove_POST.schema";
 import { postTeacherStorePageSave, type InputType as SavePageInput } from "../endpoints/teacher/store/page/save_POST.schema";
@@ -15,6 +17,7 @@ import { postTeacherStoreTheme } from "../endpoints/teacher/store/theme_POST.sch
 import { postTeacherStoreTracking } from "../endpoints/teacher/store/tracking_POST.schema";
 import type { StoreContact } from "./storePages";
 import { storeNameProblem } from "./storeRules";
+import type { AppearanceInput } from "./storeAppearance";
 import type { StoreTheme } from "./storeTheme";
 import type { StoreTracking } from "./storeTracking";
 
@@ -99,3 +102,22 @@ export const useSaveStorePage = () =>
   useStoreInfoMutation((input: SavePageInput) => postTeacherStorePageSave(input), (output) => output.info);
 export const useRemoveStorePage = () =>
   useStoreInfoMutation((kind: string) => postTeacherStorePageRemove({ kind }), (info) => info);
+
+const STORE_APPEARANCE_QUERY_KEY = ["teacher", "store-appearance"] as const;
+
+/** Post layout, menu and footer, with what the website has to link to. Forms copy it once, like the details above. */
+export const useStoreAppearance = () =>
+  useQuery({
+    queryKey: STORE_APPEARANCE_QUERY_KEY,
+    queryFn: () => getTeacherStoreAppearance(),
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
+
+export const useSaveStoreAppearance = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: AppearanceInput) => postTeacherStoreAppearance(input),
+    onSuccess: (info) => queryClient.setQueryData(STORE_APPEARANCE_QUERY_KEY, info),
+  });
+};

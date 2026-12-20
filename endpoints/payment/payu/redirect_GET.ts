@@ -32,6 +32,8 @@ import {
   recordCouponUsages,
 } from "../../../helpers/cartCouponStackServer";
 import { recordSpinRedemption } from "../../../helpers/spinWinServer";
+import { bundleOrderItems, bundleStackLines, clearPaidCart, loadCheckoutBundles, soloBundleColumns } from "../../../helpers/cartBundleServer";
+import { grantBundle } from "../../../helpers/completeBundleEnrollment";
 import { CASHFREE_RETURN_PATH, checkoutGatewayFor, openCheckoutCashfreeSession, pendingOrderGatewayColumns } from "../../../helpers/checkoutGateway";
 import { cashfreeFullPageCheckout, htmlResponse } from "../../../helpers/cashfreeRedirectPage";
 
@@ -144,6 +146,7 @@ export async function handle(request: Request) {
     const promoCodeIdParam = url.searchParams.get("promoCodeId");
     const promoCodeId = promoCodeIdParam ? parseInt(promoCodeIdParam, 10) : null;
     const useTcoins = url.searchParams.get("useTcoins") === "1";
+    const clientKnowsBundles = url.searchParams.get("bundles") === "1";
     const autoPromoCodeIdParam = url.searchParams.get("autoPromoCodeId");
     const autoPromoCodeId = autoPromoCodeIdParam ? parseInt(autoPromoCodeIdParam, 10) : null;
     // The teacher offers the cart showed; autoPromoCodeId is the older single-offer form.
@@ -206,6 +209,7 @@ export async function handle(request: Request) {
         .leftJoin("digitalProducts", "cartItems.digitalProductId", "digitalProducts.id")
         .leftJoin("accessPlans as cartPlan", "cartPlan.id", "cartItems.accessPlanId")
         .where("cartItems.userId", "=", user.id)
+        .where("cartItems.bundleId", "is", null)
         .select([
           "cartItems.id as cartItemId",
           "cartItems.mockTestId",
@@ -226,12 +230,13 @@ export async function handle(request: Request) {
           "digitalProducts.teacherId as digitalProductTeacherId",
         ])
         .execute();
+      const bundles = await loadCheckoutBundles(trx, user.id, clientKnowsBundles);
 
-      if (cartItems.length === 0) {
+      if (cartItems.length + bundles.length === 0) {
         throw new Error("Your cart is empty.");
       }
       // Calculate total amount for all item types
-      const totalAmount = cartItems.reduce((sum, item) => {
+      const singlesTotal = cartItems.reduce((sum, item) => {
         if (item.mockTestId) {
           return sum + parseFloat(String(item.testDiscountPrice ?? item.testPrice!));
         } else if (item.courseId) {
@@ -241,11 +246,13 @@ export async function handle(request: Request) {
         }
         return sum;
       }, 0);
+      const totalAmount = bundles.reduce((sum, bundle) => sum + bundle.sellingPrice, singlesTotal);
+      const soloBundle = await soloBundleColumns(trx, bundles, cartItems.length);
 
       // Teacher offers apply by themselves; the chosen coupon (if any) is priced on what is left.
       const { stack, spinApplied } = await priceCartForCheckout(trx, {
         userId: user.id,
-        lines: checkoutLines(cartItems),
+        lines: [...checkoutLines(cartItems), ...bundleStackLines(bundles)],
         chosen: promoCodeId ? { promoCodeId } : null,
         useTcoins,
       });
@@ -291,6 +298,7 @@ export async function handle(request: Request) {
             ...getOrderAttribution(request),
             totalAmount: "0.00",
             ...coupons,
+            ...soloBundle,
             status: "completed",
             paymentMethod: "free",
             paymentTransactionId: null,
@@ -301,7 +309,7 @@ export async function handle(request: Request) {
           .returning("id")
           .executeTakeFirstOrThrow();
 
-        const orderItems = await Promise.all(cartItems.map(async (item) => {
+        const singleOrderItems = await Promise.all(cartItems.map(async (item) => {
           let itemPrice = 0;
           if (item.mockTestId) {
             itemPrice = parseFloat(String(item.testDiscountPrice ?? item.testPrice!));
@@ -334,8 +342,9 @@ export async function handle(request: Request) {
             platformFeePercentage: platformFeePercentage.toFixed(2),
           };
         }));
+        const orderItems = [...singleOrderItems, ...(await bundleOrderItems(trx, bundles, cartItems.length, stack, newOrder.id))];
 
-        await trx.insertInto("orderItems").values(orderItems).execute();
+        if (orderItems.length > 0) await trx.insertInto("orderItems").values(orderItems).execute();
 
         await recordCouponUsages(trx, stack, user.id, newOrder.id);
 
@@ -355,7 +364,7 @@ export async function handle(request: Request) {
 
         await Promise.all([
           // Clear the cart
-          trx.deleteFrom("cartItems").where("userId", "=", user.id).execute(),
+          clearPaidCart(trx, user.id, newOrder.id),
           // Increment studentsEnrolled for mock tests
           mockTestIds.length > 0
             ? trx
@@ -413,6 +422,7 @@ export async function handle(request: Request) {
                 .execute()
             : Promise.resolve(),
         ]);
+        for (const bundle of bundles) await grantBundle(trx, bundle.bundleId, user.id, newOrder.id);
 
         console.log(`[redirect_GET] Free order ${newOrder.id} completed for user ${user.id}.`);
         return { kind: 'free', orderId: newOrder.id };
@@ -423,13 +433,15 @@ export async function handle(request: Request) {
       // -----------------------------------------------------------------------
 
       // Generate product info from all item types
-      const productInfo = cartItems
-        .map((item) => {
+      const productInfo = [
+        ...cartItems.map((item) => {
           if (item.mockTestId) return item.testTitle;
           if (item.courseId) return item.courseTitle;
           if (item.digitalProductId) return item.digitalProductTitle;
           return "";
-        })
+        }),
+        ...bundles.map((bundle) => bundle.title),
+      ]
         .filter(Boolean)
         .join(", ")
         .substring(0, 100);
@@ -446,6 +458,7 @@ export async function handle(request: Request) {
           ...(await affiliateOrderVisit(request,user.id,trx)),
           totalAmount: finalAmount.toFixed(2),
           ...coupons,
+          ...soloBundle,
           status: "pending",
           ...gatewayColumns,
           tcoinsRedeemed: tcoins.tcoinsRedeemed,
@@ -455,7 +468,7 @@ export async function handle(request: Request) {
         .returning("id")
         .executeTakeFirstOrThrow();
 
-      const orderItems = await Promise.all(cartItems.map(async (item) => {
+      const singleOrderItems = await Promise.all(cartItems.map(async (item) => {
         let itemPrice = 0;
         if (item.mockTestId) {
           itemPrice = parseFloat(String(item.testDiscountPrice ?? item.testPrice!));
@@ -489,13 +502,14 @@ export async function handle(request: Request) {
           platformFeePercentage: platformFeePercentage.toFixed(2),
         };
       }));
+      const orderItems = [...singleOrderItems, ...(await bundleOrderItems(trx, bundles, cartItems.length, stack, newOrder.id))];
 
-      await trx.insertInto("orderItems").values(orderItems).execute();
+      if (orderItems.length > 0) await trx.insertInto("orderItems").values(orderItems).execute();
 
       // Validation: Ensure sum of all item discounts equals the order-level discount
       const totalItemDiscounts = orderItems.reduce((sum, item) => sum + parseFloat(item.discountAmount), 0);
       const discountDifference = Math.abs(totalItemDiscounts - discountAmount);
-      if (discountDifference > 0.01) {
+      if (orderItems.length > 0 && discountDifference > 0.01) {
         console.warn(`Discount distribution mismatch: order total ${discountAmount.toFixed(2)} vs items total ${totalItemDiscounts.toFixed(2)}`);
       }
 

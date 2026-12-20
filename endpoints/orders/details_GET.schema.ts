@@ -28,7 +28,7 @@ export type OrderItem = {
   courseId: number | null;
   digitalProductId: number | null;
   bundleId: number | null;
-  // Only on bundle orders, so Retry Payment can send the student back to the bundle page.
+  // Only on bundle items, for a link to the bundle page.
   bundleSlug?: string | null;
   // Only on liveCourse items, so a retry can send the student back to the live course page.
   liveCourseId?: string | null;

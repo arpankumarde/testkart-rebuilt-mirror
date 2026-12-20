@@ -24,6 +24,7 @@ const TYPE_LABEL: Record<CartItemType["type"], string> = {
   course: "Course",
   test: "Mock Test",
   digitalProduct: "Notes",
+  bundle: "Bundle",
 };
 
 export const CartItem: React.FC<CartItemProps> = ({ item, pricing, onRemove, isRemoving }) => {
@@ -42,6 +43,10 @@ export const CartItem: React.FC<CartItemProps> = ({ item, pricing, onRemove, isR
     itemLink = item.slug ? `/course/${item.slug}` : "/course";
     if (item.thumbnailImageUrl) thumbnail = item.thumbnailImageUrl;
     if (!thumbnail) thumbnail = Placeholder.COURSE;
+  } else if (item.type === "bundle") {
+    teacherName = item.teacherName;
+    itemLink = `/bundles/${item.slug}`;
+    if (!thumbnail) thumbnail = Placeholder.BUNDLE;
   } else {
     teacherName = item.teacherName;
     itemLink = item.slug ? `/study-notes/${item.slug}` : "/study-notes";
@@ -55,6 +60,7 @@ export const CartItem: React.FC<CartItemProps> = ({ item, pricing, onRemove, isR
     const accessPlanId = value === "main" ? null : Number(value);
     if (item.type === "test") switchPlan.mutate({ mockTestId: item.mockTestId, accessPlanId });
     else if (item.type === "course") switchPlan.mutate({ courseId: item.courseId, accessPlanId });
+    else if (item.type === "bundle") switchPlan.mutate({ bundleId: item.bundleId, accessPlanId });
     else switchPlan.mutate({ digitalProductId: item.digitalProductId, accessPlanId });
   };
 
@@ -77,6 +83,9 @@ export const CartItem: React.FC<CartItemProps> = ({ item, pricing, onRemove, isR
             <h3 className={styles.title}>{item.title}</h3>
           </Link>
           {teacherName ? <p className={styles.creator}>by {teacherName}</p> : null}
+          {item.type === "bundle" ? (
+            <p className={styles.creator}>Includes {item.itemCount} {item.itemCount === 1 ? "item" : "items"}</p>
+          ) : null}
           {item.plans.length > 1 ? (
             <Select value={planValue} onValueChange={onPlanChange} disabled={switchPlan.isPending}>
               <SelectTrigger className={styles.planTrigger} aria-label="Access period">

@@ -12,6 +12,7 @@ import { sendPackageStartedEmails, sendRenewalPaidEmail, type CycleSummary } fro
 import { sendEnrolledNotices } from "./liveCourseNotices";
 import { refundUnfulfilledLiveOrder } from "./liveCourseServer";
 import { applyOrderAccessPeriods } from "./accessPlansServer";
+import { taggedBundleIds } from "./cartBundleServer";
 
 /**
  * Ensures all completion side effects (digital product purchases, course enrollments, live test enrollments) 
@@ -71,7 +72,7 @@ export async function ensureOrderCompletionSideEffects(orderId: number): Promise
     // Bundle id used by the bundle-enrollment block further down. Normally
     // this comes straight from the order, but sponsor orders (see below)
     // only learn their bundleId once we backfill the sponsorship record.
-    let effectiveBundleId: number | null = order.bundleId;
+    let orderBundleId: number | null = order.bundleId;
 
     // Teacher-sponsored orders are completed by a dedicated PayU callback
     // (endpoints/payment/payu/sponsor-callback_POST.ts) that atomically marks
@@ -126,7 +127,7 @@ export async function ensureOrderCompletionSideEffects(orderId: number): Promise
       if (contentType === "bundle" && sponsorship.bundleId !== null) {
         if (!order.bundleId) {
           console.log(`[ensureOrderCompletionSideEffects] Backfilling bundleId ${sponsorship.bundleId} on order ${orderId} from sponsorship ${sponsorship.id}`);
-          effectiveBundleId = sponsorship.bundleId;
+          orderBundleId = sponsorship.bundleId;
           await trx
             .updateTable("orders")
             .set({ bundleId: sponsorship.bundleId })
@@ -363,8 +364,9 @@ export async function ensureOrderCompletionSideEffects(orderId: number): Promise
       }
     }
 
-    // Check and create bundle enrollments and items if this is a bundle order
-    if (effectiveBundleId) {
+    // Check and create bundle enrollments and items: the order's own bundle, or bundles bought in a mixed cart
+    const bundleIds = orderBundleId ? [orderBundleId] : await taggedBundleIds(trx, orderId);
+    for (const effectiveBundleId of bundleIds) {
       console.log(`[ensureOrderCompletionSideEffects] Order ${orderId} is for bundle ${effectiveBundleId}, checking bundle side effects`);
 
       // 1. Ensure bundle enrollment
@@ -766,7 +768,7 @@ export async function ensureOrderCompletionSideEffects(orderId: number): Promise
     // Buying anything from a teacher is treated as following them - this
     // covers every order completion path (PayU callback/redirect, wallet
     // purchases, admin reconcile), not just the first-touch flows below.
-    await followTeachersForOrder(trx, orderId, effectiveBundleId, beneficiaryUserId);
+    await followTeachersForOrder(trx, orderId, orderBundleId, beneficiaryUserId);
 
     console.log(`[ensureOrderCompletionSideEffects] Completed side effects check for order ${orderId}`);
   });

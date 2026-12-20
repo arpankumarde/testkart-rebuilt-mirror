@@ -140,13 +140,9 @@ const OrderConfirmationPage: React.FC = () => {
   });
 
   // Pending and cancelled orders, and orders from other checkouts, start again from the cart: their
-  // items go back in it and /cart applies current prices and offers. Bundles go to their own page.
+  // items go back in it and /cart applies current prices and offers.
   const retryPaymentMutation = useMutation({
     mutationFn: async (items: OrderItem[]) => {
-      const bundle = items.find((item) => item.itemType === "bundle");
-      if (bundle) {
-        return { kind: "bundle" as const, slug: bundle.bundleSlug ?? null };
-      }
       let added = 0;
       const problems: string[] = [];
       for (const item of items) {
@@ -156,7 +152,9 @@ const OrderConfirmationPage: React.FC = () => {
             ? { courseId: item.courseId }
             : item.digitalProductId
               ? { digitalProductId: item.digitalProductId }
-              : null;
+              : item.bundleId
+                ? { bundleId: item.bundleId }
+                : null;
         if (!input) continue;
         try {
           await postCartAdd(input);
@@ -165,13 +163,9 @@ const OrderConfirmationPage: React.FC = () => {
           problems.push(`${item.title}: ${err instanceof Error ? err.message : "could not be added"}`);
         }
       }
-      return { kind: "cart" as const, added, problems };
+      return { added, problems };
     },
     onSuccess: (result) => {
-      if (result.kind === "bundle") {
-        navigate(result.slug ? `/bundles/${result.slug}` : "/bundles");
-        return;
-      }
       queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });
       result.problems.forEach((problem) => toast.error(problem));
       if (result.added > 0) {

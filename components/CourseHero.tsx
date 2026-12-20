@@ -1,6 +1,7 @@
 import React from 'react';
 import { Award } from 'lucide-react';
 import { VerifiedBadge } from './VerifiedBadge';
+import { AssetTopRow } from './AssetTopRow';
 import styles from './CourseHero.module.css';
 
 export type PublicCourseDetails = {
@@ -23,10 +24,12 @@ export type PublicCourseDetails = {
 
 interface CourseHeroProps {
   course: PublicCourseDetails;
+  /** Route slug: the details payload carries none, and a share link needs it. */
+  slug: string;
   className?: string;
 }
 
-export const CourseHero: React.FC<CourseHeroProps> = ({ course, className }) => {
+export const CourseHero: React.FC<CourseHeroProps> = ({ course, slug, className }) => {
   const handleScrollToInstructor = () => {
     const instructorElement = document.getElementById('instructor-profile');
     if (instructorElement) {
@@ -43,9 +46,12 @@ export const CourseHero: React.FC<CourseHeroProps> = ({ course, className }) => 
 
       <div className={styles.heroContent}>
         <div className={styles.heroMain}>
-          <span className={styles.kicker}>Course</span>
-
-          <h1 className={styles.heroTitle}>{course.title}</h1>
+          <AssetTopRow kind="course" handle={slug} title={course.title} className={styles.topRow}>
+            <div className={styles.titleBlock}>
+              <span className={styles.kicker}>Course</span>
+              <h1 className={styles.heroTitle}>{course.title}</h1>
+            </div>
+          </AssetTopRow>
 
           <div className={styles.heroMeta}>
             <span className={styles.levelPill} data-level={course.level}>

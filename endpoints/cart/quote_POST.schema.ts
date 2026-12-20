@@ -7,6 +7,8 @@ export const schema = z.object({
   /** The coupon the student chose, by id (from the coupon list) or by code (typed). */
   promoCodeId: z.number().int().positive().optional(),
   code: z.string().trim().min(1).max(64).optional(),
+  /** Set by clients that can show and pay for bundles. Without it bundles in the cart are left out. */
+  bundles: z.boolean().optional(),
 });
 
 export type InputType = z.infer<typeof schema>;
@@ -73,7 +75,7 @@ export type OutputType = {
 };
 
 export const postCartQuote = async (body: InputType = {}, init?: RequestInit): Promise<OutputType> => {
-  const validatedInput = schema.parse(body);
+  const validatedInput = schema.parse({ bundles: true, ...body });
   const result = await fetch(`/_api/cart/quote`, {
     method: "POST",
     body: superjson.stringify(validatedInput),

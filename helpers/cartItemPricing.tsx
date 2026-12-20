@@ -37,7 +37,9 @@ export const cartItemRef = (item: CartItem): { kind: StackLineKind; id: number }
     ? { kind: "test", id: item.mockTestId }
     : item.type === "course"
       ? { kind: "course", id: item.courseId }
-      : { kind: "digitalProduct", id: item.digitalProductId };
+      : item.type === "bundle"
+        ? { kind: "bundle", id: item.bundleId }
+        : { kind: "digitalProduct", id: item.digitalProductId };
 
 /** Teacher offers count only while coupons are active (Tcoins replace them) and the quote has loaded. */
 export function priceCartItems(items: CartItem[], lines: QuoteLine[] | undefined, couponsActive: boolean): CartItemPricing[] {

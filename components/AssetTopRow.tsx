@@ -13,16 +13,14 @@ interface AssetTopRowProps {
   /** Slug, except for live tests (id). */
   handle: string | number;
   title: string;
-  /** Hide the Share button at phone widths (the course page opts in). */
-  hideShareOnMobile?: boolean;
   /** Replaces the default Share button styling (a page with its own button skin). */
   shareClassName?: string;
   className?: string;
 }
 
 /**
- * Top row of the public asset detail pages: the breadcrumb with the page's
- * primary Share button at the top right, styled like the expert profile's.
+ * Top row of the public asset detail pages: the breadcrumb or title with the
+ * page's Share button at the top right, styled like the expert profile's.
  * Shown to every visitor whatever their role or enrollment.
  */
 export const AssetTopRow: React.FC<AssetTopRowProps> = ({
@@ -31,7 +29,6 @@ export const AssetTopRow: React.FC<AssetTopRowProps> = ({
   kind,
   handle,
   title,
-  hideShareOnMobile = false,
   shareClassName,
   className,
 }) => {
@@ -42,7 +39,7 @@ export const AssetTopRow: React.FC<AssetTopRowProps> = ({
       {children}
       <button
         type="button"
-        className={`${shareClassName ?? styles.share} ${hideShareOnMobile ? styles.hideOnMobile : ""}`}
+        className={shareClassName ?? styles.share}
         onClick={() => setShareOpen(true)}
       >
         <Share2 size={16} aria-hidden="true" />

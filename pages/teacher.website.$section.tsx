@@ -8,6 +8,9 @@ import { useStoreInfo } from "../helpers/useTeacherStore";
 import { Button } from "../components/Button";
 import { StoreContactSection } from "../components/StoreContactSection";
 import { StoreDomainSection } from "../components/StoreDomainSection";
+import { StoreFooterSection } from "../components/StoreFooterSection";
+import { StoreLayoutSection } from "../components/StoreLayoutSection";
+import { StoreNavigationSection } from "../components/StoreNavigationSection";
 import { StorePagesSection } from "../components/StorePagesSection";
 import { StoreThemeSection } from "../components/StoreThemeSection";
 import { StoreTrackingSection } from "../components/StoreTrackingSection";
@@ -24,9 +27,12 @@ const OVERVIEW = "/teacher/website";
 type InfoSection = React.ComponentType<{ info: StoreInfo }>;
 
 /** Domain reads the store itself; the others all edit the same website details. */
-const SECTIONS = new Map<string, { title: string; Section: InfoSection | null }>([
+const SECTIONS = new Map<string, { title: string; Section: InfoSection | null; wide?: boolean }>([
   ["domain", { title: "Domain", Section: null }],
   ["theme", { title: "Theme", Section: StoreThemeSection }],
+  ["layouts", { title: "Content layouts", Section: StoreLayoutSection, wide: true }],
+  ["navigation", { title: "Header and navigation", Section: StoreNavigationSection }],
+  ["footer", { title: "Footer", Section: StoreFooterSection }],
   ["pages", { title: "Legal pages", Section: StorePagesSection }],
   ["contact", { title: "Contact details", Section: StoreContactSection }],
   ["tracking", { title: "Tracking and ads", Section: StoreTrackingSection }],
@@ -85,7 +91,7 @@ const TeachAppSectionPage: React.FC = () => {
   );
 
   return (
-    <TeachAppScreen key={section} title={found?.title ?? "Page not found"}>
+    <TeachAppScreen key={section} title={found?.title ?? "Page not found"} wide={found?.wide}>
       {(data) =>
         found ? (
           <SectionBody data={data} title={found.title} Section={found.Section} />

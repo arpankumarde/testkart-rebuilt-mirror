@@ -30,15 +30,41 @@ type Executor = Kysely<DB> | Transaction<DB>;
 
 export type StoreRef = { id: number; teacherId: number };
 
-/** The store and student behind a signed TeachApp call. Call it before reading the body. */
-export async function requireStoreStudent(request: Request) {
+/** No account has this id, so a visitor owns nothing and has used no code. Only for reads: never store it. */
+const VISITOR_ID = 0;
+
+/** The store behind a signed TeachApp call. */
+async function signedStoreId(request: Request): Promise<number> {
   const call = await verifyTeachAppCall(request);
   if (!call?.storeId) throw new StoreRefusal("This checkout only works from a teacher's store.", 403);
+  return call.storeId;
+}
+
+async function openStore(storeId: number): Promise<StoreRef> {
+  const store = await db.selectFrom("stores").select(["id", "teacherId", "status"]).where("id", "=", storeId).executeTakeFirst();
+  if (!store || store.status !== "active") throw new StoreRefusal("This store is not open right now.", 403);
+  return { id: store.id, teacherId: store.teacherId };
+}
+
+/** The store and student behind a signed TeachApp call. Call it before reading the body. */
+export async function requireStoreStudent(request: Request) {
+  const storeId = await signedStoreId(request);
   const { user } = await getServerUserSession(request);
   if (!isStudentAccount(user)) throw new StoreRefusal(STUDENT_ACCOUNT_REQUIRED, 403);
-  const store = await db.selectFrom("stores").select(["id", "teacherId", "status"]).where("id", "=", call.storeId).executeTakeFirst();
-  if (!store || store.status !== "active") throw new StoreRefusal("This store is not open right now.", 403);
-  return { user, store: { id: store.id, teacherId: store.teacherId } satisfies StoreRef };
+  return { user, store: await openStore(storeId) };
+}
+
+/**
+ * Who a store quote is for: the signed-in student, or a visitor when the signed call carries no session at
+ * all. An ended session is still refused, so TeachApp knows to ask for a new one. Quotes only: checkout
+ * needs requireStoreStudent.
+ */
+export async function storeQuoteFor(request: Request): Promise<{ userId: number; store: StoreRef }> {
+  if (request.headers.get("authorization") || request.headers.get("cookie")) {
+    const { user, store } = await requireStoreStudent(request);
+    return { userId: user.id, store };
+  }
+  return { userId: VISITOR_ID, store: await openStore(await signedStoreId(request)) };
 }
 
 export type StoreItem = StoreLine & {

@@ -4,10 +4,11 @@ import { getStudentWalletTransactions, InputType as TransactionInput, OutputType
 
 export const STUDENT_WALLET_BALANCE_QUERY_KEY = ["student", "wallet", "balance"] as const;
 
-export const useStudentWalletBalance = () => {
+export const useStudentWalletBalance = (enabled = true) => {
   return useQuery<BalanceType, Error>({
     queryKey: STUDENT_WALLET_BALANCE_QUERY_KEY,
     queryFn: () => getStudentWalletBalance(),
+    enabled,
   });
 };
 

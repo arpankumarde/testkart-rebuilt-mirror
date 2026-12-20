@@ -5,6 +5,7 @@
 .box p{white-space:pre-wrap}
 .box summary{cursor:pointer}
 .box small{display:block;color:var(--muted-foreground);margin:.45rem 0;line-height:1.5}
+.box .promoted{display:inline-block;margin-left:.6rem;padding:.1rem .6rem;border-radius:999px;border:1px solid var(--primary);background:var(--card);color:var(--foreground);font-weight:600}
 .row{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
 .row>b,.row>span,.row>.check{margin-right:auto}
 .box>label,.row>label{font-weight:600;display:block;min-width:0}

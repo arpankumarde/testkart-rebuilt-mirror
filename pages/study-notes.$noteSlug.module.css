@@ -46,17 +46,20 @@ flex-shrink: 0;
 opacity: 0.5;
 }
 
-/* AssetTopRow's Share button, made a pill with a pastel hover to match the
-   purchase card (same override as the bundle page). */
-.topRow > button {
-  border-radius: var(--radius-full);
-  transition: background-color var(--animation-duration-fast), border-color var(--animation-duration-fast), color var(--animation-duration-fast);
+/* The Share button sits beside the title as a pill, as on the bundle page. */
+.topRow {
+  width: 100%;
 }
 
-.topRow > button:hover {
-  background-color: color-mix(in srgb, var(--tk-brand) 16%, var(--surface));
-  border-color: color-mix(in srgb, var(--tk-brand) 60%, var(--surface));
-  color: var(--tk-brand-text);
+.topRow > button {
+  border-radius: var(--radius-full);
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-3);
 }
 
 /* minmax(0, 1fr), not 1fr: a bare 1fr track floors at its content's
@@ -464,16 +467,37 @@ opacity: 0.5;
   width: 100%;
 }
 
-.primaryCta:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--tk-brand) 78%, var(--surface));
-  border-color: color-mix(in srgb, var(--tk-brand) 78%, var(--surface));
-  color: var(--primary-foreground);
+/* The free button uses PurchaseButtons' ink pill, soft peach in dark mode.
+   The owned state keeps its sage look below. */
+.primaryCta:not(.ownedCta) {
+  --cta-fill: hsl(222 32% 16%);
+  --cta-fill-hover: hsl(222 28% 24%);
+  --cta-text: hsl(0 0% 100%);
+  --cta-ring: #f9b99a;
+
+  background-color: var(--cta-fill);
+  border-color: var(--cta-fill);
+  color: var(--cta-text);
 }
 
-.primaryCta:active:not(:disabled) {
-  background-color: color-mix(in srgb, var(--tk-brand) 66%, var(--surface));
-  border-color: color-mix(in srgb, var(--tk-brand) 66%, var(--surface));
-  color: var(--primary-foreground);
+.primaryCta:not(.ownedCta):hover:not(:disabled),
+.primaryCta:not(.ownedCta):active:not(:disabled) {
+  background-color: var(--cta-fill-hover);
+  border-color: var(--cta-fill-hover);
+  color: var(--cta-text);
+  box-shadow: 0 0 0 3px var(--cta-ring);
+}
+
+.primaryCta:not(.ownedCta):focus-visible {
+  outline: 2px solid var(--tk-brand-text);
+  outline-offset: 2px;
+}
+
+:global(.dark) .primaryCta:not(.ownedCta) {
+  --cta-fill: #f9b99a;
+  --cta-fill-hover: #fbcab3;
+  --cta-text: hsl(220 30% 12%);
+  --cta-ring: hsl(20 40% 34%);
 }
 
 .ownedCta {

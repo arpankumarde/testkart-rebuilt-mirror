@@ -1,0 +1,45 @@
+.dialogContent {
+  max-width: 26rem;
+}
+
+.toggle {
+  display: flex;
+  gap: var(--spacing-2);
+  margin: var(--spacing-4) 0;
+}
+
+/* Matches the OTP method buttons on the login page. */
+.toggleButton {
+  flex: 1;
+  min-height: 2.75rem;
+  padding: var(--spacing-2);
+  border: 1px solid var(--sp-line-strong);
+  border-radius: var(--radius);
+  background: var(--sp-card);
+  color: var(--sp-text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition:
+    background-color var(--animation-duration-fast) ease,
+    border-color var(--animation-duration-fast) ease;
+}
+
+.toggleButton:hover {
+  background-color: var(--fc-blue-tint);
+  border-color: var(--fc-blue-edge);
+  color: var(--fc-blue-ink);
+}
+
+.toggleButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sp-card), 0 0 0 4px var(--fc-blue-edge);
+}
+
+.toggleButtonActive,
+.toggleButtonActive:hover {
+  background-color: var(--sp-lavender-tint);
+  border-color: var(--sp-lavender-edge);
+  color: var(--sp-lavender-ink);
+}

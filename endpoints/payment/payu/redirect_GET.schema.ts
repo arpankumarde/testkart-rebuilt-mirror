@@ -21,13 +21,13 @@ export type InputType = z.infer<typeof schema>;
  * @returns The absolute URL path to the redirect endpoint.
  */
 export const getPaymentPayuRedirectUrl = (promoCodeId?: number, useTcoins?: boolean, autoPromoCodeIds?: number[]): string => {
-  const params = new URLSearchParams();
+  // The web cart shows bundles, so checkout includes them; a caller without the flag pays for the rest only.
+  const params = new URLSearchParams({ bundles: "1" });
   if (useTcoins) {
     params.set("useTcoins", "1");
   } else {
     if (promoCodeId) params.set("promoCodeId", String(promoCodeId));
     if (autoPromoCodeIds && autoPromoCodeIds.length > 0) params.set("autoPromoCodeIds", autoPromoCodeIds.join(","));
   }
-  const query = params.toString();
-  return query ? `/_api/payment/payu/redirect?${query}` : "/_api/payment/payu/redirect";
+  return `/_api/payment/payu/redirect?${params.toString()}`;
 };

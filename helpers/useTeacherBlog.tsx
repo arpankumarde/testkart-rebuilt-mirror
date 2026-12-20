@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getTeacherBlogList } from "../endpoints/teacher/blog/list_GET.schema";
 import { getTeacherBlogPost } from "../endpoints/teacher/blog/post_GET.schema";
 import { postTeacherBlogRemove } from "../endpoints/teacher/blog/remove_POST.schema";
-import { postTeacherBlogRemoveCategory } from "../endpoints/teacher/blog/remove-category_POST.schema";
+import { postTeacherBlogRemoveType } from "../endpoints/teacher/blog/remove-type_POST.schema";
 import { postTeacherBlogSave, type InputType as SavePostInput } from "../endpoints/teacher/blog/save_POST.schema";
-import { postTeacherBlogSaveCategory, type InputType as SaveCategoryInput } from "../endpoints/teacher/blog/save-category_POST.schema";
+import { postTeacherBlogSaveType, type InputType as SaveTypeInput } from "../endpoints/teacher/blog/save-type_POST.schema";
 
 const LIST_KEY = ["teacher", "blog", "list"] as const;
 const postKey = (id: number) => ["teacher", "blog", "post", id] as const;
@@ -47,19 +47,19 @@ export const useRemoveBlogPost = () => {
   });
 };
 
-/** Adds or renames a category. Settles once the list of categories is up to date. */
-export const useSaveBlogCategory = () => {
+/** Adds a content type, or changes one's name and slug. Settles once the list of types is up to date. */
+export const useSavePostType = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: SaveCategoryInput) => postTeacherBlogSaveCategory(input),
+    mutationFn: (input: SaveTypeInput) => postTeacherBlogSaveType(input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: LIST_KEY }),
   });
 };
 
-export const useRemoveBlogCategory = () => {
+export const useRemovePostType = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => postTeacherBlogRemoveCategory({ id }),
+    mutationFn: (slug: string) => postTeacherBlogRemoveType({ slug }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: LIST_KEY }),
   });
 };

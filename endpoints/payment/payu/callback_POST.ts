@@ -1,4 +1,5 @@
 import { db } from "../../../helpers/db";
+import { clearPaidCart } from "../../../helpers/cartBundleServer";
 import { normalizePaymentMode } from "../../../helpers/orderAttribution";
 import { schema } from "./callback_POST.schema";
 import { createHash } from "crypto";
@@ -315,10 +316,7 @@ export async function handle(request: Request) {
           // An order from a teacher's TeachApp store was paid from that store's cart, not this one.
           liveOrder || claimedOrder.storeId !== null
             ? Promise.resolve()
-            : trx
-                .deleteFrom("cartItems")
-                .where("userId", "=", claimedOrder.userId)
-                .execute(),
+            : clearPaidCart(trx, claimedOrder.userId, claimedOrder.id),
           mockTestIds.length > 0
             ? trx
                 .updateTable("mockTests")

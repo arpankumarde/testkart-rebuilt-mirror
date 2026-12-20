@@ -1,14 +1,14 @@
 import { z } from "zod";
 import superjson from "superjson";
 
-export const schema = z.object({ id: z.number().int().positive() });
+export const schema = z.object({ slug: z.string().min(1).max(80) });
 
 export type InputType = z.infer<typeof schema>;
 
 export type OutputType = { success: true };
 
-export const postTeacherBlogRemoveCategory = async (body: InputType, init?: RequestInit): Promise<OutputType> => {
-  const result = await fetch(`/_api/teacher/blog/remove-category`, {
+export const postTeacherBlogRemoveType = async (body: InputType, init?: RequestInit): Promise<OutputType> => {
+  const result = await fetch(`/_api/teacher/blog/remove-type`, {
     method: "POST",
     body: superjson.stringify(body),
     ...init,

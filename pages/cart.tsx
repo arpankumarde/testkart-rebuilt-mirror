@@ -3,9 +3,14 @@ import { Helmet } from "react-helmet";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ShoppingCart, AlertCircle } from "lucide-react";
-import { CART_QUERY_KEY, cartQuoteKey, useCartItemsQuery, useCartQuoteQuery, useRemoveFromCartMutation } from "../helpers/useCartQuery";
+import { ShoppingCart, AlertCircle, Info } from "lucide-react";
+import { CART_QUERY_KEY, cartQuoteKey, useCartItemsQuery, useCartQuoteQuery, usePriceCartCoupon, useRemoveFromCartMutation } from "../helpers/useCartQuery";
 import { useInitiatePaymentMutation } from "../helpers/usePaymentQuery";
+import { useCheckoutSignIn } from "../helpers/useCheckoutSignIn";
+import { mergeGuestCart, useGuestCartMerging } from "../helpers/mergeGuestCart";
+import { checkoutChanges, type ShownCart } from "../helpers/guestCheckout";
+import { parseErrorMessage } from "../helpers/parseErrorMessage";
+import { PrivatePageRobots } from "../helpers/PrivatePageRobots";
 import { useStudentWalletBalance } from "../helpers/useStudentWallet";
 import { useStudentWalletPurchase } from "../helpers/useStudentWalletPurchase";
 import { useAuth } from "../helpers/useAuth";
@@ -20,6 +25,7 @@ import { useStudentTcoins } from "../helpers/useTcoins";
 import { paymentFailureReason } from "../helpers/paymentFailureReason";
 import { describeOfferItems, formatOfferInr } from "../helpers/courseCouponOffer";
 import { ONE_OFFER_MESSAGE, tcoinsRupeeValue } from "../helpers/tcoinsMath";
+import { getCartItems } from "../endpoints/cart/items_GET.schema";
 import { postCartQuote } from "../endpoints/cart/quote_POST.schema";
 import { cartItemRef, priceCartItems } from "../helpers/cartItemPricing";
 import { WinterCartCap, WinterEmptyCartArt, winterCartHeading, winterCartHost, winterCartSummaryHost } from "../components/WinterCart";
@@ -34,20 +40,31 @@ const CartPage: React.FC = () => {
   const queryClient = useQueryClient();
   const { authState } = useAuth();
   const isStudent = authState.type === "authenticated" && authState.user.role === "student";
+  // Signed out, the cart lives in this browser; paying opens the OTP popup first.
+  const isGuest = authState.type === "unauthenticated";
   // The one coupon the student picked or typed. Teacher offers are never stored here: the server applies them.
   const [chosen, setChosen] = useState<ChosenCoupon | null>(null);
   const [applyingId, setApplyingId] = useState<number | null>(null);
   const [wantsTcoins, setWantsTcoins] = useState(false);
+  const [isGuestCheckout, setIsGuestCheckout] = useState(false);
+  /** Why a checkout stopped after sign-in, shown above the cart until the next try. */
+  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
 
-  const { data, isLoading, isError, error } = useCartItemsQuery();
+  const { data, isLoading: isCartLoading, isError, error } = useCartItemsQuery();
+  const isMerging = useGuestCartMerging();
+  const isLoading =
+    isCartLoading || authState.type === "loading" || isMerging || (isGuestCheckout && !isGuest && !data?.items.length);
   const { mutate: removeFromCart, isPending: isRemoving } = useRemoveFromCartMutation();
-  const { mutate: initiatePayment, isPending: isInitiatingPayment } = useInitiatePaymentMutation();
-  const { data: walletData } = useStudentWalletBalance();
+  const { mutate: initiatePayment, mutateAsync: initiatePaymentAsync, isPending: isPaymentStarting } = useInitiatePaymentMutation();
+  const isInitiatingPayment = isPaymentStarting || isGuestCheckout;
+  const signInToPay = useCheckoutSignIn();
+  const priceCoupon = usePriceCartCoupon();
+  const { data: walletData } = useStudentWalletBalance(authState.type === "authenticated");
   const { mutate: purchaseWithWallet, isPending: isWalletProcessing } = useStudentWalletPurchase();
   const { data: tcoins } = useStudentTcoins(isStudent);
   const quoteQuery = useCartQuoteQuery(
     chosen?.promoCodeId ?? null,
-    authState.type === "authenticated" && (data?.items.length ?? 0) > 0
+    authState.type !== "loading" && (data?.items.length ?? 0) > 0
   );
   const quote = quoteQuery.data;
 
@@ -95,12 +112,13 @@ const CartPage: React.FC = () => {
 
   // A cart change can make the chosen coupon stop fitting; drop it and say why. Teacher offers stay.
   useEffect(() => {
-    if (!chosen || !quote || quoteQuery.isPlaceholderData || quoteQuery.isFetching) return;
+    // A checkout from the popup re-checks the coupon itself and says why in its notice.
+    if (isGuestCheckout || !chosen || !quote || quoteQuery.isPlaceholderData || quoteQuery.isFetching) return;
     if (quote.chosen?.promoCodeId !== chosen.promoCodeId) {
       toast.error(quote.chosenError ?? `${chosen.code} no longer applies to this cart.`);
       setChosen(null);
     }
-  }, [chosen, quote, quoteQuery.isPlaceholderData, quoteQuery.isFetching]);
+  }, [isGuestCheckout, chosen, quote, quoteQuery.isPlaceholderData, quoteQuery.isFetching]);
 
   // Prices: list prices and sale prices come from the cart; every coupon figure comes from the quote.
   const items = data?.items ?? [];
@@ -155,11 +173,12 @@ const CartPage: React.FC = () => {
   const promoInputItems = data?.items.map(item => {
     const id = item.type === 'test' ? item.mockTestId :
                item.type === 'course' ? item.courseId :
+               item.type === 'bundle' ? item.bundleId :
                item.digitalProductId;
     const type = item.type === 'digitalProduct' ? 'digital_product' : item.type;
     return {
       id,
-      type: type as 'test' | 'course' | 'digital_product',
+      type: type as 'test' | 'course' | 'digital_product' | 'bundle',
       price: item.discountPrice ?? item.price,
     };
   }) ?? [];
@@ -169,11 +188,10 @@ const CartPage: React.FC = () => {
    * applies it when it fits. Resolves to an error message, or null once applied.
    */
   const applyCoupon = async (ref: { promoCodeId?: number; code?: string }): Promise<string | null> => {
-    const result = await postCartQuote(ref);
+    const result = await priceCoupon(ref);
     if (!result.chosen) {
       return result.chosenError ?? "This coupon cannot be used on this cart.";
     }
-    queryClient.setQueryData(cartQuoteKey(result.chosen.promoCodeId), result);
     const replacedTcoins = tcoinsUsed > 0;
     const replaced = chosen && chosen.promoCodeId !== result.chosen.promoCodeId ? chosen.code : null;
     setWantsTcoins(false);
@@ -220,7 +238,52 @@ const CartPage: React.FC = () => {
   // The server picks and prices the teacher offers itself; the ids only let it stop if one changed.
   const expectedAutoPromoCodeIds = tcoinsUsed > 0 ? undefined : teacherOffers.map((o) => o.promoCodeId);
 
+  /*
+   * Signed in from the popup: move the picks into the account's cart and price
+   * them for that account. Payment starts only when it matches what was on
+   * screen; otherwise the cart stays open and says what changed.
+   */
+  const payAfterSignIn = async (shown: ShownCart) => {
+    const { refused, kept } = await mergeGuestCart();
+    if (kept > 0) throw new Error("Your cart could not be moved to your account. Check your connection and try again.");
+
+    const promoCodeId = shown.coupon?.promoCodeId;
+    const [cart, priced] = await Promise.all([getCartItems(), postCartQuote(promoCodeId ? { promoCodeId } : {})]);
+    // Reads that started before the items arrived must not overwrite these.
+    await queryClient.cancelQueries({ queryKey: CART_QUERY_KEY });
+    queryClient.setQueryData(CART_QUERY_KEY, cart);
+    const couponKept = !!promoCodeId && priced.chosen?.promoCodeId === promoCodeId;
+    // A refused coupon comes back priced without it, which is exactly the cart with no coupon.
+    queryClient.setQueryData(cartQuoteKey(couponKept ? promoCodeId : null), priced);
+    if (!couponKept) setChosen(null);
+
+    const changed = checkoutChanges(shown, { items: cart.items, quote: priced, refused });
+    if (changed) {
+      setCheckoutNotice(changed);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    await initiatePaymentAsync({
+      promoCodeId,
+      autoPromoCodeIds: priced.autoOffers.map((o) => o.promoCodeId),
+    }).catch(() => {
+      // The mutation shows the error; the cart stays open to try again.
+    });
+  };
+
   const handlePayment = () => {
+    setCheckoutNotice(null);
+    if (isGuest) {
+      const shown: ShownCart = { items, total: finalTotal, coupon: chosenApplied };
+      setIsGuestCheckout(true);
+      void signInToPay(() => payAfterSignIn(shown))
+        .catch((err) => {
+          toast.error(parseErrorMessage(err));
+          queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });
+        })
+        .finally(() => setIsGuestCheckout(false));
+      return;
+    }
     initiatePayment({
       promoCodeId: chosenApplied?.promoCodeId,
       useTcoins: tcoinsUsed > 0,
@@ -321,7 +384,8 @@ const CartPage: React.FC = () => {
             ))}
           </div>
 
-          {isStudent ? <PayLinkShare /> : null}
+          {/* A payment link does not cover bundles. */}
+          {isStudent && !data.items.some((item) => item.type === "bundle") ? <PayLinkShare /> : null}
         </div>
 
         <div className={styles.summaryColumn} id="cart-order-summary">
@@ -362,7 +426,7 @@ const CartPage: React.FC = () => {
                 ) : undefined
               }
               couponPicker={
-                isStudent ? (
+                isStudent || isGuest ? (
                   <CartCouponPicker
                     quote={quote}
                     isLoading={quoteQuery.isLoading}
@@ -417,6 +481,7 @@ const CartPage: React.FC = () => {
 
   return (
     <>
+      <PrivatePageRobots />
       <Helmet>
         <title>Shopping Cart | Testkart</title>
         <meta name="description" content="Review items in your shopping cart and proceed to checkout." />
@@ -424,6 +489,12 @@ const CartPage: React.FC = () => {
 
       <div className={`${styles.page} ${items.length > 0 ? styles.pageWithBar : ""}`}>
         <div className={styles.pageContainer}>
+          {checkoutNotice && !isLoading ? (
+            <p className={styles.checkoutNotice} role="status">
+              <Info size={18} aria-hidden="true" />
+              <span>{checkoutNotice}</span>
+            </p>
+          ) : null}
           {renderCartContent()}
         </div>
       </div>

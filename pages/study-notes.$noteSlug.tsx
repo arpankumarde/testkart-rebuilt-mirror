@@ -4,7 +4,6 @@ import { ReviewTeacherReply } from "../components/ReviewTeacherReply";
 import { Helmet } from "react-helmet";
 import { serializeForInlineScript } from "../helpers/serializeForInlineScript";
 import { 
-  ShoppingCart, 
   Star, 
   FileText, 
   Globe, 
@@ -25,16 +24,17 @@ import { useShopProductDetails, useRelatedProductsQuery, SHOP_PRODUCT_DETAILS_QU
 import type { StudyNoteFileSummary, StudyNoteTextSummary } from "../endpoints/shop/details_GET.schema";
 import { StudyNotesFileList } from "../components/StudyNotesFileList";
 import { NoteTextDialog } from "../components/NoteTextDialog";
-import { useCartItemsQuery, useAddToCartMutation, CART_QUERY_KEY } from "../helpers/useCartQuery";
+import { CART_QUERY_KEY } from "../helpers/useCartQuery";
+import { useItemCartActions } from "../helpers/useItemCartActions";
 import { postShopEnrollFree } from "../endpoints/shop/enroll-free_POST.schema";
 import { useAuth } from "../helpers/useAuth";
 import { trackFunnelEvent } from "../helpers/trackFunnelEvent";
-import { keepForCheckout } from "../helpers/guestCart";
 import { Placeholder } from "../helpers/placeholderImages";
 import { formatLanguages } from "../helpers/itemLanguages";
 import { wrapContentTables } from "../helpers/contentTables";
 import { sanitizeHtml } from "../helpers/sanitizeHtml";
 import { Button } from "../components/Button";
+import { PurchaseButtons } from "../components/PurchaseButtons";
 import { Badge } from "../components/Badge";
 import { Skeleton } from "../components/Skeleton";
 import { ExpertResourceCard } from "../components/ExpertResourceCard";
@@ -56,7 +56,7 @@ import { AssetTopRow } from "../components/AssetTopRow";
 import { useTrackStorefrontView } from "../helpers/trackStorefrontEvent";
 import { PublicCouponsCard } from "../components/PublicCouponsCard";
 import { AccessPlanPicker, AccessUntil } from "../components/AccessPlanPicker";
-import { cartPlanDiffers, useCartPlanInput } from "../helpers/useItemAccessPlans";
+import { useCartPlanInput } from "../helpers/useItemAccessPlans";
 import { NotFoundState } from "../components/NotFoundState";
 import { isNotFoundError } from "../helpers/isNotFoundError";
 import styles from "./study-notes.$noteSlug.module.css";
@@ -82,8 +82,6 @@ const ProductDetailsPage: React.FC = () => {
   
   // 3. Query hooks
   const { data, isLoading, isError, error } = useShopProductDetails(noteSlug || null);
-  const { data: cartData } = useCartItemsQuery();
-  const addToCartMutation = useAddToCartMutation();
   const queryClient = useQueryClient();
 
   const enrollFreeMutation = useMutation({
@@ -248,30 +246,18 @@ const ProductDetailsPage: React.FC = () => {
   const canReview = authState.type === "authenticated" && hasPurchased && !hasReviewed;
   const hasReviews = reviews.length > 0;
 
-  const planInput = useCartPlanInput("digital_product", product && product.price !== 0 ? product.id : null);
-  const cartLine = cartData?.items.find(item =>
-    item.type === 'digitalProduct' && item.digitalProductId === product?.id
-  );
-  const planChanged = cartPlanDiffers(cartLine, planInput);
-  const isInCart = !!cartLine && !planChanged;
+  const paidProductId = product && product.price !== 0 ? product.id : null;
+  const planInput = useCartPlanInput("digital_product", paidProductId);
+  const cartActions = useItemCartActions("digitalProduct", paidProductId, "note_page");
 
-  const handleAddToCart = () => {
-    if (product) {
-      trackFunnelEvent("add_to_cart_click", { entity: "digital_product", id: product.id }, { signedIn: authState.type === "authenticated", action: product.price === 0 ? "enroll_free" : "add", from: "note_page" });
-    }
+  const handleGetFree = () => {
+    if (!product) return;
+    trackFunnelEvent("add_to_cart_click", { entity: "digital_product", id: product.id }, { signedIn: authState.type === "authenticated", action: "enroll_free", from: "note_page" });
     if (authState.type !== "authenticated") {
-      if (product && product.price !== 0) keepForCheckout("digitalProduct", product.id);
       navigate(`/login?redirectTo=${encodeURIComponent(location.pathname)}`);
       return;
     }
-
-    if (product) {
-      if (product.price === 0) {
-        enrollFreeMutation.mutate({ digitalProductId: product.id });
-      } else {
-        addToCartMutation.mutate({ digitalProductId: product.id, ...(planInput.multiple ? { accessPlanId: planInput.accessPlanId } : {}) });
-      }
-    }
+    enrollFreeMutation.mutate({ digitalProductId: product.id });
   };
 
   // The sidebar offers a preview only when exactly one file has one. With
@@ -354,6 +340,7 @@ const ProductDetailsPage: React.FC = () => {
     product.shortDescription ||
     (product.description ? product.description.slice(0, 160) : "") ||
     `${product.title} by ${product.teacherName || "a Testkart educator"}${product.examName ? ` for ${product.examName}` : ""} - ${isFree ? "Free" : formattedPrice} study material on Testkart`;
+  const hasBadges = !!(product.category || product.examName) || product.allowDownload === true || product.allowDownload === false;
 
   return (
     <>
@@ -381,43 +368,53 @@ const ProductDetailsPage: React.FC = () => {
       )}
 
       <div className={styles.container}>
-        <AssetTopRow kind="study-note" handle={product.slug} title={product.title} className={styles.topRow}>
-          <nav className={styles.breadcrumb}>
-            <Link to="/study-notes">Study Notes</Link>
-            <ChevronRight size={14} />
-            <span>{product.title}</span>
-          </nav>
-        </AssetTopRow>
+        <nav className={styles.breadcrumb}>
+          <Link to="/study-notes">Study Notes</Link>
+          <ChevronRight size={14} />
+          <span>{product.title}</span>
+        </nav>
 
         <div className={styles.layoutGrid}>
           <div className={styles.titleSection}>
-            <div className={styles.badgesRow}>
-              {product.category && (
-                <Badge variant="secondary" className={styles.categoryBadge}>{product.category}</Badge>
-              )}
-              {product.examName && (
-                product.examSlug ? (
-                  <Link to={`/exams/${product.examSlug}`} className={styles.examBadgeLink}>
-                    <Badge variant="default" className={styles.categoryBadge}>{product.examName}</Badge>
-                  </Link>
-                ) : (
-                  <Badge variant="default" className={styles.categoryBadge}>{product.examName}</Badge>
-                )
-              )}
-              {product.allowDownload === true && (
-                <Badge variant="success" className={`${styles.categoryBadge} ${styles.downloadBadge}`}>
-                  <Download size={12} aria-hidden="true" />
-                  Downloadable
-                </Badge>
-              )}
-              {product.allowDownload === false && (
-                <Badge variant="lavender" className={`${styles.categoryBadge} ${styles.downloadBadge}`}>
-                  <Eye size={12} aria-hidden="true" />
-                  Read online only
-                </Badge>
-              )}
-            </div>
-            <h1 className={styles.title}>{product.title}</h1>
+            <AssetTopRow
+              leading={hasBadges ? "breadcrumb" : "title"}
+              kind="study-note"
+              handle={product.slug}
+              title={product.title}
+              className={styles.topRow}
+            >
+              <div className={styles.titleBlock}>
+                {hasBadges && (
+                  <div className={styles.badgesRow}>
+                    {product.category && (
+                      <Badge variant="secondary" className={styles.categoryBadge}>{product.category}</Badge>
+                    )}
+                    {product.examName && (
+                      product.examSlug ? (
+                        <Link to={`/exams/${product.examSlug}`} className={styles.examBadgeLink}>
+                          <Badge variant="default" className={styles.categoryBadge}>{product.examName}</Badge>
+                        </Link>
+                      ) : (
+                        <Badge variant="default" className={styles.categoryBadge}>{product.examName}</Badge>
+                      )
+                    )}
+                    {product.allowDownload === true && (
+                      <Badge variant="success" className={`${styles.categoryBadge} ${styles.downloadBadge}`}>
+                        <Download size={12} aria-hidden="true" />
+                        Downloadable
+                      </Badge>
+                    )}
+                    {product.allowDownload === false && (
+                      <Badge variant="lavender" className={`${styles.categoryBadge} ${styles.downloadBadge}`}>
+                        <Eye size={12} aria-hidden="true" />
+                        Read online only
+                      </Badge>
+                    )}
+                  </div>
+                )}
+                <h1 className={styles.title}>{product.title}</h1>
+              </div>
+            </AssetTopRow>
             {product.shortDescription && (
               <p className={styles.shortDesc}>{product.shortDescription}</p>
             )}
@@ -489,7 +486,7 @@ const ProductDetailsPage: React.FC = () => {
 
               <div className={styles.section}>
                 <h2>Description</h2>
-                <div className={styles.description} dangerouslySetInnerHTML={{ __html: wrapContentTables(sanitizeHtml(product.description)) }} />
+                <div className={`${styles.description} tk-soft-tables`} dangerouslySetInnerHTML={{ __html: wrapContentTables(sanitizeHtml(product.description)) }} />
               </div>
 
           {product.tags && product.tags.length > 0 && (
@@ -788,7 +785,7 @@ const ProductDetailsPage: React.FC = () => {
                     <Button
                       size="lg"
                       className={styles.primaryCta}
-                      onClick={handleAddToCart}
+                      onClick={handleGetFree}
                       disabled={enrollFreeMutation.isPending}
                     >
                       {enrollFreeMutation.isPending ? (
@@ -799,27 +796,14 @@ const ProductDetailsPage: React.FC = () => {
                         </>
                       )}
                     </Button>
-                  ) : isInCart ? (
-                    <Button asChild size="lg" className={styles.primaryCta}>
-                      <Link to="/cart">
-                        <ShoppingCart size={18} /> Go to Cart
-                      </Link>
-                    </Button>
                   ) : (
-                    <Button
-                      size="lg"
-                      className={styles.primaryCta}
-                      onClick={handleAddToCart}
-                      disabled={addToCartMutation.isPending}
-                    >
-                      {addToCartMutation.isPending ? (
-                        "Adding..."
-                      ) : (
-                        <>
-                          <ShoppingCart size={18} /> {planChanged ? "Update Cart" : "Add to Cart"}
-                        </>
-                      )}
-                    </Button>
+                    <PurchaseButtons
+                      cartLabel={cartActions.label}
+                      isAdding={cartActions.isAdding}
+                      onAdd={cartActions.add}
+                      isBuying={cartActions.isBuying}
+                      onBuy={cartActions.buy}
+                    />
                   )
                 )}
 

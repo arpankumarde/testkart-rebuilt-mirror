@@ -1,0 +1,81 @@
+/* TeachApp's own colours, so the previews look the same in Testkart's dark mode. */
+.header,
+.footer {
+  border-radius: var(--radius-lg);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #e6e1db;
+  background-color: #fffdf9;
+  color: #212736;
+}
+
+.brand {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.nav {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav li {
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.625rem;
+  background-color: #f3eee7;
+  font-weight: 600;
+}
+
+.signIn {
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.625rem;
+  background-color: #fdba91;
+  font-weight: 700;
+}
+
+.footer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 1.25rem;
+  padding: 1.25rem;
+  background-color: #222429;
+  color: #d5d7dd;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.footer .brand,
+.columnTitle {
+  color: #ffffff;
+}
+
+.columnTitle {
+  font-weight: 700;
+}
+
+.column ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}

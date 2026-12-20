@@ -14,6 +14,7 @@ import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { PAYU_NOT_FOUND_STATUS, unpaidOrderStatus } from "../../../helpers/extractPayUFailure";
 import { isMandateTxnid, revokeLeftoverMandates } from "../../../helpers/teacherMandate";
 import { fillMissingOrderReasons } from "../../../helpers/fillMissingOrderReasons";
+import { clearPaidCart } from "../../../helpers/cartBundleServer";
 
 const PENDING_ORDER_AGE_MINUTES = 5;
 // If PayU still can't resolve a transaction after this long, stop retrying and
@@ -120,10 +121,7 @@ export async function handle(request: Request) {
 
               // An order from a teacher's TeachApp store was paid from that store's cart, not this one.
               if (lockedOrder.storeId === null) {
-                await trx
-                  .deleteFrom("cartItems")
-                  .where("userId", "=", user.id)
-                  .execute();
+                await clearPaidCart(trx, user.id, order.id);
               }
 
               updatedOrders.push({

@@ -7,7 +7,7 @@ export const schema = z.object({});
 export type InputType = z.infer<typeof schema>;
 
 export type StoreEventSummary = {
-  id: number;
+  id: string;
   title: string;
   slug: string;
   coverUrl: string | null;

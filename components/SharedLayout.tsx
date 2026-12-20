@@ -29,6 +29,7 @@ import { isWinterNavPath, isWinterSitePath } from "../helpers/winterTheme";
 import { WinterGarland, WinterFooterSnow } from "./WinterSiteLayer";
 import { WinterLogoHat, winterNavHost } from "./WinterNav";
 import { WinterPageSnow } from "./WinterSnowfall";
+import { AskAi } from "./AskAi";
 import styles from "./SharedLayout.module.css";
 
 /** More-menu sections the desktop top bar links to directly from 1200px up; narrower, they stay in More. */
@@ -56,11 +57,11 @@ const SearchButton: React.FC = () => {
   );
 };
 
-// Teachers don't buy, so they get no cart; guests keep seeing none as before.
+// Teachers don't buy, so they get no cart. A visitor's cart lives in their browser (helpers/guestCart).
 const CartButton: React.FC = () => {
   const { authState } = useAuth();
 
-  if (authState.type !== "authenticated" || authState.user.role === "teacher") {
+  if (authState.type === "loading" || (authState.type === "authenticated" && authState.user.role === "teacher")) {
     return null;
   }
 
@@ -73,7 +74,7 @@ const CartLink: React.FC = () => {
 
   return (
     <Button asChild variant="ghost" className={styles.cartButton}>
-      <Link to="/cart">
+      <Link to="/cart" aria-label={itemCount > 0 ? `Cart, ${itemCount} item${itemCount === 1 ? "" : "s"}` : "Cart"}>
         <div className={styles.cartIconWrapper}>
           <ShoppingCart size={20} />
           {itemCount > 0 && (
@@ -378,6 +379,7 @@ export const SharedLayout: React.FC<{ children: React.ReactNode }> = ({
       <SpinWinLauncher />
       <LuckyDwarfPeek />
       <GuestCartSync />
+      <AskAi marketplace onLogin={() => setAuthDialog("login")} />
       </div>
     </>
   );

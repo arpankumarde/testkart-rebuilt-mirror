@@ -1,6 +1,6 @@
 import { SeriesTree } from './SeriesTree';
 import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { FileText, Clock, BookOpen, ChevronDown, ChevronUp, Info, Calendar, CheckCircle } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
 import { Badge } from './Badge';
@@ -20,7 +20,6 @@ interface TestItemsListProps {
 export const TestItemsList: React.FC<TestItemsListProps> = ({ className, items, isEnrolled, packageId }) => {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const navigate = useNavigate();
-  const location = useLocation();
   const { mutate: addToCart, isPending } = useAddToCartMutation();
   const planInput = useCartPlanInput('mock_test', packageId);
   const { authState } = useAuth();
@@ -33,15 +32,6 @@ export const TestItemsList: React.FC<TestItemsListProps> = ({ className, items, 
   };
 
   const handleUnlockTests = () => {
-    // Check if user is authenticated
-    if (authState.type !== 'authenticated') {
-      // Redirect to login with current page as redirect target
-      const currentPath = location.pathname;
-      navigate(`/login?redirectTo=${encodeURIComponent(currentPath)}`);
-      return;
-    }
-
-    // User is authenticated, proceed with adding to cart
     addToCart(
       { mockTestId: packageId, ...(planInput.multiple ? { accessPlanId: planInput.accessPlanId } : {}) },
       {

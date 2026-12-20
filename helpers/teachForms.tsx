@@ -34,7 +34,7 @@ export async function formApi<T>(path:string,body:unknown):Promise<T>{
  if(!res.ok)throw Error(result.error||"Unable to load the form.");
  return result;
 }
-export type FormDefinition={coverKey?:string|null;coverUrl?:string|null;id:string;version:number;title:string;description:string;fields:Field[];amount:number;published:boolean};
+export type FormDefinition={promote?:boolean;coverKey?:string|null;coverUrl?:string|null;id:string;version:number;title:string;description:string;fields:Field[];amount:number;published:boolean};
 export type Summary=FormDefinition&{responses:number;pending:number};
 export type Submission={id:string;created:string;fields:Field[];answers:Answers;amount:number;status:string;order:number|null};
 export function blankField(label="",kind:Kind="short"):Field{

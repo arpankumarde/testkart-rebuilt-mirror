@@ -24,7 +24,6 @@
 
 .sidebarCard {
   --cs-peach: #f9b99a;
-  --cs-mint: #a9dcc8;
   --cs-sky: #aed3f2;
   --cs-ink: hsl(220 30% 12%);
   --cs-wash: 34%;
@@ -113,8 +112,8 @@
   color: var(--exam-blue-ink);
 }
 
-/* Shape shared by both CTAs. Button's own styles sit in @layer base, so these
-   unlayered rules win without touching the component elsewhere. */
+/* The free and enrolled buttons; a paid course uses PurchaseButtons. Button's
+   own styles sit in @layer base, so these unlayered rules win. */
 .primaryCta,
 .enrolledCta {
   width: 100%;
@@ -258,37 +257,6 @@
 
 .hostedBy > a:hover {
   background-color: color-mix(in srgb, var(--cs-sky) var(--cs-wash), var(--exam-ivory));
-}
-
-.shareBar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-2);
-  width: 100%;
-  min-height: 52px;
-  padding: var(--spacing-3) var(--spacing-4);
-  border: none;
-  border-top: 1.5px dashed var(--exam-ivory-border);
-  background-color: var(--surface);
-  color: var(--surface-foreground);
-  font-family: inherit;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color var(--animation-duration-fast) ease,
-    color var(--animation-duration-fast) ease;
-}
-
-.shareBar:hover {
-  background-color: color-mix(in srgb, var(--cs-mint) var(--cs-wash), var(--surface));
-  color: var(--surface-foreground);
-}
-
-.shareBar:focus-visible {
-  outline: 2px solid var(--tk-brand-text);
-  outline-offset: -3px;
 }
 
 @media (max-width: 991px) {

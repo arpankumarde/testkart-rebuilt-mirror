@@ -1,7 +1,7 @@
 import { hasPageText } from "./storePages";
 
 /*
- * Rules for the blog posts teachers write for their own website. Client-safe, so the editor and the
+ * Rules for the posts teachers write for their own website. Client-safe, so the editor and the
  * server agree. The posts are never shown on Testkart: TeachApp reads store_posts straight from the
  * database (its lib/posts.ts) and keeps only the formatting listed in its lib/rich-text.ts.
  */
@@ -11,17 +11,94 @@ export const MAX_POST_TITLE = 150;
 export const MAX_POST_EXCERPT = 200;
 export const MAX_POST_SLUG = 80;
 export const MAX_POST_LENGTH = 200_000;
-export const MAX_CATEGORIES = 50;
-/** Matches the check on store_post_categories.name. */
-export const MAX_CATEGORY_NAME = 50;
 
 /** The upload folder for images and PDFs in posts. The server adds the store's name (helpers/storeFileKey). */
 export const STORE_FILE_FOLDER = "store";
 export const STORE_POST_IMAGE_MAX_MB = 2;
 export const STORE_POST_PDF_MAX_MB = 40;
 
+export const MAX_POST_COVER_ALT = 200;
+export const MAX_POST_SEO_TITLE = 100;
+export const MAX_POST_SEO_DESCRIPTION = 300;
+export const MAX_POST_TAGS = 10;
+export const MAX_POST_TAG = 30;
+export const MAX_POST_TYPE_NAME = 40;
+export const MAX_POST_TYPE_SLUG = 40;
+export const MAX_OWN_POST_TYPES = 20;
+
+/** The size a post's thumbnail is cropped to. */
+export const POST_COVER_WIDTH = 1200;
+export const POST_COVER_HEIGHT = 675;
+
+export type StorePostType = {
+  /** First part of the address: a post opens at /<slug>/<post>, and /<slug> lists them. */
+  slug: string;
+  name: string;
+  /** The name in the website's menu. */
+  label: string;
+};
+
+/**
+ * The types every website had before teachers named their own. One is only offered while a post uses it.
+ * TeachApp's lib/post-types.ts holds the same list; change both together.
+ */
+const OLD_POST_TYPES: StorePostType[] = [
+  ["blog", "Blog"],
+  ["exam-news", "Exam news"],
+  ["current-affairs", "Current affairs"],
+  ["articles", "Articles"],
+  ["study-updates", "Study updates"],
+  ["exam-notifications", "Exam notifications"],
+].map(([slug, name]) => ({ slug, name, label: name }));
+
+/** Addresses the website already uses, so a type cannot take them. */
+const RESERVED_TYPE_SLUGS = new Set(
+  `about api bundle bundles cart checkout contact course courses dashboard events forms free healthz learn legal library live
+  live-tests login notes one-on-one posts privacy refunds reviews shop study-notes terms test test-series`.split(/\s+/)
+);
+
+export const isReservedTypeSlug = (slug: string) => RESERVED_TYPE_SLUGS.has(slug);
+
+/** The types the teacher added, in stores.settings.postTypes. */
+export function savedPostTypes(settings: unknown): StorePostType[] {
+  const raw = (settings as { postTypes?: unknown } | null)?.postTypes;
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((type) =>
+    typeof type?.slug === "string" && typeof type?.name === "string" ? [{ slug: type.slug, name: type.name, label: type.name }] : []
+  );
+}
+
+/** The teacher's types, after any older ones their posts still use. A renamed older type counts as their own. */
+export const allPostTypes = (own: StorePostType[], used: string[]): StorePostType[] => [
+  ...OLD_POST_TYPES.filter(({ slug }) => used.includes(slug) && !own.some((type) => type.slug === slug)),
+  ...own,
+];
+
+/** A new post can always be a blog, even before the teacher has a type for it. */
+export const DEFAULT_POST_TYPE = "blog";
+
+/** The slug a teacher without posts starts with: their own blog type if they have one. */
+export const firstPostType = (own: StorePostType[]): string =>
+  own.find(({ slug, name }) => slug === DEFAULT_POST_TYPE || name.toLowerCase() === DEFAULT_POST_TYPE)?.slug ?? DEFAULT_POST_TYPE;
+
+/** Trimmed, without a leading #, and each only once whatever its capitals. */
+export function tidyTags(tags: string[]): string[] {
+  const seen = new Set<string>();
+  return tags.flatMap((raw) => {
+    const tag = raw.trim().replace(/^#+/, "").replace(/\s+/g, " ").trim();
+    if (!tag || seen.has(tag.toLowerCase())) return [];
+    seen.add(tag.toLowerCase());
+    return [tag];
+  });
+}
+
 /** The post's address on the website. */
-export const storePostPath = (slug: string) => `/blog/${slug}`;
+export const storePostPath = (slug: string, type: string) => `/${type}/${slug}`;
+
+export type PostStatus = "published" | "scheduled" | "draft";
+
+export const postStatus = (post: { published: boolean; publishAt: Date | null }): PostStatus =>
+  post.published ? "published" : post.publishAt ? "scheduled" : "draft";
 
 export const hasPostContent = (html: string) => hasPageText(html) || /<img\b/i.test(html);
 

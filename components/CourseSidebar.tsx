@@ -1,21 +1,19 @@
-import React, { useState } from 'react';
-import { CheckCircle, Share2, Info, Tag } from 'lucide-react';
+import React from 'react';
+import { CheckCircle, Info, Tag } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
-import { useCartItemsQuery, useAddToCartMutation } from '../helpers/useCartQuery';
 import { useCourseEnrollment } from '../helpers/useCourseEnrollment';
+import { useItemCartActions } from '../helpers/useItemCartActions';
 import { Button } from './Button';
+import { PurchaseButtons } from './PurchaseButtons';
 import { VideoPreview } from './VideoPreview';
 import { PurchaseCardTeacher } from './PurchaseCardTeacher';
-import { ShareAssetDialog } from './ShareAssetDialog';
-import { PUBLIC_PAGE_SHARE_CAMPAIGN } from '../helpers/shareLinks';
 import { coursePriceView, formatOfferInr, type CourseCouponOffer } from '../helpers/courseCouponOffer';
 import { courseReturnState } from '../helpers/courseReturnTarget';
 import { trackFunnelEvent } from '../helpers/trackFunnelEvent';
-import { keepForCheckout } from '../helpers/guestCart';
 import { AccessPlanPicker, AccessUntil } from './AccessPlanPicker';
-import { cartPlanDiffers, useCartPlanInput } from '../helpers/useItemAccessPlans';
+import { useCartPlanInput } from '../helpers/useItemAccessPlans';
 import styles from './CourseSidebar.module.css';
 
 export type PublicCourseDetails = {
@@ -47,96 +45,41 @@ export type PublicCourseDetails = {
 
 interface CourseSidebarProps {
   course: PublicCourseDetails;
-  /** Route slug for the course. The details payload carries no slug, and a
-      share link must point at /course/{slug}, not at the numeric id. */
-  slug: string;
   className?: string;
 }
 
 export const CourseSidebar: React.FC<CourseSidebarProps> = ({ 
   course, 
-  slug,
   className 
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { authState } = useAuth();
-  const [isShareOpen, setShareOpen] = useState(false);
   
   const isTeacher = authState.type === 'authenticated' && authState.user.role === 'teacher';
   
   const { enrollFreeMutation } = useCourseEnrollment();
-  const addToCartMutation = useAddToCartMutation();
-  const cartQuery = useCartItemsQuery();
 
   const isFree = course.price === 0;
   const planInput = useCartPlanInput('course', isFree ? null : course.id);
+  const cartActions = useItemCartActions('course', isFree ? null : course.id, 'sidebar');
 
-  const cartLine = isFree ? undefined : cartQuery.data?.items.find(item => item.type === 'course' && item.courseId === course.id);
-  const planChanged = cartPlanDiffers(cartLine, planInput);
-  const isInCart = !!cartLine && !planChanged;
-
-  const handleAction = async () => {
-    if (!course.isEnrolled) {
-      trackFunnelEvent("add_to_cart_click", { entity: "course", id: course.id }, { signedIn: authState.type === "authenticated", action: isFree ? "enroll_free" : "add", from: "sidebar" });
-    }
-    // 1. Handle unauthenticated user
+  const handleEnrollFree = async () => {
+    trackFunnelEvent("add_to_cart_click", { entity: "course", id: course.id }, { signedIn: authState.type === "authenticated", action: "enroll_free", from: "sidebar" });
     if (authState.type !== 'authenticated') {
-      const kept = !isFree && !course.isEnrolled && keepForCheckout("course", course.id);
-      toast.error(kept ? 'Log in to continue. Your course will be waiting in your cart.' : isFree ? 'Please log in to enroll' : 'Please log in to add items to your cart');
+      toast.error('Please log in to enroll');
       const currentPath = location.pathname + location.search;
       navigate(`/login?redirectTo=${encodeURIComponent(currentPath)}`);
       return;
     }
-
-    // 2. Handle enrolled user (should have been handled by UI state, but just in case)
-    if (course.isEnrolled) {
+    try {
+      await enrollFreeMutation.mutateAsync({ courseId: course.id });
+      toast.success('Enrolled successfully!');
       navigate(`/student/courses/${course.id}`, { state: courseReturnState(location) });
-      return;
+    } catch (error) {
+      console.error('Failed to enroll in free course:', error);
+      toast.error('Failed to enroll. Please try again.');
     }
-
-    // 3. Handle free course enrollment
-    if (isFree) {
-      try {
-        await enrollFreeMutation.mutateAsync({ courseId: course.id });
-        toast.success('Enrolled successfully!');
-        navigate(`/student/courses/${course.id}`, { state: courseReturnState(location) });
-      } catch (error) {
-        console.error('Failed to enroll in free course:', error);
-        toast.error('Failed to enroll. Please try again.');
-      }
-      return;
-    }
-
-    // 4. Handle paid course
-    if (isInCart) {
-      // If already in cart, navigate to cart page
-      navigate('/cart');
-    } else {
-      // Add to cart
-      try {
-        await addToCartMutation.mutateAsync({ courseId: course.id, ...(planInput.multiple ? { accessPlanId: planInput.accessPlanId } : {}) });
-        navigate('/cart'); 
-      } catch (error) {
-        console.error('Failed to add item to cart:', error);
-        // Toast is handled in mutation
-      }
-    }
-  };
-
-  const isProcessing = enrollFreeMutation.isPending || addToCartMutation.isPending;
-
-  const getActionText = () => {
-    if (course.isEnrolled) return 'Go to Course';
-    
-    if (isFree) {
-      return enrollFreeMutation.isPending ? 'Enrolling...' : 'Enroll for Free';
-    }
-
-    if (isInCart) return 'Go to Cart';
-    if (planChanged) return addToCartMutation.isPending ? 'Updating...' : 'Update Cart';
-
-    return addToCartMutation.isPending ? 'Adding...' : 'Add to Cart';
   };
 
   const onMainPlan = !planInput.multiple || planInput.accessPlanId === null;
@@ -231,14 +174,24 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
               )}
 
               <div className={styles.ctaButtons}>
-                <Button 
-                  size="lg" 
-                  className={styles.primaryCta}
-                  onClick={handleAction}
-                  disabled={isProcessing}
-                >
-                  {getActionText()}
-                </Button>
+                {isFree ? (
+                  <Button
+                    size="lg"
+                    className={styles.primaryCta}
+                    onClick={handleEnrollFree}
+                    disabled={enrollFreeMutation.isPending}
+                  >
+                    {enrollFreeMutation.isPending ? 'Enrolling...' : 'Enroll for Free'}
+                  </Button>
+                ) : (
+                  <PurchaseButtons
+                    cartLabel={cartActions.label}
+                    isAdding={cartActions.isAdding}
+                    onAdd={cartActions.add}
+                    isBuying={cartActions.isBuying}
+                    onBuy={cartActions.buy}
+                  />
+                )}
               </div>
             </>
           )}
@@ -254,25 +207,7 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
             academyName={course.teacher.academyName}
           />
         </div>
-
-        <button
-          type="button"
-          className={styles.shareBar}
-          onClick={() => setShareOpen(true)}
-        >
-          <Share2 size={18} aria-hidden="true" />
-          Share this course
-        </button>
       </div>
-
-      <ShareAssetDialog
-        open={isShareOpen}
-        onOpenChange={setShareOpen}
-        kind="course"
-        handle={slug}
-        title={course.title}
-        campaign={PUBLIC_PAGE_SHARE_CAMPAIGN}
-      />
     </div>
   );
 };

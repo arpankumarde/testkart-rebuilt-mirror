@@ -24,7 +24,7 @@ import { computeSpinDiscount, type SpinCouponTerms } from "./spinWinRules";
  * Payable = subtotal - teacher offers - chosen coupon.
  */
 
-export type StackLineKind = "test" | "course" | "digitalProduct";
+export type StackLineKind = "test" | "course" | "digitalProduct" | "bundle";
 
 /** One cart line at its effective price (sale price when valid, else list price). */
 export type StackLine = { kind: StackLineKind; id: number; teacherId: number | null; price: number };
@@ -87,6 +87,7 @@ const PROMO_ITEM_TYPE: Record<StackLineKind, PromoItemType> = {
   test: "test",
   course: "course",
   digitalProduct: "digital_product",
+  bundle: "bundle",
 };
 
 export function promoCoversLine(promo: StackPromo, line: StackLine): boolean {

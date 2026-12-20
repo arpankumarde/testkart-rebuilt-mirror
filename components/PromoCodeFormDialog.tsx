@@ -18,7 +18,7 @@ import { useTeacherLiveTestsQuery } from '../helpers/useTeacherLiveTestsQuery';
 import { useTeacherBundlesQuery } from '../helpers/useTeacherBundlesQuery';
 import { useTeacherProductsQuery } from '../helpers/useTeacherProductsQuery';
 import { isTeacherDiscountAllowed, TEACHER_PERCENT_CAP_MESSAGE } from '../helpers/teacherPromoCodeLimits';
-import { ChevronDown, Check, Search } from 'lucide-react';
+import { ChevronDown, Search, FileText, ClipboardList, GraduationCap, Radio, Package, type LucideIcon } from 'lucide-react';
 import styles from './PromoCodeFormDialog.module.css';
 
 interface PromoCodeFormDialogProps {
@@ -72,13 +72,54 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
+type ItemOption = { id: number; title: string; imageUrl: string | null };
+
+const COVER_ICONS: Record<string, LucideIcon> = {
+  courses: GraduationCap,
+  tests: ClipboardList,
+  live_tests: Radio,
+  bundles: Package,
+  digital_products: FileText,
+};
+
+const COVER_TONES = [styles.tonePeach, styles.toneSage, styles.toneSky, styles.toneLilac, styles.toneSand];
+
+// The exam acronym in the title (BPSC, UP), else the first letters of its first two words.
+const coverText = (title: string) => {
+  const acronym = title.match(/\b[A-Z]{2,5}\b/)?.[0];
+  if (acronym) return acronym;
+  return title.split(/\s+/).filter(word => /^[A-Za-z]/.test(word)).slice(0, 2).map(word => word[0].toUpperCase()).join('');
+};
+
+const OptionThumbnail: React.FC<{ option: ItemOption; kind: string }> = ({ option, kind }) => {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const { id, title, imageUrl } = option;
+
+  if (imageUrl && imageUrl !== failedUrl && !/placehold\.co|placeholder\.com/i.test(imageUrl)) {
+    return (
+      <span className={styles.thumbnail}>
+        <img src={imageUrl} alt="" loading="lazy" onError={() => setFailedUrl(imageUrl)} />
+      </span>
+    );
+  }
+
+  const Icon = COVER_ICONS[kind] ?? FileText;
+  return (
+    <span className={`${styles.thumbnail} ${styles.cover} ${COVER_TONES[id % COVER_TONES.length]}`} aria-hidden="true">
+      <Icon size={14} />
+      <span className={styles.coverText}>{coverText(title)}</span>
+    </span>
+  );
+};
+
 const MultiSelectPopover: React.FC<{
   label: string;
-  options: { id: number; title: string }[];
+  kind: string;
+  options: ItemOption[];
   selectedIds: number[];
   onSelectionChange: (ids: number[]) => void;
   isLoading: boolean;
-}> = ({ label, options, selectedIds, onSelectionChange, isLoading }) => {
+}> = ({ label, kind, options, selectedIds, onSelectionChange, isLoading }) => {
   const [search, setSearch] = useState('');
   const filteredOptions = useMemo(() => 
     options.filter(opt => opt.title.toLowerCase().includes(search.toLowerCase())),
@@ -100,7 +141,7 @@ const MultiSelectPopover: React.FC<{
           <ChevronDown size={16} />
         </button>
       </PopoverTrigger>
-      <PopoverContent className={styles.popoverContent} sideOffset={5}>
+      <PopoverContent className={styles.popoverContent} sideOffset={5} align="end" collisionPadding={12}>
         <div className={styles.searchContainer}>
           <Search size={16} className={styles.searchIcon} />
           <Input 
@@ -115,8 +156,17 @@ const MultiSelectPopover: React.FC<{
             <div className={styles.loadingText}>Loading...</div>
           ) : filteredOptions.length > 0 ? (
             filteredOptions.map(opt => (
-              <button key={opt.id} type="button" className={styles.optionItem} onClick={() => handleToggle(opt.id)}>
-                <Checkbox checked={selectedIds.includes(opt.id)} readOnly />
+              <button
+                key={opt.id}
+                type="button"
+                className={styles.optionItem}
+                aria-pressed={selectedIds.includes(opt.id)}
+                onClick={() => handleToggle(opt.id)}
+              >
+                <span className={styles.optionCheck}>
+                  <Checkbox checked={selectedIds.includes(opt.id)} readOnly tabIndex={-1} aria-hidden="true" />
+                </span>
+                <OptionThumbnail option={opt} kind={kind} />
                 <span className={styles.optionLabel}>{opt.title}</span>
               </button>
             ))
@@ -222,11 +272,12 @@ export const PromoCodeFormDialog: React.FC<PromoCodeFormDialogProps> = ({ isOpen
 
   const itemOptions = useMemo(() => {
     switch (form.values.appliesTo) {
-      case 'courses': return coursesData?.map(c => ({ id: c.id, title: c.title })) ?? [];
-      case 'tests': return testsData?.map(t => ({ id: t.id, title: t.title })) ?? [];
-      case 'live_tests': return liveTestsData?.tests.map(lt => ({ id: lt.id, title: lt.title })) ?? [];
-      case 'bundles': return bundlesData?.bundles.map(b => ({ id: b.id, title: b.title })) ?? [];
-      case 'digital_products': return productsData?.products.map(p => ({ id: p.id, title: p.title })) ?? [];
+      // A course's thumbnailUrl can hold its intro video, so only the image field is used.
+      case 'courses': return coursesData?.map(c => ({ id: c.id, title: c.title, imageUrl: c.thumbnailImageUrl })) ?? [];
+      case 'tests': return testsData?.map(t => ({ id: t.id, title: t.title, imageUrl: t.thumbnailUrl })) ?? [];
+      case 'live_tests': return liveTestsData?.tests.map(lt => ({ id: lt.id, title: lt.title, imageUrl: lt.thumbnailUrl })) ?? [];
+      case 'bundles': return bundlesData?.bundles.map(b => ({ id: b.id, title: b.title, imageUrl: b.thumbnailUrl })) ?? [];
+      case 'digital_products': return productsData?.products.map(p => ({ id: p.id, title: p.title, imageUrl: p.thumbnailUrl })) ?? [];
       default: return [];
     }
   }, [form.values.appliesTo, coursesData, testsData, liveTestsData, bundlesData, productsData]);
@@ -312,6 +363,7 @@ export const PromoCodeFormDialog: React.FC<PromoCodeFormDialogProps> = ({ isOpen
                   <FormControl>
                     <MultiSelectPopover
                       label={form.values.appliesTo.replace('_', ' ')}
+                      kind={form.values.appliesTo}
                       options={itemOptions}
                       selectedIds={form.values.targetItemIds || []}
                       onSelectionChange={(ids) => form.setValues((p: FormValues) => ({ ...p, targetItemIds: ids }))}

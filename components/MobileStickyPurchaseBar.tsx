@@ -2,7 +2,7 @@ import React from 'react';
 import { startServerCheckout } from '../helpers/cashfreeCheckout';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../helpers/useAuth';
-import { useAddToCartMutation, useCartItemsQuery, CART_QUERY_KEY } from '../helpers/useCartQuery';
+import { CART_QUERY_KEY } from '../helpers/useCartQuery';
 import { useFreeEnrollmentMutation } from '../helpers/useFreeEnrollmentMutation';
 import { useCourseEnrollment } from '../helpers/useCourseEnrollment';
 import { usePurchaseBundleMutation } from '../helpers/useStudentBundles';
@@ -15,8 +15,8 @@ import { toast } from 'sonner';
 import { Button } from './Button';
 import { coursePriceView, formatOfferInr, type CourseCouponOffer } from '../helpers/courseCouponOffer';
 import { trackFunnelEvent } from '../helpers/trackFunnelEvent';
-import { keepForCheckout, guestCartLoginPath } from '../helpers/guestCart';
-import { cartPlanDiffers, selectedPlan, useChosenAccessPlan, useItemAccessPlans } from '../helpers/useItemAccessPlans';
+import { useItemCartActions } from '../helpers/useItemCartActions';
+import { selectedPlan, useChosenAccessPlan, useItemAccessPlans } from '../helpers/useItemAccessPlans';
 import { accessPlanDiscount } from '../helpers/accessPlans';
 import styles from './MobileStickyPurchaseBar.module.css';
 
@@ -30,6 +30,8 @@ export type ProductData =
 interface MobileStickyPurchaseBarProps {
   product: ProductData;
   isVisible: boolean;
+  /** A signed-out visitor buying a paid bundle: the bundle page runs the OTP popup and the payment. */
+  onGuestBundleBuy?: () => void;
 }
 
 const FUNNEL_ENTITY = {
@@ -45,15 +47,16 @@ const PLAN_KIND = { test: 'mock_test', course: 'course', digitalProduct: 'digita
 export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = ({
   product,
   isVisible,
+  onGuestBundleBuy,
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { authState } = useAuth();
   const queryClient = useQueryClient();
   
-  // Cart mutation
-  const addToCartMutation = useAddToCartMutation();
-  const cartQuery = useCartItemsQuery();
+  // Live tests never go through the cart.
+  const cartKind = product.type === 'liveTest' || Number(product.price) === 0 ? null : product.type;
+  const cartActions = useItemCartActions(cartKind ?? 'test', cartKind ? product.id : null, 'mobile_bar');
 
   // Bundles price their plan in the parent; cart items pick it up here.
   const planKind = product.type === 'test' || product.type === 'course' || product.type === 'digitalProduct' ? PLAN_KIND[product.type] : null;
@@ -61,8 +64,6 @@ export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = (
   const [chosenPlanId] = useChosenAccessPlan(planKind ?? 'mock_test', planKind ? product.id : null);
   const plans = planKind ? planData?.plans ?? [] : [];
   const plan = plans.length > 1 ? selectedPlan(plans, chosenPlanId) : null;
-  const planInput = plan ? { accessPlanId: plan.id, multiple: true } : { multiple: false };
-  const planField = plan ? { accessPlanId: plan.id } : {};
 
   // Test enrollment
   const freeTestEnrollmentMutation = useFreeEnrollmentMutation();
@@ -95,28 +96,24 @@ export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = (
   
   const isEnrolled = product.isEnrolled;
   const isFree = Number(product.price) === 0;
-  
-  const cartLine = isFree ? undefined : cartQuery.data?.items.find(item => {
-    if (product.type === 'test') {
-      return item.type === 'test' && item.mockTestId === product.id;
-    } else if (product.type === 'course') {
-      return item.type === 'course' && item.courseId === product.id;
-    } else if (product.type === 'digitalProduct') {
-      return item.type === 'digitalProduct' && item.digitalProductId === product.id;
-    }
-    return false;
-  });
-  const isInCart = !!cartLine && !cartPlanDiffers(cartLine, planInput);
 
   const handleBuyNow = async () => {
+    // Paid tests, courses and notes are paid for from the cart, with no account needed until then.
+    if (planKind && !isFree) {
+      cartActions.buy();
+      return;
+    }
     if (!product.isEnrolled) {
       trackFunnelEvent("add_to_cart_click", { entity: FUNNEL_ENTITY[product.type], id: product.id }, { signedIn: authState.type === "authenticated", action: Number(product.price) === 0 ? "enroll_free" : "buy_now", from: "mobile_bar" });
     }
+    if (authState.type !== 'authenticated' && product.type === 'bundle' && !isFree && onGuestBundleBuy) {
+      onGuestBundleBuy();
+      return;
+    }
     if (authState.type !== 'authenticated') {
-      const kept = !isFree && !product.isEnrolled && keepForCheckout(product.type, product.id);
-      toast.error(kept ? 'Log in to finish your purchase. Your pick is saved in the cart.' : isFree ? 'Please log in to start' : 'Please log in to purchase');
+      toast.error(isFree ? 'Please log in to start' : 'Please log in to purchase');
       const currentPath = location.pathname + location.search;
-      navigate(kept ? guestCartLoginPath : `/login?redirectTo=${encodeURIComponent(currentPath)}`);
+      navigate(`/login?redirectTo=${encodeURIComponent(currentPath)}`);
       return;
     }
 
@@ -144,35 +141,11 @@ export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = (
         console.error(`Failed to enroll in free ${product.type}:`, error);
         toast.error("Failed to enroll. Please try again.");
       }
-    } else {
-      // If item is already in cart, navigate directly to cart
-      if (isInCart) {
-        navigate('/cart');
-        return;
-      }
-      
-      // Otherwise, add to cart then navigate
-      try {
-        if (product.type === 'test') {
-          await addToCartMutation.mutateAsync({ mockTestId: product.id, ...planField });
-          navigate('/cart');
-        } else if (product.type === 'course') {
-          await addToCartMutation.mutateAsync({ courseId: product.id, ...planField });
-          navigate('/cart');
-        } else if (product.type === 'digitalProduct') {
-          await addToCartMutation.mutateAsync({ digitalProductId: product.id, ...planField });
-          navigate('/cart');
-        } else if (product.type === 'bundle') {
-          if (!(await ensurePurchaseDetails())) return;
-          startServerCheckout(getBundleRedirectUrl(product.id, product.promoCodeId, product.useTcoins, product.planId)).catch((err) => {
-            toast.error(err instanceof Error ? err.message : 'The payment was not completed.');
-          });
-        } else if (product.type === 'liveTest') {
-          // direct purchase not going through cart
-        }
-      } catch (error) {
-        console.error('Failed to add item to cart:', error);
-      }
+    } else if (product.type === 'bundle') {
+      if (!(await ensurePurchaseDetails())) return;
+      startServerCheckout(getBundleRedirectUrl(product.id, product.promoCodeId, product.useTcoins, product.planId)).catch((err) => {
+        toast.error(err instanceof Error ? err.message : 'The payment was not completed.');
+      });
     }
   };
   
@@ -234,11 +207,7 @@ export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = (
     : (product.type === 'digitalProduct' ? freeDigitalProductEnrollmentMutation.isPending 
     : (product.type === 'bundle' ? bundlePurchaseMutation.isPending : false)));
 
-  // Only show loading state when actually performing an async action
-  // If item is in cart, we're just navigating (no loading needed)
-  const isPending = isFree 
-    ? isEnrollmentPending 
-    : (isInCart ? false : addToCartMutation.isPending);
+  const isPending = isFree ? isEnrollmentPending : cartActions.isBuying;
 
   return (
     <div className={`${styles.stickyBar} ${isVisible ? styles.visible : ''} ${isEnrolled ? styles.enrolled : ''}`}>
@@ -268,17 +237,26 @@ export const MobileStickyPurchaseBar: React.FC<MobileStickyPurchaseBarProps> = (
                 )}
               </div>
             </div>
+            {cartKind && (
+              <Button
+                size="md"
+                className={`${styles.pill} ${styles.inkPill}`}
+                onClick={cartActions.add}
+                disabled={cartActions.isAdding || cartActions.isBuying}
+              >
+                {cartActions.label}
+              </Button>
+            )}
             <Button
               size="md"
-              className={styles.buyButton}
+              variant={cartKind ? 'outline' : 'primary'}
+              className={cartKind ? `${styles.pill} ${styles.plainPill}` : `${styles.buyButton} ${styles.pill} ${styles.inkPill}`}
               onClick={handleBuyNow}
-              disabled={isPending}
+              disabled={isPending || cartActions.isAdding}
             >
               {isFree 
                 ? (isPending ? 'Starting...' : 'Start Free')
-                : isInCart
-                  ? 'Checkout'
-                  : (isPending ? 'Processing...' : 'Buy Now')
+                : (isPending ? 'Processing...' : 'Buy Now')
               }
             </Button>
           </>

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** TeachApp's app/events reads this answer; change both sides together. */
-export const schema = z.object({ eventId: z.coerce.number().int().positive() });
+export const schema = z.object({ eventId: z.string().uuid() });
 
 export type InputType = z.infer<typeof schema>;
 

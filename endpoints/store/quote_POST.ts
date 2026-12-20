@@ -2,21 +2,21 @@ import superjson from "superjson";
 import { orderItemDiscount } from "../../helpers/cartCouponStackServer";
 import { db } from "../../helpers/db";
 import { isSoloKind, storeBasketProblem, storeLineKey } from "../../helpers/storeCheckoutPricing";
-import { loadStoreItems, loadStorePublicCodes, quoteStoreCheckout, requireStoreStudent } from "../../helpers/storeCheckoutServer";
+import { loadStoreItems, loadStorePublicCodes, quoteStoreCheckout, storeQuoteFor } from "../../helpers/storeCheckoutServer";
 import { storeErrorResponse, storeJson, StoreRefusal } from "../../helpers/teacherStore";
 import { schema, type OutputType } from "./quote_POST.schema";
 
-/** Prices a TeachApp store cart, or a single item, for its checkout page. Reads only. */
+/** Prices a TeachApp store cart, or a single item, for its checkout page, signed in or not. Reads only. */
 export async function handle(request: Request) {
   try {
-    const { user, store } = await requireStoreStudent(request);
+    const { userId, store } = await storeQuoteFor(request);
     const input = schema.parse(superjson.parse(await request.text()));
     const basketProblem = storeBasketProblem(input.items);
     if (basketProblem) throw new StoreRefusal(basketProblem, 400);
 
-    const items = await loadStoreItems(db, { store, userId: user.id, items: input.items });
+    const items = await loadStoreItems(db, { store, userId, items: input.items });
     const buyable = items.filter((item) => item.problem === null);
-    const priced = await quoteStoreCheckout({ store, userId: user.id, items: buyable, code: input.code || null });
+    const priced = await quoteStoreCheckout({ store, userId, items: buyable, code: input.code || null });
     const publicCodes = await loadStorePublicCodes(store.teacherId, buyable);
     const applied = new Set(priced.autoOffers.map((o) => o.code));
 

@@ -4,6 +4,7 @@ import { Helmet } from "react-helmet";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ExternalLink, Users } from "lucide-react";
 import { toast } from "sonner";
+import { z } from "zod";
 import type { BlogSite } from "../endpoints/teacher/blog/list_GET.schema";
 import type { StoreEvent } from "../endpoints/teacher/events/event_GET.schema";
 import { dateToZonedInput, zonedInputToDate } from "../helpers/spinWinRules";
@@ -464,7 +465,7 @@ const EditEvent = ({ site, event }: { site: BlogSite; event: StoreEvent | null }
 const TeacherEventPage: React.FC = () => {
   const { eventId = "" } = useParams<{ eventId: string }>();
   const isNew = eventId === "new";
-  const id = /^[1-9]\d{0,8}$/.test(eventId) ? Number(eventId) : null;
+  const id = z.string().uuid().safeParse(eventId).success ? eventId : null;
   const events = useTeacherEvents();
   const saved = useTeacherEvent(id);
   const site = isNew ? events.data?.site : saved.data?.site;

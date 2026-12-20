@@ -13,6 +13,7 @@ import { useBillingStateRequired } from '../helpers/useBillingStateRequired';
 import { useDarkModeObserver } from '../helpers/useDarkModeObserver';
 import { getBrandLogo } from '../helpers/brandAssets';
 import { BrandFavicons } from '../helpers/BrandFavicons';
+import { AskAi } from './AskAi';
 import styles from './StudentDashboardLayout.module.css';
 
 export const StudentDashboardLayout: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => {
@@ -83,6 +84,7 @@ export const StudentDashboardLayout: React.FC<{ children: React.ReactNode; class
       </div>
       <MobileBottomNav />
       {!isLocked && <LuckyDwarfPeek />}
+      {!isLocked && <AskAi />}
     </div>
   );
 };

@@ -50,8 +50,4 @@
   .titleLed .share {
     margin-top: 0;
   }
-
-  .share.hideOnMobile {
-    display: none;
-  }
 }

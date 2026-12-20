@@ -86,7 +86,8 @@
 }
 
 .popoverContent {
-  width: 300px;
+  width: min(28rem, calc(100vw - 1.5rem));
+  max-width: none;
   background-color: var(--popup);
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
@@ -117,21 +118,27 @@
 }
 
 .optionsList {
-  max-height: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(20rem, calc(var(--radix-popover-content-available-height, 24rem) - 4.5rem));
   overflow-y: auto;
-  padding: var(--spacing-2);
+  overscroll-behavior: contain;
+  padding: var(--spacing-2) 0 0;
 }
 
 .optionItem {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--spacing-3);
   padding: var(--spacing-2);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
   background: none;
-  border: none;
+  border: 1px solid transparent;
   text-align: left;
   color: var(--popup-foreground);
   width: 100%;
@@ -141,10 +148,87 @@
   background-color: var(--muted);
 }
 
-.optionLabel {
-  white-space: nowrap;
+.optionItem[aria-pressed="true"] {
+  background-color: color-mix(in srgb, var(--primary) 10%, var(--popup));
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--popup));
+}
+
+.optionItem:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.optionCheck {
+  display: flex;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.thumbnail {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 2.5rem;
   overflow: hidden;
-  text-overflow: ellipsis;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cover {
+  flex-direction: column;
+  gap: 1px;
+}
+
+.coverText {
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+
+.cover.tonePeach {
+  background-color: #fde9dc;
+  border-color: #f2c4a6;
+  color: #8a3a10;
+}
+
+.cover.toneSage {
+  background-color: #e4f0e4;
+  border-color: #b9d6bc;
+  color: #235438;
+}
+
+.cover.toneSky {
+  background-color: #e2edf8;
+  border-color: #b7d0ea;
+  color: #1d4872;
+}
+
+.cover.toneLilac {
+  background-color: #ede8f7;
+  border-color: #cdc0e8;
+  color: #49348a;
+}
+
+.cover.toneSand {
+  background-color: #f6eed8;
+  border-color: #e0ce9d;
+  color: #6b4e0c;
+}
+
+.optionLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .loadingText {

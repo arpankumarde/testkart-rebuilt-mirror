@@ -1,0 +1,59 @@
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+/* Button's own styles sit in @layer base, so these unlayered rules win. */
+.button {
+  width: 100%;
+  min-height: 52px;
+  border-radius: var(--radius-full);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Deep ink with white text; soft peach with ink text in dark mode, where ink would vanish into the surface. */
+.ink {
+  --cta-fill: hsl(222 32% 16%);
+  --cta-fill-hover: hsl(222 28% 24%);
+  --cta-text: hsl(0 0% 100%);
+  --cta-ring: color-mix(in srgb, #f9b99a 65%, transparent);
+
+  border-color: var(--cta-fill);
+  background-color: var(--cta-fill);
+  color: var(--cta-text);
+}
+
+.ink:hover:not(:disabled) {
+  border-color: var(--cta-fill-hover);
+  background-color: var(--cta-fill-hover);
+  color: var(--cta-text);
+  box-shadow: 0 0 0 3px var(--cta-ring);
+}
+
+:global(.dark) .ink {
+  --cta-fill: #f9b99a;
+  --cta-fill-hover: #fbcab3;
+  --cta-text: hsl(220 30% 12%);
+}
+
+.plain {
+  border-color: var(--sp-line-strong);
+  background-color: var(--surface);
+  color: var(--surface-foreground);
+}
+
+.plain:hover:not(:disabled) {
+  border-color: var(--sp-peach-edge);
+  background-color: var(--sp-peach-tint);
+  color: var(--sp-peach-ink);
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

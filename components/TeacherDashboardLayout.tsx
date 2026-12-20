@@ -25,6 +25,7 @@ import { isOccupationRequired } from '../helpers/teacherOccupation';
 import { useDarkModeObserver } from '../helpers/useDarkModeObserver';
 import { getBrandLogo } from '../helpers/brandAssets';
 import { BrandFavicons } from '../helpers/BrandFavicons';
+import { AskAi } from './AskAi';
 import styles from './TeacherDashboardLayout.module.css';
 
 interface TeacherDashboardLayoutProps {
@@ -242,6 +243,7 @@ export const TeacherDashboardLayout: React.FC<TeacherDashboardLayoutProps> = ({ 
         <div className={styles.pageBody}>{consoleLocked ? null : children}</div>
       </main>
       </div>
+      {!consoleLocked && !inTeachApp && <AskAi />}
     </div>
     </TeacherCreateChooserProvider>
   );

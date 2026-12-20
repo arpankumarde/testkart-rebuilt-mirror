@@ -3,7 +3,7 @@ import superjson from "superjson";
 import type { BlogSite } from "../blog/list_GET.schema";
 import type { StoreEventSummary } from "./list_GET.schema";
 
-export const schema = z.object({ id: z.coerce.number().int().positive() });
+export const schema = z.object({ id: z.string().uuid() });
 
 export type InputType = z.infer<typeof schema>;
 
@@ -17,7 +17,7 @@ export type StoreEvent = StoreEventSummary & {
 export type OutputType = { site: BlogSite; event: StoreEvent };
 
 export const getTeacherEvent = async (query: InputType, init?: RequestInit): Promise<OutputType> => {
-  const params = new URLSearchParams({ id: String(query.id) });
+  const params = new URLSearchParams({ id: query.id });
   const result = await fetch(`/_api/teacher/events/event?${params.toString()}`, {
     method: "GET",
     ...init,

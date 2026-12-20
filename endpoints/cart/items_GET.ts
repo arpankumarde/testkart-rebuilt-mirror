@@ -20,10 +20,12 @@ import {
   mainPlanFromItem,
 } from "../../helpers/accessPlansServer";
 import { sortAccessPlans, type AccessPlanKind } from "../../helpers/accessPlans";
+import { bundleCartItem, loadCartBundles } from "../../helpers/cartBundleServer";
 
 export async function handle(request: Request) {
   try {
     const { user } = await getServerUserSession(request);
+    const clientKnowsBundles = new URL(request.url).searchParams.get("bundles") === "1";
 
     const cartItems = await db
       .selectFrom("cartItems")
@@ -34,8 +36,10 @@ export async function handle(request: Request) {
       .leftJoin("teachers", "courses.teacherId", "teachers.id")
       .leftJoin("teachers as productTeacher", "digitalProducts.teacherId", "productTeacher.id")
       .where("cartItems.userId", "=", user.id)
+      .where("cartItems.bundleId", "is", null)
       .select([
         "cartItems.id as cartItemId",
+        "cartItems.addedAt",
         "cartItems.mockTestId",
         "cartItems.courseId",
         "cartPlan.id as accessPlanId",
@@ -105,7 +109,7 @@ export async function handle(request: Request) {
       };
     };
 
-    const items: CartItem[] = cartItems.map((item) => {
+    const singleItems: CartItem[] = cartItems.map((item) => {
       if (item.mockTestId) {
         return {
           type: 'test' as const,
@@ -148,6 +152,19 @@ export async function handle(request: Request) {
         };
       }
     });
+
+    const bundles = clientKnowsBundles ? await loadCartBundles(db, user.id) : [];
+    const bundleAccess = await loadAccessStates(db, "course_bundle", user.id, bundles.map((b) => b.bundleId));
+    const addedAt = (value: Date | null) => (value ? new Date(value).getTime() : 0);
+    const items: CartItem[] = [
+      ...singleItems.map((item, i) => ({ item, at: addedAt(cartItems[i].addedAt) })),
+      ...bundles.map((bundle) => {
+        const state = bundleAccess.get(bundle.bundleId);
+        return { item: bundleCartItem(bundle, state?.owned && !state.lifetime ? state.expiresAt : null), at: addedAt(bundle.addedAt) };
+      }),
+    ]
+      .sort((a, b) => b.at - a.at)
+      .map(({ item }) => item);
 
     // The same picks checkout makes when no Tcoins are used.
     const offerLines = cartItems.flatMap((item): StackLine[] => {

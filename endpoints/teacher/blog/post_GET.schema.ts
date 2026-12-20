@@ -10,6 +10,8 @@ export type BlogPost = BlogPostSummary & {
   excerpt: string;
   content: string;
   coverKey: string | null;
+  seoTitle: string;
+  seoDescription: string;
 };
 
 export type OutputType = { site: BlogSite; post: BlogPost };

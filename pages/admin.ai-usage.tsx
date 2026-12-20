@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { useDebounce } from "use-debounce";
 
 import { AIUsageStats } from "../components/AIUsageStats";
+import { AskAiUsageSummary } from "../components/AskAiUsageSummary";
 import { AIUsageByTeacherTable } from "../components/AIUsageByTeacherTable";
 import { AIUsageLogsTable } from "../components/AIUsageLogsTable";
 import { ConsolePageHeader } from "../components/ConsolePageHeader";
@@ -79,6 +80,7 @@ const AdminAIUsagePage: React.FC = () => {
         <title>AI usage - Testkart Admin</title>
       </Helmet>
       <ConsolePageHeader title="AI usage" />
+      <AskAiUsageSummary />
 
       <AIUsageStats summary={summaryQuery.data} isLoading={summaryQuery.isLoading} />
 

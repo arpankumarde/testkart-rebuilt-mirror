@@ -11,7 +11,7 @@ const GONE = "This event is no longer available.";
 
 /** The student's own registration for a store's published event, with the joining link once they have one. */
 export async function loadStudentRegistration(
-  input: { storeId: number; studentId: number; eventId: number },
+  input: { storeId: number; studentId: number; eventId: string },
   executor: Kysely<DB> = db
 ): Promise<RegistrationOutput> {
   const event = await executor

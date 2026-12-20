@@ -5,13 +5,14 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from ".
 import { Input } from "./Input";
 import { Button } from "./Button";
 import { Spinner } from "./Spinner";
-import { useAuth } from "../helpers/useAuth";
+import { AUTH_QUERY_KEY } from "../helpers/useAuth";
 import { BILLING_DETAILS_QUERY_KEY, useUpdateBillingStateMutation } from "../helpers/useBillingDetails";
 import { getBillingDetails } from "../endpoints/account/billing-details_GET.schema";
 import { useStudentProfileMutations } from "../helpers/useStudentProfileMutations";
 import { INDIAN_STATES, isIndianState } from "../helpers/indianLocationsData";
 import { displayNameProblem, isPlaceholderDisplayName } from "../helpers/isPlaceholderDisplayName";
 import { PurchaseDetailsGateContext } from "../helpers/usePurchaseDetailsGate";
+import type { User } from "../helpers/User";
 import styles from "./PurchaseDetailsGate.module.css";
 
 type Needs = { name: boolean; state: boolean };
@@ -23,10 +24,7 @@ type Needs = { name: boolean; state: boolean };
  * see it.
  */
 export const PurchaseDetailsGateProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const { authState } = useAuth();
   const queryClient = useQueryClient();
-  const authRef = useRef(authState);
-  authRef.current = authState;
   const resolveRef = useRef<((ok: boolean) => void) | null>(null);
   const [needs, setNeeds] = useState<Needs | null>(null);
 
@@ -37,8 +35,9 @@ export const PurchaseDetailsGateProvider: React.FC<{ children: ReactNode }> = ({
   }, []);
 
   const ensure = useCallback(async () => {
-    const auth = authRef.current;
-    if (auth.type !== "authenticated" || auth.user.role !== "student" || auth.impersonatorAdminId) return true;
+    // Read from the cache, so someone who signed in a moment ago in the checkout popup is already known here.
+    const auth = queryClient.getQueryData<{ user: User; impersonatorAdminId?: number } | null>(AUTH_QUERY_KEY);
+    if (!auth || auth.user.role !== "student" || auth.impersonatorAdminId) return true;
 
     const name = isPlaceholderDisplayName(auth.user.displayName);
     let state = false;
@@ -46,6 +45,8 @@ export const PurchaseDetailsGateProvider: React.FC<{ children: ReactNode }> = ({
       const data = await queryClient.fetchQuery({
         queryKey: BILLING_DETAILS_QUERY_KEY,
         queryFn: () => getBillingDetails(),
+        // Read each time: a cached answer could be another account's, or older than the state just saved.
+        staleTime: 0,
       });
       state = !isIndianState(data?.billingDetails?.state);
     } catch {

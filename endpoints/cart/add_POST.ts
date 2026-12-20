@@ -4,16 +4,48 @@ import { AccessPlanError, alreadyOwnedMessage, loadAccessState, resolveAccessPla
 import type { AccessPlanKind } from "../../helpers/accessPlans";
 import { schema, OutputType } from "./add_POST.schema";
 import superjson from "superjson";
+import { sql } from "kysely";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
 
 const errorResponse = (message: string, status = 400) => new Response(superjson.stringify({ error: message }), { status });
 
+const ITEM_COLUMN = {
+  mock_test: "mockTestId",
+  course: "courseId",
+  digital_product: "digitalProductId",
+  course_bundle: "bundleId",
+} as const satisfies Record<AccessPlanKind, string>;
+
+/** The bundle in this student's cart that already contains an item. */
+async function cartBundleWith(userId: number, column: "mockTestId" | "courseId" | "digitalProductId", contentId: number) {
+  return db
+    .selectFrom("cartItems")
+    .innerJoin("courseBundles", "courseBundles.id", "cartItems.bundleId")
+    .innerJoin("courseBundleItems", "courseBundleItems.bundleId", "courseBundles.id")
+    .select("courseBundles.title")
+    .where("cartItems.userId", "=", userId)
+    .where(`courseBundleItems.${column}`, "=", contentId)
+    .executeTakeFirst();
+}
+
+/** Takes out the items a bundle contains, so they are not paid for twice. Returns how many went. */
+async function removeItemsInBundle(userId: number, bundleId: number): Promise<number> {
+  const { rows } = await sql<{ id: number }>`
+    delete from cart_items ci using course_bundle_items cbi
+    where ci.user_id = ${userId} and cbi.bundle_id = ${bundleId}
+      and (cbi.mock_test_id = ci.mock_test_id or cbi.course_id = ci.course_id or cbi.digital_product_id = ci.digital_product_id)
+    returning ci.id
+  `.execute(db);
+  return rows.length;
+}
+
 /*
- * Adds a test series, course or study note to the cart on one of its access
- * plans (accessPlanId; none = the main plan). Adding an item already in the
- * cart with a plan switches the cart row to that plan. A student who owns the
- * item for good cannot add it; one whose access is time-limited (running or
- * ended) can, and paying renews it.
+ * Adds a test series, course, study note or bundle to the cart on one of its
+ * access plans (accessPlanId; none = the main plan). Adding an item already in
+ * the cart with a plan switches the cart row to that plan. A student who owns
+ * the item for good cannot add it; one whose access is time-limited (running or
+ * ended) can, and paying renews it. An item is never in the cart both alone and
+ * inside a bundle.
  */
 export async function handle(request: Request) {
   try {
@@ -29,7 +61,7 @@ export async function handle(request: Request) {
     let kind: AccessPlanKind;
     let contentId: number;
     let noun: string;
-    let entityType: "mock_test" | "course" | "digital_product";
+    let entityType: "mock_test" | "course" | "digital_product" | "bundle";
 
     if (input.mockTestId) {
       // A live test's shadow mockTests row is not a standalone product; live tests have their own flow.
@@ -72,6 +104,19 @@ export async function handle(request: Request) {
         return errorResponse("This product is free! You can access it directly without adding to cart.");
       }
       [kind, contentId, noun, entityType] = ["digital_product", product.id, "product", "digital_product"];
+    } else if (input.bundleId) {
+      const bundle = await db
+        .selectFrom("courseBundles")
+        .select(["id", "price"])
+        .where("id", "=", input.bundleId)
+        .where("isPublished", "=", true)
+        .where((eb) => eb.exists(eb.selectFrom("courseBundleItems").select("courseBundleItems.id").whereRef("courseBundleItems.bundleId", "=", "courseBundles.id")))
+        .executeTakeFirst();
+      if (!bundle) return errorResponse("Bundle not found or not available.", 404);
+      if (parseFloat(String(bundle.price)) === 0) {
+        return errorResponse("This bundle is free! You can enroll directly without adding to cart.");
+      }
+      [kind, contentId, noun, entityType] = ["course_bundle", bundle.id, "bundle", "bundle"];
     } else {
       return errorResponse("Invalid request");
     }
@@ -81,7 +126,7 @@ export async function handle(request: Request) {
 
     const plan = await resolveAccessPlan(db, kind, contentId, input.accessPlanId);
 
-    const itemColumn = kind === "mock_test" ? "mockTestId" : kind === "course" ? "courseId" : "digitalProductId";
+    const itemColumn = ITEM_COLUMN[kind];
     const existing = await db
       .selectFrom("cartItems")
       .select(["id", "accessPlanId"])
@@ -97,6 +142,11 @@ export async function handle(request: Request) {
       return new Response(superjson.stringify({ message: "Item is already in your cart." } satisfies OutputType));
     }
 
+    if (itemColumn !== "bundleId") {
+      const inside = await cartBundleWith(user.id, itemColumn, contentId);
+      if (inside) return errorResponse(`This ${noun} is part of the bundle "${inside.title}" in your cart.`);
+    }
+
     try {
       await db
         .insertInto("cartItems")
@@ -105,6 +155,7 @@ export async function handle(request: Request) {
           mockTestId: kind === "mock_test" ? contentId : null,
           courseId: kind === "course" ? contentId : null,
           digitalProductId: kind === "digital_product" ? contentId : null,
+          bundleId: kind === "course_bundle" ? contentId : null,
           accessPlanId: plan.planId,
         })
         .execute();
@@ -115,9 +166,14 @@ export async function handle(request: Request) {
       }
       throw insertError;
     }
+    const replaced = kind === "course_bundle" ? await removeItemsInBundle(user.id, contentId) : 0;
     await recordFunnelEvent({ event: "cart_add", request, userId: user.id, entityType, entityId: contentId });
 
-    return new Response(superjson.stringify({ message: "Item added to cart successfully." } satisfies OutputType));
+    const message =
+      replaced > 0
+        ? `Bundle added to cart. ${replaced === 1 ? "1 item" : `${replaced} items`} it already includes ${replaced === 1 ? "was" : "were"} taken out.`
+        : "Item added to cart successfully.";
+    return new Response(superjson.stringify({ message } satisfies OutputType));
   } catch (error) {
     if (error instanceof AccessPlanError) return errorResponse(error.message, error.status);
     console.error("Failed to add item to cart:", error);

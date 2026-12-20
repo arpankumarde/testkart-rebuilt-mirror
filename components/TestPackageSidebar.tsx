@@ -1,22 +1,20 @@
-import React, { useState } from 'react';
-import { CheckCircle, Share2, Info, FileText, Gift, BookOpen, Languages } from 'lucide-react';
+import React from 'react';
+import { CheckCircle, Info, FileText, Gift, BookOpen, Languages } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../helpers/useAuth';
-import { useAddToCartMutation, useCartItemsQuery } from '../helpers/useCartQuery';
 import { useFreeEnrollmentMutation } from '../helpers/useFreeEnrollmentMutation';
+import { useItemCartActions } from '../helpers/useItemCartActions';
 import { toast } from 'sonner';
 import { Button } from './Button';
-import { ShareAssetDialog } from './ShareAssetDialog';
-import { PUBLIC_PAGE_SHARE_CAMPAIGN } from '../helpers/shareLinks';
+import { PurchaseButtons } from './PurchaseButtons';
 import { Placeholder } from '../helpers/placeholderImages';
 import { VideoPreview } from './VideoPreview';
 import { PurchaseCardTeacher } from './PurchaseCardTeacher';
 import type { PackageDetails } from '../endpoints/tests/details_GET.schema';
 import { formatLanguages } from '../helpers/itemLanguages';
 import { trackFunnelEvent } from '../helpers/trackFunnelEvent';
-import { keepForCheckout, guestCartLoginPath } from '../helpers/guestCart';
 import { AccessPlanPicker, AccessUntil } from './AccessPlanPicker';
-import { cartPlanDiffers, useCartPlanInput } from '../helpers/useItemAccessPlans';
+import { useCartPlanInput } from '../helpers/useItemAccessPlans';
 import styles from './TestPackageSidebar.module.css';
 
 interface TestPackageSidebarProps {
@@ -29,79 +27,30 @@ export const TestPackageSidebar: React.FC<TestPackageSidebarProps> = ({ classNam
   const navigate = useNavigate();
   const location = useLocation();
   const { authState } = useAuth();
-  const [isShareOpen, setShareOpen] = useState(false);
   
   // Check if user is a teacher
   const isTeacher = authState.type === 'authenticated' && authState.user.role === 'teacher';
   
-  const addToCartMutation = useAddToCartMutation();
   const freeEnrollmentMutation = useFreeEnrollmentMutation();
-  const cartQuery = useCartItemsQuery();
   const isEnrolled = testPackage.isEnrolled;
 
   const isFree = Number(testPackage.price) === 0;
   const planInput = useCartPlanInput('mock_test', isFree ? null : testPackage.id);
-  const cartLine = isFree ? undefined : cartQuery.data?.items.find(item => item.type === 'test' && item.mockTestId === testPackage.id);
-  const planChanged = cartPlanDiffers(cartLine, planInput);
-  const isInCart = !!cartLine && !planChanged;
-  const cartInput = { mockTestId: testPackage.id, ...(planInput.multiple ? { accessPlanId: planInput.accessPlanId } : {}) };
+  const cartActions = useItemCartActions('test', isFree ? null : testPackage.id, 'sidebar');
 
-  const handleAddToCart = async () => {
-    trackFunnelEvent("add_to_cart_click", { entity: "mock_test", id: testPackage.id }, { signedIn: authState.type === "authenticated", action: isFree ? "enroll_free" : "add", from: "sidebar" });
+  const handleEnrollFree = async () => {
+    trackFunnelEvent("add_to_cart_click", { entity: "mock_test", id: testPackage.id }, { signedIn: authState.type === "authenticated", action: "enroll_free", from: "sidebar" });
     if (authState.type !== 'authenticated') {
-      const kept = !isFree && keepForCheckout("test", testPackage.id);
-      toast.error(kept ? 'Log in to continue. Your test series will be waiting in your cart.' : isFree ? 'Please log in to enroll' : 'Please log in to add items to your cart');
+      toast.error('Please log in to enroll');
       const currentPath = location.pathname + location.search;
       navigate(`/login?redirectTo=${encodeURIComponent(currentPath)}`);
       return;
     }
-
-    if (isFree) {
-      try {
-        await freeEnrollmentMutation.mutateAsync({ mockTestId: testPackage.id });
-        navigate('/student/dashboard');
-      } catch (error) {
-        console.error('Failed to enroll in free test:', error);
-      }
-    } else if (isInCart) {
-      // If already in cart, navigate to cart page
-      navigate('/cart');
-    } else {
-      try {
-        await addToCartMutation.mutateAsync(cartInput);
-      } catch (error) {
-        console.error('Failed to add item to cart:', error);
-      }
-    }
-  };
-
-  const handleBuyNow = async () => {
-    trackFunnelEvent("add_to_cart_click", { entity: "mock_test", id: testPackage.id }, { signedIn: authState.type === "authenticated", action: isFree ? "enroll_free" : "buy_now", from: "sidebar" });
-    if (authState.type !== 'authenticated') {
-      const kept = !isFree && keepForCheckout("test", testPackage.id);
-      toast.error(kept ? 'Log in to finish your purchase. Your pick is saved in the cart.' : isFree ? 'Please log in to start' : 'Please log in to purchase');
-      const currentPath = location.pathname + location.search;
-      navigate(kept ? guestCartLoginPath : `/login?redirectTo=${encodeURIComponent(currentPath)}`);
-      return;
-    }
-
-    if (isFree) {
-      try {
-        await freeEnrollmentMutation.mutateAsync({ mockTestId: testPackage.id });
-        navigate('/student/dashboard');
-      } catch (error) {
-        console.error('Failed to enroll in free test:', error);
-      }
-    } else if (isInCart) {
-      // If already in cart, navigate to cart page
-      navigate('/cart');
-    } else {
-      try {
-        await addToCartMutation.mutateAsync(cartInput);
-        navigate('/cart');
-      } catch (error) {
-        console.error('Failed to add item to cart:', error);
-      }
+    try {
+      await freeEnrollmentMutation.mutateAsync({ mockTestId: testPackage.id });
+      navigate('/student/dashboard');
+    } catch (error) {
+      console.error('Failed to enroll in free test:', error);
     }
   };
   
@@ -235,31 +184,19 @@ export const TestPackageSidebar: React.FC<TestPackageSidebarProps> = ({ classNam
                     <Button
                       size="lg"
                       className={styles.primaryCta}
-                      onClick={handleAddToCart}
+                      onClick={handleEnrollFree}
                       disabled={freeEnrollmentMutation.isPending}
                     >
                       {freeEnrollmentMutation.isPending ? 'Enrolling...' : 'Enroll Now'}
                     </Button>
                   ) : (
-                    <>
-                      <Button
-                        size="lg"
-                        className={styles.primaryCta}
-                        onClick={handleAddToCart}
-                        disabled={isInCart ? false : addToCartMutation.isPending}
-                      >
-                        {isInCart ? 'Go to Cart' : addToCartMutation.isPending ? 'Adding...' : planChanged ? 'Update cart' : 'Add to cart'}
-                      </Button>
-                      <Button
-                        size="lg"
-                        variant="outline"
-                        className={styles.secondaryCta}
-                        onClick={handleBuyNow}
-                        disabled={isInCart ? false : addToCartMutation.isPending}
-                      >
-                        {isInCart ? 'Checkout' : (addToCartMutation.isPending ? 'Processing...' : 'Buy now')}
-                      </Button>
-                    </>
+                    <PurchaseButtons
+                      cartLabel={cartActions.label}
+                      isAdding={cartActions.isAdding}
+                      onAdd={cartActions.add}
+                      isBuying={cartActions.isBuying}
+                      onBuy={cartActions.buy}
+                    />
                   )}
                 </div>
               </>
@@ -290,25 +227,7 @@ export const TestPackageSidebar: React.FC<TestPackageSidebarProps> = ({ classNam
               academyName={testPackage.teacherAcademyName}
             />
           </div>
-
-          <button
-            type="button"
-            className={styles.shareBar}
-            onClick={() => setShareOpen(true)}
-          >
-            <Share2 size={18} aria-hidden="true" />
-            Share this test series
-          </button>
       </div>
-
-      <ShareAssetDialog
-        open={isShareOpen}
-        onOpenChange={setShareOpen}
-        kind="test-series"
-        handle={testPackage.slug}
-        title={testPackage.title}
-        campaign={PUBLIC_PAGE_SHARE_CAMPAIGN}
-      />
     </div>
   );
 };

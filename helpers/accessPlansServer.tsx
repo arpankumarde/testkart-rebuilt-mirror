@@ -333,6 +333,12 @@ function nextEnd(rows: AccessRow[], order: { id: number; createdAt: Date | null 
   return addAccessMonths(runningEnd ?? now, months as number);
 }
 
+const planTarget = (item: { mockTestId: number | null; courseId: number | null; digitalProductId: number | null }): [AccessPlanKind, number] | null =>
+  item.mockTestId !== null ? ["mock_test", item.mockTestId]
+  : item.courseId !== null ? ["course", item.courseId]
+  : item.digitalProductId !== null ? ["digital_product", item.digitalProductId]
+  : null;
+
 /**
  * Stamps access end dates for a completed order, once. Safe to call from every
  * completion path; later calls do nothing.
@@ -357,44 +363,52 @@ export async function applyOrderAccessPeriods(trx: Transaction<DB>, orderId: num
   if (studentId !== null) {
     const items = await trx
       .selectFrom("orderItems")
-      .select(["mockTestId", "courseId", "digitalProductId", "accessMonths"])
+      .select(["mockTestId", "courseId", "digitalProductId", "bundleId", "accessMonths"])
       .where("orderId", "=", orderId)
       .execute();
+
+    // An item two bundles of this order both contain gets the later of the two ends.
+    const ends = new Map<string, { kind: AccessPlanKind; ids: number[]; end: Date | null }>();
+    const propose = (kind: AccessPlanKind, contentId: number, rows: AccessRow[], end: Date | null | undefined) => {
+      if (end === undefined) return;
+      const key = `${kind}:${contentId}`;
+      const known = ends.get(key);
+      const later = known && (known.end === null || (end !== null && known.end > end)) ? known.end : end;
+      ends.set(key, { kind, ids: rows.map((r) => r.id), end: later });
+    };
+
     for (const item of items) {
-      const target: [AccessPlanKind, number] | null =
-        item.mockTestId !== null ? ["mock_test", item.mockTestId]
-        : item.courseId !== null ? ["course", item.courseId]
-        : item.digitalProductId !== null ? ["digital_product", item.digitalProductId]
-        : null;
+      // Bought inside a bundle: the bundle's own dates apply, below.
+      if (item.bundleId !== null) continue;
+      const target = planTarget(item);
       if (!target) continue;
       const rows = await loadRows(trx, target[0], studentId, target[1]);
-      const end = nextEnd(rows, order, item.accessMonths, now);
-      if (end !== undefined) await setExpiry(trx, target[0], rows.map((r) => r.id), end);
+      propose(target[0], target[1], rows, nextEnd(rows, order, item.accessMonths, now));
     }
 
-    if (order.bundleId !== null) {
-      const bundleRows = await loadRows(trx, "course_bundle", studentId, order.bundleId);
-      const bundleEnd = nextEnd(bundleRows, order, order.bundleAccessMonths, now);
-      if (bundleEnd !== undefined) {
-        await setExpiry(trx, "course_bundle", bundleRows.map((r) => r.id), bundleEnd);
-        const bundleItems = await trx
-          .selectFrom("courseBundleItems")
-          .select(["mockTestId", "courseId", "digitalProductId"])
-          .where("bundleId", "=", order.bundleId)
-          .execute();
-        for (const bi of bundleItems) {
-          const target: [AccessPlanKind, number] | null =
-            bi.mockTestId !== null ? ["mock_test", bi.mockTestId]
-            : bi.courseId !== null ? ["course", bi.courseId]
-            : bi.digitalProductId !== null ? ["digital_product", bi.digitalProductId]
-            : null;
-          if (!target) continue;
-          const rows = await loadRows(trx, target[0], studentId, target[1]);
-          const end = nextEnd(rows, order, null, now, bundleEnd);
-          if (end !== undefined) await setExpiry(trx, target[0], rows.map((r) => r.id), end);
-        }
+    const bundles = new Map<number, number | null>();
+    for (const item of items) if (item.bundleId !== null) bundles.set(item.bundleId, item.accessMonths);
+    if (order.bundleId !== null) bundles.set(order.bundleId, order.bundleAccessMonths);
+
+    for (const [bundleId, months] of bundles) {
+      const bundleRows = await loadRows(trx, "course_bundle", studentId, bundleId);
+      const bundleEnd = nextEnd(bundleRows, order, months, now);
+      if (bundleEnd === undefined) continue;
+      propose("course_bundle", bundleId, bundleRows, bundleEnd);
+      const bundleItems = await trx
+        .selectFrom("courseBundleItems")
+        .select(["mockTestId", "courseId", "digitalProductId"])
+        .where("bundleId", "=", bundleId)
+        .execute();
+      for (const bi of bundleItems) {
+        const target = planTarget(bi);
+        if (!target) continue;
+        const rows = await loadRows(trx, target[0], studentId, target[1]);
+        propose(target[0], target[1], rows, nextEnd(rows, order, null, now, bundleEnd));
       }
     }
+
+    for (const { kind, ids, end } of ends.values()) await setExpiry(trx, kind, ids, end);
   }
 
   await trx.updateTable("orders").set({ accessAppliedAt: now }).where("id", "=", orderId).execute();

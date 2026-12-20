@@ -257,7 +257,7 @@ export async function loadPlatformCouponOptions(userId: number): Promise<Platfor
     .where("isActive", "=", true)
     .where("validFrom", "<=", now)
     .where((eb) => eb.or([eb("validUntil", "is", null), eb("validUntil", ">", now)]))
-    .where("appliesTo", "in", ["all", "tests", "courses", "digital_products"])
+    .where("appliesTo", "in", ["all", "tests", "courses", "digital_products", "bundles"])
     .where((eb) => eb.not(eb.exists(eb.selectFrom("spinCoupons").select("spinCoupons.id").whereRef("spinCoupons.promoCodeId", "=", "promoCodes.id"))))
     .orderBy("id", "asc")
     .execute();

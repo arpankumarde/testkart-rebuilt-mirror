@@ -88,6 +88,8 @@ export async function handle(request: Request) {
         .leftJoin("digitalProducts", "cartItems.digitalProductId", "digitalProducts.id")
         .leftJoin("accessPlans as cartPlan", "cartPlan.id", "cartItems.accessPlanId")
         .where("cartItems.userId", "=", user.id)
+        // The app does not show bundles, so they are not charged here and stay in the cart.
+        .where("cartItems.bundleId", "is", null)
         .select([
           "cartItems.id as cartItemId",
           "cartItems.mockTestId",

@@ -101,6 +101,7 @@ async function priceCartOrder(trx: Transaction<DB>, order: OrderRow, userId: num
       "orderItems.mockTestId",
       "orderItems.courseId",
       "orderItems.digitalProductId",
+      "orderItems.bundleId",
       "mockTests.title as testTitle",
       cartTestPriceSql.as("testPrice"),
       cartTestDiscountPriceSql.as("testDiscountPrice"),
@@ -119,6 +120,9 @@ async function priceCartOrder(trx: Transaction<DB>, order: OrderRow, userId: num
     .execute();
 
   if (rows.length === 0) throw new RetryRefusal("This order has no items to pay for.");
+  if (rows.some((row) => row.bundleId !== null)) {
+    throw new RetryRefusal("This order has a bundle next to other items. Pay for it again from your cart.");
+  }
 
   for (const row of rows) {
     if (row.mockTestId) {

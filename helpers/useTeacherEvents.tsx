@@ -6,8 +6,8 @@ import { postTeacherEventRemove } from "../endpoints/teacher/events/remove_POST.
 import { postTeacherEventSave, type InputType as SaveEventInput } from "../endpoints/teacher/events/save_POST.schema";
 
 const LIST_KEY = ["teacher", "events", "list"] as const;
-const eventKey = (id: number) => ["teacher", "events", "event", id] as const;
-const registrationsKey = (id: number) => ["teacher", "events", "registrations", id] as const;
+const eventKey = (id: string) => ["teacher", "events", "event", id] as const;
+const registrationsKey = (id: string) => ["teacher", "events", "registrations", id] as const;
 
 export const useTeacherEvents = () =>
   useQuery({
@@ -18,9 +18,9 @@ export const useTeacherEvents = () =>
   });
 
 /** One event for the form. Read afresh each time the form opens and never under the teacher's typing. */
-export const useTeacherEvent = (id: number | null) =>
+export const useTeacherEvent = (id: string | null) =>
   useQuery({
-    queryKey: eventKey(id ?? 0),
+    queryKey: eventKey(id ?? ""),
     queryFn: () => getTeacherEvent({ id: id! }),
     enabled: id !== null,
     staleTime: Infinity,
@@ -28,9 +28,9 @@ export const useTeacherEvent = (id: number | null) =>
     retry: false,
   });
 
-export const useTeacherEventRegistrations = (id: number | null) =>
+export const useTeacherEventRegistrations = (id: string | null) =>
   useQuery({
-    queryKey: registrationsKey(id ?? 0),
+    queryKey: registrationsKey(id ?? ""),
     queryFn: () => getTeacherEventRegistrations({ id: id! }),
     enabled: id !== null,
     staleTime: 0,
@@ -51,7 +51,7 @@ export const useSaveEvent = () => {
 export const useRemoveEvent = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => postTeacherEventRemove({ id }),
+    mutationFn: (id: string) => postTeacherEventRemove({ id }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: LIST_KEY }),
   });
 };

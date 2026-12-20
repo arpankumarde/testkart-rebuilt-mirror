@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Helmet } from "react-helmet";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Download, Users } from "lucide-react";
+import { z } from "zod";
 import type { EventRegistration } from "../endpoints/teacher/events/registrations_GET.schema";
 import { formatEventTime } from "../helpers/storeEvents";
 import { downloadCsv } from "../helpers/teacherPerformanceFormat";
@@ -104,7 +105,7 @@ const Registrations = ({ registrations }: { registrations: EventRegistration[] }
 
 const TeacherEventRegistrationsPage: React.FC = () => {
   const { eventId = "" } = useParams<{ eventId: string }>();
-  const id = /^[1-9]\d{0,8}$/.test(eventId) ? Number(eventId) : null;
+  const id = z.string().uuid().safeParse(eventId).success ? eventId : null;
   const query = useTeacherEventRegistrations(id);
   const { data, refetch, isFetching } = query;
   const error = id === null ? new Error("This event does not exist.") : query.error;

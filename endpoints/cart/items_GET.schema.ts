@@ -3,7 +3,10 @@ import superjson from "superjson";
 import type { CartAutoCoupon } from "../../helpers/courseCouponOffer";
 import type { AccessPlan } from "../../helpers/accessPlans";
 
-export const schema = z.object({});
+export const schema = z.object({
+  /** Set by clients that can show and pay for bundles. Without it bundles in the cart are left out. */
+  bundles: z.boolean().optional(),
+});
 
 export type InputType = z.infer<typeof schema>;
 
@@ -56,7 +59,20 @@ export type CartItemDigitalProduct = CartItemAccess & {
   teacherName: string | null;
 };
 
-export type CartItem = CartItemTest | CartItemCourse | CartItemDigitalProduct;
+export type CartItemBundle = CartItemAccess & {
+  type: 'bundle';
+  cartItemId: number;
+  bundleId: number;
+  slug: string;
+  title: string;
+  price: number;
+  discountPrice: number | null;
+  thumbnailUrl: string | null;
+  teacherName: string | null;
+  itemCount: number;
+};
+
+export type CartItem = CartItemTest | CartItemCourse | CartItemDigitalProduct | CartItemBundle;
 
 export type OutputType = {
   items: CartItem[];
@@ -71,10 +87,10 @@ export type OutputType = {
 };
 
 export const getCartItems = async (
-  params: InputType = {},
+  params: InputType = { bundles: true },
   init?: RequestInit
 ): Promise<OutputType> => {
-  const result = await fetch(`/_api/cart/items`, {
+  const result = await fetch(params.bundles ? `/_api/cart/items?bundles=1` : `/_api/cart/items`, {
     method: "GET",
     ...init,
     headers: {

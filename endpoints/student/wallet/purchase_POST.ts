@@ -30,6 +30,8 @@ import {
   recordCouponUsages,
 } from "../../../helpers/cartCouponStackServer";
 import { recordSpinRedemption } from "../../../helpers/spinWinServer";
+import { bundleOrderItems, bundleStackLines, clearPaidCart, loadCheckoutBundles, soloBundleColumns } from "../../../helpers/cartBundleServer";
+import { grantBundle } from "../../../helpers/completeBundleEnrollment";
 import { sql } from "kysely";
 
 export async function handle(request: Request) {
@@ -42,7 +44,7 @@ export async function handle(request: Request) {
 
     const text = await request.text();
     const json = superjson.parse(text);
-    const { promoCodeId, useTcoins, autoPromoCodeId, autoPromoCodeIds } = schema.parse(json);
+    const { promoCodeId, useTcoins, autoPromoCodeId, autoPromoCodeIds, bundles: clientKnowsBundles } = schema.parse(json);
     if (promoCodeId && useTcoins) {
       throw new Error(ONE_OFFER_MESSAGE);
     }
@@ -67,6 +69,7 @@ export async function handle(request: Request) {
         .leftJoin("digitalProducts", "cartItems.digitalProductId", "digitalProducts.id")
         .leftJoin("accessPlans as cartPlan", "cartPlan.id", "cartItems.accessPlanId")
         .where("cartItems.userId", "=", user.id)
+        .where("cartItems.bundleId", "is", null)
         .select([
           "cartItems.id as cartItemId",
           "cartItems.mockTestId",
@@ -87,12 +90,13 @@ export async function handle(request: Request) {
           "digitalProducts.teacherId as digitalProductTeacherId",
         ])
         .execute();
+      const bundles = await loadCheckoutBundles(trx, user.id, clientKnowsBundles ?? false);
 
-      if (cartItems.length === 0) {
+      if (cartItems.length + bundles.length === 0) {
         throw new Error("Your cart is empty.");
       }
       // 3. Calculate total amount
-      const totalAmount = cartItems.reduce((sum, item) => {
+      const singlesTotal = cartItems.reduce((sum, item) => {
         if (item.mockTestId) {
           return sum + parseFloat(String(item.testDiscountPrice ?? item.testPrice!));
         } else if (item.courseId) {
@@ -102,11 +106,13 @@ export async function handle(request: Request) {
         }
         return sum;
       }, 0);
+      const totalAmount = bundles.reduce((sum, bundle) => sum + bundle.sellingPrice, singlesTotal);
+      const soloBundle = await soloBundleColumns(trx, bundles, cartItems.length);
 
       // 4. Teacher offers apply by themselves; the chosen coupon (if any) is priced on what is left.
       const { stack, spinApplied } = await priceCartForCheckout(trx, {
         userId: user.id,
-        lines: checkoutLines(cartItems),
+        lines: [...checkoutLines(cartItems), ...bundleStackLines(bundles)],
         chosen: promoCodeId ? { promoCodeId } : null,
         useTcoins: useTcoins ?? false,
       });
@@ -150,6 +156,7 @@ export async function handle(request: Request) {
           ...getOrderAttribution(request),
           totalAmount: finalAmount.toFixed(2),
           ...coupons,
+          ...soloBundle,
           status: "completed",
           paymentMethod: "wallet",
           paymentTransactionId: null,
@@ -161,7 +168,7 @@ export async function handle(request: Request) {
         .executeTakeFirstOrThrow();
 
       // 7. Create order items
-      const orderItems = await Promise.all(
+      const singleOrderItems = await Promise.all(
         cartItems.map(async (item) => {
           let itemPrice = 0;
           if (item.mockTestId) itemPrice = parseFloat(String(item.testDiscountPrice ?? item.testPrice!));
@@ -188,18 +195,21 @@ export async function handle(request: Request) {
           };
         })
       );
+      const orderItems = [...singleOrderItems, ...(await bundleOrderItems(trx, bundles, cartItems.length, stack, newOrder.id))];
 
-      await trx.insertInto("orderItems").values(orderItems).execute();
+      if (orderItems.length > 0) await trx.insertInto("orderItems").values(orderItems).execute();
 
       // 8. Wallet transaction and promo code usage tracking
       if (finalAmount > 0) {
-        const productInfo = cartItems
-          .map((item) => {
+        const productInfo = [
+          ...cartItems.map((item) => {
             if (item.mockTestId) return item.testTitle;
             if (item.courseId) return item.courseTitle;
             if (item.digitalProductId) return item.digitalProductTitle;
             return "";
-          })
+          }),
+          ...bundles.map((bundle) => bundle.title),
+        ]
           .filter(Boolean)
           .join(", ")
           .substring(0, 100);
@@ -228,7 +238,7 @@ export async function handle(request: Request) {
       const digitalProductIds = cartItems.filter((item) => item.digitalProductId !== null).map((item) => item.digitalProductId!);
 
       await Promise.all([
-        trx.deleteFrom("cartItems").where("userId", "=", user.id).execute(),
+        clearPaidCart(trx, user.id, newOrder.id),
         mockTestIds.length > 0
           ? trx
               .updateTable("mockTests")
@@ -285,6 +295,7 @@ export async function handle(request: Request) {
               .execute()
           : Promise.resolve(),
       ]);
+      for (const bundle of bundles) await grantBundle(trx, bundle.bundleId, user.id, newOrder.id);
 
       return {
         orderId: newOrder.id,

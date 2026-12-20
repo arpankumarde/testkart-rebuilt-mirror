@@ -24,10 +24,12 @@ const session: Session = {
 const DAY = 24 * 60 * 60 * 1000;
 const inDays = (days: number) => new Date(Date.now() + days * DAY);
 
-const event = (id: number, title: string, days: number, part: Partial<StoreEventSummary> = {}): StoreEventSummary => ({
-  id,
+const eventId = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+
+const event = (n: number, title: string, days: number, part: Partial<StoreEventSummary> = {}): StoreEventSummary => ({
+  id: eventId(n),
   title,
-  slug: `event-${id}`,
+  slug: `event-${n}`,
   coverUrl: null,
   startsAt: inDays(days),
   endsAt: new Date(inDays(days).getTime() + 90 * 60 * 1000),
@@ -89,11 +91,11 @@ export default defineScreens({
       backend: { "teacher/events/list_GET": { site: { state: "none", url: null, canChange: false, eligible: false }, events: [] } },
     },
     { title: "New event", route: "/teacher/events/new" },
-    { title: "Edit event", route: "/teacher/events/1" },
-    { title: "Registrations", route: "/teacher/events/1/registrations" },
+    { title: "Edit event", route: `/teacher/events/${seminar.id}` },
+    { title: "Registrations", route: `/teacher/events/${seminar.id}/registrations` },
     {
       title: "No registrations yet",
-      route: "/teacher/events/1/registrations",
+      route: `/teacher/events/${seminar.id}/registrations`,
       backend: { "teacher/events/registrations_GET": { event: { ...saved, registrations: 0 }, registrations: [] } },
     },
   ],

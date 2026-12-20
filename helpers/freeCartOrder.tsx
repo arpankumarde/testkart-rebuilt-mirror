@@ -1,5 +1,6 @@
 import { sql, Transaction } from "kysely";
 import { DB } from "./schema";
+import { clearPaidCart } from "./cartBundleServer";
 import type { FreeCartOrder } from "../endpoints/payment/payu/initiate_POST.schema";
 
 type CartLine = {
@@ -67,13 +68,13 @@ export async function grantFreeOrderItems(
   }
 }
 
-/** grantFreeOrderItems for a Testkart cart order, which also empties the cart. */
+/** grantFreeOrderItems for a Testkart cart order, which also takes the items out of the cart. */
 export async function grantFreeCartOrder(
   trx: Transaction<DB>,
   args: { userId: number; orderId: number; lines: CartLine[] }
 ): Promise<void> {
   await grantFreeOrderItems(trx, args);
-  await trx.deleteFrom("cartItems").where("userId", "=", args.userId).execute();
+  await clearPaidCart(trx, args.userId, args.orderId);
 }
 
 /**

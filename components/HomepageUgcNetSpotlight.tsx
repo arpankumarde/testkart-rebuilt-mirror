@@ -23,7 +23,7 @@ import { PUBLIC_VIEW } from "../helpers/publicEdgeCache";
 import { getShopProductsList, type ShopProductListItem } from "../endpoints/shop/list_GET.schema";
 import { getCoursesList, type CourseListItem } from "../endpoints/courses/list_GET.schema";
 import { getHomepageExamSpotlights } from "../endpoints/homepage/exam-spotlights_GET.schema";
-import { spotlightQueryKey, spotlightCourseKey, spotlightCourseFilters, type SpotlightExam } from "../helpers/homepageExamSpotlight";
+import { spotlightQueryKey, spotlightCourseKey, spotlightCourseFilters, showsSpotlightCourse, type SpotlightExam } from "../helpers/homepageExamSpotlight";
 import { getCoursesDetails } from "../endpoints/courses/details_GET.schema";
 import { TESTS_QUERY_KEY } from "../helpers/useTestsQuery";
 import { SHOP_PRODUCTS_QUERY_KEY } from "../helpers/useShopQuery";
@@ -188,10 +188,12 @@ export function HomepageExamSpotlights() {
 }
 function HomepageExamSpotlight({exam}:{exam:SpotlightExam}) {
   const {examId,examName}=exam;
+  const showCourse = showsSpotlightCourse(exam);
   const courseQuery = useQuery({
     queryKey:spotlightCourseKey(examId),
     queryFn:()=>getCoursesList({...spotlightCourseFilters(examId),view:PUBLIC_VIEW}),
-    staleTime:10*60*1000
+    staleTime:10*60*1000,
+    enabled:showCourse
   });
   const testsFilters = ugcNetTestsFilters(examId);
   const testsQuery = useQuery({
@@ -205,7 +207,7 @@ function HomepageExamSpotlight({exam}:{exam:SpotlightExam}) {
     queryFn:()=>getShopProductsList({...notesFilters,view:PUBLIC_VIEW}),
     staleTime:10*60*1000
   });
-  const featured = courseQuery.data?.courses[0] ?? null;
+  const featured = showCourse ? courseQuery.data?.courses[0] ?? null : null;
 
   const resources = useMemo(() => {
     const tests = verifiedFirstByTeacher(testsQuery.data?.tests ?? [], (t) => t.teacherSlug ?? t.teacherName)
@@ -225,8 +227,9 @@ function HomepageExamSpotlight({exam}:{exam:SpotlightExam}) {
     if (testsQuery.isError) void testsQuery.refetch();
     if (notesQuery.isError) void notesQuery.refetch();
   };
-  const featuredLoading = courseQuery.isPending;
-  const featuredSettledEmpty = !featuredLoading && !featured && !courseQuery.isError;
+  const featuredLoading = showCourse && courseQuery.isPending;
+  const featuredFailed = showCourse && courseQuery.isError;
+  const featuredSettledEmpty = !featuredLoading && !featured && !featuredFailed;
 
   if (
     featuredSettledEmpty &&
@@ -260,7 +263,7 @@ function HomepageExamSpotlight({exam}:{exam:SpotlightExam}) {
           <FeaturedCourseSkeleton />
         ) : featured ? (
           <FeaturedCourseCard course={featured} />
-        ) : courseQuery.isError ? (
+        ) : featuredFailed ? (
           <Message
             tone="error"
             message="We could not load the featured course."

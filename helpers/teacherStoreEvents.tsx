@@ -18,7 +18,7 @@ export const eventFormId=sql<string|null>`(select id from teach_forms where even
 export const registrationCount = sql<number>`(
   select count(*)::int from store_event_registrations r where r.event_id = store_events.id)`;
 
-export async function loadStoreEvent(teacherId: number, id: number): Promise<StoreEvent> {
+export async function loadStoreEvent(teacherId: number, id: string): Promise<StoreEvent> {
   const event = await db
     .selectFrom("storeEvents")
     .innerJoin("stores", "stores.id", "storeEvents.storeId")
@@ -48,7 +48,7 @@ export async function loadStoreEvent(teacherId: number, id: number): Promise<Sto
 }
 
 /** Creates or changes one event and returns its id. The store row is locked, so the limit and addresses hold. */
-export async function saveStoreEvent(storeId: number, teacherId: number, input: EventInput): Promise<number> {
+export async function saveStoreEvent(storeId: number, teacherId: number, input: EventInput): Promise<string> {
   const { id, replacedCover } = await db.transaction().execute(async (trx) => {
     await trx.selectFrom("stores").select("id").where("id", "=", storeId).forUpdate().execute();
     const others = await trx.selectFrom("storeEvents").select(["id", "slug"]).where("storeId", "=", storeId).execute();
@@ -148,7 +148,7 @@ export async function saveStoreEvent(storeId: number, teacherId: number, input: 
   return id;
 }
 
-export async function removeStoreEvent(storeId:number,teacherId:number,id:number){
+export async function removeStoreEvent(storeId:number,teacherId:number,id:string){
  const removed=await db.transaction().execute(async trx=>{
   const event=await trx.selectFrom("storeEvents").select("coverKey").where("storeId","=",storeId).where("id","=",id).forUpdate().executeTakeFirstOrThrow();
   const form=await trx.selectFrom("teachForms").select("id").where("eventId","=",id).where("teacherId","=",teacherId).executeTakeFirst();

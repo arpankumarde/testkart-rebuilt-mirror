@@ -49,6 +49,9 @@ interface MobileOTPLoginFormProps {
   role?: "user" | "teacher";
   /** Told when the post-sign-in name step opens or closes, so the page can hide its other sign-in options. */
   onNameStepChange?: (active: boolean) => void;
+  /** Takes over once signed in: no name step and no redirect. The caller asks for a missing name itself. */
+  onSignedIn?: (user: User) => void;
+  submitLabel?: string;
 }
 
 export const MobileOTPLoginForm: React.FC<MobileOTPLoginFormProps> = ({
@@ -56,6 +59,8 @@ export const MobileOTPLoginForm: React.FC<MobileOTPLoginFormProps> = ({
   redirectPath = "/",
   role = "user",
   onNameStepChange,
+  onSignedIn,
+  submitLabel = "Log In",
 }) => {
   const [step, setStep] = useState<"mobile" | "otp">("mobile");
   const [mobileInput, setMobileInput] = useState("");
@@ -138,7 +143,7 @@ export const MobileOTPLoginForm: React.FC<MobileOTPLoginFormProps> = ({
             setAccountChoice(result);
             return;
           }
-          if (needsLoginNameStep(result.user)) {
+          if (!onSignedIn && needsLoginNameStep(result.user)) {
             setNamePendingUser(result.user);
             return;
           }
@@ -159,6 +164,10 @@ export const MobileOTPLoginForm: React.FC<MobileOTPLoginFormProps> = ({
   const completeLogin = (user: User, destination: string) => {
     setNamePendingUser(null);
     onLogin(user);
+    if (onSignedIn) {
+      onSignedIn(user);
+      return;
+    }
     setTimeout(() => navigate(destination), 200);
   };
 
@@ -167,7 +176,7 @@ export const MobileOTPLoginForm: React.FC<MobileOTPLoginFormProps> = ({
 
   const finishAccountChoice = (user: User) => {
     setAccountChoice(null);
-    if (needsLoginNameStep(user)) {
+    if (!onSignedIn && needsLoginNameStep(user)) {
       setNamePendingUser(user);
       return;
     }
@@ -312,7 +321,7 @@ export const MobileOTPLoginForm: React.FC<MobileOTPLoginFormProps> = ({
                   Verifying...
                 </span>
               ) : (
-                "Log In"
+                submitLabel
               )}
             </Button>
             {offlineNote}

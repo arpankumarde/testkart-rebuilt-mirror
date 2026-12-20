@@ -1,0 +1,74 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  width: 100%;
+  max-width: 32rem;
+}
+
+.image,
+.drop {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+  box-sizing: border-box;
+}
+
+.image {
+  border: 1px solid var(--border);
+  object-fit: cover;
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-1);
+  padding: var(--spacing-4);
+  border: 2px dashed var(--border);
+  background-color: var(--surface);
+  color: var(--sp-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.drop:hover:not(:disabled),
+.drop:focus-visible,
+.drop[data-dragging="true"] {
+  border-color: var(--primary);
+  outline: none;
+}
+
+.drop:disabled {
+  cursor: not-allowed;
+}
+
+.dropTitle {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.message {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--sp-text);
+}
+
+.message:empty {
+  display: none;
+}
+
+.message[data-error="true"] {
+  color: var(--error-text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}

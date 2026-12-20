@@ -24,13 +24,18 @@ import {
   ScrollText,
   Sparkles,
 } from 'lucide-react';
-import { useBundleDetailsQuery } from '../helpers/useBundlesQuery';
+import { PUBLIC_BUNDLE_DETAILS_QUERY_KEY, useBundleDetailsQuery } from '../helpers/useBundlesQuery';
 import { usePurchaseBundleMutation } from '../helpers/useStudentBundles';
 import { useAuth } from '../helpers/useAuth';
 import { usePurchaseDetailsGate } from '../helpers/usePurchaseDetailsGate';
+import { useCheckoutSignIn } from '../helpers/useCheckoutSignIn';
+import { parseErrorMessage } from '../helpers/parseErrorMessage';
+import { formatOfferInr } from '../helpers/courseCouponOffer';
 import { trackFunnelEvent } from '../helpers/trackFunnelEvent';
+import { useItemCartActions } from '../helpers/useItemCartActions';
 import { Skeleton } from './Skeleton';
 import { Button } from './Button';
+import { PurchaseButtons } from './PurchaseButtons';
 import { Avatar, AvatarFallback, AvatarImage } from './Avatar';
 import { PromoCodeInput } from './PromoCodeInput';
 import { VerifiedBadge } from './VerifiedBadge';
@@ -40,11 +45,14 @@ import { sanitizeHtml } from '../helpers/sanitizeHtml';
 import { bundleDescriptionToHtml, bundleDescriptionToPlainText } from '../helpers/bundleDescription';
 import { getBundleRedirectUrl } from '../endpoints/payment/payu/bundle-redirect_GET.schema';
 import type { OutputType as BundleDetails } from '../endpoints/bundles/details_GET.schema';
+import { getBundlesDetails } from '../endpoints/bundles/details_GET.schema';
+import { postPromoCodesValidate } from '../endpoints/promo-codes/validate_POST.schema';
+import { getAccessPlansItem } from '../endpoints/access-plans/item_GET.schema';
 import { MobileStickyPurchaseBar } from './MobileStickyPurchaseBar';
 import { AssetTopRow } from './AssetTopRow';
 import { PublicCouponsCard } from './PublicCouponsCard';
 import { AccessPlanPicker, AccessUntil } from './AccessPlanPicker';
-import { selectedPlan, useChosenAccessPlan, useItemAccessPlans } from '../helpers/useItemAccessPlans';
+import { itemAccessPlansKey, selectedPlan, useChosenAccessPlan, useItemAccessPlans } from '../helpers/useItemAccessPlans';
 import { accessPlanPrice } from '../helpers/accessPlans';
 import { TcoinsCheckoutOption, tcoinsToSpend } from './TcoinsCheckoutOption';
 import { ONE_OFFER_MESSAGE, tcoinsRupeeValue } from '../helpers/tcoinsMath';
@@ -348,6 +356,8 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
   const { data: bundle, isFetching, error } = useBundleDetailsQuery(slug);
   const purchaseMutation = usePurchaseBundleMutation();
   const ensurePurchaseDetails = usePurchaseDetailsGate();
+  const signInToPay = useCheckoutSignIn();
+  const [isGuestCheckout, setIsGuestCheckout] = useState(false);
   const { data: tcoins } = useStudentTcoins(isStudent);
 
   const [promoCodeId, setPromoCodeId] = useState<number | null>(null);
@@ -364,6 +374,7 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
   const activePlan = selectedPlan(plans, chosenPlanId);
   const planId = plans.length > 1 ? activePlan?.id ?? null : null;
   const salePrice = bundle ? (plans.length > 1 && activePlan ? accessPlanPrice(activePlan) : bundle.price) : 0;
+  const cartActions = useItemCartActions('bundle', bundle && bundle.price > 0 ? bundle.id : null, 'bundle_page');
 
   // A promo was priced against the previous plan.
   useEffect(() => {
@@ -405,6 +416,10 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
       trackFunnelEvent("add_to_cart_click", { entity: "bundle", id: bundle.id }, { signedIn: authState.type === "authenticated", action: bundle.price === 0 ? "enroll_free" : "buy_now", from: "bundle_page" });
     }
     if (authState.type !== 'authenticated') {
+      if (bundle && bundle.price > 0) {
+        buyAsGuest();
+        return;
+      }
       navigate(`/login?redirectTo=${encodeURIComponent(location.pathname)}`);
       return;
     }
@@ -443,6 +458,58 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
         toast.error(err instanceof Error ? err.message : 'The payment was not completed.');
       });
     });
+  };
+
+  /*
+   * Signed in from the popup: check the bundle, its price and the promo code
+   * again for that account. Payment starts only when they match what was on
+   * screen; otherwise the page updates and says what changed.
+   */
+  const payAfterSignIn = async (shown: BundleDetails) => {
+    const [fresh, { plans: freshPlans }] = await Promise.all([
+      getBundlesDetails({ slug }),
+      getAccessPlansItem({ contentType: 'course_bundle', contentId: shown.id }),
+    ]);
+    queryClient.setQueryData(PUBLIC_BUNDLE_DETAILS_QUERY_KEY(slug), fresh);
+    if (fresh.isEnrolled) {
+      toast.info('This account already has this bundle, so there is nothing to pay.');
+      return;
+    }
+    const freshPlan = freshPlans.find((p) => p.id === planId);
+    const freshPrice = freshPlan ? accessPlanPrice(freshPlan) : planId === null ? fresh.price : null;
+    if (freshPrice !== salePrice) {
+      void queryClient.invalidateQueries({ queryKey: itemAccessPlansKey('course_bundle', shown.id) });
+      clearPromo();
+      toast.info('The price of this bundle has changed. Check it before you pay.');
+      return;
+    }
+    if (promoCodeText) {
+      const check = await postPromoCodesValidate({
+        code: promoCodeText,
+        items: [{ id: shown.id, type: 'bundle', price: salePrice }],
+        totalAmount: salePrice,
+      });
+      if (!check.valid || !check.discountAmount) {
+        clearPromo();
+        toast.error(`${promoCodeText} was removed. ${check.message}`);
+        return;
+      }
+      if (check.discountAmount !== discountAmount) {
+        setDiscountAmount(check.discountAmount);
+        toast.info(`${promoCodeText} now takes ${formatOfferInr(check.discountAmount)} off. Check the price before you pay.`);
+        return;
+      }
+    }
+    if (!(await ensurePurchaseDetails())) return;
+    await startServerCheckout(getBundleRedirectUrl(shown.id, promoCodeId, false, planId));
+  };
+
+  const buyAsGuest = () => {
+    if (!bundle || isGuestCheckout) return;
+    setIsGuestCheckout(true);
+    void signInToPay(() => payAfterSignIn(bundle))
+      .catch((err) => toast.error(parseErrorMessage(err)))
+      .finally(() => setIsGuestCheckout(false));
   };
 
   // Only before the first load; the refetch after a free enrollment keeps the page in place.
@@ -666,10 +733,18 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
                     </div>
                     <AccessUntil kind="course_bundle" id={bundle.id} onRenew={handleRenew} />
                   </>
+                ) : bundle.price > 0 ? (
+                  <PurchaseButtons
+                    cartLabel={cartActions.label}
+                    isAdding={cartActions.isAdding}
+                    onAdd={cartActions.add}
+                    isBuying={isGuestCheckout}
+                    onBuy={handlePurchase}
+                  />
                 ) : (
                   <Button
                     size="lg"
-                    className={styles.ctaButton}
+                    className={`${styles.ctaButton} ${styles.inkCta}`}
                     onClick={handlePurchase}
                     disabled={purchaseMutation.isPending}
                   >
@@ -677,7 +752,7 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
                       <Loader size={20} className={styles.spinner} />
                     ) : (
                       <>
-                        {bundle.price === 0 ? 'Enroll for Free' : 'Buy Now'}
+                        Enroll for Free
                         <ArrowRight size={20} />
                       </>
                     )}
@@ -688,6 +763,7 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
               {!isTeacher && !bundle.isEnrolled && bundle.price > 0 && (
                 <PromoCodeInput
                   key={planId ?? 'main'}
+                  className={styles.promo}
                   items={[{ id: bundle.id, type: 'bundle' as const, price: salePrice }]}
                   totalAmount={salePrice}
                   appliedDiscount={promoCodeId !== null && promoCodeText ? { code: promoCodeText, amount: discountAmount } : undefined}
@@ -781,6 +857,7 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
           planId,
         }}
         isVisible={isStickyBarVisible}
+        onGuestBundleBuy={buyAsGuest}
       />
     </>
   );

@@ -14,6 +14,7 @@ import { ScriptInjector } from "./ScriptInjector";
 import { BookDemoPopup } from "./BookDemoPopup";
 import { BookDemoDialogProvider } from "../helpers/useBookDemoDialog";
 import { PurchaseDetailsGateProvider } from "./PurchaseDetailsGate";
+import { CheckoutSignInProvider } from "./CheckoutSignIn";
 import { LiveBookingVerificationGateProvider } from "./LiveBookingVerificationGate";
 import { StudentNameGate } from "./StudentNameGate";
 import { restoreThemeMode } from "../helpers/themeMode";
@@ -72,10 +73,13 @@ export const GlobalContextProviders = ({
           <BookDemoDialogProvider>
             {/* Asks a student for a missing name or billing state before any paid checkout. */}
             <PurchaseDetailsGateProvider>
-              {/* Verifies a student's email and mobile before any live class booking. */}
-              <LiveBookingVerificationGateProvider>
-                <RouteErrorBoundary>{children}</RouteErrorBoundary>
-              </LiveBookingVerificationGateProvider>
+              {/* Signs a visitor in by OTP when they press Pay, without leaving the page. */}
+              <CheckoutSignInProvider>
+                {/* Verifies a student's email and mobile before any live class booking. */}
+                <LiveBookingVerificationGateProvider>
+                  <RouteErrorBoundary>{children}</RouteErrorBoundary>
+                </LiveBookingVerificationGateProvider>
+              </CheckoutSignInProvider>
             </PurchaseDetailsGateProvider>
             <BookDemoPopup />
           </BookDemoDialogProvider>

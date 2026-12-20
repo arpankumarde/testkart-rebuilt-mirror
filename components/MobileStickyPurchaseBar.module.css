@@ -75,6 +75,48 @@
   min-height: 44px;
 }
 
+/* The same two buttons as PurchaseButtons on the item's page. */
+.pill {
+  flex-shrink: 0;
+  font-weight: 600;
+  min-height: 44px;
+  border-radius: var(--radius-full);
+}
+
+.inkPill {
+  --cta-fill: hsl(222 32% 16%);
+  --cta-fill-hover: hsl(222 28% 24%);
+  --cta-text: hsl(0 0% 100%);
+
+  border-color: var(--cta-fill);
+  background-color: var(--cta-fill);
+  color: var(--cta-text);
+}
+
+.inkPill:hover {
+  border-color: var(--cta-fill-hover);
+  background-color: var(--cta-fill-hover);
+  color: var(--cta-text);
+}
+
+:global(.dark) .inkPill {
+  --cta-fill: #f9b99a;
+  --cta-fill-hover: #fbcab3;
+  --cta-text: hsl(220 30% 12%);
+}
+
+.plainPill {
+  border-color: var(--sp-line-strong);
+  background-color: var(--surface);
+  color: var(--surface-foreground);
+}
+
+.plainPill:hover {
+  border-color: var(--sp-peach-edge);
+  background-color: var(--sp-peach-tint);
+  color: var(--sp-peach-ink);
+}
+
 .enrolledButton {
   width: 100%;
   font-weight: 600;
@@ -136,5 +178,10 @@
     min-width: 90px;
     font-size: 0.875rem;
     padding: 0 var(--spacing-2);
+  }
+
+  .pill {
+    font-size: 0.875rem;
+    padding: 0 var(--spacing-3);
   }
 }
