@@ -11,9 +11,13 @@ interface DatePickerProps {
   onChange: (date?: Date) => void;
   showTime?: boolean;
   disabled?: boolean;
+  /** Days before this one cannot be picked. */
+  minDate?: Date;
+  /** Days after this one cannot be picked. */
+  maxDate?: Date;
 }
 
-export const DatePicker: React.FC<DatePickerProps> = ({ value, onChange, showTime = true, disabled = false }) => {
+export const DatePicker: React.FC<DatePickerProps> = ({ value, onChange, showTime = true, disabled = false, minDate, maxDate }) => {
   const [hours, setHours] = useState<string>('00');
   const [minutes, setMinutes] = useState<string>('00');
 
@@ -109,6 +113,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({ value, onChange, showTim
             selected={value} 
             defaultMonth={value}
             onSelect={handleDateChange} 
+            disabled={[...(minDate ? [{ before: minDate }] : []), ...(maxDate ? [{ after: maxDate }] : [])]}
             showDropdowns 
             // When selecting dates far in the past (e.g. birth date, work history), 
             // it's helpful to have a wider range.

@@ -1,7 +1,9 @@
-import { sendClaimEmails } from "./importedAccountClaimEmail";
+import { continueClaimEmails, type ClaimEmailPlan } from "./importedAccountClaimEmail";
 
-/** Background task queued by emailImportedAccountClaims (helpers/flootAppExports). */
-export async function importedAccountClaimEmailTask(payload: { limit: number; activeSince?: string }): Promise<void> {
-  const result = await sendClaimEmails(payload);
-  console.log(`[account-claim] sent ${result.sent}, failed ${result.failed}${result.stopped ? `, stopped: ${result.stopped}` : ""}`);
+/** Background task: one wake of a claim email batch, which queues the next one itself. */
+export async function importedAccountClaimEmailTask(plan: ClaimEmailPlan): Promise<void> {
+  const result = await continueClaimEmails(plan);
+  console.log(
+    `[account-claim] sent ${result.sent}, failed ${result.failed}, remaining ${result.remaining}${result.stopped ? `, stopped: ${result.stopped}` : ""}`
+  );
 }

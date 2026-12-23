@@ -25,7 +25,8 @@ const istDate = new Intl.DateTimeFormat("en-IN", {
  * keeps its dates, limits and scope, and checkout (promo-codes/validate) still
  * applies all of them. A code that has ended or used up its limit is refused
  * here, so reactivating never looks like it worked when students still could
- * not use the code - the teacher fixes the dates or limit in Edit first.
+ * not use the code - the teacher fixes the dates or limit in Edit first. A code
+ * with no end date is refused too, as every teacher code needs one.
  */
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -61,7 +62,10 @@ export async function handle(request: Request): Promise<Response> {
     }
 
     const now = new Date();
-    if (promoCode.validUntil && promoCode.validUntil <= now) {
+    if (!promoCode.validUntil) {
+      throw new PromoCodeRefusal(`${promoCode.code} has no end date. Set one in Edit, then reactivate it.`, 400);
+    }
+    if (promoCode.validUntil <= now) {
       throw new PromoCodeRefusal(
         `${promoCode.code} ended on ${istDate.format(promoCode.validUntil)}. Set a later end date in Edit, then reactivate it.`,
         400

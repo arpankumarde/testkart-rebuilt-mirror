@@ -6,7 +6,7 @@ import { ZodError } from "zod";
 import { Selectable } from "kysely";
 import { PromoCodes } from "../../../helpers/schema";
 import { getPromoCodeAccess } from "../../../helpers/teacherPlanAccess";
-import { isTeacherDiscountAllowed, TEACHER_PERCENT_CAP_MESSAGE } from "../../../helpers/teacherPromoCodeLimits";
+import { isTeacherDiscountAllowed, TEACHER_PERCENT_CAP_MESSAGE, teacherPromoEndRefusal } from "../../../helpers/teacherPromoCodeLimits";
 
 export async function handle(request: Request): Promise<Response> {
   try {
@@ -20,7 +20,7 @@ export async function handle(request: Request): Promise<Response> {
 
     const promoCode = await db
       .selectFrom("promoCodes")
-      .select(["id", "createdByTeacherId", "isActive", "discountType", "discountValue"])
+      .select(["id", "createdByTeacherId", "isActive", "discountType", "discountValue", "validFrom", "validUntil"])
       .where("id", "=", promoCodeId)
       .executeTakeFirst();
 
@@ -38,6 +38,17 @@ export async function handle(request: Request): Promise<Response> {
     };
     if (!isTeacherDiscountAllowed(nextDiscount, promoCode)) {
       return new Response(superjson.stringify({ error: TEACHER_PERCENT_CAP_MESSAGE }), { status: 400 });
+    }
+
+    const endRefusal = teacherPromoEndRefusal(
+      {
+        validFrom: updates.validFrom ?? promoCode.validFrom,
+        validUntil: updates.validUntil === undefined ? promoCode.validUntil : updates.validUntil,
+      },
+      promoCode
+    );
+    if (endRefusal) {
+      return new Response(superjson.stringify({ error: endRefusal }), { status: 400 });
     }
 
     // Switching a code on needs a free slot; other edits only need a plan with promo codes.

@@ -128,7 +128,7 @@ export async function handle(request: Request): Promise<Response> {
           (SELECT count(DISTINCT m.thread_id) FROM support_messages m
              JOIN support_threads t ON t.id = m.thread_id
              WHERE t.teacher_id = ${teacherId} AND m.sender_type = 'admin' AND m.is_read = false) AS support_unread,
-          (SELECT count(*) FROM digital_product_download_requests r JOIN digital_products dp ON dp.id = r.product_id
+          (SELECT count(DISTINCT r.product_id) FROM digital_product_download_requests r JOIN digital_products dp ON dp.id = r.product_id
              WHERE dp.teacher_id = ${teacherId} AND r.status = 'pending') AS download_requests_pending,
           (SELECT count(*) FROM live_tests
              WHERE teacher_id = ${teacherId} AND has_prizes = true AND prize_distribution_status = 'pending' AND end_time < now()) AS prizes_undistributed,

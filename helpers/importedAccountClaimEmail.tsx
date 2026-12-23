@@ -1,3 +1,4 @@
+import { cancelQueuedTask, queueTask } from "@floot/queueTask";
 import { sql } from "kysely";
 import { z } from "zod";
 import { db } from "./db";
@@ -47,37 +48,84 @@ export function buildClaimEmail(params: {
   };
 }
 
-export const claimEmailRunSchema = z.object({
-  limit: z.number().int().min(1).max(2000).default(100),
-  /** Only people last active on their old platform on or after this date (YYYY-MM-DD). */
-  activeSince: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-});
+const MAX_PER_HOUR = 60;
 
-export type ClaimEmailStatus = { waiting: number; sentBefore: number; bounced: number; stopped: string | null };
+export const claimEmailRunSchema = z
+  .object({
+    limit: z.number().int().min(1).max(600).default(100),
+    /** Only people last active on their old platform on or after this date (YYYY-MM-DD). */
+    activeSince: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    /** Hours to spread the batch over. */
+    hours: z.number().min(0.5).max(12).default(5),
+  })
+  .refine(({ limit, hours }) => limit <= hours * MAX_PER_HOUR, `At most ${MAX_PER_HOUR} emails an hour.`);
+
+/** What a running batch carries between wakes. Progress is read from the database, so a repeated wake is safe. */
+export type ClaimEmailPlan = {
+  /** Claim emails sent in total, earlier batches included, when this batch is done. */
+  target: number;
+  endAt: string;
+  /** Failed sends on record when the batch started. */
+  failedBefore: number;
+  activeSince?: string;
+};
+
+export type ClaimEmailStatus = {
+  waiting: number;
+  sentBefore: number;
+  bounced: number;
+  bouncedAtOnce: number;
+  stopped: string | null;
+};
 export type ClaimEmailRun = { sent: number; failed: number; stopped: string | null };
 
+const TIMER_KEY = "claim-emails";
 const MIN_SENT_FOR_BOUNCE_CHECK = 100;
-const MAX_BOUNCE_SHARE = 0.04;
-// The Resend limit of 10 a second is shared with sign-in codes, so this stays well below it.
-const SEND_GAP_MS = 250;
-const BOUNCE_CHECK_EVERY = 100;
-// Background tasks are cut off at 15 minutes.
-const TIME_BUDGET_MS = 12 * 60_000;
+const MAX_AT_ONCE_SHARE = 0.04;
+const MAX_BOUNCE_SHARE = 0.08;
+const MAX_FAILED = 5;
+// A timer needs at least a minute, and a wake with three emails is over before the next one starts.
+const MIN_WAKE_GAP_MS = 90_000;
+const MAX_PER_WAKE = 3;
+const LATE_LIMIT_MS = 60 * 60_000;
 
-/** Pure so the limit can be tested: the reason to stop, or null. */
-export function bounceStop(sent: number, bounced: number): string | null {
-  if (sent < MIN_SENT_FOR_BOUNCE_CHECK || bounced / sent <= MAX_BOUNCE_SHARE) return null;
-  return `${bounced} of ${sent} claim emails bounced, over the ${MAX_BOUNCE_SHARE * 100}% limit.`;
+type SendHistory = { sent: number; bounced: number; bouncedAtOnce: number };
+
+/**
+ * Pure so the limits can be tested: the reason to stop, or null. A bounce within the hour is a wrong
+ * address. A later one is an inbox that stayed full or unreachable through every retry, so it gets more room.
+ */
+export function bounceStop({ sent, bounced, bouncedAtOnce }: SendHistory): string | null {
+  if (sent < MIN_SENT_FOR_BOUNCE_CHECK) return null;
+  if (bouncedAtOnce / sent > MAX_AT_ONCE_SHARE) {
+    return `${bouncedAtOnce} of ${sent} claim emails bounced at once, over the ${MAX_AT_ONCE_SHARE * 100}% limit.`;
+  }
+  if (bounced / sent > MAX_BOUNCE_SHARE) {
+    return `${bounced} of ${sent} claim emails bounced, over the ${MAX_BOUNCE_SHARE * 100}% limit.`;
+  }
+  return null;
 }
 
-async function sendHistory() {
+/** The uneven wait before the next few emails, with a longer break now and then, so the rest fits in msLeft. */
+export function nextWakeGap(remaining: number, msLeft: number, random: () => number = Math.random): number {
+  const wakesLeft = Math.max(1, remaining / ((1 + MAX_PER_WAKE) / 2));
+  const average = Math.max(0, msLeft) / wakesLeft;
+  const factor = random() < 0.15 ? 1.5 + random() * 1.5 : 0.3 + random() * 0.9;
+  return Math.round(Math.max(MIN_WAKE_GAP_MS + random() * 30_000, average * factor));
+}
+
+async function sendHistory(): Promise<SendHistory & { failed: number }> {
   return db
     .selectFrom("importedAccountClaims as claim")
     .innerJoin("students as student", "student.id", "claim.userId")
-    .where("claim.emailSentAt", "is not", null)
+    .where((eb) => eb.or([eb("claim.emailSentAt", "is not", null), eb("claim.emailError", "is not", null)]))
     .select([
-      sql<number>`count(*)::int`.as("sent"),
+      sql<number>`(count(claim.email_sent_at))::int`.as("sent"),
       sql<number>`(count(*) filter (where student.email_bounced_at >= claim.email_sent_at))::int`.as("bounced"),
+      sql<number>`(count(*) filter (where student.email_bounced_at >= claim.email_sent_at and student.email_bounced_at < claim.email_sent_at + interval '1 hour'))::int`.as(
+        "bouncedAtOnce"
+      ),
+      sql<number>`(count(claim.email_error))::int`.as("failed"),
     ])
     .executeTakeFirstOrThrow();
 }
@@ -119,18 +167,57 @@ export async function claimEmailStatus(activeSince?: string): Promise<ClaimEmail
     waiting,
     sentBefore: history.sent,
     bounced: history.bounced,
-    stopped: bounceStop(history.sent, history.bounced),
+    bouncedAtOnce: history.bouncedAtOnce,
+    stopped: bounceStop(history),
   };
 }
 
+async function queueNextWake(plan: ClaimEmailPlan, delayMs: number): Promise<void> {
+  await queueTask("importedAccountClaimEmailTask", plan, { delayMs, key: TIMER_KEY, retries: 2 });
+}
+
+/** Ends the running batch. Emails already sent stay counted, so a later batch goes on from there. */
+export async function stopClaimEmails(): Promise<void> {
+  await cancelQueuedTask({ key: TIMER_KEY });
+}
+
+/** Starts a batch spread over the given hours. One batch runs at a time: starting again replaces it. */
+export async function startClaimEmails(
+  input: z.input<typeof claimEmailRunSchema>
+): Promise<ClaimEmailStatus & { queued: number; endAt: string | null }> {
+  const { limit, activeSince, hours } = claimEmailRunSchema.parse(input);
+  const status = await claimEmailStatus(activeSince);
+  if (status.stopped || status.waiting === 0) return { ...status, queued: 0, endAt: null };
+  const queued = Math.min(limit, status.waiting);
+  const endAt = new Date(Date.now() + hours * 60 * 60_000).toISOString();
+  const { failed } = await sendHistory();
+  await queueNextWake({ target: status.sentBefore + queued, endAt, failedBefore: failed, activeSince }, MIN_WAKE_GAP_MS);
+  return { ...status, queued, endAt };
+}
+
 /**
- * Sends the claim email to the next batch, most recently active first. Each account is emailed once. It
- * stops by itself when too many of the emails sent so far bounced, because the same domain delivers
- * sign-in codes. Slow by design: run it in the background (helpers/importedAccountClaimEmailTask).
+ * One wake of a running batch: one to three emails, then an uneven wait. It ends by itself when the batch
+ * is done or when too many emails bounced or failed, because the same account delivers sign-in codes.
  */
-export async function sendClaimEmails(input: z.input<typeof claimEmailRunSchema>): Promise<ClaimEmailRun> {
-  const { limit, activeSince } = claimEmailRunSchema.parse(input);
-  const startedAt = Date.now();
+export async function continueClaimEmails(plan: ClaimEmailPlan): Promise<ClaimEmailRun & { remaining: number }> {
+  const history = await sendHistory();
+  const remaining = Math.max(0, plan.target - history.sent);
+  const msLeft = new Date(plan.endAt).getTime() - Date.now();
+  let stopped = bounceStop(history);
+  if (history.failed - plan.failedBefore >= MAX_FAILED) stopped = `${MAX_FAILED} sends failed.`;
+  if (msLeft < -LATE_LIMIT_MS) stopped = "The batch ran an hour past its end time.";
+  if (remaining === 0 || stopped) return { sent: 0, failed: 0, stopped, remaining };
+
+  const count = Math.min(remaining, 1 + Math.floor(Math.random() * MAX_PER_WAKE));
+  // Queued before sending, so a crash while sending cannot end the batch.
+  if (remaining > count) await queueNextWake(plan, nextWakeGap(remaining - count, msLeft));
+  const result = await sendClaimEmails(count, plan.activeSince);
+  if (result.sent + result.failed === 0) await stopClaimEmails();
+  return { ...result, remaining: remaining - result.sent };
+}
+
+/** Emails the next few accounts, most recently active first. Each account is emailed once. */
+async function sendClaimEmails(limit: number, activeSince: string | undefined): Promise<ClaimEmailRun> {
   const result: ClaimEmailRun = { sent: 0, failed: 0, stopped: null };
 
   const accounts = await claimEmailQueue(activeSince)
@@ -150,15 +237,7 @@ export async function sendClaimEmails(input: z.input<typeof claimEmailRunSchema>
   }
 
   for (const [index, account] of accounts.entries()) {
-    if (index % BOUNCE_CHECK_EVERY === 0) {
-      const history = await sendHistory();
-      result.stopped = bounceStop(history.sent, history.bounced);
-      if (result.stopped) break;
-    }
-    if (Date.now() - startedAt > TIME_BUDGET_MS) {
-      result.stopped = "Out of time for this batch.";
-      break;
-    }
+    if (index > 0) await new Promise((resolve) => setTimeout(resolve, 4_000 + Math.random() * 16_000));
     const sender = senders.get(account.source);
     if (!account.email || !sender) continue;
     // Taken before the send, so two runs at once never email the same person.
@@ -193,12 +272,7 @@ export async function sendClaimEmails(input: z.input<typeof claimEmailRunSchema>
         .set({ emailSentAt: null, emailError: String(reason).slice(0, 300) })
         .where("userId", "=", account.id)
         .execute();
-      if (result.failed >= 5) {
-        result.stopped = "Five sends failed, so the rest of the batch was left.";
-        break;
-      }
     }
-    await new Promise((resolve) => setTimeout(resolve, SEND_GAP_MS));
   }
   return result;
 }

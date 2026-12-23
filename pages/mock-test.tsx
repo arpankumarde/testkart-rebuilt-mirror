@@ -12,7 +12,7 @@ import { useTestsQuery } from "../helpers/useTestsQuery";
 import { useCatalogueFeaturedQuery } from "../helpers/useCatalogueFeatured";
 import { CatalogueFeaturedRow } from "../components/CatalogueFeaturedRow";
 import { TeacherProductCard } from "../components/HomepageContentSection";
-import { CurrentAffairsMockTestCard } from "../components/CurrentAffairsMockTestCard";
+import { CurrentAffairsMockTestCards } from "../components/CurrentAffairsMockTestCards";
 import { useCurrentAffairsList } from "../helpers/useCurrentAffairsPublic";
 import { currentAffairsMockTestsPath, quizAttemptPath, quizCardTitle, quizCatalogueFilters } from "../helpers/currentAffairsMockTests";
 import type { PublicDigestCard } from "../endpoints/current-affairs/hub_GET.schema";
@@ -234,6 +234,7 @@ const OnlineMockTestsPage: React.FC = () => {
 
   const renderContent = () => {
     if (isFetching && page === 1) {
+      if (onlyQuizzes) return <CurrentAffairsMockTestCards cards={[]} layout="grid" isLoading skeletonCount={6} />;
       return Array.from({ length: 6 }).map((_, index) => (
         <div key={index} style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-3)", border: "1px solid var(--border)", borderRadius: "var(--radius-md)", padding: "var(--spacing-4)" }}>
           <div style={{ display: "flex", gap: "var(--spacing-3)", alignItems: "center" }}>
@@ -271,7 +272,7 @@ const OnlineMockTestsPage: React.FC = () => {
 
     const regular = shownTests.filter(test => !featuredIds.has(test.id));
     const cards = onlyQuizzes
-      ? shownQuizzes.map(card => <CurrentAffairsMockTestCard key={`ca-${card.id}`} card={card} />)
+      ? <CurrentAffairsMockTestCards cards={shownQuizzes} layout="grid" />
       : regular.map(renderTestCard);
     return (
       <>

@@ -1,0 +1,401 @@
+/*
+ * Compact current affairs test cards. Colours are the shared --sp-* and --fc-*
+ * pastels in base.css, themed there, so nothing below branches on theme. No
+ * orange or peach here: the cards cycle sage, blue, lavender and butter, and
+ * each card's buttons take its own accent.
+ *
+ * The root is the query container. With room, both layouts are sideways cards
+ * two by two. Below that the carousel is a snap-scrolling row of small upright
+ * cards, and the grid is small cards with the buttons under the picture.
+ */
+.root {
+  container-type: inline-size;
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.list {
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Padding leaves room for the card lift, its shadow and the focus ring, which
+   the scroller would otherwise clip. --pad comes from the panel around it. */
+.carousel {
+  display: flex;
+  padding: 0.375rem var(--pad, 0) 1.25rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--pad, 0);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+}
+
+.item {
+  --accent-tint: var(--fc-sage-tint);
+  --accent-line: var(--fc-sage-line);
+  --accent-edge: var(--fc-sage-edge);
+  --accent-ink: var(--fc-sage-ink);
+  display: flex;
+  min-width: 0;
+}
+
+.carousel > .item {
+  flex: 0 0 16.5rem;
+  scroll-snap-align: start;
+}
+
+.item:nth-child(4n + 2) {
+  --accent-tint: var(--fc-blue-tint);
+  --accent-line: var(--fc-blue-line);
+  --accent-edge: var(--fc-blue-edge);
+  --accent-ink: var(--fc-blue-ink);
+}
+
+.item:nth-child(4n + 3) {
+  --accent-tint: var(--sp-lavender-tint);
+  --accent-line: var(--sp-lavender-line);
+  --accent-edge: var(--sp-lavender-edge);
+  --accent-ink: var(--sp-lavender-ink);
+}
+
+.item:nth-child(4n) {
+  --accent-tint: var(--fc-butter-tint);
+  --accent-line: var(--fc-butter-line);
+  --accent-edge: var(--fc-butter-edge);
+  --accent-ink: var(--fc-butter-ink);
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.5rem;
+  background-color: var(--sp-card);
+  color: var(--sp-text);
+  border: 1px solid var(--accent-line);
+  border-radius: 1.125rem;
+  box-shadow: var(--sp-shadow);
+  transition:
+    transform var(--animation-duration-normal) ease,
+    box-shadow var(--animation-duration-normal) ease,
+    border-color var(--animation-duration-normal) ease;
+}
+
+article.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-edge);
+  box-shadow: var(--sp-shadow-hover);
+}
+
+.thumb {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background-color: var(--accent-tint);
+  color: var(--accent-ink);
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0 0.25rem 0.125rem;
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+
+.cardTitle {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--sp-ink);
+}
+
+.day {
+  padding: 0.1875rem 0.5rem;
+  background-color: var(--accent-tint);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-full);
+  color: var(--accent-ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* The date's link covers the card; the buttons sit above it. */
+.cardLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cardLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 1.125rem;
+}
+
+.cardLink:focus-visible {
+  outline: none;
+}
+
+.cardLink:focus-visible::after {
+  outline: 3px solid var(--sp-ink);
+  outline-offset: -4px;
+}
+
+/* Shown only on the two by two card, where it fits on one line. */
+.topics {
+  display: none;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--sp-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  font-size: 0.8125rem;
+  color: var(--sp-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.free {
+  font-weight: 800;
+  color: var(--fc-mint-ink);
+}
+
+.actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 0.375rem;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3125rem;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  padding: 0 0.875rem;
+  border: 1px solid var(--accent-edge);
+  border-radius: var(--radius-full);
+  color: var(--accent-ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color var(--animation-duration-fast) ease;
+}
+
+.attempt {
+  flex: 1 1 auto;
+  background-color: var(--accent-tint);
+}
+
+.attempt:hover {
+  background-color: var(--accent-line);
+}
+
+.read {
+  flex: 0 0 auto;
+  border-color: var(--accent-line);
+  background-color: var(--sp-card);
+}
+
+.read:hover {
+  background-color: var(--accent-tint);
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--sp-ink);
+  outline-offset: 2px;
+}
+
+.skeletonThumb {
+  flex: 0 0 auto;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border-radius: 0.75rem;
+}
+
+.skeletonTitle {
+  width: 65%;
+  height: 1.3rem;
+}
+
+.skeletonTopics {
+  display: none;
+  width: 100%;
+  height: 1.1rem;
+}
+
+.skeletonFooter {
+  width: 100%;
+  height: 4.5rem;
+}
+
+/* Phones and tablets, grid only: a small picture beside the date, day and
+   count, with the buttons across the full card below. The wrappers step aside
+   so all four parts share the card's grid. */
+@container (max-width: 68.99rem) {
+  .grid .card {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 0.25rem 0.75rem;
+  }
+
+  .grid .cardBody,
+  .grid .footer {
+    display: contents;
+  }
+
+  .grid .thumb,
+  .grid .skeletonThumb {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+
+  .grid .cardHead {
+    flex-direction: column;
+    align-items: flex-start;
+    align-self: end;
+    padding-right: 0.25rem;
+  }
+
+  .grid .meta {
+    align-self: start;
+    padding-right: 0.25rem;
+  }
+
+  .grid .actions,
+  .grid .skeletonFooter {
+    grid-column: 1 / -1;
+    margin-top: 0.375rem;
+  }
+
+  .grid .skeletonFooter {
+    grid-row: 3;
+    height: 2.75rem;
+  }
+}
+
+/* Two by two, picture on the left. Below this the date, count and both
+   buttons no longer fit beside the picture. */
+@container (min-width: 69rem) {
+  .list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  .card {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.875rem;
+  }
+
+  .thumb,
+  .skeletonThumb {
+    width: 10.5rem;
+  }
+
+  .cardBody {
+    gap: 0.375rem;
+    padding: 0 0.375rem 0 0;
+  }
+
+  .cardHead {
+    flex-wrap: nowrap;
+  }
+
+  .topics,
+  .skeletonTopics {
+    display: block;
+  }
+
+  .footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .action {
+    min-height: 2rem;
+  }
+
+  .skeletonFooter {
+    height: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .action {
+    transition: none;
+  }
+
+  article.card:hover {
+    transform: none;
+  }
+}

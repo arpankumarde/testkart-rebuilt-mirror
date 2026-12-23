@@ -28,6 +28,7 @@ import {
 import { priceChangeActor, setPriceChangeActor } from "../../../helpers/productPriceHistoryServer";
 import { lacksRequiredPreview, minimumPriceError, PREVIEW_REQUIRED_MESSAGE } from "../../../helpers/minimumPrice";
 import { noteThumbnailRefusal } from "../../../helpers/teacherPlanAccess";
+import { emailDownloadDecision, settleDownloadRequests } from "../../../helpers/downloadDecision";
 
 async function generateUniqueSlug(baseTitle: string, currentId: number): Promise<string> {
   // Leaves room for a -N suffix inside the 255-character slug column.
@@ -77,7 +78,7 @@ export async function handle(request: Request): Promise<Response> {
 
     const existingProduct = await db
       .selectFrom("digitalProducts")
-      .select(["id", "title", "slug", "isPublished", "price", "discountPrice", "thumbnailUrl"])
+      .select(["id", "title", "slug", "isPublished", "price", "discountPrice", "thumbnailUrl", "allowDownload"])
       .where("id", "=", input.id)
       .where("teacherId", "=", effectiveTeacherId)
       .executeTakeFirst();
@@ -189,7 +190,7 @@ export async function handle(request: Request): Promise<Response> {
       await assertStudyNoteFilesArePdfs(incomingFiles.filter((f) => !savedUrls.has(f.fileUrl)));
     }
 
-    const { updatedProduct, files, sections, texts } = await db.transaction().execute(async (trx) => {
+    const { updatedProduct, files, sections, texts, allowedStudentIds } = await db.transaction().execute(async (trx) => {
       await setPriceChangeActor(trx, priceChangeActor({ user, teacherRole, impersonatorAdminId, session }));
       let syncedFiles: DigitalProductFileItem[] | null = null;
 
@@ -284,13 +285,18 @@ export async function handle(request: Request): Promise<Response> {
 
       if (exams) await saveContentExams(trx, "digital_product", input.id, exams);
 
+      // Turning downloads on in the editor answers the students who asked for them.
+      const downloadsTurnedOn = input.allowDownload === true && !existingProduct.allowDownload;
+
       return {
         updatedProduct: product,
         files: syncedFiles ?? (await listProductFiles(trx, input.id)),
         sections: await listProductSections(trx, input.id),
         texts: await listProductTexts(trx, input.id),
+        allowedStudentIds: downloadsTurnedOn ? await settleDownloadRequests(trx, input.id, "approved") : [],
       };
     });
+    await emailDownloadDecision(input.id, "approved", allowedStudentIds);
 
     const output: OutputType = {
       ...updatedProduct,

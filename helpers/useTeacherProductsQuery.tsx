@@ -19,6 +19,7 @@ import { TEACHER_DASHBOARD_STATS_QUERY_KEY } from "./useTeacherDashboardStats";
 import { SHOP_PRODUCT_DETAILS_QUERY_KEY } from "./useShopQuery";
 import { invalidateTeacherBundles } from "./invalidateTeacherBundles";
 import { bundleCascadeNote } from "./bundleCascadeNote";
+import { TEACHER_DOWNLOAD_REQUESTS_QUERY_KEY } from "./useDownloadRequests";
 
 export const TEACHER_PRODUCTS_QUERY_KEY = ["teacher", "products"];
 
@@ -97,6 +98,7 @@ export const useTeacherProductMutations = ({ silent = false }: MutationOptions =
     onSuccess: (data) => {
       notifySuccess("Changes saved");
       invalidateList();
+      queryClient.invalidateQueries({ queryKey: TEACHER_DOWNLOAD_REQUESTS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: CUSTOM_EXAM_NAMES_QUERY_KEY });
       queryClient.setQueryData(
         [...TEACHER_PRODUCT_DETAILS_QUERY_KEY, data.id],

@@ -12,10 +12,12 @@ const base = {
 describe("claim email for imported accounts", () => {
   let bounceStop: typeof import("./importedAccountClaimEmail").bounceStop;
   let buildClaimEmail: typeof import("./importedAccountClaimEmail").buildClaimEmail;
+  let claimEmailRunSchema: typeof import("./importedAccountClaimEmail").claimEmailRunSchema;
+  let nextWakeGap: typeof import("./importedAccountClaimEmail").nextWakeGap;
   beforeAll(async () => {
     // The store helpers read the admin session helpers, which need a secret at load.
     process.env.JWT_SECRET = process.env.JWT_SECRET || "spec-only-secret";
-    ({ bounceStop, buildClaimEmail } = await import("./importedAccountClaimEmail"));
+    ({ bounceStop, buildClaimEmail, claimEmailRunSchema, nextWakeGap } = await import("./importedAccountClaimEmail"));
   });
 
   it("comes from the store and leads to its sign-in page", () => {
@@ -42,8 +44,33 @@ describe("claim email for imported accounts", () => {
   });
 
   it("stops only when enough emails were sent and too many bounced", () => {
-    expect(bounceStop(99, 50)).toBeNull();
-    expect(bounceStop(1000, 40)).toBeNull();
-    expect(bounceStop(1000, 41)).toContain("41 of 1000");
+    expect(bounceStop({ sent: 99, bounced: 50, bouncedAtOnce: 50 })).toBeNull();
+    expect(bounceStop({ sent: 200, bounced: 11, bouncedAtOnce: 3 })).toBeNull();
+    expect(bounceStop({ sent: 1000, bounced: 40, bouncedAtOnce: 40 })).toBeNull();
+    expect(bounceStop({ sent: 1000, bounced: 41, bouncedAtOnce: 41 })).toContain("41 of 1000");
+    expect(bounceStop({ sent: 1000, bounced: 81, bouncedAtOnce: 10 })).toContain("81 of 1000");
+  });
+
+  it("spreads a batch unevenly and finishes near the end time", () => {
+    const hours = 5.5;
+    for (let run = 0; run < 200; run++) {
+      let left = hours * 3_600_000;
+      const gaps: number[] = [];
+      for (let remaining = 200; remaining > 0; remaining -= 1 + Math.floor(Math.random() * 3)) {
+        const gap = nextWakeGap(remaining, left);
+        gaps.push(gap);
+        left -= gap;
+      }
+      expect(Math.min(...gaps)).toBeGreaterThanOrEqual(90_000);
+      expect(Math.max(...gaps)).toBeLessThan(45 * 60_000);
+      expect(new Set(gaps).size).toBeGreaterThan(gaps.length * 0.9);
+      expect(left).toBeGreaterThan(-45 * 60_000);
+      expect(left).toBeLessThan(90 * 60_000);
+    }
+  });
+
+  it("refuses a batch too big for its hours", () => {
+    expect(claimEmailRunSchema.safeParse({ limit: 200, hours: 5.5 }).success).toBeTrue();
+    expect(claimEmailRunSchema.safeParse({ limit: 200, hours: 3 }).success).toBeFalse();
   });
 });

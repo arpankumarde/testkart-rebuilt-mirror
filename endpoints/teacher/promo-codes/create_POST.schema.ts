@@ -3,7 +3,7 @@ import superjson from "superjson";
 import { DiscountTypeArrayValues, PromoCodeAppliesToArrayValues } from "../../../helpers/schema";
 import { Selectable } from "kysely";
 import { PromoCodes } from "../../../helpers/schema";
-import { isTeacherDiscountAllowed, TEACHER_PERCENT_CAP_MESSAGE } from "../../../helpers/teacherPromoCodeLimits";
+import { isTeacherDiscountAllowed, TEACHER_PERCENT_CAP_MESSAGE, teacherPromoEndRefusal } from "../../../helpers/teacherPromoCodeLimits";
 
 export const schema = z.object({
     code: z.string().min(3, "Code must be at least 3 characters").max(50, "Code cannot exceed 50 characters").toUpperCase(),
@@ -29,6 +29,9 @@ export const schema = z.object({
 }, {
     message: "End date must be after start date",
     path: ["validUntil"],
+}).superRefine((data, ctx) => {
+    const message = teacherPromoEndRefusal(data);
+    if (message) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ["validUntil"] });
 });
 
 export type InputType = z.infer<typeof schema>;

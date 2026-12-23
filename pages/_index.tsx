@@ -19,15 +19,11 @@ import { Placeholder } from "../helpers/placeholderImages";
 import { WINTER_THEME_ENABLED } from "../helpers/winterTheme";
 import { WinterPageSnow } from "../components/WinterSnowfall";
 import { WinterSection } from "../components/WinterSection";
-import { CurrentAffairsMockTestCard } from "../components/CurrentAffairsMockTestCard";
-import { useCurrentAffairsList } from "../helpers/useCurrentAffairsPublic";
-import { currentAffairsMockTestsPath, quizCatalogueFilters } from "../helpers/currentAffairsMockTests";
-import type { PublicDigestCard } from "../endpoints/current-affairs/hub_GET.schema";
+import { HomepageCurrentAffairsTests } from "../components/HomepageCurrentAffairsTests";
 import styles from "./_index.module.css";
 
 const HomePage: React.FC = () => {
   const { data, isFetching, isError, refetch } = useHomepageData();
-  const currentAffairs = useCurrentAffairsList(quizCatalogueFilters(), true);
 
   // Structured data for SEO
   const structuredData = {
@@ -123,14 +119,7 @@ const HomePage: React.FC = () => {
           />
           </WinterSection>
 
-          <HomepageContentSection
-            title="Daily Current Affairs Mock Tests"
-            showcase="ivory"
-            viewAllLink={currentAffairsMockTestsPath}
-            items={currentAffairs.data?.rows ?? []}
-            isLoading={currentAffairs.isPending}
-            renderCard={(card: PublicDigestCard) => <CurrentAffairsMockTestCard card={card} />}
-          />
+          <HomepageCurrentAffairsTests />
 
           <WinterSection variant="featured">
             <HomepageFeaturedCourses

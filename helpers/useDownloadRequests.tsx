@@ -5,7 +5,7 @@ import { getTeacherDownloadRequests } from "../endpoints/teacher/download-reques
 import { postTeacherDownloadRequestDecision } from "../endpoints/teacher/download-requests/decide_POST.schema";
 import { STUDENT_PURCHASES_QUERY_KEY } from "./useShopQuery";
 
-const TEACHER_KEY = ["teacherDownloadRequests"] as const;
+export const TEACHER_DOWNLOAD_REQUESTS_QUERY_KEY = ["teacherDownloadRequests"] as const;
 
 export const useSendDownloadRequest = () => {
   const queryClient = useQueryClient();
@@ -18,7 +18,12 @@ export const useSendDownloadRequest = () => {
 };
 
 export const useTeacherDownloadRequests = () =>
-  useQuery({ queryKey: TEACHER_KEY, queryFn: () => getTeacherDownloadRequests() });
+  useQuery({
+    queryKey: TEACHER_DOWNLOAD_REQUESTS_QUERY_KEY,
+    queryFn: () => getTeacherDownloadRequests(),
+    // Off app-wide; needed here because the note editor can answer requests while this list is unmounted.
+    refetchOnMount: true,
+  });
 
 export const useDecideDownloadRequest = () => {
   const queryClient = useQueryClient();
@@ -27,6 +32,6 @@ export const useDecideDownloadRequest = () => {
     onSuccess: (_data, { decision }) =>
       toast.success(decision === "approved" ? "Downloads are now on for this note." : "Download requests declined for this note."),
     onError: (error) => toast.error(error.message),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: TEACHER_KEY }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: TEACHER_DOWNLOAD_REQUESTS_QUERY_KEY }),
   });
 };

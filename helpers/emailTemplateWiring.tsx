@@ -112,4 +112,6 @@ export const UNMANAGED_EMAILS: { name: string; source: string }[] = [
   { name: "Job application alert", source: "endpoints/careers/apply_POST" },
   { name: "Teacher onboarding sequence", source: "helpers/teacherOnboardingContent" },
   { name: "All student order and enrolment emails", source: "helpers/emailTemplates, emailTemplatesExtra" },
+  { name: "Study note download request, to the teacher and the student", source: "helpers/downloadRequestEmail" },
+  { name: "Study note download request allowed or declined, to the students", source: "helpers/downloadDecision" },
 ];

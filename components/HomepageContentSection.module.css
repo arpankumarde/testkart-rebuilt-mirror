@@ -4,10 +4,9 @@
 }
 
 /* Match the established Featured Courses / Exam Spotlight showcase language.
-   Scoped to the two opt-in homepage rows; catalogue and notes cards stay unchanged. */
+   Scoped to the opt-in homepage row; catalogue and notes cards stay unchanged. */
 .showcase {
   --showcase-pad: 1.5rem;
-  --showcase-action-height: 2.25rem;
   position: relative;
   isolation: isolate;
   padding: var(--showcase-pad);
@@ -22,15 +21,6 @@
   background-color: var(--fc-panel);
   color: var(--fc-panel-text);
   margin-bottom: 0;
-}
-.showcaseIvory {
-  --showcase-ink: var(--sp-ink);
-  --showcase-blob-left: var(--sp-mint-tint);
-  --showcase-blob-right: var(--sp-lavender-tint);
-  background-color: var(--sp-surface);
-  color: var(--sp-text);
-  border: 1px solid var(--sp-line);
-  margin-top: 0;
 }
 .showcase::before, .showcase::after {
   content: "";
@@ -123,8 +113,6 @@
 @media (max-width: 767px) {
   .showcase {
     --showcase-pad: 1rem;
-    --showcase-action-height: 2.75rem;
-    --showcase-action-direction: row;
     border-radius: 1.25rem;
     min-width: 0;
   }
@@ -516,7 +504,6 @@
     margin: var(--spacing-6) 0;
   }
   .section.showcasePine { margin-bottom: 0; }
-  .section.showcaseIvory { margin-top: 0; }
 
   .header {
     gap: var(--spacing-2);

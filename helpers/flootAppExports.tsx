@@ -2,9 +2,8 @@ import { createHash, randomUUID } from "crypto";
 import { z } from "zod";
 import type { AppCallContext } from "@floot/apps";
 import { appCallError } from "@floot/apps";
-import { queueTask } from "@floot/queueTask";
 import { PAYU_MODE } from "./_publicConfigs";
-import { claimEmailRunSchema, claimEmailStatus, type ClaimEmailStatus } from "./importedAccountClaimEmail";
+import { claimEmailStatus, startClaimEmails, stopClaimEmails, type ClaimEmailStatus } from "./importedAccountClaimEmail";
 
 export type PayuAutopayTestFormInput = {
   amount: number;
@@ -25,26 +24,30 @@ export type PayuAutopayTestForm = {
 export type ImportedAccountClaimEmailInput = {
   /** Leave out to only count who is next. */
   send?: boolean;
-  /** People per run, 1 to 2000. */
+  /** Ends the running batch. */
+  stop?: boolean;
+  /** People in the batch, 1 to 600 and at most 60 an hour. Defaults to 100. */
   limit?: number;
+  /** Hours to spread the batch over, 0.5 to 12. Defaults to 5. */
+  hours?: number;
   /** Only people last active on their old platform on or after this date (YYYY-MM-DD). */
   activeSince?: string;
 };
 
 /**
- * Counts the unclaimed imported accounts still to be emailed and, with send, queues the next batch of claim
- * emails. Owner-only.
+ * Counts the unclaimed imported accounts still to be emailed and, with send, starts the next batch of claim
+ * emails, spread unevenly over the given hours. Owner-only.
  */
 export async function emailImportedAccountClaims(
   input: ImportedAccountClaimEmailInput,
   ctx: AppCallContext
-): Promise<ClaimEmailStatus & { queued: number }> {
+): Promise<ClaimEmailStatus & { queued: number; endAt: string | null }> {
   if (!ctx.caller.sameOwner) throw appCallError("Not allowed");
-  const { limit, activeSince } = claimEmailRunSchema.parse(input ?? {});
-  const status = await claimEmailStatus(activeSince);
-  if (input?.send !== true || status.stopped || status.waiting === 0) return { ...status, queued: 0 };
-  await queueTask("importedAccountClaimEmailTask", { limit, activeSince });
-  return { ...status, queued: Math.min(limit, status.waiting) };
+  if (input?.stop === true) await stopClaimEmails();
+  else if (input?.send === true) {
+    return startClaimEmails({ limit: input.limit, hours: input.hours, activeSince: input.activeSince });
+  }
+  return { ...(await claimEmailStatus(input?.activeSince)), queued: 0, endAt: null };
 }
 
 const inputSchema = z.object({

@@ -1,0 +1,152 @@
+/*
+ * The ivory panel and heading around the homepage's current affairs tests, in
+ * the exam spotlight's language (--sp-* and --fc-* in base.css). The cards are
+ * CurrentAffairsMockTestCards, which reads --pad.
+ */
+.section {
+  container-type: inline-size;
+  min-width: 0;
+  margin: var(--spacing-12) 0 0;
+}
+
+/* The build drops negative z-index, so the blobs sit on the panel and the
+   content is lifted above them instead. */
+.block {
+  --pad: 1rem;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 1rem 0 0;
+  background-color: var(--sp-surface);
+  color: var(--sp-text);
+  border: 1px solid var(--sp-line);
+  border-radius: 1.5rem;
+  box-shadow: var(--sp-shadow);
+  overflow: hidden;
+}
+
+.blobMint,
+.blobLavender {
+  position: absolute;
+  pointer-events: none;
+}
+
+.blobMint {
+  top: -2.75rem;
+  left: -2.5rem;
+  width: 7rem;
+  height: 5.5rem;
+  background-color: var(--sp-mint-tint);
+  border-radius: 58% 42% 50% 50% / 46% 56% 44% 54%;
+  transform: rotate(-12deg);
+}
+
+.blobLavender {
+  top: -4.5rem;
+  right: -3rem;
+  width: 11rem;
+  height: 9rem;
+  background-color: var(--sp-lavender-tint);
+  border-radius: 46% 54% 42% 58% / 52% 44% 56% 48%;
+  transform: rotate(10deg);
+}
+
+.header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: 0 var(--pad);
+}
+
+.headerCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--sp-ink);
+  text-wrap: balance;
+}
+
+.titleUnderline {
+  display: block;
+  width: 6rem;
+  height: 0.5rem;
+  overflow: visible;
+}
+
+.titleUnderline path {
+  fill: none;
+  stroke: var(--fc-mint-edge);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.viewAll {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--sp-mint-line);
+  border-radius: var(--radius-full);
+  background-color: var(--fc-mint-tint);
+  color: var(--fc-mint-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: border-color var(--animation-duration-fast) ease;
+}
+
+.viewAll:hover {
+  border-color: var(--fc-mint-edge);
+}
+
+.viewAll:focus-visible {
+  outline: 2px solid var(--sp-lavender-edge);
+  outline-offset: 3px;
+}
+
+@container (min-width: 40rem) {
+  .block {
+    --pad: 1.5rem;
+    padding-top: 1.125rem;
+  }
+
+  .title {
+    font-size: 1.625rem;
+  }
+
+  .viewAll {
+    min-height: 2.5rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .section {
+    margin-top: var(--spacing-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewAll {
+    transition: none;
+  }
+}

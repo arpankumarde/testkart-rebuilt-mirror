@@ -17,7 +17,15 @@ import { useTeacherTestsQuery } from '../helpers/useTeacherTestsQuery';
 import { useTeacherLiveTestsQuery } from '../helpers/useTeacherLiveTestsQuery';
 import { useTeacherBundlesQuery } from '../helpers/useTeacherBundlesQuery';
 import { useTeacherProductsQuery } from '../helpers/useTeacherProductsQuery';
-import { isTeacherDiscountAllowed, TEACHER_PERCENT_CAP_MESSAGE } from '../helpers/teacherPromoCodeLimits';
+import {
+  formatTeacherPromoEnd,
+  isTeacherDiscountAllowed,
+  latestTeacherPromoEnd,
+  TEACHER_PERCENT_CAP_MESSAGE,
+  TEACHER_PROMO_END_REQUIRED_MESSAGE,
+  TEACHER_PROMO_MAX_MONTHS,
+  teacherPromoEndRefusal,
+} from '../helpers/teacherPromoCodeLimits';
 import { ChevronDown, Search, FileText, ClipboardList, GraduationCap, Radio, Package, type LucideIcon } from 'lucide-react';
 import styles from './PromoCodeFormDialog.module.css';
 
@@ -49,7 +57,7 @@ const formSchema = z.object({
   usageLimit: z.number().int().positive().optional().nullable(),
   perUserLimit: z.number().int().positive().optional().nullable(),
   validFrom: z.coerce.date(),
-  validUntil: z.coerce.date().optional().nullable(),
+  validUntil: z.coerce.date().optional().nullable().refine((date): boolean => !!date, TEACHER_PROMO_END_REQUIRED_MESSAGE),
   isActive: z.boolean().optional(),
   isPublic: z.boolean().optional(),
 }).refine(data => {
@@ -256,6 +264,15 @@ export const PromoCodeFormDialog: React.FC<PromoCodeFormDialogProps> = ({ isOpen
       return;
     }
 
+    const savedEnd = promoCode
+      ? { validUntil: promoCode.validUntil ? new Date(promoCode.validUntil) : null }
+      : null;
+    const endRefusal = teacherPromoEndRefusal(values, savedEnd);
+    if (endRefusal) {
+      form.setFieldError('validUntil', endRefusal);
+      return;
+    }
+
     const payload = {
       ...values,
       targetItemIds: values.appliesTo === 'all' ? [] : values.targetItemIds,
@@ -269,6 +286,7 @@ export const PromoCodeFormDialog: React.FC<PromoCodeFormDialogProps> = ({ isOpen
   };
 
   const isSubmitting = isCreating || isUpdating;
+  const latestEnd = latestTeacherPromoEnd(form.values.validFrom);
 
   const itemOptions = useMemo(() => {
     switch (form.values.appliesTo) {
@@ -443,14 +461,18 @@ export const PromoCodeFormDialog: React.FC<PromoCodeFormDialogProps> = ({ isOpen
                 <FormMessage />
               </FormItem>
               <FormItem name="validUntil">
-                <FormLabel>Ends on</FormLabel>
+                <FormLabel>Ends on (required)</FormLabel>
                 <FormControl>
                   <DatePicker
                     value={form.values.validUntil || undefined}
                     onChange={(date) => form.setValues((p: FormValues) => ({ ...p, validUntil: date || null }))}
+                    minDate={form.values.validFrom}
+                    maxDate={latestEnd}
                   />
                 </FormControl>
-                <FormDescription>Leave blank for no expiry.</FormDescription>
+                <FormDescription>
+                  Up to {TEACHER_PROMO_MAX_MONTHS} months. Latest: {formatTeacherPromoEnd(latestEnd)}.
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             </div>

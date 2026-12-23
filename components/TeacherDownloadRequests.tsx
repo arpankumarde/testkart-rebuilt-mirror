@@ -35,8 +35,8 @@ export const TeacherDownloadRequests: React.FC = () => {
     <section className={styles.panel} aria-labelledby="download-requests-heading">
       <h2 id="download-requests-heading" className={styles.heading}>Download requests</h2>
       <p className={styles.help}>
-        Your answer covers everyone who asked for that note. Allowing turns downloads on for every buyer. To turn them off
-        again, edit the note.
+        Your answer covers everyone who asked for that note, and we email it to them. Allowing turns downloads on for every
+        buyer. To turn them off again, edit the note.
       </p>
       <ul className={styles.list}>
         {notes.map((note) => (

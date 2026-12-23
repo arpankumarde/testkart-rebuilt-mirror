@@ -97,7 +97,8 @@ const timeFormat = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '
 /* Why a deactivated code cannot simply be switched back on, or null when it
    can. Same checks as teacher/promo-codes/reactivate, which has the final say. */
 const reactivateBlockOf = (pc: PromoCode, now: Date): string | null => {
-  if (pc.validUntil && now >= new Date(pc.validUntil)) {
+  if (!pc.validUntil) return 'No end date. Set one in Edit to reuse it.';
+  if (now >= new Date(pc.validUntil)) {
     return `Ended ${dateFormat.format(new Date(pc.validUntil))}. Set a later end date in Edit to reuse it.`;
   }
   if (pc.usageLimit !== null && pc.usageCount >= pc.usageLimit) {

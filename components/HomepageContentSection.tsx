@@ -144,8 +144,8 @@ interface HomepageContentSectionProps {
   twoRows?: boolean;
   // Cards are ExpertResourceCards (the /study-notes hub card): the grid follows the hub grid.
   resourceCards?: boolean;
-  /** Optional Testkart showcase panel used only by the homepage mock-test sections. */
-  showcase?: "pine" | "ivory";
+  /** Optional Testkart showcase panel used only by the homepage's top mock tests. */
+  showcase?: "pine";
 }
 
 export function HomepageContentSection({
@@ -164,7 +164,7 @@ export function HomepageContentSection({
   }
 
   return (
-    <div className={`${styles.section} ${showcase ? `${styles.showcase} ${showcase === "pine" ? styles.showcasePine : styles.showcaseIvory}` : ""}`}>
+    <div className={`${styles.section} ${showcase ? `${styles.showcase} ${styles.showcasePine}` : ""}`}>
       <div className={styles.header}>
         <h2 className={styles.title}>{title}</h2>
         {viewAllLink && (
