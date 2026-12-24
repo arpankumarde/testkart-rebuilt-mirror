@@ -1,4 +1,4 @@
-import { TeacherBadge } from "./TeacherBadge";
+import { TeacherBadge, TeacherBadgeAvatar } from "./TeacherBadge";
 import React from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
@@ -38,17 +38,19 @@ export const PurchaseCardTeacher: React.FC<PurchaseCardTeacherProps> = ({
 
   return (
     <Link to={`/expert/${slug}`} className={styles.teacher} aria-label={`${label} ${name} - view profile`}>
-      <Avatar className={styles.avatar}>
-        <AvatarImage src={avatarUrl || undefined} alt="" />
-        <AvatarFallback>{initials(name)}</AvatarFallback>
-      </Avatar>
+      <TeacherBadgeAvatar slug={slug}>
+        <Avatar className={styles.avatar}>
+          <AvatarImage src={avatarUrl || undefined} alt="" />
+          <AvatarFallback>{initials(name)}</AvatarFallback>
+        </Avatar>
+      </TeacherBadgeAvatar>
       <div className={styles.info}>
         <span className={styles.label}>{label}</span>
         <span className={styles.nameRow}>
           <span className={styles.name}>{name}</span>
           <VerifiedBadge isVerified={isVerified} size="sm" />
         </span>
-        <TeacherBadge slug={slug} />
+        <TeacherBadge onAvatar slug={slug} />
         {showAcademy && <span className={styles.academy}>{academy}</span>}
       </div>
       <ChevronRight size={20} className={styles.chevron} aria-hidden="true" />

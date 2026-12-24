@@ -47,6 +47,8 @@ export type LibrarySection = "tests" | "liveTests" | "courses" | "notes" | "live
 export type OutputType = {
   id: number;
   status: Selectable<Orders>["status"];
+  // The teacher's TeachApp store it was bought on, or null for Testkart.
+  storeId: number | null;
   subtotal: number;
   discountAmount: number;
   promoCode: string | null;

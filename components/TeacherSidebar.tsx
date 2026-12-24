@@ -40,7 +40,6 @@ import {
   Contact,
   FileText,
   Palette,
-  LayoutTemplate,
   PanelTop,
   PanelBottom,
 } from 'lucide-react';
@@ -264,7 +263,6 @@ const TEACHAPP_GROUPS: TeacherNavGroup[] = [
     alwaysOpen: true,
     items: [
       { href: '/teacher/website/theme', label: 'Theme', icon: Palette, ownerOnly: true },
-      { href: '/teacher/website/layouts', label: 'Content layouts', icon: LayoutTemplate, ownerOnly: true },
       { href: '/teacher/website/navigation', label: 'Header and navigation', icon: PanelTop, ownerOnly: true },
       { href: '/teacher/website/footer', label: 'Footer', icon: PanelBottom, ownerOnly: true },
     ],

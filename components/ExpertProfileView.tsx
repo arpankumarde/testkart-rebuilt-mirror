@@ -59,6 +59,8 @@ interface ExpertProfileViewProps {
    * so it leaves out the follow action and the follower count.
    */
   variant?: "page" | "preview";
+  /** The teacher's own website, which the share dialog links to in the preview. */
+  websiteUrl?: string;
   /** Opens the catalogue on that category, for ?tab= links. */
   initialFilter?: CatalogueFilter | null;
   className?: string;
@@ -224,6 +226,7 @@ const useGridColumns = (fallback: number) => {
 export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
   data,
   variant = "page",
+  websiteUrl,
   initialFilter = null,
   className,
 }) => {
@@ -1013,7 +1016,8 @@ export const ExpertProfileView: React.FC<ExpertProfileViewProps> = ({
           title={displayName}
           campaign={EXPERT_PROFILE_SHARE_CAMPAIGN}
           heading="Share this profile"
-          message={`Check out ${displayName} on Testkart`}
+          websiteUrl={websiteUrl}
+          message={websiteUrl ? `Check out ${displayName}` : `Check out ${displayName} on Testkart`}
         />
       )}
     </div>

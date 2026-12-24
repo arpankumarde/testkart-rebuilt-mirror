@@ -1,4 +1,4 @@
-import { TeacherBadge } from "./TeacherBadge";
+import { TeacherBadge, TeacherBadgeAvatar } from "./TeacherBadge";
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Star } from 'lucide-react';
@@ -47,18 +47,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, className }) 
               if (e.key === 'Enter') openTeacher(e);
             }}
           >
-            <Avatar className={styles.avatar}>
-              {product.teacherAvatar && <AvatarImage src={product.teacherAvatar} alt="" />}
-              <AvatarFallback className={styles.avatarFallback}>
-                {Array.from(product.teacherName.trim())[0] ?? ''}
-              </AvatarFallback>
-            </Avatar>
+            <TeacherBadgeAvatar slug={product.teacherSlug}>
+              <Avatar className={styles.avatar}>
+                {product.teacherAvatar && <AvatarImage src={product.teacherAvatar} alt="" />}
+                <AvatarFallback className={styles.avatarFallback}>
+                  {Array.from(product.teacherName.trim())[0] ?? ''}
+                </AvatarFallback>
+              </Avatar>
+            </TeacherBadgeAvatar>
 <span style={{display:"inline-flex",flexDirection:"column",minWidth:0,alignItems:"flex-start"}}>
             <span className={styles.nameGroup}>
               <span className={styles.teacherName}>{product.teacherName}</span>
               <VerifiedBadge isVerified={product.teacherIsVerified} size="sm" />
             </span>
-<TeacherBadge slug={product.teacherSlug} />
+<TeacherBadge onAvatar slug={product.teacherSlug} />
 </span>
           </span>
 

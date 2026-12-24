@@ -84,8 +84,8 @@
 /* Unlayered, so these beat the shared Avatar's layered defaults: 40px, a
    2px ring, and a zoom plus shadow on hover that a flat card should not have. */
 .avatar {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2.125rem;
+  height: 2.125rem;
   border: 0;
   transform: none;
   box-shadow: none;
@@ -99,7 +99,6 @@
 .nameGroup {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-1);
   min-width: 0;
 }
 

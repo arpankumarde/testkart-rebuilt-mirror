@@ -29,6 +29,7 @@ import { useAuth } from '../helpers/useAuth';
 import type { User } from '../helpers/User';
 import { useTeacherProfileMutations } from '../helpers/useTeacherProfileMutations';
 import { useTeacherPublicProfileQuery } from '../helpers/useTeacherPublicProfile';
+import { useTeacherSiteHost } from '../helpers/useTeacherStore';
 import { teacherProfileFormSchema, TeacherProfileFormValues } from '../helpers/teacherProfileFormSchema';
 import { teacherProfileCompleteness, type TeacherProfileField } from '../helpers/teacherProfileCompleteness';
 import { Button } from '../components/Button';
@@ -197,6 +198,7 @@ const EditProfilePage: React.FC = () => {
 
   const slug = user?.slug ?? null;
   const publicUrl = slug ? `https://testkart.in/expert/${slug}` : null;
+  const siteHost = useTeacherSiteHost();
   const completeness = useMemo(() => teacherProfileCompleteness(form.values), [form.values]);
 
   const onSubmit = async (values: TeacherProfileFormValues) => {
@@ -254,8 +256,8 @@ const EditProfilePage: React.FC = () => {
   const handleCopyUrl = async () => {
     if (!publicUrl) return;
     try {
-      await navigator.clipboard.writeText(publicUrl);
-      toast.success('Profile link copied.');
+      await navigator.clipboard.writeText(siteHost ? `https://${siteHost}` : publicUrl);
+      toast.success(siteHost ? 'Website link copied.' : 'Profile link copied.');
     } catch {
       toast.error('Could not copy the link.');
     }
@@ -333,7 +335,7 @@ const EditProfilePage: React.FC = () => {
             {slug && (
               <Button variant="outline" size="sm" onClick={handleCopyUrl} className={styles.pillButton}>
                 <Copy size={15} />
-                Copy link
+                {siteHost ? 'Copy website link' : 'Copy link'}
               </Button>
             )}
           </div>
@@ -614,6 +616,7 @@ const ProfilePreview: React.FC<{ slug: string | null; hasUnsaved: boolean; onGoT
   hasUnsaved,
   onGoToLinks,
 }) => {
+  const siteHost = useTeacherSiteHost();
   const { data, isLoading, isError, error, refetch } = useTeacherPublicProfileQuery(slug ?? '');
 
   // Entering the preview always re-reads the published profile, so it never
@@ -671,7 +674,7 @@ const ProfilePreview: React.FC<{ slug: string | null; hasUnsaved: boolean; onGoT
             </Button>
           </div>
         ) : (
-          <ExpertProfileView data={data} variant="preview" />
+          <ExpertProfileView data={data} variant="preview" websiteUrl={siteHost ? `https://${siteHost}` : undefined} />
         )}
       </div>
     </div>

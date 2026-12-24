@@ -9,12 +9,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from './DropdownMenu';
-import { ShareAssetDialog } from './ShareAssetDialog';
+import { TeacherShareDialog } from './TeacherShareDialog';
 import { TeacherCardInsights } from './TeacherCardInsights';
 import { TeacherRejectionNote } from './TeacherRejectionNote';
 import { TeacherListingBadges } from './TeacherListingBadges';
 import { WithdrawReviewDialog, WITHDRAW_REVIEW_LABEL } from './WithdrawReviewButton';
-import { TEACHER_CONSOLE_SHARE_CAMPAIGN } from '../helpers/shareLinks';
 import { computeBundlePricing } from '../helpers/bundlePricing';
 import type { BundleListItem } from '../endpoints/teacher/bundles/list_GET.schema';
 import { cardTapProps } from '../helpers/cardTap';
@@ -218,13 +217,11 @@ export const BundleCard: React.FC<BundleCardProps> = ({
       )}
 
       {isPublished && (
-        <ShareAssetDialog
+        <TeacherShareDialog
           open={isShareOpen}
           onOpenChange={setShareOpen}
           kind="bundle"
           handle={bundle.slug}
-          campaign={TEACHER_CONSOLE_SHARE_CAMPAIGN}
-          sharer="owner"
           title={bundle.title}
         />
       )}

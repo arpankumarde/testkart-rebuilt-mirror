@@ -283,7 +283,6 @@
 .teacherNameWrapper {
   display: flex;
   align-items: center;
-  gap: var(--spacing-1);
   min-width: 0;
 }
 
@@ -528,8 +527,8 @@
   }
 
   .avatar, .skeletonAvatar {
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
   }
 
   .teacherInfo {

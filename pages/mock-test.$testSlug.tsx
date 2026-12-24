@@ -1,4 +1,4 @@
-import { TeacherBadge } from "../components/TeacherBadge";
+import { TeacherBadge, TeacherBadgeAvatar } from "../components/TeacherBadge";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useTestDetailsQuery } from "../helpers/useTestDetailsQuery";
@@ -372,16 +372,18 @@ const TestDetailsPage: React.FC = () => {
               className={styles.instructorRow}
               aria-label={`${testPackage.teacherName} - view instructor profile`}
             >
-              <Avatar className={styles.instructorAvatar}>
-                <AvatarImage src={testPackage.teacherAvatarUrl || undefined} alt="" />
-                <AvatarFallback>{teacherInitials}</AvatarFallback>
-              </Avatar>
+              <TeacherBadgeAvatar slug={testPackage.teacherSlug}>
+                <Avatar className={styles.instructorAvatar}>
+                  <AvatarImage src={testPackage.teacherAvatarUrl || undefined} alt="" />
+                  <AvatarFallback>{teacherInitials}</AvatarFallback>
+                </Avatar>
+              </TeacherBadgeAvatar>
 <span style={{minWidth:0,display:"grid"}}>
               <span className={styles.instructorNameRow}>
                 <span className={styles.instructorName}>{testPackage.teacherName}</span>
                 <VerifiedBadge isVerified={testPackage.teacherIsVerified} size="sm" className={styles.instructorVerified} />
               </span>
-<TeacherBadge slug={testPackage.teacherSlug} />
+<TeacherBadge onAvatar slug={testPackage.teacherSlug} />
 </span>
             </Link>
           </section>

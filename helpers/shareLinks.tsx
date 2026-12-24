@@ -3,7 +3,8 @@
  * UTM-tagged links built for them. Every share surface in the app - the teacher
  * console cards, the public asset pages, the blog, knowledge base, news and
  * careers pages, the certificate pages - routes through here and through
- * ShareAssetDialog, so a shared Testkart link always carries the same three tags.
+ * ShareAssetDialog, so a shared link always carries the same three tags. Links a
+ * teacher shares from their console open on their own website when they have one.
  *
  * UTM scheme - the standard reading of each field, so the numbers land in the
  * right buckets in analytics:
@@ -82,6 +83,23 @@ export const buildPublicAssetUrl = (kind: ShareAssetKind, handle: string | numbe
       return `${SITE_ORIGIN}/careers/${segment}`;
   }
 };
+
+export type TeacherAssetKind = Extract<
+  ShareAssetKind,
+  "test-series" | "live-test" | "course" | "bundle" | "study-note"
+>;
+
+/** Item pages on a teacher's own website; mirrors itemPath in TeachApp's lib/product.ts. */
+const WEBSITE_SEGMENTS: Record<TeacherAssetKind, string> = {
+  "test-series": "test",
+  "live-test": "test/live",
+  course: "course",
+  bundle: "bundle",
+  "study-note": "notes",
+};
+
+export const buildWebsiteAssetUrl = (host: string, kind: TeacherAssetKind, handle: string): string =>
+  `https://${host}/${WEBSITE_SEGMENTS[kind]}/${encodeURIComponent(handle)}`;
 
 export type SharePlatformId =
   | "whatsapp"

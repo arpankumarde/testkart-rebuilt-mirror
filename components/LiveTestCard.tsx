@@ -83,11 +83,13 @@ export const LiveTestCard: React.FC<LiveTestCardProps> = ({ liveTest, className 
           </div>
 
           <h3 className={styles.title}>{liveTest.title}</h3>
-          <p className={styles.creator}>
-            <span className={styles.creatorName}>by {liveTest.teacherName}</span>
-            <VerifiedBadge isVerified={liveTest.teacherIsVerified} size="sm" className={styles.verifiedBadge} />
-          </p>
-        <TeacherBadge liveTestId={liveTest.id} />
+          <div>
+            <p className={styles.creator}>
+              <span className={styles.creatorName}>by {liveTest.teacherName}</span>
+              <VerifiedBadge isVerified={liveTest.teacherIsVerified} size="sm" className={styles.verifiedBadge} />
+            </p>
+            <TeacherBadge liveTestId={liveTest.id} />
+          </div>
 
           {status === 'upcoming' && liveTest.startTime && (
             <CountdownDisplay target={liveTest.startTime} label="Starts in" />

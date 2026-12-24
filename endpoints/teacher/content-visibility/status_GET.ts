@@ -36,6 +36,7 @@ export async function handle(request: Request): Promise<Response> {
       live: state.live,
       inReview,
       publicPath: await loadContentPublicPath(db, contentType, contentId),
+      onWebsite: state.live && (!state.endTime || state.endTime > new Date()),
       publicRequestRejection: state.live ? rejection : null,
     };
     return new Response(superjson.stringify(output));

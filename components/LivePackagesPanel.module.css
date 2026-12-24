@@ -259,6 +259,13 @@
   color: var(--fc-butter-edge);
 }
 
+.comment {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
 .dialogNote {
   margin: 0;
   padding: 1rem 0;

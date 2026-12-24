@@ -29,8 +29,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from './DropdownMenu';
-import { ShareAssetDialog } from './ShareAssetDialog';
-import { buildPublicAssetUrl, TEACHER_CONSOLE_SHARE_CAMPAIGN } from '../helpers/shareLinks';
+import { TeacherShareDialog } from './TeacherShareDialog';
+import { buildPublicAssetUrl } from '../helpers/shareLinks';
 import { getItemExamNames, summarizeExamNames } from '../helpers/itemExams';
 import { Placeholder } from '../helpers/placeholderImages';
 import { cardTapProps } from '../helpers/cardTap';
@@ -311,13 +311,11 @@ export const TeacherTestCard: React.FC<TeacherTestCardProps> = ({
       </div>
 
       {isPublished && (
-        <ShareAssetDialog
+        <TeacherShareDialog
           open={isShareOpen}
           onOpenChange={setShareOpen}
           kind="test-series"
           handle={test.slug}
-          campaign={TEACHER_CONSOLE_SHARE_CAMPAIGN}
-          sharer="owner"
           title={test.title}
         />
       )}

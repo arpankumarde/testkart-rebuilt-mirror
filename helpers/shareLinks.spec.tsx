@@ -2,6 +2,7 @@ import {
   buildPublicAssetUrl,
   buildShareIntentUrl,
   buildTrackedShareUrl,
+  buildWebsiteAssetUrl,
   CERTIFICATE_SHARE_CAMPAIGN,
   EXPERT_PROFILE_SHARE_CAMPAIGN,
   PUBLIC_PAGE_SHARE_CAMPAIGN,
@@ -80,6 +81,19 @@ describe("buildPublicAssetUrl", () => {
 });
 
 describe("share campaigns", () => {
+  it("keeps the teacher tags on a link to their own website", () => {
+    const url = new URL(
+      buildTrackedShareUrl(
+        buildWebsiteAssetUrl("www.example.in", "live-test", "grand-test-1"),
+        "copy",
+        TEACHER_CONSOLE_SHARE_CAMPAIGN
+      )
+    );
+    expect(url.origin + url.pathname).toBe("https://www.example.in/test/live/grand-test-1");
+    expect(url.searchParams.get("utm_source")).toBe("copy_link");
+    expect(url.searchParams.get("utm_campaign")).toBe(TEACHER_CONSOLE_SHARE_CAMPAIGN);
+  });
+
   it("keeps every surface in its own bucket", () => {
     const campaigns = [
       TEACHER_CONSOLE_SHARE_CAMPAIGN,

@@ -37,6 +37,21 @@ describe("student emails from a TeachApp store", () => {
     expect(withStoreLinks("https://testkart.in/student/tests", null)).toBe("https://testkart.in/student/tests");
   });
 
+  it("lead to the store's own live class pages", () => {
+    const base = "https://www.sharma-classes.com";
+    const id = "3f1c2a9e-5b7d-4e2a-9c1f-8d6b4a2e7c10";
+    expect(withStoreLinks("https://testkart.in/student/live-teaching", STORE)).toBe(`${base}/learn/classes`);
+    expect(withStoreLinks(`https://testkart.in/student/mentorship/bookings/${id}`, STORE)).toBe(`${base}/learn/classes`);
+    expect(withStoreLinks(`https://testkart.in/student/live-courses/${id}`, STORE)).toBe(`${base}/learn/live-courses/${id}`);
+    expect(withStoreLinks("https://testkart.in/student/live-courses", STORE)).toBe(`${base}/learn/live-courses`);
+    expect(withStoreLinks(`https://testkart.in/mentorship/classroom/booking/${id}`, STORE)).toBe(`${base}/learn/classroom/${id}`);
+    expect(withStoreLinks(`https://testkart.in/mentorship/classroom/group/${id}`, STORE)).toBe(`${base}/learn/classroom/group/${id}`);
+    expect(withStoreLinks("https://testkart.in/live-teaching/book/sharma", STORE)).toBe(`${base}/one-on-one`);
+    expect(withStoreLinks("https://testkart.in/expert", STORE)).toBe(`${base}/one-on-one`);
+    expect(withStoreLinks("https://testkart.in/expert/sharma", STORE)).toBe(base);
+    expect(withStoreLinks("https://testkart.in/live-courses/ssc-maths", STORE)).toBe(`${base}/live-courses/ssc-maths`);
+  });
+
   it("carry nothing of Testkart's", () => {
     const at = new Date("2026-12-26T06:00:00Z");
     const emails = [
@@ -47,6 +62,9 @@ describe("student emails from a TeachApp store", () => {
       emailTemplatesExtra.liveTestEnrolled("Asha", "Live Test", at, STORE),
       emailTemplatesExtra.bundleEnrollmentStudent("Asha", "Bundle", "Ravi", ["Mock Test 1"], STORE),
       emailTemplatesExtra.digitalProductPurchase("Asha", "Notes", "Ravi", STORE),
+      emailTemplatesExtra.mentorshipBookingConfirmed("Asha", "Ravi", "Trial 1:1 session (25 min)", at, 25, "3f1c2a9e-5b7d-4e2a-9c1f-8d6b4a2e7c10", STORE),
+      emailTemplatesExtra.mentorshipBookingCancelled("Asha", "Ravi", "1:1 session (25 min)", at, "Unwell", true, STORE),
+      emailTemplatesExtra.mentorshipBookingRescheduled("Asha", "Ravi", "1:1 session (25 min)", at, true, "3f1c2a9e-5b7d-4e2a-9c1f-8d6b4a2e7c10", STORE),
       renderStudentTemplateEmail("welcome_store_student", { storeName: STORE.name }, STORE)!,
       renderStudentTemplateEmail("live_test_reminder", { studentName: "Asha", testName: "Live", liveTestId: "7", timeUntilStart: "1 hour", startTime: "11:30" }, STORE)!,
       renderStudentTemplateEmail("live_test_results", { studentName: "Asha", testName: "Live", liveTestId: "7" }, STORE)!,

@@ -95,17 +95,19 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, className }) => 
 
         <div className={styles.cardContent}>
           <h3 className={styles.title}>{course.title}</h3>
-          <p className={styles.creator}>
-            By:{' '}
-            <span
-              className={styles.teacherLink}
-              onClick={handleTeacherClick}
-            >
-              {course.teacherName}
-            </span>
-            {' '}<VerifiedBadge isVerified={course.teacherIsVerified} size="sm" />
-          </p>
-        <TeacherBadge slug={course.teacherSlug} />
+          <div>
+            <p className={styles.creator}>
+              By:{' '}
+              <span
+                className={styles.teacherLink}
+                onClick={handleTeacherClick}
+              >
+                {course.teacherName}
+              </span>
+              {' '}<VerifiedBadge isVerified={course.teacherIsVerified} size="sm" />
+            </p>
+            <TeacherBadge slug={course.teacherSlug} />
+          </div>
 
           <div className={styles.infoGrid}>
             <div className={styles.infoItem}>

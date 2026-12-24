@@ -6,7 +6,7 @@ import { db } from "./db";
 import type { DB } from "./schema";
 import { isTeacherSlotBookable } from "./mentorshipSlots";
 import { followTeacher } from "./ensureTeacherFollow";
-import { getLiveLessonMarketplaceFee } from "./fixedPriceEducationMarketplaceFee";
+import { livePackageStoreId, liveSaleFee } from "./liveSaleStore";
 import { cashfreeGatewayEnv, cashfreeModeCode, terminateCashfreeOrder } from "./cashfree";
 import {
   authorizationOf,
@@ -1113,7 +1113,8 @@ const istDate = (d: Date) => new Date(d.getTime() + 330 * 60000).toISOString().s
 /**
  * Sets up the next cycle: holds last cycle's times 4 weeks on, uses balance first, raises the debit
  * (with a PayU mandate, sends its pre-debit notice). A teacher who no longer teaches 1:1 (not
- * approved, 1:1 off, or account inactive) ends the package instead.
+ * approved, 1:1 off, or account inactive) ends the package instead. A package bought on a teacher's
+ * store keeps that store and its rate.
  */
 export async function startLiveRenewal(packageId: string): Promise<void> {
   const prep = await db.transaction().execute(async (trx) => {
@@ -1169,7 +1170,8 @@ export async function startLiveRenewal(packageId: string): Promise<void> {
     const classCount = perWeek * PACKAGE_WEEKS;
     const price = Number(pkg.pricePerClass);
     const amount = roundMoney(price * classCount);
-    const fee = await getLiveLessonMarketplaceFee(pkg.teacherId, trx);
+    const storeId = await livePackageStoreId(packageId, trx);
+    const fee = await liveSaleFee(pkg.teacherId, storeId, trx);
     await studentBalanceLock(pkg.studentId).execute(trx);
     const balance = await getLiveBalance(pkg.studentId, trx);
     const balanceUsed = roundMoney(Math.max(0, Math.min(balance, amount)));
@@ -1183,6 +1185,7 @@ export async function startLiveRenewal(packageId: string): Promise<void> {
       .insertInto("orders")
       .values({
         userId: pkg.studentId,
+        storeId,
         totalAmount: charge.toFixed(2),
         status: "pending",
         paymentMethod: autopay ? (payu ? "payu_mandate" : "cashfree_mandate") : "live_balance",

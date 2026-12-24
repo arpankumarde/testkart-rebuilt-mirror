@@ -46,12 +46,12 @@ import {
   TEACHER_STATUS_TAB_VALUES as STATUS_VALUES,
   type TeacherListTab as StatusTab,
 } from './TeacherStatusTabs';
-import { ShareAssetDialog } from './ShareAssetDialog';
+import { TeacherShareDialog } from './TeacherShareDialog';
 import { TeacherDownloadRequests } from './TeacherDownloadRequests';
 import { WithdrawReviewButton } from './WithdrawReviewButton';
 import { TeacherRejectionNote } from './TeacherRejectionNote';
 import { TeacherListingBadges } from './TeacherListingBadges';
-import { buildPublicAssetUrl, TEACHER_CONSOLE_SHARE_CAMPAIGN } from '../helpers/shareLinks';
+import { buildPublicAssetUrl } from '../helpers/shareLinks';
 import { performanceHref } from '../helpers/teacherPerformanceFormat';
 import { DIGITAL_PRODUCT_CATEGORIES } from '../helpers/digitalProductRules';
 import { productDiscountPrice } from '../helpers/digitalProductPricing';
@@ -721,13 +721,11 @@ export const TeacherProductManager: React.FC = () => {
       </TeacherContentPage>
 
       {sharingProduct && (
-        <ShareAssetDialog
+        <TeacherShareDialog
           open={!!sharingProduct}
           onOpenChange={(open) => !open && setSharingProduct(null)}
           kind="study-note"
           handle={sharingProduct.slug}
-          campaign={TEACHER_CONSOLE_SHARE_CAMPAIGN}
-          sharer="owner"
           title={sharingProduct.title}
         />
       )}

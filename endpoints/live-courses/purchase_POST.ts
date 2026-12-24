@@ -4,7 +4,7 @@ import { db } from "../../helpers/db";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
 import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
 import { DEFAULT_TEACHER_PLATFORM_FEE } from "../../helpers/getTeacherPlatformFee";
-import { getLiveLessonMarketplaceFee } from "../../helpers/fixedPriceEducationMarketplaceFee";
+import { assertSoldOnStore, liveSaleFee, liveSaleStore } from "../../helpers/liveSaleStore";
 import { getOrderClientInfo } from "../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { affiliateOrderVisit } from "../../helpers/affiliateOrderVisit";
@@ -18,11 +18,12 @@ import { assertPayuConfigured, buildPayuLiveFields, liveGatewayFor } from "../..
 import { payuLiveCourseRefPrefix } from "../../helpers/liveOrderRefs";
 
 /**
- * Buy now through the live class gateway set in admin Settings (helpers/liveGateway). Live courses
- * take no Tcoins and no promo codes; the order is the full price.
+ * Buy now through the live class gateway (helpers/liveGateway). Live courses take no Tcoins and no
+ * promo codes; the order is the full price. On a teacher's store there is no affiliate credit.
  */
 export async function handle(request: Request) {
   try {
+    const store = await liveSaleStore(request);
     const { user } = await getServerUserSession(request);
     if (user.role !== "student") throw new NotAuthenticatedError("Only students can enrol in live courses.");
     const contactProblem = await liveBookingContactProblem(user.id);
@@ -67,6 +68,7 @@ export async function handle(request: Request) {
     const created = await db.transaction().execute(async (trx) => {
       const course = await trx.selectFrom("liveCourses").selectAll().where("id", "=", liveCourseId).executeTakeFirst();
       if (!course || course.status !== "published") throw new Error("This live course is not open for enrolment.");
+      assertSoldOnStore(store, course.teacherId);
       if (course.registrationDeadline && new Date(course.registrationDeadline).getTime() <= Date.now()) {
         throw new Error("Registration for this live course has closed.");
       }
@@ -97,7 +99,7 @@ export async function handle(request: Request) {
           userId: user.id,
           ...getOrderClientInfo(request),
           ...getOrderAttribution(request),
-          ...(await affiliateOrderVisit(request,user.id,trx)),
+          ...(store ? { storeId: store.id } : await affiliateOrderVisit(request, user.id, trx)),
           totalAmount: amount,
           status: "pending",
           paymentMethod: gateway,
@@ -107,7 +109,7 @@ export async function handle(request: Request) {
         .returning("id")
         .executeTakeFirstOrThrow();
 
-      const fee = await getLiveLessonMarketplaceFee(course.teacherId, trx);
+      const fee = await liveSaleFee(course.teacherId, store?.id ?? null, trx);
       await trx
         .insertInto("orderItems")
         .values({

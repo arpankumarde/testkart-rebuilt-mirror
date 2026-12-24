@@ -45,13 +45,16 @@ export async function handle(request: Request) {
     const gateway = await checkoutGatewayFor(request);
 
     const order = await db.transaction().execute(async (trx) => {
-      // Only this store's unfinished checkouts are replaced; one open on Testkart or another store stays.
+      // Only this store's unfinished checkouts are replaced; one open on Testkart or another store stays,
+      // and so do live class orders (1:1, package renewals and live courses), which have their own checkouts.
       await trx
         .updateTable("orders")
         .set({ status: "cancelled" })
         .where("userId", "=", user.id)
         .where("storeId", "=", store.id)
         .where("status", "=", "pending")
+        .where("liveHoldUntil", "is", null)
+        .where((eb) => eb.or([eb("paymentTransactionId", "is", null), eb("paymentTransactionId", "not like", "lc-%")]))
         .execute();
 
       const items = await loadStoreItems(trx, { store, userId: user.id, items: input.items });

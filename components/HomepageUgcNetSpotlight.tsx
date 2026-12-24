@@ -38,7 +38,7 @@ import { coursePriceView } from "../helpers/courseCouponOffer";
 import { Placeholder } from "../helpers/placeholderImages";
 import { Avatar, AvatarFallback, AvatarImage } from "./Avatar";
 import { VerifiedBadge } from "./VerifiedBadge";
-import { TeacherBadge } from "./TeacherBadge";
+import { TeacherBadge, TeacherBadgeAvatar } from "./TeacherBadge";
 import { Skeleton } from "./Skeleton";
 import styles from "./HomepageUgcNetSpotlight.module.css";
 import { WinterSection } from "./WinterSection";
@@ -358,16 +358,18 @@ function FeaturedCourseCard({ course }: { course: CourseListItem }) {
 
       <div className={styles.featuredInfo}>
         <span className={styles.teacher}>
-          <Avatar className={styles.featuredAvatar}>
-            {course.teacherAvatarUrl && <AvatarImage src={course.teacherAvatarUrl} alt="" />}
-            <AvatarFallback>{initials(course.teacherName)}</AvatarFallback>
-          </Avatar>
+          <TeacherBadgeAvatar slug={course.teacherSlug}>
+            <Avatar className={styles.featuredAvatar}>
+              {course.teacherAvatarUrl && <AvatarImage src={course.teacherAvatarUrl} alt="" />}
+              <AvatarFallback>{initials(course.teacherName)}</AvatarFallback>
+            </Avatar>
+          </TeacherBadgeAvatar>
           <span className={styles.teacherIdentity}>
             <span className={styles.identityLine}>
               <span className={styles.featuredTeacherName}>{course.teacherName}</span>
               <VerifiedBadge isVerified={course.teacherIsVerified} size="sm" />
             </span>
-            <TeacherBadge slug={course.teacherSlug} />
+            <TeacherBadge onAvatar slug={course.teacherSlug} />
           </span>
         </span>
         <h3 className={styles.featuredTitle}>{course.title}</h3>
@@ -606,16 +608,18 @@ function ResourceCard({ resource }: { resource: Resource }) {
 
       <span className={styles.cardBody}>
         <span className={styles.teacher}>
-          <Avatar className={styles.avatar}>
-            {resource.teacherAvatarUrl && <AvatarImage src={resource.teacherAvatarUrl} alt="" />}
-            <AvatarFallback>{initials(resource.teacherName)}</AvatarFallback>
-          </Avatar>
+          <TeacherBadgeAvatar slug={resource.teacherSlug}>
+            <Avatar className={styles.avatar}>
+              {resource.teacherAvatarUrl && <AvatarImage src={resource.teacherAvatarUrl} alt="" />}
+              <AvatarFallback>{initials(resource.teacherName)}</AvatarFallback>
+            </Avatar>
+          </TeacherBadgeAvatar>
           <span className={styles.teacherIdentity}>
             <span className={styles.identityLine}>
               <span className={styles.teacherName}>{resource.teacherName}</span>
               <VerifiedBadge isVerified={resource.teacherIsVerified} size="sm" />
             </span>
-            <TeacherBadge slug={resource.teacherSlug} />
+            <TeacherBadge onAvatar slug={resource.teacherSlug} />
           </span>
         </span>
 

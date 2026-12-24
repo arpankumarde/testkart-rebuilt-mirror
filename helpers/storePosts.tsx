@@ -54,7 +54,7 @@ const OLD_POST_TYPES: StorePostType[] = [
 /** Addresses the website already uses, so a type cannot take them. */
 const RESERVED_TYPE_SLUGS = new Set(
   `about api bundle bundles cart checkout contact course courses dashboard events forms free healthz learn legal library live
-  live-tests login notes one-on-one posts privacy refunds reviews shop study-notes terms test test-series`.split(/\s+/)
+  live-courses live-tests login notes one-on-one posts privacy refunds reviews shop study-notes terms test test-series`.split(/\s+/)
 );
 
 export const isReservedTypeSlug = (slug: string) => RESERVED_TYPE_SLUGS.has(slug);

@@ -12,6 +12,7 @@ import {
   recordOtpVerifyFailure,
 } from "../../helpers/otpVerifyGuard";
 import { queueWaplifyContactSync } from "../../helpers/syncWaplifyContact";
+import { verifyTeachAppCall } from "../../helpers/teachAppSignature";
 
 function normalizeMobileNumber(mobile: string): string {
   const digitsOnly = mobile.replace(/\D/g, '');
@@ -23,6 +24,8 @@ function normalizeMobileNumber(mobile: string): string {
 
 export async function handle(request: Request): Promise<Response> {
   try {
+    // A TeachApp store call carries the student's address; verify it before reading the IP.
+    await verifyTeachAppCall(request);
     const { user } = await getServerUserSession(request);
     const json = superjson.parse(await request.text());
     const { mobileNumber, otpCode } = schema.parse(json);

@@ -1,4 +1,4 @@
-import { TeacherBadge } from "./TeacherBadge";
+import { TeacherBadge, TeacherBadgeAvatar } from "./TeacherBadge";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ClipboardCheck, FileText, MonitorPlay, Package, Radio, Star } from "lucide-react";
@@ -107,16 +107,18 @@ export const ExpertResourceCard: React.FC<ExpertResourceCardProps> = ({
 
       {educator && (
         <span className={styles.educator}>
-          <Avatar className={styles.educatorAvatar}>
-            {educator.avatarUrl && <AvatarImage src={educator.avatarUrl} alt="" />}
-            <AvatarFallback>{initials(educator.name)}</AvatarFallback>
-          </Avatar>
+          <TeacherBadgeAvatar slug={educator.slug}>
+            <Avatar className={styles.educatorAvatar}>
+              {educator.avatarUrl && <AvatarImage src={educator.avatarUrl} alt="" />}
+              <AvatarFallback>{initials(educator.name)}</AvatarFallback>
+            </Avatar>
+          </TeacherBadgeAvatar>
 <span style={{display:"inline-flex",flexDirection:"column",minWidth:0,alignItems:"flex-start"}}>
-<span style={{display:"inline-flex",alignItems:"center",gap:4,maxWidth:"100%"}}>
+<span style={{display:"inline-flex",alignItems:"center",maxWidth:"100%"}}>
           <span className={styles.educatorName}>{educator.name}</span>
           <VerifiedBadge isVerified={educator.isVerified} size="sm" />
 </span>
-<TeacherBadge slug={educator.slug} />
+<TeacherBadge onAvatar slug={educator.slug} />
 </span>
         </span>
       )}

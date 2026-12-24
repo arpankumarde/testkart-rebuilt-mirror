@@ -111,11 +111,21 @@ const post: Post = {
 };
 
 const appearance: Appearance = {
-  postLayout: "cards",
+  postLayout: "list",
   nav: null,
   footer: null,
   contents: {
-    sections: { courses: true, "test-series": true, "live-tests": false, "study-notes": false, bundles: false, free: true, events: false },
+    sections: {
+      courses: true,
+      "test-series": true,
+      "live-tests": false,
+      "study-notes": false,
+      bundles: false,
+      "live-courses": false,
+      "one-on-one": false,
+      free: true,
+      events: false,
+    },
     types: allPostTypes(
       blog.ownTypes,
       blog.posts.map((one) => one.type)
@@ -146,10 +156,10 @@ export default defineScreens({
     { title: "Overview", route: "/teacher/website" },
     { title: "Domain", route: "/teacher/website/domain" },
     { title: "Theme", route: "/teacher/website/theme" },
-    { title: "Content layouts", route: "/teacher/website/layouts" },
     { title: "Header and navigation", route: "/teacher/website/navigation" },
     { title: "Footer", route: "/teacher/website/footer" },
     { title: "Posts", route: "/teacher/website/posts" },
+    { title: "Post layout", route: "/teacher/website/posts/layout" },
     { title: "New post", route: "/teacher/website/posts/new" },
     { title: "First blog", route: "/teacher/website/posts/new?type=blog", backend: { "teacher/blog/list_GET": { ...blog, posts: [], ownTypes: [] } } },
     { title: "No posts, own types", route: "/teacher/website/posts", backend: { "teacher/blog/list_GET": { ...blog, posts: [] } } },

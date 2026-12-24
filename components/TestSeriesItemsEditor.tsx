@@ -57,6 +57,7 @@ import { schema as createTestItemSchema } from "../endpoints/teacher/test-items/
 import { schema as updateTestItemSchema } from "../endpoints/teacher/test-items/update_POST.schema";
 import { TestItemWithQuestionsCount } from "../endpoints/teacher/test-items/list_GET.schema";
 import { cardTapProps } from "../helpers/cardTap";
+import { dropLeadingZeros } from "../helpers/dropLeadingZeros";
 import styles from "./TestSeriesItemsEditor.module.css";
 
 /*
@@ -296,7 +297,10 @@ const TestItemForm = ({
               <Input
                 type="number"
                 value={form.values.durationMinutes}
-                onChange={(e) => form.setValues((p) => ({ ...p, durationMinutes: Number(e.target.value) }))} />
+                onChange={(e) => {
+                  const durationMinutes = Number(dropLeadingZeros(e.target));
+                  form.setValues((p) => ({ ...p, durationMinutes }));
+                }} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -432,7 +436,8 @@ const BulkCreateTestItemsForm = ({
               type="number"
               min={1}
               max={50}
-              value={form.values.count}
+              // A string, because React leaves "010" in place when the value is the number 10.
+              value={form.values.count ? String(form.values.count) : ""}
               onChange={(e) => form.setValues((p) => ({ ...p, count: Number(e.target.value) }))}
             />
           </FormControl>

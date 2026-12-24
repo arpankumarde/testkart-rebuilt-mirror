@@ -4,6 +4,9 @@ import { schema, OutputType } from "./reschedule_POST.schema";
 import { isTeacherSlotBookable } from "../../../helpers/mentorshipSlots";
 import { sendEmail } from "../../../helpers/sendEmail";
 import { emailTemplatesExtra } from "../../../helpers/emailTemplatesExtra";
+import { liveBookingStoreId } from "../../../helpers/liveSaleStore";
+import { loadStoreEmailBrand } from "../../../helpers/storeEmail";
+import { storeSender } from "../../../helpers/storeEmailBrand";
 import { isLateForStudent, isStudentFree } from "../../../helpers/livePackages";
 import { FREE_CANCELLATION_CUTOFF_HOURS } from "../../../helpers/liveLessonConfig";
 import { recordSessionEvent } from "../../../helpers/liveSessionLifecycle";
@@ -126,15 +129,17 @@ const booking = await db
     const sessionLabel = `${booking.isTrial ? "Trial " : ""}1:1 session (${booking.durationMinutes} min)`;
     try {
       if (booking.studentEmail) {
+        const store = await loadStoreEmailBrand(await liveBookingStoreId(result.id));
         const tmpl = emailTemplatesExtra.mentorshipBookingRescheduled(
           booking.studentName,
           booking.teacherName,
           sessionLabel,
           result.scheduledAt,
           true,
-          result.id
+          result.id,
+          store
         );
-        await sendEmail({ to: booking.studentEmail, ...tmpl });
+        await sendEmail({ to: booking.studentEmail, ...tmpl, ...storeSender(store) });
       }
       if (booking.teacherEmail) {
         const tmpl = emailTemplatesExtra.mentorshipBookingRescheduled(

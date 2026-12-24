@@ -1,4 +1,4 @@
-import { TeacherBadge } from "./TeacherBadge";
+import { TeacherBadge, TeacherBadgeAvatar } from "./TeacherBadge";
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Star } from "lucide-react";
@@ -74,16 +74,18 @@ export function TeacherProductCard({
           role="button"
           tabIndex={0}
         >
-          <Avatar className={styles.avatar}>
-            {teacherAvatarUrl && <AvatarImage src={teacherAvatarUrl} alt={teacherName} />}
-            <AvatarFallback>{getInitials(teacherName)}</AvatarFallback>
-          </Avatar>
+          <TeacherBadgeAvatar slug={teacherSlug}>
+            <Avatar className={styles.avatar}>
+              {teacherAvatarUrl && <AvatarImage src={teacherAvatarUrl} alt={teacherName} />}
+              <AvatarFallback>{getInitials(teacherName)}</AvatarFallback>
+            </Avatar>
+          </TeacherBadgeAvatar>
           <div className={styles.teacherDetails}>
             <div className={styles.teacherNameWrapper}>
               <span className={styles.teacherName}>{teacherName}</span>
               <VerifiedBadge isVerified={teacherIsVerified} size="sm" />
             </div>
-                        <TeacherBadge slug={teacherSlug} />
+            <TeacherBadge onAvatar slug={teacherSlug} />
           </div>
         </div>
       </div>

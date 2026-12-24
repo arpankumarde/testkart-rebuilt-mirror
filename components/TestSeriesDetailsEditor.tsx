@@ -17,6 +17,7 @@ import {
 } from "./Form";
 import { Input } from "./Input";
 import { minPriceHint } from "../helpers/minimumPrice";
+import { dropLeadingZeros } from "../helpers/dropLeadingZeros";
 import { seriesDiscountError } from "../helpers/testSeriesPricing";
 import { Textarea } from "./Textarea";
 import { Button } from "./Button";
@@ -596,7 +597,10 @@ export const TestSeriesDetailsEditor = ({ testId }: { testId: number }) => {
                                 min={0}
                                 placeholder="e.g., 299"
                                 value={values.price}
-                                onChange={(e) => setValues((p) => ({ ...p, price: Number(e.target.value) }))}
+                                onChange={(e) => {
+                                  const price = Number(dropLeadingZeros(e.target));
+                                  setValues((p) => ({ ...p, price }));
+                                }}
                               />
                             </FormControl>
                             <FormDescription>{minPriceHint("test")}</FormDescription>
@@ -611,12 +615,10 @@ export const TestSeriesDetailsEditor = ({ testId }: { testId: number }) => {
                                 min={0}
                                 placeholder="Optional"
                                 value={values.discountPrice ?? ""}
-                                onChange={(e) =>
-                                  setValues((p) => ({
-                                    ...p,
-                                    discountPrice: e.target.value === "" ? null : Number(e.target.value),
-                                  }))
-                                }
+                                onChange={(e) => {
+                                  const typed = dropLeadingZeros(e.target);
+                                  setValues((p) => ({ ...p, discountPrice: typed === "" ? null : Number(typed) }));
+                                }}
                               />
                             </FormControl>
                             <FormMessage />

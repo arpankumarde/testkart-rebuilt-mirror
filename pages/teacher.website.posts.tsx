@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Helmet } from "react-helmet";
 import { Link, useSearchParams } from "react-router-dom";
-import { ExternalLink, Globe, Newspaper, Plus, Search, Shapes } from "lucide-react";
+import { ExternalLink, Globe, LayoutTemplate, Newspaper, Plus, Search, Shapes } from "lucide-react";
 import type { BlogPostRow, BlogSite, OutputType as PostsData } from "../endpoints/teacher/blog/list_GET.schema";
 import { POST_SORTS, readPostListView, viewPosts, type PostListView } from "../helpers/postListView";
 import { allPostTypes, firstPostType, postStatus, storePostPath, type PostStatus, type StorePostType } from "../helpers/storePosts";
@@ -222,6 +222,13 @@ const TeacherWebsitePostsPage: React.FC = () => {
         <TeacherPageHeader title="Posts" description="Blogs, exam news, articles and updates, shown under your academy's name on your own website only.">
           {data && data.site.canChange && (
             <>
+              {isOwner && (
+                <Button asChild variant="outline">
+                  <Link to={`${POSTS}/layout`}>
+                    <LayoutTemplate size={16} aria-hidden="true" /> Layout
+                  </Link>
+                </Button>
+              )}
               <Button variant="outline" onClick={() => setTypesOpen(true)}>
                 <Shapes size={16} aria-hidden="true" /> Content types
               </Button>

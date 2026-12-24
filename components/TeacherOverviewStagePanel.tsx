@@ -12,6 +12,7 @@ import {
   type TeacherContentKind,
 } from "../helpers/teacherContentKinds";
 import { adminFormat } from "../helpers/adminFormat";
+import { useTeacherSiteHost } from "../helpers/useTeacherStore";
 import { TeacherKindTile } from "./TeacherKindTile";
 import { contentToneClass } from "./TeacherConsoleTheme";
 import { useTeacherCreateChooser } from "./TeacherCreateChooser";
@@ -68,16 +69,17 @@ const FirstItemTiles = ({ suggested }: { suggested: TeacherContentKind }) => {
 export const TeacherOverviewStagePanel = ({ stage, data, profileSlug }: Props) => {
   const { openChooser } = useTeacherCreateChooser();
   const [copied, setCopied] = useState(false);
+  const siteHost = useTeacherSiteHost();
   const steps = teacherStageSteps(data);
   const createNew: Action = { label: "Create new", onClick: openChooser };
 
   const copyProfileLink = async () => {
     if (!profileSlug) return;
-    const url = `${window.location.origin}/expert/${profileSlug}`;
+    const url = siteHost ? `https://${siteHost}` : `${window.location.origin}/expert/${profileSlug}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      toast.success("Profile link copied");
+      toast.success(siteHost ? "Website link copied" : "Profile link copied");
       window.setTimeout(() => setCopied(false), 2500);
     } catch {
       toast.error(`Copy this link: ${url}`);
@@ -131,7 +133,7 @@ export const TeacherOverviewStagePanel = ({ stage, data, profileSlug }: Props) =
           line: `${adminFormat.count(live)} ${live === 1 ? "listing" : "listings"} live`,
           primary: profileSlug
             ? {
-                label: copied ? "Copied" : "Copy profile link",
+                label: copied ? "Copied" : siteHost ? "Copy website link" : "Copy profile link",
                 onClick: copyProfileLink,
                 icon: copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />,
               }

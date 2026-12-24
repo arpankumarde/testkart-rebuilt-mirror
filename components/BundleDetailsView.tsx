@@ -1,4 +1,4 @@
-import { TeacherBadge } from "./TeacherBadge";
+import { TeacherBadge, TeacherBadgeAvatar } from "./TeacherBadge";
 import React, { useState, useRef, useEffect } from 'react';
 import { startServerCheckout } from '../helpers/cashfreeCheckout';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -665,7 +665,7 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
 
             <div className={styles.cardBody}>
               <div className={styles.creatorRow}>
-                {teacherAvatar(styles.creatorAvatar)}
+                <TeacherBadgeAvatar id={bundle.teacher.id}>{teacherAvatar(styles.creatorAvatar)}</TeacherBadgeAvatar>
                 <div className={styles.creatorText}>
                   <span className={styles.creatorLabel}>Created by</span>
                   <span className={styles.creatorNameRow}>
@@ -678,7 +678,7 @@ export const BundleDetailsView: React.FC<BundleDetailsViewProps> = ({ slug, clas
                     )}
                     <VerifiedBadge isVerified={!!bundle.teacher.isVerified} size="sm" />
                   </span>
-        <TeacherBadge id={bundle.teacher.id} />
+                  <TeacherBadge onAvatar id={bundle.teacher.id} />
                 </div>
               </div>
 

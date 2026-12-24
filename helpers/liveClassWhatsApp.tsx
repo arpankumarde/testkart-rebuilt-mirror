@@ -2,6 +2,8 @@ import { db } from "./db";
 import { waplify } from "./autopilotWhatsAppTemplates";
 import { sendWhatsAppTemplate } from "./autopilotChannels";
 import { formatIst } from "./livePackageEmails";
+import { liveBookingStoreId } from "./liveSaleStore";
+import { loadStoreEmailBrand } from "./storeEmail";
 import { whatsappPhone } from "./whatsappNumber";
 
 /**
@@ -9,7 +11,8 @@ import { whatsappPhone } from "./whatsappNumber";
  * the teacher, sent next to the reminder emails 24 hours and 1 hour before a class. Body
  * variables: {{1}} the reader's first name, {{2}} the other person's name, {{3}} the class time in
  * IST. The button opens the classroom; its dynamic part is the booking id. A template is used only
- * once Meta has approved it on Waplify.
+ * once Meta has approved it on Waplify. The button always opens testkart.in, so a student who booked
+ * on a teacher's TeachApp store gets the store's reminder email only.
  */
 
 type LiveClassTemplate = {
@@ -125,6 +128,7 @@ export async function sendClassReminderWhatsApp(bookingId: string): Promise<void
       .executeTakeFirst();
     if (!b) return;
     const when = formatIst(new Date(b.scheduledAt));
+    const onStore = (await loadStoreEmailBrand(await liveBookingStoreId(bookingId))) !== null;
     const sends = [
       {
         template: "tk_live_class_reminder",
@@ -140,6 +144,7 @@ export async function sendClassReminderWhatsApp(bookingId: string): Promise<void
       },
     ];
     for (const s of sends) {
+      if (onStore && s.template === "tk_live_class_reminder") continue;
       if (!s.phone || !approved.has(s.template)) continue;
       const outcome = await sendWhatsAppTemplate({
         phone: s.phone,

@@ -297,10 +297,18 @@ export async function fetchTeacherProfileServer(teacherSlug: string): Promise<Ou
         )
       )`.as("subjects"),
     ])
-    .where("mockTests.isPublished", "=", true)
     .where("mockTests.deletedAt", "is", null)
-    .where("mockTests.visibility", "=", "public")
-    .where((eb) => eb.or([eb("liveTests.id", "is", null), eb("liveTests.visibility", "=", "public")]))
+    // The paper behind a live test is never published, so the live test's own row decides until it ends.
+    .where((eb) =>
+      eb.or([
+        eb.and([
+          eb("liveTests.id", "is", null),
+          eb("mockTests.isPublished", "=", true),
+          eb("mockTests.visibility", "=", "public"),
+        ]),
+        eb.and([eb("liveTests.visibility", "=", "public"), eb("liveTests.endTime", ">", new Date())]),
+      ])
+    )
     .where("mockTests.teacherId", "=", teacher.id)
     .orderBy("mockTests.createdAt", "desc")
     .execute();

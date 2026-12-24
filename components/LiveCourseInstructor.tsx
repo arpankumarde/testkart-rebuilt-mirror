@@ -6,6 +6,8 @@ import type { OutputType as LiveCourseViewData } from "../endpoints/live-courses
 import type { OutputType as TeacherProfile } from "../endpoints/teachers/profile_GET.schema";
 import { getReviewsList } from "../endpoints/reviews/list_GET.schema";
 import { computeTeacherProfileStats, formatStatCount } from "../helpers/teacherProfileStats";
+import { hasReviewComment } from "../helpers/reviewComment";
+import { ReportReviewButton } from "./ReportReviewButton";
 import styles from "./LiveCourseInstructor.module.css";
 
 type Course = LiveCourseViewData["course"];
@@ -146,7 +148,7 @@ export const LiveCourseReviews: React.FC<{
   const reviews = useMemo(
     () =>
       results
-        .flatMap((r, i) => (r.data?.reviews ?? []).map((rev) => ({ ...rev, source: sources[i]?.title ?? "" })))
+        .flatMap((r, i) => (r.data?.reviews ?? []).map((rev) => ({ ...rev, source: sources[i]?.title ?? "", sourceSlug: sources[i]?.slug ?? null })))
         .sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime()),
     [results, sources]
   );
@@ -156,7 +158,7 @@ export const LiveCourseReviews: React.FC<{
   const total = reviews.length;
   const average = reviews.reduce((n, r) => n + r.rating, 0) / total;
   const dist = [5, 4, 3, 2, 1].map((stars) => ({ stars, count: reviews.filter((r) => Math.round(r.rating) === stars).length }));
-  const written = reviews.filter((r) => (r.reviewText ?? "").trim().length > 0);
+  const written = reviews.filter((r) => hasReviewComment(r.reviewText));
 
   return wrap(
     <div className={styles.reviews}>
@@ -216,6 +218,14 @@ export const LiveCourseReviews: React.FC<{
                     <p className={styles.reply}>
                       <strong>{teacherName} replied:</strong> {r.teacherReply}
                     </p>
+                  )}
+                  {r.sourceSlug && (
+                    <ReportReviewButton
+                      reviewId={r.id}
+                      reviewerName={r.reviewerName}
+                      reviewText={r.reviewText ?? ""}
+                      pagePath={`/mock-test/${r.sourceSlug}`}
+                    />
                   )}
                 </li>
               ))}

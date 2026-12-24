@@ -150,8 +150,10 @@ export const TestCard: React.FC<TestCardProps> = ({ test, className }) => {
           <h3 className={styles.title}>{test.title}</h3>
 
           {/* Creator */}
-          <p className={styles.creator}>By: {creatorDisplayName} <VerifiedBadge isVerified={test.teacherIsVerified} size="sm" /></p>
-        <TeacherBadge slug={test.teacherSlug} />
+          <div>
+            <p className={styles.creator}>By: {creatorDisplayName} <VerifiedBadge isVerified={test.teacherIsVerified} size="sm" /></p>
+            <TeacherBadge slug={test.teacherSlug} />
+          </div>
 
           {/* Rating and Reviews */}
           {hasRating && (

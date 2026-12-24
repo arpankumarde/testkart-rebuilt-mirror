@@ -9,6 +9,9 @@ import { ConsoleConfirmDialog } from "./ConsoleConfirmDialog";
 import { LivePackageBuilder } from "./LivePackageBuilder";
 import { LivePackageScheduler } from "./LivePackageScheduler";
 import { Skeleton } from "./Skeleton";
+import { Textarea } from "./Textarea";
+import { ReviewCommentHint } from "./ReviewCommentHint";
+import { isReviewCommentMissing, isReviewCommentRequired } from "../helpers/reviewComment";
 import { useMentorshipTeacherOfferingsQuery } from "../helpers/useMentorship";
 import {
   useCreditReleaseMutation,
@@ -78,15 +81,27 @@ export const LivePackagesPanel: React.FC = () => {
 
 const TrialFollowUpCard: React.FC<{ trial: TrialFollowUp; balance: number; onDismiss: () => void }> = ({ trial, balance, onDismiss }) => {
   const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const rate = async (value: number) => {
-    setRating(value);
+  const save = async (value: number) => {
+    setSaving(true);
     try {
-      await postMentorshipReview({ kind: "booking", id: trial.bookingId, rating: value });
+      await postMentorshipReview({ kind: "booking", id: trial.bookingId, rating: value, reviewText: comment.trim() || undefined });
+      setSaved(true);
       toast.success("Thanks for rating your trial.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save your rating.");
+    } finally {
+      setSaving(false);
     }
+  };
+  // A high rating saves on tap; a low one waits for the comment.
+  const rate = (value: number) => {
+    setRating(value);
+    setSaved(false);
+    if (!isReviewCommentRequired(value)) void save(value);
   };
   return (
     <section className={`${styles.card} ${styles.trial}`}>
@@ -94,11 +109,29 @@ const TrialFollowUpCard: React.FC<{ trial: TrialFollowUp; balance: number; onDis
       <h3 className={styles.cardTitle}>How was your class with {trial.teacherName}?</h3>
       <div className={styles.stars} role="radiogroup" aria-label="Rate your trial">
         {[1, 2, 3, 4, 5].map((v) => (
-          <button key={v} type="button" role="radio" aria-checked={rating === v} aria-label={`${v} star${v > 1 ? "s" : ""}`} onClick={() => rate(v)}>
+          <button key={v} type="button" role="radio" aria-checked={rating === v} aria-label={`${v} star${v > 1 ? "s" : ""}`} disabled={saving} onClick={() => rate(v)}>
             <Star size={22} className={v <= rating ? styles.starOn : styles.starOff} aria-hidden="true" />
           </button>
         ))}
       </div>
+      {isReviewCommentRequired(rating) && !saved && (
+        <div className={styles.comment}>
+          <Textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            placeholder="What could have been better? (required)"
+            aria-label="Your comment"
+            rows={3}
+            maxLength={2000}
+            required
+            disabled={saving}
+          />
+          <ReviewCommentHint rating={rating} />
+          <Button size="sm" disabled={saving || isReviewCommentMissing(rating, comment)} onClick={() => void save(rating)}>
+            {saving ? "Sending..." : "Send rating"}
+          </Button>
+        </div>
+      )}
       <div className={styles.actions}>
         <Button onClick={() => setChoosing(true)}>Choose a plan</Button>
         <Button variant="outline" asChild>

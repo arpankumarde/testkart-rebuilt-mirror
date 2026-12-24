@@ -9,7 +9,7 @@ import { ensureOrderCompletionSideEffects } from "../../helpers/ensureOrderCompl
 import superjson from "superjson";
 import { nanoid } from "nanoid";
 import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
-import { getLiveLessonMarketplaceFee } from "../../helpers/fixedPriceEducationMarketplaceFee";
+import { assertSoldOnStore, liveSaleFee, liveSaleStore } from "../../helpers/liveSaleStore";
 import { getOrderClientInfo } from "../../helpers/orderClientInfo";
 import { getOrderAttribution } from "../../helpers/getOrderAttribution";
 import { recordFunnelEvent } from "../../helpers/recordFunnelEvent";
@@ -21,6 +21,7 @@ import { assertPayuConfigured, buildPayuLiveFields, liveGatewayFor } from "../..
 
 export async function handle(request: Request) {
   try {
+    const store = await liveSaleStore(request);
     const { user } = await getServerUserSession(request);
     if (user.role !== "student") {
       throw new NotAuthenticatedError("Only students can book 1:1 sessions.");
@@ -30,6 +31,7 @@ export async function handle(request: Request) {
 
     const json = superjson.parse<InputType>(await request.text());
     const { teacherId, durationMinutes, startTime } = schema.parse(json);
+    assertSoldOnStore(store, teacherId);
 
     if (!isLiveClassMinutes(durationMinutes)) {
       throw new Error("Unsupported session duration.");
@@ -100,7 +102,7 @@ export async function handle(request: Request) {
 
     const price = roundMoney(trialPriceFor(prices, durationMinutes));
     const cashfreeOrderId = `mentorship-${teacherId}-${durationMinutes}-${nanoid(12)}`;
-    const platformFeePercentage = await getLiveLessonMarketplaceFee(teacherId);
+    const platformFeePercentage = await liveSaleFee(teacherId, store?.id ?? null);
 
     const created = await db.transaction().execute(async (trx) => {
       if (terminated.length > 0) {
@@ -124,6 +126,7 @@ export async function handle(request: Request) {
           userId: user.id,
           ...getOrderClientInfo(request),
           ...getOrderAttribution(request),
+          storeId: store?.id ?? null,
           totalAmount: toPay.toFixed(2),
           status: coveredHere ? "completed" : "pending",
           paymentMethod: coveredHere ? "live_balance" : gateway,

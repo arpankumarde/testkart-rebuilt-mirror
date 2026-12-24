@@ -40,7 +40,7 @@ async function signedStoreId(request: Request): Promise<number> {
   return call.storeId;
 }
 
-async function openStore(storeId: number): Promise<StoreRef> {
+export async function openStore(storeId: number): Promise<StoreRef> {
   const store = await db.selectFrom("stores").select(["id", "teacherId", "status"]).where("id", "=", storeId).executeTakeFirst();
   if (!store || store.status !== "active") throw new StoreRefusal("This store is not open right now.", 403);
   return { id: store.id, teacherId: store.teacherId };

@@ -1,6 +1,9 @@
 import React, { useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Star, MessageSquare } from 'lucide-react';
 import { useReviewsQuery } from '../helpers/useReviewsQuery';
+import { hasReviewComment } from '../helpers/reviewComment';
+import { ReportReviewButton } from './ReportReviewButton';
 import { Skeleton } from './Skeleton';
 import { ReviewTeacherReply } from './ReviewTeacherReply';
 import styles from './TestReviews.module.css';
@@ -66,9 +69,10 @@ interface TestReviewsProps {
   className?: string;
 }
 
-/** Review list for a test series. The page section supplies the heading. */
+/** Review list for a test series. Ratings without a comment count in the summary but are not listed. */
 export const TestReviews: React.FC<TestReviewsProps> = ({ mockTestId, rating, reviewsCount, className }) => {
   const { data, isFetching, error } = useReviewsQuery(mockTestId);
+  const { pathname } = useLocation();
   const reviews = data?.reviews ?? [];
 
   const ratingCounts = useMemo(() => {
@@ -108,7 +112,7 @@ export const TestReviews: React.FC<TestReviewsProps> = ({ mockTestId, rating, re
       );
     }
 
-    return reviews.map((review) => (
+    return reviews.filter((review) => hasReviewComment(review.reviewText)).map((review) => (
       <div key={review.id} className={styles.reviewCard}>
         <div className={styles.reviewHeader}>
           <div className={styles.avatar} aria-hidden="true">
@@ -123,8 +127,14 @@ export const TestReviews: React.FC<TestReviewsProps> = ({ mockTestId, rating, re
         <span className={styles.testItemBadge}>
           {review.testItemTitle ? `Test: ${review.testItemTitle}` : 'Overall Package Review'}
         </span>
-        {review.reviewText && <p className={styles.reviewBody}>{review.reviewText}</p>}
+        <p className={styles.reviewBody}>{review.reviewText}</p>
         <ReviewTeacherReply reply={review.teacherReply} repliedAt={review.teacherRepliedAt} />
+        <ReportReviewButton
+          reviewId={review.id}
+          reviewerName={review.reviewerName}
+          reviewText={review.reviewText ?? ''}
+          pagePath={pathname}
+        />
       </div>
     ));
   };

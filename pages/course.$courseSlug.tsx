@@ -19,6 +19,8 @@ import { BundleSuggestions } from '../components/BundleSuggestions';
 import { CourseCard } from '../components/CourseCard';
 import { AlertCircle, FileText, Info, Sparkles, Star, User } from "lucide-react";
 import { ReviewDialog } from '../components/ReviewDialog';
+import { ReportReviewButton } from '../components/ReportReviewButton';
+import { hasReviewComment } from '../helpers/reviewComment';
 import { useAuth } from '../helpers/useAuth';
 import { wrapContentTables } from '../helpers/contentTables';
 import { sanitizeHtml } from '../helpers/sanitizeHtml';
@@ -114,6 +116,7 @@ export default function CourseDetailsPage() {
   // Enrolment is the only gate: a student who bought the course can review it before finishing it.
   const canReview = authState.type === "authenticated" && !!course?.isEnrolled;
   const hasReviews = reviews.length > 0;
+  const writtenReviews = reviews.filter((r: any) => hasReviewComment(r.reviewText));
 
   const ratingCounts = useMemo(() => {
     const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
@@ -376,8 +379,9 @@ export default function CourseDetailsPage() {
                   </div>
                </div>
 
+              {writtenReviews.length > 0 && (
               <div className={styles.reviewsList}>
-                  {reviews.map((review: any) => (
+                  {writtenReviews.map((review: any) => (
                     <div key={review.id} className={styles.reviewCard}>
                       <div className={styles.reviewHeader}>
                         <Avatar className={styles.reviewerAvatar}>
@@ -401,11 +405,20 @@ export default function CourseDetailsPage() {
                           ))}
                         </div>
                       </div>
-                      {review.reviewText && <p className={styles.reviewText}>{review.reviewText}</p>}
+                      <p className={styles.reviewText}>{review.reviewText}</p>
                       <ReviewTeacherReply reply={review.teacherReply} repliedAt={review.teacherRepliedAt} />
+                      {review.id !== myReview?.id && (
+                        <ReportReviewButton
+                          reviewId={review.id}
+                          reviewerName={review.reviewerName}
+                          reviewText={review.reviewText}
+                          pagePath={`/course/${courseSlug}`}
+                        />
+                      )}
                     </div>
                   ))}
               </div>
+              )}
             </div>
           </section>
           )}

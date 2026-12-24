@@ -25,7 +25,8 @@ export async function refreshStoreSettings(store: { id: number; handle: string }
 
 /**
  * What the website has to show. The product rules mirror loadProfile in TeachApp's lib/catalog-queries.ts,
- * so the editor marks a link as empty exactly when the website leaves it out.
+ * so the editor marks a link as empty exactly when the website leaves it out. Live tests are part of the
+ * website's test series page.
  */
 async function loadStoreContents(teacherId: number, storeId: number, ownTypes: StorePostType[]): Promise<StoreContents> {
   const [products, types, pages] = await Promise.all([
@@ -36,15 +37,25 @@ async function loadStoreContents(teacherId: number, storeId: number, ownTypes: S
       select 'study-notes', bool_or(price = 0) from digital_products
         where teacher_id = ${teacherId} and status = 'published' and visibility = 'public' having count(*) > 0
       union all
-      select case when l.id is null then 'test-series' else 'live-tests' end,
-          bool_or(case when l.id is null then m.price = 0 or m.discount_price = 0 else l.price = 0 end)
+      select 'test-series', bool_or(case when l.id is null then m.price = 0 or m.discount_price = 0 else l.price = 0 end)
         from mock_tests m left join live_tests l on l.mock_test_id = m.id and l.is_active
-        where m.teacher_id = ${teacherId} and m.is_published and m.deleted_at is null and m.visibility = 'public'
-          and (l.id is null or l.visibility = 'public')
-        group by l.id is null
+        where m.teacher_id = ${teacherId} and m.deleted_at is null
+          and case when l.id is null then m.is_published and m.visibility = 'public'
+            else l.visibility = 'public' and l.end_time > now() end
+        having count(*) > 0
       union all
       select 'bundles', bool_or(price = 0) from course_bundles
         where teacher_id = ${teacherId} and is_published and visibility = 'public' having count(*) > 0
+      union all
+      select 'live-courses', false from live_courses c
+        where c.teacher_id = ${teacherId} and c.status = 'published'
+          and (c.registration_deadline is null or c.registration_deadline > now())
+          and exists (select 1 from group_lessons g
+            where g.live_course_id = c.id and g.status = 'scheduled' and g.start_time > now())
+        having count(*) > 0
+      union all
+      select 'one-on-one', false from teachers
+        where id = ${teacherId} and live_teaching_status = 'approved' and mentorship_enabled having count(*) > 0
       union all
       select 'events', false from store_events where store_id = ${storeId} and published having count(*) > 0`.execute(db),
     db
@@ -66,9 +77,10 @@ async function loadStoreContents(teacherId: number, storeId: number, ownTypes: S
     sections: {
       courses: has("courses"),
       "test-series": has("test-series"),
-      "live-tests": has("live-tests"),
       "study-notes": has("study-notes"),
       bundles: has("bundles"),
+      "live-courses": has("live-courses"),
+      "one-on-one": has("one-on-one"),
       free: products.rows.some((row) => row.free),
       events: has("events"),
     },

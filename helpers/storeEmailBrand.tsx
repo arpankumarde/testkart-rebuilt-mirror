@@ -20,11 +20,18 @@ export const storeSender = (
 ): Pick<SendEmailParams, "fromName" | "fromAddress" | "replyTo"> =>
   store ? { fromName: store.name, fromAddress: store.fromAddress, replyTo: store.supportEmail } : {};
 
-/* Testkart's student pages and the TeachApp pages that show the same thing (app/learn in that repo). */
+/* Testkart's student pages and the TeachApp pages that show the same thing (app/learn in that repo). $1 is the first group. */
 const STORE_PAGES: [RegExp, string][] = [
   [/^\/student\/tests/, "/learn/tests"],
   [/^\/student\/courses/, "/learn/courses"],
   [/^\/student\/shop/, "/learn/notes"],
+  [/^\/student\/live-courses\/([0-9a-f-]{36})/, "/learn/live-courses/$1"],
+  [/^\/student\/live-courses/, "/learn/live-courses"],
+  [/^\/student\/(live-teaching|mentorship)/, "/learn/classes"],
+  [/^\/mentorship\/classroom\/booking\/([0-9a-f-]{36})/, "/learn/classroom/$1"],
+  [/^\/mentorship\/classroom\/group\/([0-9a-f-]{36})/, "/learn/classroom/group/$1"],
+  [/^\/(live-teaching\/book\/|(expert|mentorship)\/?$)/, "/one-on-one"],
+  [/^\/live-courses\/([^/?#]+)/, "/live-courses/$1"],
   [/^\/(live-test|mock-test\/live)/, "/learn/live"],
   [/^\/student/, "/learn"],
 ];
@@ -38,7 +45,8 @@ export const withStoreLinks = (value: string, store: StoreEmailBrand | null | un
   store
     ? value.replace(TESTKART_URL, (whole, path: string | undefined) => {
         if (KEPT_PATHS.test(path ?? "")) return whole;
-        const page = STORE_PAGES.find(([pattern]) => pattern.test(path ?? ""))?.[1] ?? "";
+        const entry = STORE_PAGES.find(([pattern]) => pattern.test(path ?? ""));
+        const page = entry ? (path!.match(entry[0])![0].replace(entry[0], entry[1])) : "";
         return `https://${store.host}${page}`;
       })
     : value;

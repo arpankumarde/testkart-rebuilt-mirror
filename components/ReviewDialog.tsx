@@ -12,6 +12,8 @@ import { Button } from './Button';
 import { useReviewMutations } from '../helpers/useReviewMutations';
 import { useReviewerName } from '../helpers/useReviewerName';
 import { ReviewerNameField } from './ReviewerNameField';
+import { ReviewCommentHint } from './ReviewCommentHint';
+import { isReviewCommentMissing, isReviewCommentRequired } from '../helpers/reviewComment';
 import styles from './ReviewDialog.module.css';
 
 interface ReviewDialogProps {
@@ -58,6 +60,8 @@ export const ReviewDialog: React.FC<ReviewDialogProps> = ({
   });
   const { needsName, name, setName, nameError, ensureName, isSavingName } = useReviewerName();
   const isBusy = submitReviewMutation.isPending || isSavingName;
+  const commentRequired = isReviewCommentRequired(rating);
+  const commentMissing = isReviewCommentMissing(rating, reviewText);
 
   useEffect(() => {
     // Reset or pre-fill state when dialog is closed/reopened
@@ -75,7 +79,7 @@ export const ReviewDialog: React.FC<ReviewDialogProps> = ({
   }, [isOpen, initialRating, initialReviewText]);
 
   const handleSubmit = async () => {
-    if (rating === 0) {
+    if (rating === 0 || commentMissing) {
       return;
     }
     if (!(await ensureName())) return;
@@ -168,13 +172,16 @@ export const ReviewDialog: React.FC<ReviewDialogProps> = ({
 
         <textarea
           className={styles.textarea}
-          placeholder="Tell us more about your experience (optional)"
+          placeholder={`Tell us more about your experience (${commentRequired ? 'required' : 'optional'})`}
+          aria-label="Your comment"
+          required={commentRequired}
           value={reviewText}
           onChange={(e) => setReviewText(e.target.value)}
           rows={4}
           maxLength={1000}
           disabled={isBusy}
         />
+        <ReviewCommentHint rating={rating} className={styles.commentHint} />
 
         {needsName && (
           <ReviewerNameField
@@ -196,7 +203,7 @@ export const ReviewDialog: React.FC<ReviewDialogProps> = ({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={rating === 0 || isBusy}
+            disabled={rating === 0 || commentMissing || isBusy}
           >
             {isBusy ? (
               <>

@@ -401,18 +401,44 @@ export type CourseStudent = {
   email: string | null;
   mobileNumber: string | null;
   whatsappNumber: string | null;
+  /** The teacher's TeachApp store the seat was bought on. */
+  storeId: number | null;
 };
 
-export async function enrolledStudents(courseId: string, exec: Exec = db): Promise<CourseStudent[]> {
-  return exec
-    .selectFrom("liveCourseEnrollments")
-    .innerJoin("students", "students.id", "liveCourseEnrollments.studentId")
+/** One student, with the store their latest seat in this course was bought on. */
+export async function courseStudent(courseId: string, studentId: number, exec: Exec = db): Promise<CourseStudent | null> {
+  const row = await exec
+    .selectFrom("students")
+    .leftJoin("liveCourseEnrollments", (join) =>
+      join.onRef("liveCourseEnrollments.studentId", "=", "students.id").on("liveCourseEnrollments.liveCourseId", "=", courseId)
+    )
+    .leftJoin("orders", "orders.id", "liveCourseEnrollments.orderId")
     .select([
       "students.id as studentId",
       "students.displayName as name",
       "students.email as email",
       "students.mobileNumber as mobileNumber",
       "students.whatsappNumber as whatsappNumber",
+      "orders.storeId as storeId",
+    ])
+    .where("students.id", "=", studentId)
+    .orderBy("liveCourseEnrollments.enrolledAt", "desc")
+    .executeTakeFirst();
+  return row ?? null;
+}
+
+export async function enrolledStudents(courseId: string, exec: Exec = db): Promise<CourseStudent[]> {
+  return exec
+    .selectFrom("liveCourseEnrollments")
+    .innerJoin("students", "students.id", "liveCourseEnrollments.studentId")
+    .leftJoin("orders", "orders.id", "liveCourseEnrollments.orderId")
+    .select([
+      "students.id as studentId",
+      "students.displayName as name",
+      "students.email as email",
+      "students.mobileNumber as mobileNumber",
+      "students.whatsappNumber as whatsappNumber",
+      "orders.storeId as storeId",
     ])
     .where("liveCourseEnrollments.liveCourseId", "=", courseId)
     .where("liveCourseEnrollments.status", "=", "enrolled")

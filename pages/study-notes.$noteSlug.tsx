@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { ReviewTeacherReply } from "../components/ReviewTeacherReply";
+import { ReportReviewButton } from "../components/ReportReviewButton";
+import { hasReviewComment } from "../helpers/reviewComment";
 import { Helmet } from "react-helmet";
 import { serializeForInlineScript } from "../helpers/serializeForInlineScript";
 import { 
@@ -245,6 +247,7 @@ const ProductDetailsPage: React.FC = () => {
   // Determine if user can write a review
   const canReview = authState.type === "authenticated" && hasPurchased && !hasReviewed;
   const hasReviews = reviews.length > 0;
+  const writtenReviews = reviews.filter((review) => hasReviewComment(review.reviewText));
 
   const paidProductId = product && product.price !== 0 ? product.id : null;
   const planInput = useCartPlanInput("digital_product", paidProductId);
@@ -564,8 +567,9 @@ const ProductDetailsPage: React.FC = () => {
                   </div>
                </div>
 
+              {writtenReviews.length > 0 && (
               <div className={styles.reviewsList}>
-                  {reviews.map(review => (
+                  {writtenReviews.map(review => (
                     <div key={review.id} className={styles.reviewCard}>
                       <div className={styles.reviewHeader}>
                         <Avatar className={styles.reviewerAvatar}>
@@ -588,11 +592,20 @@ const ProductDetailsPage: React.FC = () => {
                           ))}
                         </div>
                       </div>
-                      {review.reviewText && <p className={styles.reviewText}>{review.reviewText}</p>}
+                      <p className={styles.reviewText}>{review.reviewText}</p>
                       <ReviewTeacherReply reply={review.teacherReply} repliedAt={review.teacherRepliedAt} />
+                      {!(authState.type === "authenticated" && review.userId === authState.user.id) && (
+                        <ReportReviewButton
+                          reviewId={review.id}
+                          reviewerName={review.reviewerName}
+                          reviewText={review.reviewText ?? ""}
+                          pagePath={`/study-notes/${product.slug}`}
+                        />
+                      )}
                     </div>
                   ))}
               </div>
+              )}
             </div>
           </div>
           )}

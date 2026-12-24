@@ -3,7 +3,7 @@ import { Trophy, Clock, Users } from "lucide-react";
 import type { HomepageLiveTestSpotlight } from "../endpoints/homepage/data_GET.schema";
 import { Avatar, AvatarImage, AvatarFallback } from "./Avatar";
 import { VerifiedBadge } from "./VerifiedBadge";
-import { TeacherBadge } from "./TeacherBadge";
+import { TeacherBadge, TeacherBadgeAvatar } from "./TeacherBadge";
 import { useLiveCountdown } from "../helpers/useLiveCountdown";
 import { liveTestPath } from "../helpers/liveTestRoutes";
 import styles from "./HomepageLiveSpotlightCard.module.css";
@@ -56,16 +56,18 @@ export function HomepageLiveSpotlightCard({ spotlight }: HomepageLiveSpotlightCa
 
           <div className={styles.metaRow}>
             <div className={styles.teacherRow}>
-              <Avatar className={styles.avatar}>
-                {spotlight.teacherAvatarUrl && <AvatarImage src={spotlight.teacherAvatarUrl} alt={spotlight.teacherName} />}
-                <AvatarFallback className={styles.avatarFallback}>{getInitials(spotlight.teacherName)}</AvatarFallback>
-              </Avatar>
+              <TeacherBadgeAvatar liveTestId={spotlight.id}>
+                <Avatar className={styles.avatar}>
+                  {spotlight.teacherAvatarUrl && <AvatarImage src={spotlight.teacherAvatarUrl} alt={spotlight.teacherName} />}
+                  <AvatarFallback className={styles.avatarFallback}>{getInitials(spotlight.teacherName)}</AvatarFallback>
+                </Avatar>
+              </TeacherBadgeAvatar>
               <span className={styles.teacherIdentity}>
                 <span className={styles.identityLine}>
                   <span className={styles.teacherName} title={spotlight.teacherName}>{spotlight.teacherName}</span>
                   <VerifiedBadge isVerified={spotlight.teacherIsVerified} size="sm" className={styles.verifiedBadge} />
                 </span>
-                <TeacherBadge liveTestId={spotlight.id} />
+                <TeacherBadge onAvatar liveTestId={spotlight.id} />
               </span>
             </div>
 

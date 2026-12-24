@@ -4,7 +4,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Library, RotateCw, Users } from 
 import type { HomepageTeacher } from "../endpoints/homepage/data_GET.schema";
 import { Avatar, AvatarImage, AvatarFallback } from "./Avatar";
 import { VerifiedBadge } from "./VerifiedBadge";
-import { TeacherBadge } from "./TeacherBadge";
+import { TeacherBadge, TeacherBadgeAvatar } from "./TeacherBadge";
 import { Skeleton } from "./Skeleton";
 import styles from "./HomepageTeacherSpotlight.module.css";
 
@@ -199,17 +199,19 @@ function TeacherCard({ teacher, rank }: { teacher: HomepageTeacher; rank: number
         #{rank}
       </span>
 
-      <Avatar className={styles.avatar}>
-        {teacher.avatarUrl && <AvatarImage src={teacher.avatarUrl} alt="" />}
-        <AvatarFallback className={styles.avatarFallback}>{getInitials(name)}</AvatarFallback>
-      </Avatar>
+      <TeacherBadgeAvatar large id={teacher.id}>
+        <Avatar className={styles.avatar}>
+          {teacher.avatarUrl && <AvatarImage src={teacher.avatarUrl} alt="" />}
+          <AvatarFallback className={styles.avatarFallback}>{getInitials(name)}</AvatarFallback>
+        </Avatar>
+      </TeacherBadgeAvatar>
 
       <div className={styles.body}>
         <span className={styles.nameRow}>
           <span className={styles.name}>{name}</span>
           <VerifiedBadge isVerified={teacher.isVerified} size="sm" className={styles.verified} />
         </span>
-        <TeacherBadge id={teacher.id} />
+        <TeacherBadge onAvatar id={teacher.id} />
         {description && <span className={styles.tagline}>{description}</span>}
         <span className={styles.stats}>
           <span className={styles.stat}>

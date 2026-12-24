@@ -39,6 +39,8 @@ interface ShareAssetDialogProps {
   heading?: string;
   /** Overrides the default message entirely. */
   message?: string;
+  /** The page on the teacher's own website. When set, every link goes there and the wording leaves Testkart out. */
+  websiteUrl?: string;
 }
 
 type Platform = {
@@ -71,10 +73,11 @@ export const ShareAssetDialog: React.FC<ShareAssetDialogProps> = ({
   sharer = "visitor",
   heading,
   message,
+  websiteUrl,
 }) => {
   const [copied, setCopied] = useState(false);
 
-  const publicUrl = useMemo(() => buildPublicAssetUrl(kind, handle), [kind, handle]);
+  const publicUrl = useMemo(() => websiteUrl ?? buildPublicAssetUrl(kind, handle), [websiteUrl, kind, handle]);
   const copyUrl = useMemo(
     () => buildTrackedShareUrl(publicUrl, "copy", campaign),
     [publicUrl, campaign]
@@ -83,8 +86,9 @@ export const ShareAssetDialog: React.FC<ShareAssetDialogProps> = ({
   const label = SHARE_ASSET_LABELS[kind];
   const demonstrative = PLURAL_LABEL_KINDS.has(kind) ? "these" : "this";
   const determiner = sharer === "owner" ? "my" : demonstrative;
-  const shareMessage = message ?? `Check out ${determiner} ${label} on Testkart: ${title}`;
-  const subject = `${title} on Testkart`;
+  const place = websiteUrl ? "" : " on Testkart";
+  const shareMessage = message ?? `Check out ${determiner} ${label}${place}: ${title}`;
+  const subject = `${title}${place}`;
 
   const handleCopy = async () => {
     try {

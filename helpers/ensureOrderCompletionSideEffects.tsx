@@ -10,6 +10,9 @@ import { emailTemplatesExtra } from "./emailTemplatesExtra";
 import { completeLiveCycle, cycleForOrder } from "./livePackages";
 import { sendPackageStartedEmails, sendRenewalPaidEmail, type CycleSummary } from "./livePackageEmails";
 import { sendEnrolledNotices } from "./liveCourseNotices";
+import { liveBookingStoreId } from "./liveSaleStore";
+import { loadStoreEmailBrand } from "./storeEmail";
+import { storeSender } from "./storeEmailBrand";
 import { refundUnfulfilledLiveOrder } from "./liveCourseServer";
 import { applyOrderAccessPeriods } from "./accessPlansServer";
 import { taggedBundleIds } from "./cartBundleServer";
@@ -815,8 +818,9 @@ export async function ensureOrderCompletionSideEffects(orderId: number): Promise
         db.selectFrom("teachers").select(["email", "displayName"]).where("id", "=", teacherId).executeTakeFirst(),
       ]);
       if (student?.email) {
-        const tmpl = emailTemplatesExtra.mentorshipBookingConfirmed(student.displayName, teacher?.displayName ?? "your teacher", sessionTypeTitle, scheduledAt, durationMinutes, bookingId);
-        await sendEmail({ to: student.email, ...tmpl });
+        const store = await loadStoreEmailBrand(await liveBookingStoreId(bookingId));
+        const tmpl = emailTemplatesExtra.mentorshipBookingConfirmed(student.displayName, teacher?.displayName ?? "your teacher", sessionTypeTitle, scheduledAt, durationMinutes, bookingId, store);
+        await sendEmail({ to: student.email, ...tmpl, ...storeSender(store) });
       }
       if (teacher?.email) {
         const tmpl = emailTemplatesExtra.newPurchaseNotification(teacher.displayName, student?.displayName ?? "A student", `1:1 session (${sessionTypeTitle})`, "1:1 session", price);

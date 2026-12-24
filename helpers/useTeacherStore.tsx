@@ -20,6 +20,7 @@ import { storeNameProblem } from "./storeRules";
 import type { AppearanceInput } from "./storeAppearance";
 import type { StoreTheme } from "./storeTheme";
 import type { StoreTracking } from "./storeTracking";
+import { useAuth } from "./useAuth";
 
 const TEACHER_STORE_QUERY_KEY = ["teacher", "store"] as const;
 
@@ -33,16 +34,23 @@ export const useTeacherStore = (enabled = true) =>
     refetchOnMount: true,
   });
 
-/** For the sidebar: one fetch per session, shared with the page. */
-export const useTeacherStorePeek = (enabled: boolean) =>
-  useQuery({
+/**
+ * The host links copied in the teacher console open on: the teacher's own website while it is live, or
+ * null for Testkart. Team managers get null, as only the account owner may read the website.
+ */
+export const useTeacherSiteHost = (): string | null => {
+  const { authState } = useAuth();
+  const isOwner =
+    authState.type === "authenticated" && authState.user.role === "teacher" && authState.user.teacherRole !== "manager";
+  const { data } = useQuery({
     queryKey: TEACHER_STORE_QUERY_KEY,
     queryFn: () => getTeacherStore(),
-    enabled,
-    staleTime: Infinity,
-    refetchOnMount: false,
+    enabled: isOwner,
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
+  return isOwner && data?.store?.state === "live" ? data.store.host : null;
+};
 
 /** Whether a well-formed name is free. Pass a debounced name. */
 export const useStoreNameCheck = (name: string, enabled: boolean) =>

@@ -4,7 +4,7 @@ import { getServerUserSession } from "../../../helpers/getServerUserSession";
 import { NotAuthenticatedError } from "../../../helpers/getSetServerSession";
 import { schema, OutputType } from "./checkout_POST.schema";
 import { teacherMaxClassesPerWeek } from "../../../helpers/mentorshipSlots";
-import { getLiveLessonMarketplaceFee } from "../../../helpers/fixedPriceEducationMarketplaceFee";
+import { assertSoldOnStore, liveSaleFee, liveSaleStore } from "../../../helpers/liveSaleStore";
 import { cashfreeGatewayEnv, getCashfreeConfig } from "../../../helpers/cashfree";
 import { createCashfreeSubscription } from "../../../helpers/cashfreeSubscriptions";
 import { PACKAGE_CYCLE_DAYS, PACKAGE_WEEKS } from "../../../helpers/liveLessonConfig";
@@ -35,6 +35,7 @@ const fail = (error: string, status = 400) => new Response(superjson.stringify({
 
 export async function handle(request: Request) {
   try {
+    const store = await liveSaleStore(request);
     const { user } = await getServerUserSession(request);
     if (user.role !== "student") throw new NotAuthenticatedError("Only students can buy a package.");
     const contactProblem = await liveBookingContactProblem(user.id);
@@ -42,6 +43,7 @@ export async function handle(request: Request) {
 
     const input = schema.parse(superjson.parse(await request.text()));
     const { teacherId, classesPerWeek, classMinutes } = input;
+    assertSoldOnStore(store, teacherId);
     const classCount = classesPerWeek * PACKAGE_WEEKS;
 
     const gateway = await liveGatewayFor(request);
@@ -90,7 +92,7 @@ export async function handle(request: Request) {
     const price = roundMoney(classPriceFor(prices, classMinutes));
     const amount = roundMoney(price * classCount);
     const maxAmount = roundMoney(packageMandateMax(price));
-    const fee = await getLiveLessonMarketplaceFee(teacherId);
+    const fee = await liveSaleFee(teacherId, store?.id ?? null);
 
     const created = await db.transaction().execute(async (trx) => {
       await studentBalanceLock(user.id).execute(trx);
@@ -136,6 +138,7 @@ export async function handle(request: Request) {
           userId: user.id,
           ...getOrderClientInfo(request),
           ...getOrderAttribution(request),
+          storeId: store?.id ?? null,
           totalAmount: toPay.toFixed(2),
           status: coveredHere ? "completed" : "pending",
           paymentMethod: cashfree ? "cashfree_mandate" : coveredHere ? "live_balance" : "payu",

@@ -15,7 +15,9 @@ import { Button } from "./Button";
 import { Skeleton } from "./Skeleton";
 import { Textarea } from "./Textarea";
 import { ReviewerNameField } from "./ReviewerNameField";
+import { ReviewCommentHint } from "./ReviewCommentHint";
 import { useReviewerName } from "../helpers/useReviewerName";
+import { isReviewCommentMissing, isReviewCommentRequired } from "../helpers/reviewComment";
 import { liveBookingPath } from "../helpers/liveBookingRoutes";
 import { NotFoundState } from "./NotFoundState";
 import { LiveClassroomLobby, LobbyJoinPrefs } from "./LiveClassroomLobby";
@@ -67,6 +69,8 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = ({ kind, id }) => {
   const [reviewText, setReviewText] = useState("");
   const reviewerName = useReviewerName();
   const isReviewBusy = reviewMutation.isPending || reviewerName.isSavingName;
+  const commentRequired = isReviewCommentRequired(reviewRating);
+  const commentMissing = isReviewCommentMissing(reviewRating, reviewText);
 
   useEffect(() => {
     attendanceRef.current = session?.attendanceId ?? null;
@@ -199,6 +203,7 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = ({ kind, id }) => {
       toast.error("Pick a star rating first");
       return;
     }
+    if (commentMissing) return;
     if (!(await reviewerName.ensureName())) return;
     reviewMutation.mutate(
       { kind, id, rating: reviewRating, reviewText: reviewText.trim() || undefined },
@@ -241,9 +246,12 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = ({ kind, id }) => {
               <Textarea
                 value={reviewText}
                 onChange={(e) => setReviewText(e.target.value)}
-                placeholder="Optional: share more about your experience..."
+                placeholder={`${commentRequired ? "Required" : "Optional"}: share more about your experience...`}
+                aria-label="Your comment"
+                required={commentRequired}
                 className={styles.reviewTextarea}
               />
+              <ReviewCommentHint rating={reviewRating} />
               {reviewerName.needsName && (
                 <ReviewerNameField
                   value={reviewerName.name}
@@ -252,7 +260,7 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = ({ kind, id }) => {
                   disabled={isReviewBusy}
                 />
               )}
-              <Button onClick={() => void handleSubmitReview()} disabled={isReviewBusy}>
+              <Button onClick={() => void handleSubmitReview()} disabled={commentMissing || isReviewBusy}>
                 {isReviewBusy ? "Submitting..." : "Submit review"}
               </Button>
             </div>

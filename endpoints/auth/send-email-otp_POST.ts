@@ -8,14 +8,17 @@ import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
 import { getBrandedEmailHtml } from "../../helpers/emailBaseTemplate";
 import { checkEmailOtpRateLimit } from "../../helpers/otpRateLimit";
 import { generateOtpCode } from "../../helpers/otpVerifyGuard";
+import { storeEmailBrandFor } from "../../helpers/storeEmail";
+import { storeSender, type StoreEmailBrand } from "../../helpers/storeEmailBrand";
+import { verifyTeachAppCall } from "../../helpers/teachAppSignature";
 
 function generateOtp(): string {
   return generateOtpCode(6);
 }
 
-function getEmailHtml(otpCode: string, isStudent: boolean): string {
+function getEmailHtml(otpCode: string, isStudent: boolean, store: StoreEmailBrand | null): string {
   return getBrandedEmailHtml({
-    title: "Your Testkart OTP",
+    title: `Your ${store?.name ?? "Testkart"} OTP`,
     preheaderText: "This OTP expires in 10 minutes.",
     audience: isStudent ? "student" : "neutral",
     eyebrow: "OTP",
@@ -24,11 +27,14 @@ function getEmailHtml(otpCode: string, isStudent: boolean): string {
     bodyHtml: `<p style="margin:0;">Enter this OTP to confirm this email address. It expires in 10 minutes.</p>`,
     codeBlock: otpCode,
     afterCtaHtml: `<p style="margin:0;">Didn't ask for this? You can ignore this email.</p>`,
+    store,
   });
 }
 
 export async function handle(request: Request): Promise<Response> {
   try {
+    // An email asked for on a teacher's TeachApp store comes from that store.
+    await verifyTeachAppCall(request);
     const { user } = await getServerUserSession(request);
     const json = superjson.parse(await request.text());
     const { email } = schema.parse(json);
@@ -65,11 +71,14 @@ export async function handle(request: Request): Promise<Response> {
       expiresAt,
     }).execute();
 
+    const store = await storeEmailBrandFor(request);
+    const siteName = store?.name ?? "Testkart";
     const emailResult = await sendEmail({
       to: normalizedEmail,
-      subject: `Your Testkart OTP: ${otpCode}`,
-      html: getEmailHtml(otpCode, user.role === "student"),
-      text: `Your Testkart OTP is: ${otpCode}. It expires in 10 minutes.`,
+      subject: `Your ${siteName} OTP: ${otpCode}`,
+      html: getEmailHtml(otpCode, user.role === "student", store),
+      text: `Your ${siteName} OTP is: ${otpCode}. It expires in 10 minutes.`,
+      ...storeSender(store),
     });
 
     if (!emailResult.success) {

@@ -8,6 +8,7 @@ import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
 import { getClientIp } from "../../helpers/getClientIp";
 import { checkOtpRateLimit } from "../../helpers/otpRateLimit";
 import { generateOtpCode } from "../../helpers/otpVerifyGuard";
+import { verifyTeachAppCall } from "../../helpers/teachAppSignature";
 
 function generateOtp(): string {
   return generateOtpCode(4);
@@ -23,6 +24,8 @@ function normalizeMobileNumber(mobile: string): string {
 
 export async function handle(request: Request): Promise<Response> {
   try {
+    // A TeachApp store call carries the student's address; verify it before reading the IP.
+    await verifyTeachAppCall(request);
     const { user } = await getServerUserSession(request);
     const json = superjson.parse(await request.text());
     const { mobileNumber } = schema.parse(json);

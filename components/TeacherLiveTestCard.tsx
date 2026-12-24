@@ -9,11 +9,10 @@ import { useDownloadTestPdf } from '../helpers/useDownloadTestPdf';
 import { stripHtmlClient } from '../helpers/stripHtmlClient';
 import { Button } from './Button';
 import { Badge } from './Badge';
-import { ShareAssetDialog } from './ShareAssetDialog';
+import { TeacherShareDialog } from './TeacherShareDialog';
 import { TeacherCardInsights } from './TeacherCardInsights';
 import { TeacherRejectionNote } from './TeacherRejectionNote';
 import { TeacherListingBadges } from './TeacherListingBadges';
-import { TEACHER_CONSOLE_SHARE_CAMPAIGN } from '../helpers/shareLinks';
 import { Placeholder } from '../helpers/placeholderImages';
 import { performanceHref } from '../helpers/teacherPerformanceFormat';
 import { useAuth } from '../helpers/useAuth';
@@ -443,14 +442,13 @@ export const TeacherLiveTestCard: React.FC<TeacherLiveTestCardProps> = ({
 
       {/* Drafts are not on the public site, so there is nothing to share. */}
       {status !== 'draft' && (
-        <ShareAssetDialog
+        <TeacherShareDialog
           open={isShareDialogOpen}
           onOpenChange={setShareDialogOpen}
           kind="live-test"
           handle={liveTest.slug}
-          campaign={TEACHER_CONSOLE_SHARE_CAMPAIGN}
-          sharer="owner"
           title={liveTest.title}
+          onWebsite={!hasEnded}
         />
       )}
 

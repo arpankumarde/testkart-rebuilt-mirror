@@ -9,14 +9,17 @@ import {
 import { waplify } from "./autopilotWhatsAppTemplates";
 import { sendWhatsAppTemplate } from "./autopilotChannels";
 import { formatIstShort } from "./liveCourseRules";
-import { enrolledStudents, type CourseStudent } from "./liveCourseServer";
+import { courseStudent, enrolledStudents, type CourseStudent } from "./liveCourseServer";
+import { loadStoreEmailBrand, loadStoreEmailBrands } from "./storeEmail";
+import { storeSender, withStoreLinks, type StoreEmailBrand } from "./storeEmailBrand";
 import { whatsappPhone } from "./whatsappNumber";
 
 /*
  * Live course notices: email plus WhatsApp to students, email to the teacher. Every WhatsApp
  * template here is UTILITY (a transaction or schedule update, no offers) and is used only once Meta
  * has approved it on Waplify. Every send is awaited by the caller (Floot drops work after a handler
- * returns) and never throws.
+ * returns) and never throws. A student who enrolled on the teacher's TeachApp store gets the store's
+ * email and no WhatsApp message, because those buttons always open testkart.in.
  */
 
 const SITE = "https://testkart.in";
@@ -143,9 +146,9 @@ async function whatsApp(student: CourseStudent, template: string, variables: str
   if (!outcome.ok) console.warn(`[liveCourseNotices] ${template} to student ${student.studentId} failed: ${outcome.error}`);
 }
 
-async function email(to: string | null, subject: string, html: string, text: string) {
+async function email(to: string | null, subject: string, html: string, text: string, store: StoreEmailBrand | null = null) {
   if (!to) return;
-  const result = await sendEmail({ to, subject, html, text });
+  const result = await sendEmail({ to, subject, html, text: withStoreLinks(text, store), ...storeSender(store) });
   if (!result.success) console.warn(`[liveCourseNotices] email "${subject}" failed`);
 }
 
@@ -161,22 +164,13 @@ async function courseInfo(courseId: string): Promise<CourseInfo | null> {
   return row ?? null;
 }
 
-async function studentById(studentId: number): Promise<CourseStudent | null> {
-  const row = await db
-    .selectFrom("students")
-    .select(["id as studentId", "displayName as name", "email", "mobileNumber", "whatsappNumber"])
-    .where("id", "=", studentId)
-    .executeTakeFirst();
-  return row ?? null;
-}
-
 /* ------------------------------------------------------------- enrolment --- */
 
 export async function sendEnrolledNotices(courseId: string, studentId: number, amountPaid: number): Promise<void> {
   try {
     const [course, student, first] = await Promise.all([
       courseInfo(courseId),
-      studentById(studentId),
+      courseStudent(courseId, studentId),
       db
         .selectFrom("groupLessons")
         .select(["startTime"])
@@ -187,6 +181,7 @@ export async function sendEnrolledNotices(courseId: string, studentId: number, a
         .executeTakeFirst(),
     ]);
     if (!course || !student) return;
+    const store = await loadStoreEmailBrand(student.storeId);
     const firstWhen = first ? formatIstShort(first.startTime) : "to be announced";
     const subject = `You're enrolled: ${course.title}`;
     await email(
@@ -208,10 +203,12 @@ export async function sendEnrolledNotices(courseId: string, studentId: number, a
         ctaUrl: studentCourseUrl(course.id),
         campaign: "student_live_course_enrolled",
         studentAppPromo: true,
+        store,
       }),
-      `Hi ${student.name}, you are enrolled in "${course.title}". First class: ${firstWhen}. ${studentCourseUrl(course.id)}`
+      `Hi ${student.name}, you are enrolled in "${course.title}". First class: ${firstWhen}. ${studentCourseUrl(course.id)}`,
+      store
     );
-    await whatsApp(student, "tk_live_course_enrolled", [firstName(student.name), course.title, firstWhen], course.id);
+    if (!store) await whatsApp(student, "tk_live_course_enrolled", [firstName(student.name), course.title, firstWhen], course.id);
 
     const teacherSubject = `New enrolment: ${course.title}`;
     await email(
@@ -244,9 +241,11 @@ export async function sendClassReminder(classId: string, lead: "24h" | "1h"): Pr
     const course = await courseInfo(cls.liveCourseId);
     if (!course) return;
     const students = await enrolledStudents(course.id);
+    const stores = await loadStoreEmailBrands(students.map((s) => s.storeId));
     const when = formatIstShort(cls.startTime);
     const subject = lead === "24h" ? `Tomorrow: ${cls.title}` : `Starting in an hour: ${cls.title}`;
     await inBatches(students, async (s) => {
+      const store = stores.get(s.storeId) ?? null;
       await email(
         s.email,
         subject,
@@ -266,10 +265,12 @@ export async function sendClassReminder(classId: string, lead: "24h" | "1h"): Pr
           ctaUrl: classroomUrl(cls.id),
           campaign: "student_live_course_class_reminder",
           studentAppPromo: true,
+          store,
         }),
-        `Hi ${s.name}, your class "${cls.title}" (${course.title}) starts ${when}. ${classroomUrl(cls.id)}`
+        `Hi ${s.name}, your class "${cls.title}" (${course.title}) starts ${when}. ${classroomUrl(cls.id)}`,
+        store
       );
-      await whatsApp(s, "tk_live_course_class_reminder", [firstName(s.name), cls.title, course.title, when], cls.id);
+      if (!store) await whatsApp(s, "tk_live_course_class_reminder", [firstName(s.name), cls.title, course.title, when], cls.id);
     });
     const teacherSubject = lead === "24h" ? `Tomorrow you teach: ${cls.title}` : `In an hour you teach: ${cls.title}`;
     await email(
@@ -311,11 +312,13 @@ export async function sendClassChangeNotices(courseId: string, changes: ClassCha
     if (!course) return;
     const students = await enrolledStudents(courseId);
     if (students.length === 0) return;
+    const stores = await loadStoreEmailBrands(students.map((s) => s.storeId));
     const lines = changes.map(describeChange);
     const summary = changes.length === 1 ? lines[0] : `${changes.length} classes changed`;
     const reason = changes.length === 1 && changes[0].kind === "cancelled" ? changes[0].reason : null;
     const subject = `Timetable update: ${course.title}`;
     await inBatches(students, async (s) => {
+      const store = stores.get(s.storeId) ?? null;
       await email(
         s.email,
         subject,
@@ -332,10 +335,12 @@ export async function sendClassChangeNotices(courseId: string, changes: ClassCha
           ctaUrl: studentCourseUrl(course.id),
           campaign: "student_live_course_timetable",
           studentAppPromo: true,
+          store,
         }),
-        `Hi ${s.name}, ${course.title} changed: ${lines.join("; ")}. ${studentCourseUrl(course.id)}`
+        `Hi ${s.name}, ${course.title} changed: ${lines.join("; ")}. ${studentCourseUrl(course.id)}`,
+        store
       );
-      await whatsApp(s, "tk_live_course_class_update", [firstName(s.name), course.title, summary], course.id);
+      if (!store) await whatsApp(s, "tk_live_course_class_update", [firstName(s.name), course.title, summary], course.id);
     });
   } catch (error) {
     console.error(`[liveCourseNotices] change notices for course ${courseId} failed:`, error);
@@ -353,8 +358,9 @@ export async function sendRefundNotices(
   opts?: { partial?: boolean }
 ): Promise<void> {
   try {
-    const [course, student] = await Promise.all([courseInfo(courseId), studentById(studentId)]);
+    const [course, student] = await Promise.all([courseInfo(courseId), courseStudent(courseId, studentId)]);
     if (!course || !student) return;
+    const store = await loadStoreEmailBrand(student.storeId);
     const subject = `Refund started: ${course.title}`;
     await email(
       student.email,
@@ -369,10 +375,12 @@ export async function sendRefundNotices(
         ctaUrl: `${SITE}/student/live-courses`,
         campaign: "student_live_course_refund",
         studentAppPromo: true,
+        store,
       }),
-      `Hi ${student.name}, your refund of ${rupees(amount)} for "${course.title}" has started. It reaches your original payment method in 5 to 7 working days.`
+      `Hi ${student.name}, your refund of ${rupees(amount)} for "${course.title}" has started. It reaches your original payment method in 5 to 7 working days.`,
+      store
     );
-    await whatsApp(student, "tk_live_course_refund", [firstName(student.name), `Rs ${amount}`, course.title], course.id);
+    if (!store) await whatsApp(student, "tk_live_course_refund", [firstName(student.name), `Rs ${amount}`, course.title], course.id);
     const teacherSubject = `Refund: ${course.title}`;
     const teacherLine = opts?.partial
       ? `${student.name} got ${rupees(amount)} back for classes of "${course.title}" that will not be held. They keep their seat.`

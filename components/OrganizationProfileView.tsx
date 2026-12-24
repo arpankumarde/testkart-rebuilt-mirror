@@ -45,6 +45,8 @@ import { VerifiedBadge } from "./VerifiedBadge";
 import { Badge } from "./Badge";
 import { Button } from "./Button";
 import { Textarea } from "./Textarea";
+import { ReviewCommentHint } from "./ReviewCommentHint";
+import { hasReviewComment, isReviewCommentMissing, isReviewCommentRequired } from "../helpers/reviewComment";
 import { Input } from "./Input";
 import { Skeleton } from "./Skeleton";
 import {
@@ -812,10 +814,13 @@ const ReviewsSection: React.FC<{ organizationId: string; reviewCount: number; av
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const commentRequired = isReviewCommentRequired(rating);
+  const commentMissing = isReviewCommentMissing(rating, reviewText);
 
   const isStudent = authState.type === "authenticated" && authState.user.role === "student";
   const firstPage = data?.pages[0];
   const reviews = data?.pages.flatMap((page) => page.reviews) ?? [];
+  const writtenReviews = reviews.filter((review) => hasReviewComment(review.reviewText));
   const myReview = firstPage?.myReview ?? null;
   const totalCount = firstPage?.totalCount ?? reviewCount;
   const overallRating = firstPage ? firstPage.averageRating : averageRating;
@@ -827,6 +832,7 @@ const ReviewsSection: React.FC<{ organizationId: string; reviewCount: number; av
       setFormError("Pick a rating from 1 to 5 stars.");
       return;
     }
+    if (commentMissing) return;
     setFormError(null);
     try {
       await submitMutation.mutateAsync({
@@ -895,11 +901,14 @@ const ReviewsSection: React.FC<{ organizationId: string; reviewCount: number; av
           <Textarea
             value={reviewText}
             onChange={(e) => setReviewText(e.target.value.slice(0, 2000))}
-            placeholder="Share your experience (optional)..."
+            placeholder={`Share your experience (${commentRequired ? "required" : "optional"})...`}
+            aria-label="Your comment"
+            required={commentRequired}
             rows={3}
           />
+          <ReviewCommentHint rating={rating} />
           {formError && <p className={styles.formError} role="alert">{formError}</p>}
-          <Button type="submit" className={styles.ctaButton} disabled={submitMutation.isPending}>
+          <Button type="submit" className={styles.ctaButton} disabled={commentMissing || submitMutation.isPending}>
             {submitMutation.isPending ? "Posting..." : "Post review"}
           </Button>
         </form>
@@ -928,9 +937,9 @@ const ReviewsSection: React.FC<{ organizationId: string; reviewCount: number; av
         </div>
       )}
 
-      {reviews.length > 0 && (
+      {writtenReviews.length > 0 && (
         <ul className={styles.reviewList}>
-          {reviews.map((review) => (
+          {writtenReviews.map((review) => (
             <li key={review.id} className={styles.reviewRow}>
               <div className={styles.reviewRowHead}>
                 <span className={styles.reviewAuthor}>
@@ -947,7 +956,7 @@ const ReviewsSection: React.FC<{ organizationId: string; reviewCount: number; av
               <span className={styles.reviewStars} aria-label={`${review.rating} out of 5 stars`}>
                 <StarDisplay value={review.rating} />
               </span>
-              {review.reviewText && <p className={styles.reviewText}>{review.reviewText}</p>}
+              <p className={styles.reviewText}>{review.reviewText}</p>
             </li>
           ))}
         </ul>

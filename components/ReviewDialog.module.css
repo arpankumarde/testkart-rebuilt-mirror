@@ -144,6 +144,10 @@
   margin-top: var(--spacing-4);
 }
 
+.commentHint {
+  margin-top: var(--spacing-2);
+}
+
 .loaderIcon {
   margin-right: var(--spacing-2);
   animation: spin 1s linear infinite;

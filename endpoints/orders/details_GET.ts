@@ -283,6 +283,7 @@ export async function handle(request: Request) {
     const orderDetails = {
       id: order.id,
       status: order.status,
+      storeId: order.storeId,
       subtotal,
       discountAmount,
       promoCode,

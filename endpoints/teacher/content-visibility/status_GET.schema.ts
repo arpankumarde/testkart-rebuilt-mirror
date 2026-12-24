@@ -22,6 +22,8 @@ export type OutputType = {
   inReview: boolean;
   /** The item's public URL path, e.g. /mock-test/some-slug. */
   publicPath: string | null;
+  /** Whether the teacher's own website opens it: live and, for a live test, not over. */
+  onWebsite: boolean;
   /** Set when a live unlisted item's latest request to go public was rejected. */
   publicRequestRejection: ContentRejection | null;
 };

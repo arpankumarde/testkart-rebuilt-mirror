@@ -10,6 +10,7 @@ import { liveBookingPath } from "./liveBookingRoutes";
 import { liveCoursePath } from "./liveCourseRules";
 import { cycleForOrder } from "./livePackages";
 import type { PayuLiveFields } from "./liveCheckout";
+import { verifiedTeachAppCall } from "./teachAppSignature";
 
 /*
  * Which gateway takes live class payments (1:1 trials, packages and their renewals, live courses),
@@ -17,6 +18,8 @@ import type { PayuLiveFields } from "./liveCheckout";
  * means Cashfree, which live classes always used before. On the website Cashfree opens as its
  * popup and PayU takes the whole tab to its page and back through /_api/payment/payu/callback.
  * The mobile app only knows Cashfree's live class checkout, so it keeps Cashfree whatever is set.
+ * A teacher's TeachApp store always gets PayU, because Cashfree's checkout opens only on addresses
+ * registered with Cashfree, and brings the student back to its own page.
  */
 
 export const LIVE_GATEWAY_SETTING = "checkout_gateway_live";
@@ -27,8 +30,12 @@ export async function getConfiguredLiveGateway(): Promise<CheckoutGateway> {
   return row?.settingValue === "payu" ? "payu" : "cashfree";
 }
 
-/** Only a request clearly from a browser gets PayU; every app build (old ones included) and any unknown client keeps Cashfree. */
+/**
+ * Besides stores, only a request clearly from a browser gets PayU; every app build (old ones included)
+ * and any unknown client keeps Cashfree. For a store, run verifyTeachAppCall first.
+ */
 export async function liveGatewayFor(request: Request): Promise<CheckoutGateway> {
+  if (verifiedTeachAppCall(request)?.storeId) return "payu";
   if (getOrderClientInfo(request).clientSource !== "web") return "cashfree";
   return getConfiguredLiveGateway();
 }

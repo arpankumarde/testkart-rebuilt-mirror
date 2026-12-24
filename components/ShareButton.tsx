@@ -27,8 +27,9 @@ interface ShareButtonProps {
 
 /**
  * A share trigger that owns its dialog. Surfaces that already hold other
- * dialog state (the teacher cards, the asset sidebars) mount ShareAssetDialog
- * directly instead; this is for the pages where the button is a leaf.
+ * dialog state mount the dialog directly instead: ShareAssetDialog in the asset
+ * sidebars, TeacherShareDialog in the teacher cards. This is for the pages where
+ * the button is a leaf.
  */
 export const ShareButton: React.FC<ShareButtonProps> = ({
   kind,

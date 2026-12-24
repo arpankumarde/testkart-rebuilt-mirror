@@ -1,22 +1,21 @@
 import React, { useId, useState } from "react";
-import { Monitor, Newspaper, Smartphone } from "lucide-react";
+import { ArrowLeft, Monitor, Newspaper, Smartphone } from "lucide-react";
 import { toast } from "sonner";
-import type { StoreInfo } from "../endpoints/teacher/store/info_GET.schema";
 import { POST_LAYOUTS, type PostLayout } from "../helpers/storeAppearance";
 import { allPostTypes } from "../helpers/storePosts";
-import { useSaveStoreAppearance } from "../helpers/useTeacherStore";
 import { useTeacherBlog } from "../helpers/useTeacherBlog";
+import { useSaveStoreAppearance } from "../helpers/useTeacherStore";
 import { useUnsavedChangesGuard } from "../helpers/useUnsavedChangesGuard";
 import { Button } from "./Button";
 import { StoreAppearanceLoader } from "./StoreAppearanceLoader";
 import panel from "./StoreDomainSection.module.css";
 import theme from "./StoreThemeSection.module.css";
-import styles from "./StoreLayoutSection.module.css";
+import styles from "./PostLayoutForm.module.css";
 
 const LAYOUTS: Record<PostLayout, { name: string; text: string }> = {
   list: { name: "List", text: "One post per row, with the thumbnail at the side. Good for news and long lists." },
-  cards: { name: "Simple cards", text: "A compact grid with the thumbnail, title, type and date." },
-  comfortable: { name: "Comfortable", text: "Large thumbnails with more of each post's text, like a magazine." },
+  cards: { name: "Cards", text: "A compact grid with the thumbnail, title, type and date." },
+  simple: { name: "Simple list", text: "Only the title, type and date, with no thumbnails. Quick to scan." },
 };
 
 type PreviewPost = { id: number; title: string; summary: string; coverUrl: string | null; label: string; date: string };
@@ -30,7 +29,7 @@ const SAMPLES: PreviewPost[] = [
 
 const formatDate = (value: Date) => value.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
-const LayoutForm = ({ info, current }: { info: StoreInfo; current: PostLayout }) => {
+const LayoutForm = ({ current, backTo }: { current: PostLayout; backTo: string }) => {
   const id = useId();
   const [saved, setSaved] = useState(current);
   const [layout, setLayout] = useState(saved);
@@ -72,20 +71,24 @@ const LayoutForm = ({ info, current }: { info: StoreInfo; current: PostLayout })
 
   return (
     <>
-      <section className={panel.panel} aria-label="Content layouts">
-        <p className={panel.text}>Choose how your posts are shown on your website. Every layout adjusts itself to phones and tablets.</p>
+      <section className={panel.panel} aria-label="Post layout">
+        <div>
+          <Button type="button" size="sm" variant="ghost" onClick={() => guard.leave(backTo)}>
+            <ArrowLeft size={16} aria-hidden="true" /> Posts
+          </Button>
+        </div>
+        <p className={panel.text}>Choose how your posts are shown on your website. Only posts change. Every layout adjusts itself to phones and tablets.</p>
         <form className={theme.form} onSubmit={submit}>
-          <fieldset className={`${theme.options} ${styles.options}`} disabled={!info.canChange || save.isPending} aria-label="Post layout">
+          <fieldset className={`${theme.options} ${styles.options}`} disabled={save.isPending} aria-label="Post layout">
             {POST_LAYOUTS.map((key) => (
               <label key={key} className={theme.option}>
                 <span className={styles.sketch} data-layout={key} aria-hidden="true">
-                  {(key === "cards" ? [0, 1, 2, 3, 4, 5] : key === "list" ? [0, 1, 2] : [0, 1]).map((tile) => (
+                  {(key === "cards" ? [0, 1, 2, 3, 4, 5] : key === "list" ? [0, 1, 2] : [0, 1, 2, 3]).map((tile) => (
                     <span key={tile} className={styles.tile}>
-                      <span className={styles.tilePicture} />
+                      {key !== "simple" && <span className={styles.tilePicture} />}
                       <span className={styles.tileLines}>
                         <span />
                         <span />
-                        {key === "comfortable" && <span />}
                       </span>
                     </span>
                   ))}
@@ -109,7 +112,7 @@ const LayoutForm = ({ info, current }: { info: StoreInfo; current: PostLayout })
             ))}
           </fieldset>
           <div className={panel.actions}>
-            <Button type="submit" disabled={!info.canChange || save.isPending || layout === saved}>
+            <Button type="submit" disabled={save.isPending || layout === saved}>
               {save.isPending ? "Saving..." : "Save layout"}
             </Button>
           </div>
@@ -137,7 +140,7 @@ const LayoutForm = ({ info, current }: { info: StoreInfo; current: PostLayout })
           <ul className={styles.posts} data-layout={layout}>
             {posts.map((post) => (
               <li key={post.id} className={styles.post}>
-                {post.coverUrl ? (
+                {layout === "simple" ? null : post.coverUrl ? (
                   <img src={post.coverUrl} alt="" className={styles.picture} loading="lazy" />
                 ) : (
                   <span className={styles.picture} aria-hidden="true">
@@ -150,7 +153,7 @@ const LayoutForm = ({ info, current }: { info: StoreInfo; current: PostLayout })
                     <span>{post.date}</span>
                   </p>
                   <p className={styles.postTitle}>{post.title}</p>
-                  {layout !== "cards" && post.summary && <p className={styles.summary}>{post.summary}</p>}
+                  {layout === "list" && post.summary && <p className={styles.summary}>{post.summary}</p>}
                 </div>
               </li>
             ))}
@@ -163,6 +166,6 @@ const LayoutForm = ({ info, current }: { info: StoreInfo; current: PostLayout })
 };
 
 /** How the website lays out its posts, with a preview that follows the choice before it is saved. */
-export const StoreLayoutSection = ({ info }: { info: StoreInfo }) => (
-  <StoreAppearanceLoader>{(appearance) => <LayoutForm info={info} current={appearance.postLayout} />}</StoreAppearanceLoader>
+export const PostLayoutForm = ({ backTo }: { backTo: string }) => (
+  <StoreAppearanceLoader>{(appearance) => <LayoutForm current={appearance.postLayout} backTo={backTo} />}</StoreAppearanceLoader>
 );

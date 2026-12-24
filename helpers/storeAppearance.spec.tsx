@@ -14,7 +14,16 @@ import {
 } from "./storeAppearance";
 
 const contents: StoreContents = {
-  sections: { courses: true, "test-series": false, "live-tests": false, "study-notes": false, bundles: false, free: false, events: false },
+  sections: {
+    courses: true,
+    "test-series": false,
+    "study-notes": false,
+    bundles: false,
+    "live-courses": false,
+    "one-on-one": false,
+    free: false,
+    events: false,
+  },
   types: [
     { slug: "blog", name: "Blog post", label: "Blog", hasPosts: true },
     { slug: "exam-news", name: "Exam news", label: "Exam news", hasPosts: false },
@@ -41,7 +50,11 @@ describe("arrangeLinks", () => {
   });
 
   it("drops links to things that are gone and adds new ones at the end", () => {
-    const links = arrangeLinks(destinations, [{ id: "type:gone", show: "auto" }, { id: "home", show: "auto" }]);
+    const links = arrangeLinks(destinations, [
+      { id: "type:gone", show: "auto" },
+      { id: "live-tests", show: "always" },
+      { id: "home", show: "auto" },
+    ]);
     expect(shown(links)).toEqual(["home", "courses", "type:blog"]);
   });
 
@@ -102,7 +115,7 @@ describe("what can be saved", () => {
   });
 
   it("falls back to the defaults when nothing readable is saved", () => {
-    expect(savedAppearance({ postLayout: "mosaic", nav: 3 })).toEqual({ postLayout: "cards", nav: null, footer: null });
-    expect(savedAppearance(null).postLayout).toBe("cards");
+    expect(savedAppearance({ postLayout: "mosaic", nav: 3 })).toEqual({ postLayout: "list", nav: null, footer: null });
+    expect(savedAppearance(null).postLayout).toBe("list");
   });
 });

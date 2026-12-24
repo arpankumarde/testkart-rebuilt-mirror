@@ -157,7 +157,8 @@ export default function CreateTestPage() {
                         min={1}
                         max={50}
                         className={styles.counterInput}
-                        value={form.values.itemCount}
+                        // A string, because React leaves "010" in place when the value is the number 10.
+                        value={String(form.values.itemCount)}
                         onChange={(e) => {
                           const val = parseInt(e.target.value, 10);
                           form.setValues((prev) => ({

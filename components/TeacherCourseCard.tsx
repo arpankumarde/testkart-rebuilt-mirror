@@ -28,8 +28,7 @@ import {
   DropdownMenuTrigger,
 } from './DropdownMenu';
 import { VideoPreview } from './VideoPreview';
-import { ShareAssetDialog } from './ShareAssetDialog';
-import { TEACHER_CONSOLE_SHARE_CAMPAIGN } from '../helpers/shareLinks';
+import { TeacherShareDialog } from './TeacherShareDialog';
 import { formatLanguages } from '../helpers/itemLanguages';
 import { TeacherCourseListItem } from '../endpoints/teacher/courses/list_GET.schema';
 import { useTeacherCourseMutations } from '../helpers/useTeacherCoursesQuery';
@@ -278,13 +277,11 @@ export const TeacherCourseCard: React.FC<TeacherCourseCardProps> = ({
       {bundleUnpublishDialog}
 
       {status === 'published' && (
-        <ShareAssetDialog
+        <TeacherShareDialog
           open={isShareOpen}
           onOpenChange={setShareOpen}
           kind="course"
           handle={course.slug}
-          campaign={TEACHER_CONSOLE_SHARE_CAMPAIGN}
-          sharer="owner"
           title={course.title}
         />
       )}

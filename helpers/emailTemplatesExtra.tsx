@@ -222,7 +222,8 @@ export const emailTemplatesExtra = {
     sessionTitle: string,
     scheduledAt: Date,
     durationMinutes: number,
-    bookingId: string
+    bookingId: string,
+    store?: StoreEmailBrand | null
   ): EmailTemplateResult => {
     const subject = `Booked: 1:1 session with ${teacherName}`;
     const formattedDate = formatDate(scheduledAt);
@@ -246,12 +247,13 @@ export const emailTemplatesExtra = {
       ctaUrl: `https://testkart.in/student/mentorship/bookings/${bookingId}`,
       campaign: "student_mentorship_booking_confirmed",
       studentAppPromo: true,
+      store,
     });
 
     return {
       subject,
       html,
-      text: `Hi ${studentName}, your ${durationMinutes}-minute session "${sessionTitle}" with ${teacherName} is booked for ${formattedDate}. View it at https://testkart.in/student/mentorship/bookings/${bookingId}`,
+      text: withStoreLinks(`Hi ${studentName}, your ${durationMinutes}-minute session "${sessionTitle}" with ${teacherName} is booked for ${formattedDate}. View it at https://testkart.in/student/mentorship/bookings/${bookingId}`, store),
     };
   },
 
@@ -261,7 +263,8 @@ export const emailTemplatesExtra = {
     sessionTitle: string,
     scheduledAt: Date,
     reason: string,
-    forStudent: boolean
+    forStudent: boolean,
+    store?: StoreEmailBrand | null
   ): EmailTemplateResult => {
     const subject = `Cancelled: ${sessionTitle}`;
     const formattedDate = formatDate(scheduledAt);
@@ -276,6 +279,7 @@ export const emailTemplatesExtra = {
       bodyHtml: `<p style="margin:0 0 8px;">Your session <strong>"${esc(sessionTitle)}"</strong> with ${esc(otherPartyName)}, scheduled for <strong>${formattedDate}</strong>, has been cancelled.</p><p style="margin:0;">Reason: ${esc(reason)}</p>`,
       ctaLabel: forStudent ? "Find another session" : "Open my dashboard",
       ctaUrl: forStudent ? "https://testkart.in/mentorship" : "https://testkart.in/teacher/dashboard",
+      store: forStudent ? store : null,
     });
 
     return {
@@ -291,7 +295,8 @@ export const emailTemplatesExtra = {
     sessionTitle: string,
     newScheduledAt: Date,
     forStudent: boolean,
-    bookingId: string
+    bookingId: string,
+    store?: StoreEmailBrand | null
   ): EmailTemplateResult => {
     const subject = `Rescheduled: ${sessionTitle}`;
     const formattedDate = formatDate(newScheduledAt);
@@ -308,6 +313,7 @@ export const emailTemplatesExtra = {
       ctaUrl: forStudent
         ? `https://testkart.in/student/mentorship/bookings/${bookingId}`
         : "https://testkart.in/teacher/mentorship/bookings",
+      store: forStudent ? store : null,
     });
 
     return {

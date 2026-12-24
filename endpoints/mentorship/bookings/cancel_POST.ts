@@ -5,6 +5,9 @@ import { sendEmail } from "../../../helpers/sendEmail";
 import { emailTemplatesExtra } from "../../../helpers/emailTemplatesExtra";
 import { isLateForStudent, returnCredit, spendCredit } from "../../../helpers/livePackages";
 import { recordSessionEvent } from "../../../helpers/liveSessionLifecycle";
+import { liveBookingStoreId } from "../../../helpers/liveSaleStore";
+import { loadStoreEmailBrand } from "../../../helpers/storeEmail";
+import { storeSender } from "../../../helpers/storeEmailBrand";
 import superjson from "superjson";
 
 /**
@@ -92,15 +95,17 @@ export async function handle(request: Request) {
     const sessionLabel = `${booking.isTrial ? "Trial " : ""}1:1 session (${booking.durationMinutes} min)`;
     try {
       if (booking.studentEmail) {
+        const store = await loadStoreEmailBrand(await liveBookingStoreId(booking.id));
         const tmpl = emailTemplatesExtra.mentorshipBookingCancelled(
           booking.studentName,
           booking.teacherName,
           sessionLabel,
           booking.scheduledAt,
           input.reason,
-          true
+          true,
+          store
         );
-        await sendEmail({ to: booking.studentEmail, ...tmpl });
+        await sendEmail({ to: booking.studentEmail, ...tmpl, ...storeSender(store) });
       }
       if (booking.teacherEmail) {
         const tmpl = emailTemplatesExtra.mentorshipBookingCancelled(

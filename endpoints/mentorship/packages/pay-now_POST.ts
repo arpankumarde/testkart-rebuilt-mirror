@@ -24,6 +24,7 @@ import {
 } from "../../../helpers/livePackages";
 import { sendRenewalPaidEmail } from "../../../helpers/livePackageEmails";
 import { getOrderClientInfo } from "../../../helpers/orderClientInfo";
+import { assertSoldOnStore, livePackageStoreId, liveSaleStore } from "../../../helpers/liveSaleStore";
 import { assertPayuConfigured, buildPayuLiveFields, liveGatewayFor } from "../../../helpers/liveGateway";
 import { verifyPayUPayment } from "../../../helpers/verifyPayUPayment";
 import { schema, OutputType } from "./pay-now_POST.schema";
@@ -38,15 +39,18 @@ const completed = () => new Response(superjson.stringify({ kind: "completed" } s
  * reused while its checkout is open (and the live class gateway is Cashfree), otherwise
  * terminated; an earlier PayU one is cancelled, and refunded by the PayU callback if paid anyway.
  * The cycle stays "failed" until an order is paid; completeLiveCycle then makes the paying order
- * the cycle's order. The gateway follows admin Settings (helpers/liveGateway).
+ * the cycle's order. The gateway follows helpers/liveGateway. The order belongs to the store the
+ * package was bought on, wherever it is paid, as its renewals do.
  */
 export async function handle(request: Request) {
   try {
+    const store = await liveSaleStore(request);
     const { user } = await getServerUserSession(request);
     if (!isStudentAccount(user)) return fail(STUDENT_ACCOUNT_REQUIRED, 403);
     const { packageId } = schema.parse(superjson.parse(await request.text()));
-    const pkg = await db.selectFrom("livePackages").select(["studentId", "status"]).where("id", "=", packageId).executeTakeFirst();
+    const pkg = await db.selectFrom("livePackages").select(["studentId", "teacherId", "status"]).where("id", "=", packageId).executeTakeFirst();
     if (!pkg || pkg.studentId !== user.id) return fail("Package not found.", 404);
+    assertSoldOnStore(store, pkg.teacherId);
     if (pkg.status !== "past_due") return fail("Nothing is due on this package.");
 
     const cycle = await db
@@ -136,6 +140,7 @@ export async function handle(request: Request) {
     }
 
     const cashfreeOrderId = payNowOrderRef(cycle.id, gateway);
+    const storeId = await livePackageStoreId(packageId);
     const prep = await db.transaction().execute(async (trx) => {
       await studentBalanceLock(user.id).execute(trx);
       const fresh = await trx.selectFrom("livePackageCycles").select("status").where("id", "=", cycle.id).forUpdate().executeTakeFirst();
@@ -160,6 +165,7 @@ export async function handle(request: Request) {
         .values({
           userId: user.id,
           ...getOrderClientInfo(request),
+          storeId,
           totalAmount: toPay.toFixed(2),
           status: toPay > 0 ? "pending" : "completed",
           paymentMethod: toPay > 0 ? gateway : "live_balance",

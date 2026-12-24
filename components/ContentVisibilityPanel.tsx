@@ -9,8 +9,10 @@ import { useAdminContentEdit } from "../helpers/useAdminContentEdit";
 import { useContentVisibilityStatus } from "../helpers/useContentVisibilityStatus";
 import { useUpdateContentVisibility } from "../helpers/useUpdateContentVisibility";
 import { usePublishesWithoutReview } from "../helpers/usePublishesWithoutReview";
+import { useTeacherSiteHost } from "../helpers/useTeacherStore";
 import { CONTENT_NOUNS } from "../helpers/contentReviewStatus";
 import { PUBLICATION_STATUS_META, UNLISTED_HINT } from "../helpers/contentVisibility";
+import { buildWebsiteAssetUrl, type TeacherAssetKind } from "../helpers/shareLinks";
 import type { ContentVisibility } from "../helpers/schema";
 import type { InputType } from "../endpoints/teacher/content-visibility/update_POST.schema";
 import styles from "./ContentVisibilityPanel.module.css";
@@ -23,6 +25,14 @@ interface ContentVisibilityPanelProps {
   variant?: "card" | "inline";
   className?: string;
 }
+
+const SHARE_KINDS: Record<InputType["contentType"], TeacherAssetKind> = {
+  mock_test: "test-series",
+  live_test: "live-test",
+  course: "course",
+  digital_product: "study-note",
+  course_bundle: "bundle",
+};
 
 /*
  * Public / unlisted control for a saved teacher item, placed at its publish
@@ -48,6 +58,7 @@ const ContentVisibilityPanelBody: React.FC<ContentVisibilityPanelProps> = ({
   const skipsReview = usePublishesWithoutReview();
   const [confirming, setConfirming] = useState<ContentVisibility | null>(null);
   const [copied, setCopied] = useState(false);
+  const siteHost = useTeacherSiteHost();
   const noun = CONTENT_NOUNS[contentType];
   // Bundles skip review, so they switch at once for every teacher.
   const switchesAtOnce = skipsReview || contentType === "course_bundle";
@@ -72,7 +83,12 @@ const ContentVisibilityPanelBody: React.FC<ContentVisibilityPanelProps> = ({
     else save(visibility);
   };
 
-  const shareUrl = status.publicPath && typeof window !== "undefined" ? `${window.location.origin}${status.publicPath}` : null;
+  const slug = status.publicPath?.split("/").pop();
+  const shareUrl = !slug
+    ? null
+    : siteHost && status.onWebsite
+      ? buildWebsiteAssetUrl(siteHost, SHARE_KINDS[contentType], slug)
+      : `${window.location.origin}${status.publicPath}`;
   const copyLink = async () => {
     if (!shareUrl) return;
     try {

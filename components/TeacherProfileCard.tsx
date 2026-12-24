@@ -1,4 +1,4 @@
-import { TeacherBadge } from "./TeacherBadge";
+import { TeacherBadge, TeacherBadgeAvatar } from "./TeacherBadge";
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -104,16 +104,18 @@ export const TeacherProfileCard = ({ teacher, className, variant = 'default', to
   if (isInline) {
     return (
       <div className={`${styles.inline} ${className || ''}`}>
-        <Avatar className={styles.avatarInline}>
-          <AvatarImage src={avatarUrl || undefined} alt={`${displayName}'s avatar`} />
-          <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
-        </Avatar>
+        <TeacherBadgeAvatar id={teacher.id}>
+          <Avatar className={styles.avatarInline}>
+            <AvatarImage src={avatarUrl || undefined} alt={`${displayName}'s avatar`} />
+            <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
+          </Avatar>
+        </TeacherBadgeAvatar>
         <div className={styles.inlineInfo}>
           <div className={styles.inlineNameRow}>
             <span className={styles.nameInline}>{displayName}</span>
             <VerifiedBadge isVerified={!!teacher.isVerified} size="sm" />
           </div>
-          <TeacherBadge id={teacher.id} />
+          <TeacherBadge onAvatar id={teacher.id} />
           {tagline && tagline.trim() !== '' && (
             <span className={styles.taglineInline}>{tagline}</span>
           )}
@@ -131,13 +133,15 @@ export const TeacherProfileCard = ({ teacher, className, variant = 'default', to
     return (
       <div className={`${styles.card} ${styles.compact} ${isSoft ? styles.compactSoft : ''} ${className || ''}`}>
         <div className={styles.compactContent}>
-          <Avatar className={styles.avatarCompact}>
-            <AvatarImage src={avatarUrl || undefined} alt={`${displayName}'s avatar`} />
-            <AvatarFallback className={isSoft ? styles.avatarFallbackSoft : undefined}>{getInitials(displayName)}</AvatarFallback>
-          </Avatar>
+          <TeacherBadgeAvatar large id={teacher.id}>
+            <Avatar className={styles.avatarCompact}>
+              <AvatarImage src={avatarUrl || undefined} alt={`${displayName}'s avatar`} />
+              <AvatarFallback className={isSoft ? styles.avatarFallbackSoft : undefined}>{getInitials(displayName)}</AvatarFallback>
+            </Avatar>
+          </TeacherBadgeAvatar>
           <div className={styles.compactInfo}>
             <h3 className={styles.nameCompact}>{displayName} <VerifiedBadge isVerified={!!teacher.isVerified} size="sm" /></h3>
-          <TeacherBadge id={teacher.id} />
+            <TeacherBadge onAvatar id={teacher.id} />
             {currentPosition && (
               <p className={styles.currentPositionCompact}>
                 {currentPosition.position} at {currentPosition.companyName}

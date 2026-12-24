@@ -5,8 +5,14 @@ import { escapeEmailHtml, getBrandedEmailHtml, type EmailTableRow } from "./emai
 import { SITE_ORIGIN } from "./shareLinks";
 import { formatRupees } from "./livePricing";
 import { liveBookingPath } from "./liveBookingRoutes";
+import { liveBookingStoreId, livePackageStoreId } from "./liveSaleStore";
+import { loadStoreEmailBrand } from "./storeEmail";
+import { storeSender, withStoreLinks, type StoreEmailBrand } from "./storeEmailBrand";
 
-/** Emails for live 1:1 packages, trials and class reminders. None of these throw. */
+/**
+ * Emails for live 1:1 packages, trials and class reminders. The student's come from the teacher's
+ * TeachApp store when the class was bought there. None of these throw.
+ */
 
 export type CycleSummary = {
   packageId: string;
@@ -47,6 +53,9 @@ async function people(studentId: number, teacherId: number) {
   };
 }
 
+const packageStore = async (packageId: string) => loadStoreEmailBrand(await livePackageStoreId(packageId));
+const bookingStore = async (bookingId: string) => loadStoreEmailBrand(await liveBookingStoreId(bookingId));
+
 async function send(args: {
   to: string | null | undefined;
   student: boolean;
@@ -60,8 +69,11 @@ async function send(args: {
   eyebrow?: string;
   /** utm_campaign for the student version. */
   campaign?: string;
+  /** The store a student email comes from. */
+  store?: StoreEmailBrand | null;
 }) {
   if (!args.to) return;
+  const store = args.student ? args.store : null;
   try {
     const body = [`<p style="margin:0 0 12px;">Hi ${escapeEmailHtml(args.greeting || "there")},</p>`]
       .concat(args.lines.map((l) => `<p style="margin:0 0 12px;">${escapeEmailHtml(l)}</p>`))
@@ -74,10 +86,12 @@ async function send(args: {
       table: args.table,
       ctaLabel: args.ctaLabel,
       ctaUrl: args.ctaUrl,
-      ...(args.student ? { studentAppPromo: true, campaign: args.campaign, tone: "lavender" as const, eyebrow: args.eyebrow } : { accent: "brand" as const }),
+      ...(args.student
+        ? { studentAppPromo: true, campaign: args.campaign, tone: "lavender" as const, eyebrow: args.eyebrow, store }
+        : { accent: "brand" as const }),
     });
-    const text = [`Hi ${args.greeting || "there"},`, ...args.lines, `${args.ctaLabel}: ${args.ctaUrl}`].join("\n\n");
-    await sendEmail({ to: args.to, subject: args.subject, html, text });
+    const text = [`Hi ${args.greeting || "there"},`, ...args.lines, `${args.ctaLabel}: ${withStoreLinks(args.ctaUrl, store)}`].join("\n\n");
+    await sendEmail({ to: args.to, subject: args.subject, html, text, ...storeSender(store) });
   } catch (error) {
     console.error(`[livePackageEmails] "${args.subject}" failed:`, error);
   }
@@ -85,7 +99,7 @@ async function send(args: {
 
 export async function sendPackageStartedEmails(s: CycleSummary): Promise<void> {
   if (!s.live) return;
-  const { student, teacher } = await people(s.studentId, s.teacherId);
+  const [{ student, teacher }, store] = await Promise.all([people(s.studentId, s.teacherId), packageStore(s.packageId)]);
   const waiting = s.classCount - s.booked;
   const table: EmailTableRow[] = [
     { label: "Teacher", value: escapeEmailHtml(teacher?.displayName ?? "Your teacher") },
@@ -97,6 +111,7 @@ export async function sendPackageStartedEmails(s: CycleSummary): Promise<void> {
   await send({
     to: student?.email,
     student: true,
+    store,
     campaign: "student_live_package_started",
     eyebrow: "Package active",
     subject:
@@ -135,11 +150,12 @@ export async function sendPackageStartedEmails(s: CycleSummary): Promise<void> {
 
 export async function sendRenewalPaidEmail(s: CycleSummary): Promise<void> {
   if (!s.live) return;
-  const { student, teacher } = await people(s.studentId, s.teacherId);
+  const [{ student, teacher }, store] = await Promise.all([people(s.studentId, s.teacherId), packageStore(s.packageId)]);
   const waiting = s.classCount - s.booked;
   await send({
     to: student?.email,
     student: true,
+    store,
     campaign: "student_live_renewal_paid",
     eyebrow: "Package renewed",
     subject: `Your classes with ${teacher?.displayName ?? "your teacher"} are renewed`,
@@ -160,10 +176,11 @@ export async function sendRenewalPaidEmail(s: CycleSummary): Promise<void> {
 export async function sendRenewalFailedEmail(packageId: string, reason: string): Promise<void> {
   const pkg = await db.selectFrom("livePackages").select(["studentId", "teacherId"]).where("id", "=", packageId).executeTakeFirst();
   if (!pkg) return;
-  const { student, teacher } = await people(pkg.studentId, pkg.teacherId);
+  const [{ student, teacher }, store] = await Promise.all([people(pkg.studentId, pkg.teacherId), packageStore(packageId)]);
   await send({
     to: student?.email,
     student: true,
+    store,
     campaign: "student_live_renewal_failed",
     eyebrow: "Payment needed",
     subject: `Autopay for your classes with ${teacher?.displayName ?? "your teacher"} did not go through`,
@@ -182,10 +199,11 @@ export async function sendRenewalFailedEmail(packageId: string, reason: string):
 export async function sendRenewalDueEmail(packageId: string, amount: number): Promise<void> {
   const pkg = await db.selectFrom("livePackages").select(["studentId", "teacherId"]).where("id", "=", packageId).executeTakeFirst();
   if (!pkg) return;
-  const { student, teacher } = await people(pkg.studentId, pkg.teacherId);
+  const [{ student, teacher }, store] = await Promise.all([people(pkg.studentId, pkg.teacherId), packageStore(packageId)]);
   await send({
     to: student?.email,
     student: true,
+    store,
     campaign: "student_live_renewal_due",
     eyebrow: "Payment due",
     subject: `Your next 4 weeks with ${teacher?.displayName ?? "your teacher"} are ready to pay`,
@@ -203,10 +221,11 @@ export async function sendRenewalDueEmail(packageId: string, amount: number): Pr
 export async function sendPackageCancelledEmails(packageId: string, released: number): Promise<void> {
   const pkg = await db.selectFrom("livePackages").select(["studentId", "teacherId"]).where("id", "=", packageId).executeTakeFirst();
   if (!pkg) return;
-  const { student, teacher } = await people(pkg.studentId, pkg.teacherId);
+  const [{ student, teacher }, store] = await Promise.all([people(pkg.studentId, pkg.teacherId), packageStore(packageId)]);
   await send({
     to: student?.email,
     student: true,
+    store,
     campaign: "student_live_package_cancelled",
     eyebrow: "Package cancelled",
     subject: `Your package with ${teacher?.displayName ?? "your teacher"} is cancelled`,
@@ -214,10 +233,10 @@ export async function sendPackageCancelledEmails(packageId: string, released: nu
     greeting: student?.displayName ?? "",
     lines: [
       released > 0
-        ? `${formatRupees(released)} is back in your live class balance. Use it to book classes with any teacher.`
+        ? `${formatRupees(released)} is back in your live class balance. Use it to book ${store ? "your next classes here" : "classes with any teacher"}.`
         : "No more classes will be booked or charged.",
     ],
-    ctaLabel: "Find a teacher",
+    ctaLabel: store ? "Book a class" : "Find a teacher",
     ctaUrl: `${SITE_ORIGIN}/expert`,
   });
   await send({
@@ -239,7 +258,7 @@ export async function sendClassReminderEmails(bookingId: string, window: "24h" |
     .where("id", "=", bookingId)
     .executeTakeFirst();
   if (!b) return;
-  const { student, teacher } = await people(b.studentId, b.teacherId);
+  const [{ student, teacher }, store] = await Promise.all([people(b.studentId, b.teacherId), bookingStore(bookingId)]);
   const when = formatIst(new Date(b.scheduledAt));
   const label = `${b.isTrial ? "trial " : ""}class`;
   const soon = window === "1h" ? "starts within the hour" : "is tomorrow";
@@ -247,6 +266,7 @@ export async function sendClassReminderEmails(bookingId: string, window: "24h" |
   await send({
     to: student?.email,
     student: true,
+    store,
     campaign: "student_live_class_reminder",
     eyebrow: "Class reminder",
     subject: `Your ${label} with ${teacher?.displayName ?? "your teacher"} ${soon}`,
@@ -275,10 +295,11 @@ export async function sendTrialFollowUpEmail(bookingId: string): Promise<void> {
     .where("id", "=", bookingId)
     .executeTakeFirst();
   if (!b) return;
-  const { student, teacher } = await people(b.studentId, b.teacherId);
+  const [{ student, teacher }, store] = await Promise.all([people(b.studentId, b.teacherId), bookingStore(bookingId)]);
   await send({
     to: student?.email,
     student: true,
+    store,
     campaign: "student_live_trial_follow_up",
     eyebrow: "After your trial",
     subject: `Keep learning with ${teacher?.displayName ?? "your teacher"}`,
@@ -286,7 +307,7 @@ export async function sendTrialFollowUpEmail(bookingId: string): Promise<void> {
     greeting: student?.displayName ?? "",
     lines: [
       `Pick 1 to 6 classes a week with ${teacher?.displayName ?? "your teacher"} and lock in your times for the next 4 weeks.`,
-      "Not the right fit? Try another teacher in the same subject.",
+      ...(store ? [] : ["Not the right fit? Try another teacher in the same subject."]),
     ],
     ctaLabel: "Choose a plan",
     ctaUrl: `${SITE_ORIGIN}${liveBookingPath({ slug: teacher?.slug ?? null })}`,
@@ -301,10 +322,11 @@ export async function sendClassRefundedEmail(bookingId: string, outcome: "unsche
     .where("id", "=", bookingId)
     .executeTakeFirst();
   if (!b) return;
-  const { student, teacher } = await people(b.studentId, b.teacherId);
+  const [{ student, teacher }, store] = await Promise.all([people(b.studentId, b.teacherId), bookingStore(bookingId)]);
   await send({
     to: student?.email,
     student: true,
+    store,
     campaign: "student_live_class_refunded",
     eyebrow: "Class refunded",
     subject: `Your class on ${formatIst(new Date(b.scheduledAt))} did not happen`,
@@ -313,7 +335,7 @@ export async function sendClassRefundedEmail(bookingId: string, outcome: "unsche
     lines: [
       outcome === "unscheduled"
         ? `${teacher?.displayName ?? "The teacher"} did not take this class, so it is back in your package. Pick a new time.`
-        : `${formatRupees(Number(b.amountPaid ?? 0))} is back in your live class balance. Use it to book any teacher.`,
+        : `${formatRupees(Number(b.amountPaid ?? 0))} is back in your live class balance. Use it to book ${store ? "your next class here" : "any teacher"}.`,
     ],
     ctaLabel: "See my classes",
     ctaUrl: STUDENT_URL,

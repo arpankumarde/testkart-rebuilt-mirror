@@ -1,7 +1,7 @@
 import { StoreTransactions } from "../components/StoreTransactions";
 import { TeachFormManager } from "../components/TeachFormManager";
 import React from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import type { StoreInfo } from "../endpoints/teacher/store/info_GET.schema";
 import type { TeacherStoreOverview } from "../endpoints/teacher/store_GET.schema";
 import { useStoreInfo } from "../helpers/useTeacherStore";
@@ -9,7 +9,6 @@ import { Button } from "../components/Button";
 import { StoreContactSection } from "../components/StoreContactSection";
 import { StoreDomainSection } from "../components/StoreDomainSection";
 import { StoreFooterSection } from "../components/StoreFooterSection";
-import { StoreLayoutSection } from "../components/StoreLayoutSection";
 import { StoreNavigationSection } from "../components/StoreNavigationSection";
 import { StorePagesSection } from "../components/StorePagesSection";
 import { StoreThemeSection } from "../components/StoreThemeSection";
@@ -27,10 +26,9 @@ const OVERVIEW = "/teacher/website";
 type InfoSection = React.ComponentType<{ info: StoreInfo }>;
 
 /** Domain reads the store itself; the others all edit the same website details. */
-const SECTIONS = new Map<string, { title: string; Section: InfoSection | null; wide?: boolean }>([
+const SECTIONS = new Map<string, { title: string; Section: InfoSection | null }>([
   ["domain", { title: "Domain", Section: null }],
   ["theme", { title: "Theme", Section: StoreThemeSection }],
-  ["layouts", { title: "Content layouts", Section: StoreLayoutSection, wide: true }],
   ["navigation", { title: "Header and navigation", Section: StoreNavigationSection }],
   ["footer", { title: "Footer", Section: StoreFooterSection }],
   ["pages", { title: "Legal pages", Section: StorePagesSection }],
@@ -73,6 +71,8 @@ const SectionBody = ({ data, title, Section }: { data: TeacherStoreOverview; tit
 const TeachAppSectionPage: React.FC = () => {
   const { section = "" } = useParams<{ section: string }>();
   const found = SECTIONS.get(section);
+  // The layout page moved into Posts. This keeps saved links working.
+  if (section === "layouts") return <Navigate to="/teacher/website/posts/layout" replace />;
   if(section==="forms")return (
     <TeachAppScreen title="Forms">
       {({store})=>store?.state==="live"
@@ -91,7 +91,7 @@ const TeachAppSectionPage: React.FC = () => {
   );
 
   return (
-    <TeachAppScreen key={section} title={found?.title ?? "Page not found"} wide={found?.wide}>
+    <TeachAppScreen key={section} title={found?.title ?? "Page not found"}>
       {(data) =>
         found ? (
           <SectionBody data={data} title={found.title} Section={found.Section} />

@@ -8,6 +8,9 @@ import { emailTemplatesExtra } from "../../../helpers/emailTemplatesExtra";
 import { stopLivePackage } from "../../../helpers/livePackages";
 import { cashfreeGatewayEnv } from "../../../helpers/cashfree";
 import { startCashfreeRefund } from "../../../helpers/liveCourseServer";
+import { liveBookingStoreId } from "../../../helpers/liveSaleStore";
+import { loadStoreEmailBrand } from "../../../helpers/storeEmail";
+import { storeSender } from "../../../helpers/storeEmailBrand";
 
 const refuse = (order: { id: number; status: string }, message: string, status = 400) =>
   new Response(
@@ -183,6 +186,7 @@ async function emailCancelledBookings(bookingIds: string[], reason: string) {
       .innerJoin("students as student", "student.id", "mentorshipBookings.studentId")
       .innerJoin("teachers as teacher", "teacher.id", "mentorshipBookings.teacherId")
       .select([
+        "mentorshipBookings.id",
         "mentorshipBookings.scheduledAt",
         "mentorshipBookings.durationMinutes",
         "mentorshipBookings.isTrial",
@@ -198,15 +202,17 @@ async function emailCancelledBookings(bookingIds: string[], reason: string) {
       const sessionLabel = `${booking.isTrial ? "Trial " : ""}1:1 session (${booking.durationMinutes} min)`;
       const cancelReason = `Order refunded: ${reason}`;
       if (booking.studentEmail) {
+        const store = await loadStoreEmailBrand(await liveBookingStoreId(booking.id));
         const tmpl = emailTemplatesExtra.mentorshipBookingCancelled(
           booking.studentName,
           booking.teacherName,
           sessionLabel,
           booking.scheduledAt,
           cancelReason,
-          true
+          true,
+          store
         );
-        await sendEmail({ to: booking.studentEmail, ...tmpl });
+        await sendEmail({ to: booking.studentEmail, ...tmpl, ...storeSender(store) });
       }
       if (booking.teacherEmail) {
         const tmpl = emailTemplatesExtra.mentorshipBookingCancelled(

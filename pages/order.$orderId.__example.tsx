@@ -19,6 +19,7 @@ const order = (items: OrderItem[], librarySections: LibrarySection[]): OutputTyp
   return {
     id: 1001,
     status: "completed",
+    storeId: null,
     subtotal: total,
     discountAmount: 0,
     promoCode: null,

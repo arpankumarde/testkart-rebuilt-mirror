@@ -12,9 +12,12 @@ import {
   recordOtpVerifyFailure,
 } from "../../helpers/otpVerifyGuard";
 import { queueWaplifyContactSync } from "../../helpers/syncWaplifyContact";
+import { verifyTeachAppCall } from "../../helpers/teachAppSignature";
 
 export async function handle(request: Request): Promise<Response> {
   try {
+    // A TeachApp store call carries the student's address; verify it before reading the IP.
+    await verifyTeachAppCall(request);
     const { user } = await getServerUserSession(request);
     const json = superjson.parse(await request.text());
     const { email, otpCode } = schema.parse(json);

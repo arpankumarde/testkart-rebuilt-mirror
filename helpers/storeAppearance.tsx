@@ -8,9 +8,9 @@ import type { StorePostType } from "./storePosts";
  * change both sides together.
  */
 
-export const POST_LAYOUTS = ["list", "cards", "comfortable"] as const;
+export const POST_LAYOUTS = ["list", "cards", "simple"] as const;
 export type PostLayout = (typeof POST_LAYOUTS)[number];
-export const DEFAULT_POST_LAYOUT: PostLayout = "cards";
+export const DEFAULT_POST_LAYOUT: PostLayout = "list";
 
 export const MAX_LINK_LABEL = 40;
 export const MAX_LINKS = 60;
@@ -143,7 +143,10 @@ export type Destination = {
 
 /** What the website has to show, by the id of the link. */
 export type StoreContents = {
-  sections: Record<"courses" | "test-series" | "live-tests" | "study-notes" | "bundles" | "free" | "events", boolean>;
+  sections: Record<
+    "courses" | "test-series" | "study-notes" | "bundles" | "live-courses" | "one-on-one" | "free" | "events",
+    boolean
+  >;
   types: (StorePostType & { hasPosts: boolean })[];
   pages: { kind: string; title: string; href: string }[];
 };
@@ -152,9 +155,10 @@ export function browseDestinations({ sections, types }: StoreContents): Destinat
   const products = [
     ["courses", "Courses"],
     ["test-series", "Test series"],
-    ["live-tests", "Live tests"],
     ["study-notes", "Study notes"],
     ["bundles", "Bundles"],
+    ["live-courses", "Live courses"],
+    ["one-on-one", "1:1 classes"],
   ] as const;
   return [
     ...products.map(([id, label]) => ({ id, label, href: `/${id}`, hasContent: sections[id], byDefault: true })),
